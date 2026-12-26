@@ -17,6 +17,7 @@ export const KIND_NOUN: Record<string, string> = {
   customer: 'customer',
   business_customer: 'account',
   rfq: 'RFQ',
+  enquiry: 'enquiry',
   subscription: 'subscription',
   coupon: 'coupon',
   offer: 'offer',

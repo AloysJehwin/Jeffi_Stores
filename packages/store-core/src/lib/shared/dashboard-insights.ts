@@ -1,4 +1,5 @@
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { ENQUIRY_WAITING } from '@/lib/filters/entities/enquiries'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { STORE_TODAY, storeDay } from '@/lib/finance/store-days'
 import { gstTotals } from '@/lib/gst/invoice-set'
@@ -62,6 +63,8 @@ export interface DashboardInsights {
     overdueTasks: number
     openTasks: number
     pendingRfqs: number
+    /** Enquiries of other sites nobody has touched for a day. */
+    waitingEnquiries: number
     churnHigh: number
     expiringBatches: number
     expiredBatches: number
@@ -304,6 +307,7 @@ export async function getDashboardInsights(
         (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress') AND due_date < ${STORE_TODAY}) AS overdue_tasks,
         (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress')) AS open_tasks,
         (SELECT COUNT(*) FROM business_rfqs WHERE status = 'pending') AS pending_rfqs,
+        (SELECT COUNT(*) FROM channel_enquiries e WHERE ${ENQUIRY_WAITING}) AS waiting_enquiries,
         (SELECT COUNT(*) FROM users WHERE created_at >= ${startExpr} AND COALESCE(is_guest, false) = false) AS signups,
         (SELECT COUNT(*) FROM users WHERE ${prevWindow} AND COALESCE(is_guest, false) = false) AS signups_prev
     `),
@@ -505,6 +509,7 @@ export async function getDashboardInsights(
       overdueTasks: int(eng?.overdue_tasks),
       openTasks: int(eng?.open_tasks),
       pendingRfqs: int(eng?.pending_rfqs),
+      waitingEnquiries: int(eng?.waiting_enquiries),
       churnHigh: int(health?.high),
       expiringBatches: int(cat?.expiring_batches),
       expiredBatches: int(cat?.expired_batches),

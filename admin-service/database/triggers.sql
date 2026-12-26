@@ -347,6 +347,14 @@ CREATE TRIGGER trg_audit_product_faqs AFTER INSERT OR DELETE OR UPDATE ON public
 
 
 --
+-- Name: channel_enquiries trg_audit_channel_enquiries; Type: TRIGGER; Schema: public; Owner: -
+-- What the staff did with an enquiry; nothing of the buyer goes into the log.
+--
+
+CREATE TRIGGER trg_audit_channel_enquiries AFTER DELETE OR UPDATE ON public.channel_enquiries FOR EACH ROW EXECUTE FUNCTION public.audit_row_change('status,assigned_to,quotation_id,replied_at,product_id,variant_id');
+
+
+--
 -- Price history (product_price_history): one statement-level trigger per event, since transition tables allow one.
 --
 

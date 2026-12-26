@@ -57,7 +57,7 @@ export interface AmazonCreds {
 }
 
 /** Decrypt + parse a stored credential blob for a provider under a specific tenant, or null. */
-async function tenantConfigFor(tenantId: string, provider: string): Promise<Record<string, any> | null> {
+export async function tenantConfigFor(tenantId: string, provider: string): Promise<Record<string, any> | null> {
   const row = await getIntegrationCredential(tenantId, provider)
   if (!row || row.status !== 'connected') return null
   try {

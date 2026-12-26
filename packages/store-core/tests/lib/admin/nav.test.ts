@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { ADMIN_NAV, groupShortLabel, navLinkLocked, navLinkVisible } from '@/lib/admin/nav'
+import { ADMIN_NAV, groupShortLabel, navLinkLocked, navLinkVisible, withSalesChannels } from '@/lib/admin/nav'
 import { getScopeForPath } from '@/lib/auth/scopes'
 import { humanisePlan, lockedBenefits, lockedFeatureName, planUpgradeUrl } from '@/lib/admin/plan-locked'
+import type { SalesChannelSpec } from '@/lib/marketplace/channels'
 
 const link = (href: string) => ADMIN_NAV.find(l => l.href === href)!
 
@@ -87,6 +88,28 @@ describe('sidebar groups', () => {
 
   it('keeps the plan-locked route out of the scope map', () => {
     expect(getScopeForPath('/admin/plan-locked')).toBeNull()
+  })
+})
+
+describe('Sales channels', () => {
+  const group = (links: typeof ADMIN_NAV) => links.filter(l => l.group === 'Sales channels').map(l => l.href)
+
+  it('keeps the first four in place and ends with "Add a sales channel", which whoever sees orders opens', () => {
+    expect(group(ADMIN_NAV)).toEqual(['/admin/amazon', '/admin/flipkart', '/admin/myntra', '/admin/ajio', '/admin/channels'])
+    expect(link('/admin/channels').scope).toBe('orders:read')
+    expect(getScopeForPath('/admin/channels')).toBe('orders:read')
+    expect(getScopeForPath('/admin/channels/nope')).toBe('orders:read')
+  })
+
+  it('puts a connected or opened channel before it, behind that channel\'s own scope', () => {
+    const extra = withSalesChannels(ADMIN_NAV, [{ id: 'demo', name: 'Demo Market' } as SalesChannelSpec])
+    expect(group(extra)).toEqual(['/admin/amazon', '/admin/flipkart', '/admin/myntra', '/admin/ajio', '/admin/channels/demo', '/admin/channels'])
+    expect(extra.find(l => l.href === '/admin/channels/demo')).toMatchObject({ label: 'Demo Market', scope: 'demo:read', group: 'Sales channels' })
+    expect(withSalesChannels(ADMIN_NAV, [])).toEqual(ADMIN_NAV)
+  })
+
+  it('leaves "Add a sales channel" out where the store\'s country is offered no channel', () => {
+    expect(group(withSalesChannels(ADMIN_NAV, [], false))).toEqual(['/admin/amazon', '/admin/flipkart', '/admin/myntra', '/admin/ajio'])
   })
 })
 

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import MarketplaceConsole from '@/components/admin/marketplace/MarketplaceConsole'
 import { renderAs, res, routeFetch, callsTo } from './marketplace-kit'
+import { CHANNEL_PANELS } from '@/components/admin/marketplace/channel-panels'
 
 // MarketplaceConsole: the per-marketplace shell. Connection status loads first; until connected only the
 // connect panel, listings and brand approvals are offered; once connected the tabs switch the body. Every
@@ -119,6 +120,25 @@ describe('MarketplaceConsole', () => {
     renderAs(<MarketplaceConsole channel="flipkart" />)
     expect(await screen.findByText(text)).toBeInTheDocument()
     expect(screen.queryByText('Connect Flipkart first')).toBeNull()
+  })
+
+  it("places a channel's own panels: its files on the import tab, its listing state above the listings", async () => {
+    CHANNEL_PANELS.ajio = { files: ({ channel }) => <div>files of {channel}</div>, listings: ({ channel }) => <div>state of {channel}</div> }
+    try {
+      params = 'tab=import'
+      routeFetch([[CONN, res(status({ channel: 'ajio' }))]])
+      const first = renderAs(<MarketplaceConsole channel="ajio" />)
+      expect(await screen.findByText('files of ajio')).toBeInTheDocument()
+      expect(screen.queryByText('ajio import')).toBeNull()
+      first.unmount()
+      params = 'tab=listings'
+      routeFetch([[CONN, res(status({ channel: 'ajio' }))]])
+      renderAs(<MarketplaceConsole channel="ajio" />)
+      expect(await screen.findByText('state of ajio')).toBeInTheDocument()
+      expect(screen.getByText('listings panel')).toBeInTheDocument()
+    } finally {
+      delete CHANNEL_PANELS.ajio
+    }
   })
 
   it('opens the gear straight away for ?connect=1', async () => {

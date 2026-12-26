@@ -6,6 +6,7 @@ import { CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/filters/fields/cash-sa
 import { CATEGORY_FIELDS, CATEGORY_SEARCH } from '@/lib/filters/fields/categories'
 import { COUPON_FIELDS, COUPON_SEARCH } from '@/lib/filters/fields/coupons'
 import { CUSTOMER_FIELDS, CUSTOMER_SEARCH } from '@/lib/filters/fields/customers'
+import { ENQUIRY_FIELDS, ENQUIRY_SEARCH } from '@/lib/filters/fields/enquiries'
 import { ORDER_FIELDS, ORDER_SEARCH } from '@/lib/filters/fields/orders'
 import { PICKUP_FIELDS, PICKUP_SEARCH } from '@/lib/filters/fields/pickups'
 import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
@@ -34,6 +35,7 @@ export const KIND_SCOPE: Record<RecordKind, string> = {
   task: 'tasks:read',
   pickup: 'warehouses:read',
   rfq: 'business_rfqs:read',
+  enquiry: 'enquiries:read',
   coupon: 'coupons:read',
   review: 'reviews:read',
   subscription: 'subscriptions:read',
@@ -67,6 +69,7 @@ export const BROWSE_KINDS = [
   'purchase_order',
   'supplier',
   'rfq',
+  'enquiry',
   'task',
   'coupon',
   'subscription',
@@ -92,6 +95,7 @@ export const KIND_FILTERS: Record<BrowseKind, KindFilters> = {
   purchase_order: { entity: 'purchase-orders', fields: PO_FIELDS, search: PO_SEARCH },
   supplier: { entity: 'suppliers', fields: SUPPLIER_FIELDS, search: SUPPLIER_SEARCH },
   rfq: { entity: 'business_rfqs', fields: RFQ_FIELDS, search: RFQ_SEARCH },
+  enquiry: { entity: 'enquiries', fields: ENQUIRY_FIELDS, search: ENQUIRY_SEARCH },
   task: { entity: 'tasks', fields: TASK_FIELDS, search: TASK_SEARCH },
   coupon: { entity: 'coupons', fields: COUPON_FIELDS, search: COUPON_SEARCH },
   subscription: { entity: 'subscriptions', fields: SUBSCRIPTION_FIELDS, search: SUBSCRIPTION_SEARCH },

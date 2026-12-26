@@ -10,6 +10,7 @@ import { loadSellableUnits, parseUnitKey, type SellableUnit, type UnitListing } 
 import { gapMessage, templateGaps, templateRowsFor } from '@/lib/channel-standard/field-maps/template'
 import { buildImagePack, imageSpec, MAX_PACK_IMAGES } from './images'
 import { mappingProblems, matchSkuReport, recentListingTasks, saveListingMappings, submitUnits, suggestSkuColumns, type ListingTaskRow, type SkuReportField } from './listings'
+import { pushMarketplacePrices } from './prices'
 import { getAdapter } from './registry'
 import { importSettlementLines, pullSettlements, loadChannelSettlements, mappingErrors, normalizeSettlementRows, fileRef, groupPayouts, saveSettlementMapping, savedSettlementMapping, suggestSettlementColumns, SETTLEMENT_FIELDS, type SettlementMapping } from './settlements'
 import { cellText, readSheet } from './sheet'
@@ -374,6 +375,32 @@ export async function stockPush(channel: MarketplaceChannel, admin: AdminJWTPayl
           return getAdapter(channel, creds).fileOnly ? [`${CHANNEL_LABEL[channel]} has no stock API: download the stock file instead.`] : []
         },
         apply: () => pushMarketplaceStock(channel),
+      },
+      actorOf(admin),
+      false
+    )
+    if (!outcome.ok) return refused(outcome.problems, 409)
+    return NextResponse.json(outcome.result)
+  } catch (e) {
+    return channelError(e)
+  }
+}
+
+/** POST: the store's prices, to a channel that takes them apart from its listings. */
+export async function pricesPush(channel: MarketplaceChannel, admin: AdminJWTPayload): Promise<NextResponse> {
+  try {
+    const outcome = await runChange(
+      {
+        channel,
+        action: 'prices.push',
+        entityType: 'listing',
+        summary: `Pushed prices to ${CHANNEL_LABEL[channel]}`,
+        validate: async () => {
+          const creds = await resolveMarketplaceCreds(channel)
+          if (!creds) return [`Connect ${CHANNEL_LABEL[channel]} first.`]
+          return getAdapter(channel, creds).pushPrices ? [] : [`${CHANNEL_LABEL[channel]} takes prices with the listing: send the listings instead.`]
+        },
+        apply: () => pushMarketplacePrices(channel),
       },
       actorOf(admin),
       false

@@ -83,6 +83,7 @@ export const ENTITY_ROUTES: Record<string, (id: string) => string> = {
   coupon: id => `/admin/coupons/${id}/view`,
   supplier: id => `/admin/suppliers/${id}/view`,
   rfq: id => `/admin/business/rfqs/${id}/view`,
+  enquiry: id => `/admin/enquiries/${id}/view`,
   category: id => `/admin/categories/${id}/view`,
   brand: id => `/admin/brands/${id}/view`,
   campaign: kind => `/admin/campaigns/${kind}`,

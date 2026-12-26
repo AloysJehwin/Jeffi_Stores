@@ -103,6 +103,10 @@ export async function processEvent(id: string): Promise<ProcessResult> {
       return { outcome: 'done' }
     }
     const event: PushEvent = { key: ev.event_key, type: ev.event_type ?? '', externalOrderId: ev.external_order_id, occurredAt: iso(ev.occurred_at), payload: ev.payload }
+    if (adapter.handleEvent && (await adapter.handleEvent(event))) {
+      await query(`UPDATE marketplace_webhook_events SET status = 'done', processed_at = now(), last_error = NULL WHERE id = $1`, [ev.id])
+      return { outcome: 'done' }
+    }
     const order = adapter.normalize(adapter.hydrate ? await adapter.hydrate(event) : event)
     if (!order) {
       await query(`UPDATE marketplace_webhook_events SET status = 'ignored', processed_at = now(), last_error = NULL WHERE id = $1`, [ev.id])
@@ -110,6 +114,7 @@ export async function processEvent(id: string): Promise<ProcessResult> {
     }
     if (order.channel !== ev.channel) throw new Error(`Event for ${order.channel} recorded under ${ev.channel}`)
     const r = await upsertMarketplaceOrder(order)
+    if (adapter.afterOrder) await adapter.afterOrder(r.orderId, order)
     await afterOrderEvent(order, r)
     await query(`UPDATE marketplace_webhook_events SET status = 'done', processed_at = now(), last_error = NULL, marketplace_order_id = $2 WHERE id = $1`, [
       ev.id,

@@ -4,6 +4,7 @@ import { ORDERS_ENTITY } from './entities/orders'
 import { REPLACEMENTS_ENTITY, RETURNS_ENTITY } from './entities/returns'
 import { PACKING_ENTITY } from './entities/packing-slips'
 import { RFQ_ENTITY } from './entities/business-rfqs'
+import { ENQUIRIES_ENTITY } from './entities/enquiries'
 import { B2B_ENTITY } from './entities/business-customers'
 import { MESSAGING_ENTITY } from './entities/messaging'
 import { AMAZON_LISTINGS_ENTITY } from './entities/amazon-listings'
@@ -35,6 +36,7 @@ export const FILTER_ENTITIES: Record<string, FilterEntity> = {
   returns: RETURNS_ENTITY as unknown as FilterEntity,
   replacements: REPLACEMENTS_ENTITY as unknown as FilterEntity,
   business_rfqs: RFQ_ENTITY as unknown as FilterEntity,
+  enquiries: ENQUIRIES_ENTITY as unknown as FilterEntity,
   business_customers: B2B_ENTITY as unknown as FilterEntity,
   messaging: MESSAGING_ENTITY as unknown as FilterEntity,
   'amazon.listings': AMAZON_LISTINGS_ENTITY as unknown as FilterEntity,

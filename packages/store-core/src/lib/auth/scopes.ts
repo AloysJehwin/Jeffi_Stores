@@ -360,6 +360,21 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     routes: ['/admin/quotations'],
     group: 'Sales',
   },
+  // Buyers' enquiries from IndiaMART, TradeIndia and JustDial.
+  {
+    key: 'enquiries:read',
+    label: 'Enquiries (Read)',
+    description: 'View enquiries that buyers send on IndiaMART, TradeIndia and JustDial',
+    routes: ['/admin/enquiries'],
+    group: 'Sales',
+  },
+  {
+    key: 'enquiries:write',
+    label: 'Enquiries (Write)',
+    description: 'Answer, assign and quote enquiries, and connect the sites they come from',
+    routes: ['/admin/enquiries'],
+    group: 'Sales',
+  },
   {
     key: 'invoices:read',
     label: 'Invoices (Read)',
@@ -1135,6 +1150,9 @@ export function getScopeForPath(pathname: string): string | null {
       }
     }
   }
+  // The page that offers every sales channel, and the 404 of a name no channel has: whoever sees orders. A channel's
+  // own page matched its scope above.
+  if (pathname === '/admin/channels' || pathname.startsWith('/admin/channels/')) return 'orders:read'
 
   if (pathname.startsWith('/api/admin/notifications')) return 'notifications:read'
   if (pathname.startsWith('/api/admin/setup-guide')) return 'setup_guide:read'
@@ -1153,6 +1171,7 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/gst')) return 'gst:read'
   if (pathname.startsWith('/api/admin/labels')) return 'labels:read'
   if (pathname.startsWith('/api/admin/quotations')) return 'quotations:read'
+  if (pathname.startsWith('/api/admin/enquiries')) return 'enquiries:read'
   if (pathname.startsWith('/api/admin/invoices')) return 'invoices:read'
   // Warehouses section and packing station. The trailing slash keeps /api/admin/packing-slips out.
   if (pathname.startsWith('/api/admin/warehouses')) return 'warehouses:read'

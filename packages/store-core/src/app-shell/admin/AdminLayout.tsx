@@ -15,10 +15,12 @@ import { getSiteControls, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getHost } from '@/lib/tenancy/get-host'
 import { LogOut } from 'lucide-react'
 import { SETTINGS_HUB_TABS, visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
-import { ADMIN_NAV, navLinkLocked, navLinkVisible } from '@/lib/admin/nav'
+import { ADMIN_NAV, navLinkLocked, navLinkVisible, withSalesChannels } from '@/lib/admin/nav'
 import { buildAdminSearchIndex } from '@/lib/admin/search/registry'
 import { localizeNavLinks, localizeSearchEntries } from '@/lib/admin/nav-i18n'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { menuChannels } from '@/lib/marketplace/channel-offers'
+import { channelsOfferedIn } from '@/lib/marketplace/channels'
 
 export async function generateMetadata() {
   const { name } = await getStoreIdentity()
@@ -51,7 +53,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // Plan-locked pages stay in their place, flagged.
   const lockedScopes = session?.lockedScopes
-  const filteredNavLinks = ADMIN_NAV.flatMap(link => {
+  const india = region?.isIndia !== false
+  const nav = withSalesChannels(ADMIN_NAV, await menuChannels(india).catch(() => []), channelsOfferedIn(india).length > 0)
+  const filteredNavLinks = nav.flatMap(link => {
     if (navLinkVisible(link, role, scopes, region)) {
       return [
         link.href === '/admin/settings'

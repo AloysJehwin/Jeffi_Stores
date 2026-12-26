@@ -3011,17 +3011,30 @@
     "info": {
       "myntra": {
         "description": "Orders, returns, packing, stock, payouts and listing sheets through the Seller API",
-        "loadingDescription": "Orders pushed by Myntra, listings, stock, returns and settlements"
+        "loadingDescription": "Orders pushed by Myntra, listings, stock, returns and settlements",
+        "needs": "A Myntra seller account with Seller API access: the merchant ID and secret key Myntra issues, and your store (warehouse) codes."
       },
       "ajio": {
-        "description": "Orders and returns from AJIO reports, the stock file, listings and settlements"
+        "description": "Orders and returns from AJIO reports, the stock file, listings and settlements",
+        "needs": "An AJIO dropship account and its POB ID. Orders, returns and payments come from the reports you download from AJIO."
       },
       "flipkart": {
-        "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements"
+        "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements",
+        "needs": "A Flipkart seller account with developer access: the application ID and secret from Seller Hub, and your location ID."
       },
       "jiomart": {
-        "description": "JioMart orders, labels and dispatch through Fynd Konnect or the portal's files, listings, stock, returns and payouts"
+        "description": "JioMart orders, labels and dispatch through Fynd Konnect or the portal's files, listings, stock, returns and payouts",
+        "needs": "A JioMart seller account. To work by itself: a Fynd Konnect account, its user name and password, and your selling location IDs. Otherwise only the files from the JioMart seller portal."
+      },
+      "amazon": {
+        "needs": "An Amazon Seller Central account and an SP-API app of your own: its LWA client ID and secret, and the app ID."
       }
+    },
+    "offers": {
+      "description": "Every marketplace this store can sell on. A new one joins the menu once you open or connect it.",
+      "needs": "What you need",
+      "none": "No marketplace is offered for stores in your country yet.",
+      "open": "Open"
     },
     "console": {
       "connected": "{channel} connected.",

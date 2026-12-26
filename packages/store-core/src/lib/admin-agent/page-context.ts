@@ -8,7 +8,7 @@ import type { PageContext } from './conversations'
 
 export const MAX_PROPOSALS_PER_TURN = 25
 
-const PAGE_KINDS = new Set(['product', 'order', 'customer', 'invoice', 'quotation', 'coupon', 'supplier', 'rfq', 'category', 'brand', 'campaign', 'task'])
+const PAGE_KINDS = new Set(['product', 'order', 'customer', 'invoice', 'quotation', 'coupon', 'supplier', 'rfq', 'enquiry', 'category', 'brand', 'campaign', 'task'])
 
 // Tools that read or change a record of each kind; the propose_ ones (and mark_order_shipped) change it.
 // Every record a task can link to also gets its tasks and Create task (records: [{ kind, id }]).
@@ -50,6 +50,7 @@ const TOOLS_FOR_KIND: Record<string, string[]> = {
   campaign: ['get_change_log', 'get_campaign', 'propose_update_campaign_template'],
   supplier: ['get_change_log', ...RECORD_TASK_TOOLS],
   rfq: ['get_change_log', ...RECORD_TASK_TOOLS],
+  enquiry: ['list_enquiries', 'get_change_log', 'propose_update_enquiry', ...RECORD_TASK_TOOLS],
   // An issue (OPS-42): its id is the key.
   task: [
     'get_task',
@@ -94,6 +95,7 @@ const LISTS: Record<string, { list: string; kind?: string }> = {
   '/admin/packing-slips': { list: 'packing_slips' },
   '/admin/cash-sale': { list: 'cash_sale' },
   '/admin/business/rfqs': { list: 'business_rfqs' },
+  '/admin/enquiries': { list: 'enquiries', kind: 'enquiry' },
   '/admin/business/customers': { list: 'business_customers' },
 }
 

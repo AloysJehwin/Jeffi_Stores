@@ -43,6 +43,9 @@ export async function runMarketplaceSync(channel: MarketplaceChannel) {
         if (!events.length) return 0
         const { ids } = await recordEvents(channel, events, 'poll')
         await processEvents(ids, 30_000)
+        // Stored, so received: replays too, in case an earlier acknowledgement was lost.
+        const orders = [...new Set(events.map(e => e.externalOrderId).filter((id): id is string => !!id))]
+        if (orders.length) await adapter.ack(orders)
         return ids.length
       })
     }

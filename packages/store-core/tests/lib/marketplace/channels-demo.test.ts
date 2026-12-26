@@ -1,6 +1,6 @@
 import { DEMO, DEMO_IN } from '../../helpers/demo-channel'
 import { describe, expect, it } from 'vitest'
-import { channelApiBase, channelPagePath, channelWebhookPath, offeredIn, registerSalesChannel, salesChannel, sharedRouteSpecs } from '@/lib/marketplace/channels'
+import { channelApiBase, channelPagePath, channelsOfferedIn, channelWebhookPath, offeredIn, registerSalesChannel, salesChannel, sharedRouteSpecs } from '@/lib/marketplace/channels'
 import { CHANNEL_LABEL, MARKETPLACE_CHANNELS, ORDER_CHANNELS, ORDER_PREFIX, isMarketplaceChannel, isOrderChannel } from '@/lib/marketplace/types'
 import { MARKETPLACE_LABELS, MARKETPLACE_SOURCES, MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { CHANNELS, CHANNEL_INFO, CHANNEL_LOCKS } from '@/lib/channels/types'
@@ -47,6 +47,9 @@ describe('a made-up channel in the description', () => {
     expect(offeredIn(DEMO, false)).toBe(true)
     expect(offeredIn(DEMO_IN, false)).toBe(false)
     expect(offeredIn(DEMO_IN, true)).toBe(true)
+    expect(channelsOfferedIn(false).map(c => c.id)).toContain('demo')
+    expect(channelsOfferedIn(false).map(c => c.id)).not.toContain('demo_in')
+    expect(channelsOfferedIn(true).map(c => c.id)).toEqual(expect.arrayContaining(['amazon', 'demo', 'demo_in']))
     // The same apps serve them as serve Flipkart's.
     const same = (host: string, path: string, old: string) => expect([path, routeFor(host, path)]).toEqual([path, routeFor(host, old)])
     same('admin-acme.jeffistores.in', '/api/admin/marketplaces/demo/console', '/api/admin/flipkart/console')
@@ -55,12 +58,12 @@ describe('a made-up channel in the description', () => {
     same('admin-acme.jeffistores.in', '/admin/channels/demo', '/admin/flipkart')
   })
 
-  it('is a channel of the alerts, changes and runs, with three job locks of its own', () => {
+  it('is a channel of the alerts, changes and runs, with four job locks of its own', () => {
     expect(CHANNELS.slice(-2)).toEqual(['demo', 'demo_in'])
     expect(parseChannel('demo')).toBe('demo')
     expect(CHANNEL_INFO[demo]).toEqual({ label: 'Demo Market', path: '/channels/demo', readScope: 'demo:read' })
     const locks = Object.entries(CHANNEL_LOCKS).filter(([k]) => k.startsWith('demo_'))
-    expect(locks.map(([k]) => k).sort()).toEqual(['demo_in_settlements', 'demo_in_stock', 'demo_in_sync', 'demo_settlements', 'demo_stock', 'demo_sync'])
+    expect(locks.map(([k]) => k).sort()).toEqual(['demo_in_prices', 'demo_in_settlements', 'demo_in_stock', 'demo_in_sync', 'demo_prices', 'demo_settlements', 'demo_stock', 'demo_sync'])
     const all = Object.values(CHANNEL_LOCKS)
     expect(new Set(all).size).toBe(all.length)
     for (const [, n] of locks) expect(n).toBeGreaterThanOrEqual(84300000)
@@ -110,7 +113,7 @@ describe('a made-up channel in the description', () => {
 
   it('has a setup step after the first marketplaces, read as theirs are', async () => {
     const ids = STEPS.filter(x => x.section === 'marketplaces').map(x => x.id)
-    expect(ids.slice(ids.indexOf('flipkart'))).toEqual(['flipkart', 'demo', 'demo_in'])
+    expect(ids.slice(ids.indexOf('flipkart'), ids.indexOf('flipkart') + 3)).toEqual(['flipkart', 'demo', 'demo_in'])
     expect(STEPS.find(x => x.id === 'demo')).toMatchObject({ title: 'Demo Market', scope: 'demo:read', href: '/admin/channels/demo', connect: '/admin/channels/demo?connect=1', optional: true })
     const ctx = { marketplace: async (c: string) => (c === 'demo' ? { mode: 'sandbox' } : null), alerts: async () => [] }
     expect(await RESOLVERS.demo(ctx as never)).toMatchObject({ status: 'in_progress' })

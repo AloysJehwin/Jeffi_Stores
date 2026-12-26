@@ -169,6 +169,7 @@ export const sharedRouteSpecs = (): readonly SalesChannelSpec[] => LIST.filter(c
 export const channelScopes = (id: string) => ({ read: `${id}:read`, write: `${id}:write`, orders: `${id}_orders:write` })
 
 export const offeredIn = (spec: SalesChannelSpec, india: boolean): boolean => spec.countries === 'all' || india
+export const channelsOfferedIn = (india: boolean): SalesChannelSpec[] => salesChannels().filter(s => offeredIn(s, india))
 
 /** Admin page, without the /admin prefix. */
 export const channelPagePath = (spec: SalesChannelSpec): string => (spec.own ? `/${spec.id}` : `/channels/${spec.id}`)

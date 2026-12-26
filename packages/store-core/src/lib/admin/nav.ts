@@ -1,6 +1,7 @@
 import { hasScope, isPlanLocked, roleMayHold } from '@/lib/auth/scopes'
 import { visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 import type { StoreRegion } from '@/lib/region/store-region'
+import { channelPagePath, channelScopes, type SalesChannelSpec } from '@/lib/marketplace/channels'
 
 // The admin sidebar, and the pages the global search starts from (lib/admin/search/registry.ts).
 export interface AdminNavLink {
@@ -89,6 +90,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/reviews', label: 'Reviews', scope: 'reviews:read', group: 'Customers' },
   { href: '/admin/business/customers', label: 'Business customers', scope: 'business_customers:read', group: 'Customers' },
   { href: '/admin/business/rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', group: 'Customers' },
+  { href: '/admin/enquiries', label: 'Enquiries', scope: 'enquiries:read', group: 'Customers', indiaOnly: true },
   { href: '/admin/support', label: 'Support', scope: 'customers:read', group: 'Conversations' },
   { href: '/admin/whatsapp', label: 'WhatsApp', scope: 'whatsapp:read', group: 'Conversations', badge: 'whatsapp', indiaOnly: true },
   { href: '/admin/campaigns', label: 'Campaigns', scope: 'campaigns:read', group: 'Marketing' },
@@ -110,6 +112,8 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/flipkart', label: 'Flipkart', scope: 'flipkart:read', group: 'Sales channels' },
   { href: '/admin/myntra', label: 'Myntra', scope: 'myntra:read', group: 'Sales channels' },
   { href: '/admin/ajio', label: 'AJIO', scope: 'ajio:read', group: 'Sales channels' },
+  // Every channel offered in the store's country; a newer one joins this group once connected or opened there.
+  { href: '/admin/channels', label: 'Add a sales channel', scope: 'orders:read', group: 'Sales channels', exactMatch: true },
   { href: '/admin/financial', label: 'Financial', scope: 'financial:read', group: 'Finance' },
   { href: '/admin/financial/upi', label: 'Payment confirmations', scope: 'financial:read', group: 'Finance' },
   { href: '/admin/invoices', label: 'Invoices', scope: 'invoices:read', group: 'Finance' },
@@ -128,6 +132,15 @@ export const ADMIN_NAV: AdminNavLink[] = [
   // The Settings hub: Account, Team, Service accounts and Audit log tabs (lib/admin/settings-hub).
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
 ]
+
+/** The channels without pages of their own that the store connected or opened (lib/marketplace/channel-offers), before "Add a sales channel";
+ *  that entry goes where the store's country is offered no channel. */
+export function withSalesChannels(links: AdminNavLink[], channels: readonly SalesChannelSpec[], offered = true): AdminNavLink[] {
+  if (!offered) return links.filter(l => l.href !== '/admin/channels')
+  const extra = channels.map(c => ({ href: `/admin${channelPagePath(c)}`, label: c.name, scope: channelScopes(c.id).read, group: 'Sales channels' }))
+  const at = links.findIndex(l => l.href === '/admin/channels')
+  return at < 0 ? [...links, ...extra] : [...links.slice(0, at), ...extra, ...links.slice(at)]
+}
 
 /** Whether stores of this country have the page at all. No region reads India. */
 export const navLinkInCountry = (link: AdminNavLink, region?: Pick<StoreRegion, 'isIndia'>): boolean =>
