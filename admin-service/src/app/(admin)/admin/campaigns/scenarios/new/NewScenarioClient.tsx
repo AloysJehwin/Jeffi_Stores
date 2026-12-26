@@ -23,6 +23,7 @@ import ScenarioFilterBuilder from './_components/ScenarioFilterBuilder'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 
 interface Validation {
   ok: boolean
@@ -38,7 +39,7 @@ interface DryRun {
   count: number
   sample: string[]
   productCount: number | null
-  productSample: Array<{ name: string; price: number | null; image_url: string | null }>
+  productSample: Array<{ name: string; price: number | null; price_varies?: boolean; pack?: string | null; image_url: string | null }>
   elapsedMs: number | null
 }
 
@@ -58,10 +59,17 @@ function slugify(s: string): string {
 
 export default function NewScenarioClient({ initialDraftId }: { initialDraftId?: string | null }) {
   const t = useTranslations('admin.customers')
+  const tk = useTranslations('admin.kit')
   const sf = useStoreFormatters()
   const india = useStoreIsIndia()
   const currency = useStoreConfig().region?.currency
   const router = useRouter()
+  const unitWord = useUnitWord()
+  const priceOf = (p: DryRun['productSample'][number]) => {
+    const n = Math.round(p.price ?? 0)
+    const price = (india ? `₹${formatNumber(n)}` : sf.money(n, { fractionDigits: 0 })) + (p.pack ? ` / ${unitWord(p.pack)}` : '')
+    return p.price_varies ? tk('abroad.fromPrice', { price }) : price
+  }
   const { showToast } = useToast()
   const confirm = useConfirm()
 
@@ -674,7 +682,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                             <p className="text-xs font-semibold text-foreground truncate" title={p.name}>{p.name}</p>
                             {p.price != null && (
                               <p className="text-[10px] text-foreground-muted">
-                                {india ? <>₹{formatNumber(Math.round(p.price))}</> : sf.money(Math.round(p.price), { fractionDigits: 0 })}
+                                {priceOf(p)}
                               </p>
                             )}
                           </div>

@@ -1,0 +1,209 @@
+// @vitest-environment node
+//
+// DB-backed (jeffi_test): the mails a store sends say what the shop asks. "From …" where a product's options cost differently,
+// a whole pack's price where only packs are sold, and for a cart line the price of the unit that lies in the cart.
+// Each case runs in a transaction that is rolled back; no mail leaves.
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
+import type { PoolClient } from 'pg'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
+import { endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+
+const tx = vi.hoisted(() => ({ client: null as PoolClient | null, mails: [] as Array<{ to: string; html: string; text?: string }> }))
+vi.mock('@/lib/shared/db', async importOriginal => {
+  const real = await importOriginal<typeof import('@/lib/shared/db')>()
+  const run = async (sql: string, params?: unknown[]) => tx.client!.query(sql, params)
+  // A sweep's own read-only transaction becomes a savepoint of the case's.
+  const own = {
+    query: (sql: string, params?: unknown[]) =>
+      run(/^BEGIN/.test(sql) ? 'SAVEPOINT sweep' : /^ROLLBACK/.test(sql) ? 'ROLLBACK TO SAVEPOINT sweep' : sql, params),
+    release: () => {},
+  }
+  return {
+    ...real,
+    query: (sql: string, params?: unknown[]) => (tx.client ? run(sql, params) : real.query(sql, params)),
+    queryOne: async (sql: string, params?: unknown[]) => (tx.client ? ((await run(sql, params)).rows[0] ?? null) : real.queryOne(sql, params)),
+    queryMany: async (sql: string, params?: unknown[]) => (tx.client ? (await run(sql, params)).rows : real.queryMany(sql, params)),
+    getClient: async () => (tx.client ? own : real.getClient()),
+  }
+})
+vi.mock('@/lib/shared/mail-audit', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/shared/mail-audit')>()),
+  sendAuditedMail: async (mail: { to: string; html: string }) => {
+    tx.mails.push(mail)
+    return { messageId: 'kept-here' }
+  },
+}))
+
+describe.skipIf(!API_DB_ENABLED)('the prices in the mails a store sends (real DB)', () => {
+  let c: PoolClient
+  let user = ''
+  let category = ''
+  let ids: Record<string, string> = {}
+  const tag = uniqueSuffix()
+  const email = `apitest-mail-price-${tag}@jeffi.test`
+  const sql = async (text: string, params?: unknown[]) => (await c.query(text, params)).rows
+  const id = async (text: string, params: unknown[]) => (await sql(`${text} RETURNING id`, params))[0].id as string
+
+  const product = (name: string, price: number, options = false) =>
+    id(`INSERT INTO products (name, slug, sku, base_price, has_variants, category_id, is_active, stock_status) VALUES ($1, $1, $1, $2, $3, $4, true, 'In Stock')`, [
+      `${name}-${tag}`, price, options, category,
+    ])
+  const option = (of: string, name: string, price: number) =>
+    id(`INSERT INTO product_variants (product_id, sku, variant_name, price, is_active, stock_status) VALUES ($1, $2, $2, $3, true, 'In Stock')`, [ids[of], `${name}-${tag}`, price])
+  const subOption = (of: string, variant: string, name: string, price: number) =>
+    id(`INSERT INTO product_sub_variants (product_id, variant_id, sku, sub_variant_name, price) VALUES ($1, $2, $3, $3, $4)`, [ids[of], variant, `${name}-${tag}`, price])
+  const inCart = (of: string, quantity: number, each: number, unit = 'unit', variant: string | null = null, subVariant: string | null = null) =>
+    sql(
+      `INSERT INTO cart_items (user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW() - INTERVAL '1 day')`,
+      [user, ids[of], variant, subVariant, quantity, each, unit]
+    )
+
+  /** The mails that `send` sends, as what each says of every product in it: [quantity, price]. */
+  const said = async (kind: string, send: (campaign: any) => Promise<unknown>) => {
+    const campaign = (
+      await sql(
+        `INSERT INTO campaigns (kind, name, subject_template, body_template) VALUES ($1, $1, 'Hello', '{itemsHtml}')
+         ON CONFLICT (kind) DO UPDATE SET enabled = true, body_template = '{itemsHtml}', template_mode = 'richtext', email_template_slug = NULL,
+           coupon_id = NULL, discount_percent = 0, parameters = '{}' RETURNING *`,
+        [kind]
+      )
+    )[0]
+    await sql('DELETE FROM email_campaigns_sent WHERE user_id = $1', [user])
+    tx.mails.length = 0
+    await send(campaign)
+    const rows = tx.mails.flatMap(mail => [...mail.html.matchAll(/font-size:15px;">([^<]+)<\/(?:a|span)>([\s\S]*?)<\/tr>/g)])
+    return Object.fromEntries(
+      rows.map(([, name, rest]) => [name.replace(`-${tag}`, ''), [rest.match(/Qty: ([^<]+)</)?.[1] ?? null, rest.match(/white-space:nowrap;">([\s\S]*?)<\/td>/)?.[1]]])
+    )
+  }
+
+  beforeAll(() => requireTestDb())
+  beforeEach(async () => {
+    const db = await import('@/lib/shared/db')
+    c = await db.getClient()
+    await c.query('BEGIN')
+    tx.client = c
+    user = await id(`INSERT INTO users (email, first_name, last_name) VALUES ($1, 'Price', 'Tester')`, [email])
+    category = await id(`INSERT INTO categories (name, slug) VALUES ($1, $1)`, [`mail-${tag}`])
+    ids = {}
+    ids.mug = await product('mug', 0, true)
+    ids.red = await option('mug', 'red', 120)
+    await option('mug', 'blue', 100)
+    // Both its own price and its option's are from before it was sold by the size.
+    ids.tea = await product('tea', 999, true)
+    ids.loose = await option('tea', 'loose', 40)
+    ids.half = await subOption('tea', ids.loose, 'half', 75)
+    await subOption('tea', ids.loose, 'quarter', 60)
+    ids.pin = await product('pin', 999, true)
+    for (const name of ['round', 'square']) await option('pin', name, 30)
+    ids.nails = await product('nails', 23.6)
+    await sql(`INSERT INTO product_units (product_id, unit, factor, dimension, is_base, min_qty, qty_step) VALUES ($1, 'box', 10, 'count', true, 1, 1)`, [ids.nails])
+    ids.cup = await product('cup', 25)
+  })
+  afterEach(async () => {
+    tx.client = null
+    await c.query('ROLLBACK')
+    c.release()
+  })
+  afterAll(endPool)
+
+  const OFFERED = { mug: [null, 'From ₹100'], tea: [null, 'From ₹60'], pin: [null, '₹30'], nails: [null, '₹236 / box'], cup: [null, '₹25'] }
+  const goods = () => (['mug', 'tea', 'pin', 'nails', 'cup'] as const).map(name => [name, ids[name]] as const)
+
+  it('the mails that suggest a product', async () => {
+    const { viewedProduct } = await import('@/lib/campaigns/scenarios/viewed-product')
+    const { viewedCategory } = await import('@/lib/campaigns/scenarios/viewed-category')
+    const { replenishment } = await import('@/lib/campaigns/scenarios/replenishment')
+    const { wishlistReminder } = await import('@/lib/campaigns/scenarios/wishlist-reminder')
+    for (const scenario of [viewedProduct, replenishment]) {
+      const each: Record<string, unknown> = {}
+      for (const [, product_id] of goods())
+        Object.assign(each, await said(scenario.kind, campaign => scenario.send({ user_id: user, product_id } as any, { campaign, params: scenario.defaultParams } as any)))
+      expect([scenario.kind, each]).toEqual([scenario.kind, OFFERED])
+    }
+    for (const [, pid] of goods()) await sql(`INSERT INTO wishlist_items (user_id, product_id) VALUES ($1, $2)`, [user, pid])
+    const many = { maxItemsPerEmail: 9 }
+    expect(await said('wishlist_reminder', campaign => wishlistReminder.send({ user_id: user } as any, { campaign, params: { ...wishlistReminder.defaultParams, ...many } } as any))).toEqual(OFFERED)
+    expect(
+      await said('viewed_category', campaign => viewedCategory.send({ user_id: user, category_id: category } as any, { campaign, params: { ...viewedCategory.defaultParams, ...many } } as any))
+    ).toEqual(OFFERED)
+  })
+
+  it("the mails about a cart, at the price of the unit that lies in it", async () => {
+    const { abandonedCart } = await import('@/lib/campaigns/scenarios/abandoned-cart')
+    const { highValueCart } = await import('@/lib/campaigns/scenarios/high-value-cart')
+    const { abandonedCheckout } = await import('@/lib/campaigns/scenarios/abandoned-checkout')
+    const { signDraftToken } = await import('@/lib/orders/order-draft')
+    await inCart('nails', 2, 236, 'box')
+    await inCart('tea', 1, 75, 'unit', ids.loose, ids.half)
+    await inCart('mug', 3, 120, 'unit', ids.red)
+    const CART = { nails: ['2 box', '₹236'], tea: ['1', '₹75'], mug: ['3', '₹120'] }
+    expect(await said('abandoned_cart', campaign => abandonedCart.send({ user_id: user, sequence: 1 } as any, { campaign, params: abandonedCart.defaultParams } as any))).toEqual(CART)
+    expect(await said('high_value_cart', campaign => highValueCart.send({ user_id: user } as any, { campaign, params: highValueCart.defaultParams } as any))).toEqual(CART)
+
+    const unpaid = (draft_token: string | null) => ({ id: ids.cup, user_id: user, order_number: '', total_amount: '907.00', source: 'intent', razorpay_order_id: null, draft_token })
+    const checkout = (row: unknown) => said('abandoned_checkout', campaign => abandonedCheckout.send(row as any, { campaign, params: abandonedCheckout.defaultParams } as any))
+    expect(await checkout(unpaid(null))).toEqual(CART)
+    // "Buy now" of three boxes: the draft holds the price of one.
+    const buyNowItem = { productId: ids.nails, variantId: null, subVariantId: null, qty: 3, buyMode: 'box', buyUnit: 'box', price: 236 }
+    expect(await checkout(unpaid(await signDraftToken({ userId: user, mode: 'buyNow', addressId: ids.cup, buyNowItem } as any)))).toEqual({ nails: ['3 box', '₹236'] })
+  })
+
+  it('a cheaper cart: only when the unit in it costs less than when it was added', async () => {
+    const { cartPriceDrop } = await import('@/lib/campaigns/scenarios/cart-price-drop')
+    const params = { ...cartPriceDrop.defaultParams, maxRecipientsPerSweep: 100000 }
+    const found = async () =>
+      (await cartPriceDrop.findEligible({ campaign: { kind: 'cart_price_drop', delay_hours: 0 }, params } as any)).filter((r: any) => r.user_id === user).length
+    await inCart('nails', 2, 236, 'box')
+    await inCart('tea', 1, 75, 'unit', ids.loose, ids.half)
+    await inCart('mug', 3, 120, 'unit', ids.red)
+    expect(await found()).toBe(0)
+
+    await sql(`UPDATE product_price_history SET recorded_at = NOW() - INTERVAL '10 days' WHERE product_id = ANY($1::uuid[])`, [Object.values(ids)])
+    await sql('UPDATE products SET base_price = 20 WHERE id = $1', [ids.nails])
+    await sql('UPDATE product_sub_variants SET price = 50 WHERE id = $1', [ids.half])
+    expect(await found()).toBe(1)
+    const mail = () => said('cart_price_drop', campaign => cartPriceDrop.send({ user_id: user } as any, { campaign, params } as any))
+    expect(await mail()).toEqual({ nails: [null, '₹200 / box'], tea: [null, '₹50'] })
+    // The lowest price of the last 30 days, for the same box.
+    expect(tx.mails[0].html).toMatch(/data-prior-price[^>]*>[^<]*₹236</)
+  })
+
+  it("a merchant's own campaign, saved before or built today", async () => {
+    const { compileScenarioSpec } = await import('@/lib/campaigns/scenario-builder')
+    const { runCustomScenario } = await import('@/lib/campaigns/custom-runner')
+    const kind = `own_${tag}`.toLowerCase()
+    await sql(`INSERT INTO scenarios (kind, name) VALUES ($1, 'Own')`, [kind])
+    const own = async (products: Record<string, unknown>, saved = (built: string) => built) => {
+      const built = compileScenarioSpec({ groups: [], products: { pick: 'selected', ids: goods().map(([, pid]) => pid), limit: 9, ...products } })
+      await sql(
+        `INSERT INTO custom_scenarios (kind, name, ai_prompt, generated_sql, product_sql, enabled) VALUES ($1, 'Own', '', $2, $3, true)
+         ON CONFLICT (kind) DO UPDATE SET product_sql = EXCLUDED.product_sql`,
+        [kind, built.sql.replace('WHERE ', `WHERE u.id = '${user}' AND `), saved(built.productSql!)]
+      )
+      return said(kind, async campaign => expect(await runCustomScenario(kind, campaign)).toMatchObject({ sent: 1 }))
+    }
+    expect(await own({})).toEqual(OFFERED)
+    // As the builder wrote it until now.
+    const OLD = `SELECT p.id::text AS product_id, p.name AS name, p.slug AS slug, p.base_price::float AS price FROM products p WHERE p.id IN (${goods().map(([, pid]) => `'${pid}'`).join(', ')}) LIMIT 9`
+    expect(await own({}, () => OLD)).toEqual(OFFERED)
+    // The product's own price said 0 and 999. (It reads no sub-options: the tea is found by its option's price.)
+    expect(Object.keys(await own({ minPrice: 26, maxPrice: 110 })).sort()).toEqual(['mug', 'pin', 'tea'])
+    // MRP of its options, or its own.
+    await sql('UPDATE product_variants SET mrp = 200 WHERE product_id = $1', [ids.mug])
+    await sql('UPDATE products SET mrp = 50 WHERE id = ANY($1::uuid[])', [[ids.cup, ids.pin]])
+    expect(Object.keys(await own({ pick: 'on_sale', categoryIds: [category] })).sort()).toEqual(['cup', 'mug', 'pin'])
+  })
+
+  it('the announcement the assistant sends', async () => {
+    const { sendProductAnnouncement } = await import('@/lib/admin-agent/actions/messaging')
+    tx.mails.length = 0
+    const done = await sendProductAnnouncement({
+      payload: { productIds: goods().map(([, pid]) => pid), audience: 'test_only', testEmail: email, subject: 'New', intro: 'Hello' },
+    } as any)
+    expect(done).toMatchObject({ error: null, result: { sent: 1, productCount: 5 } })
+    const prices = [...tx.mails[0].html.matchAll(/font-weight:600;color:#0f172a;font-size:14px;">([^<]+)</g)].map(m => m[1])
+    expect(prices.sort()).toEqual(['From ₹100.00', 'From ₹60.00', '₹236.00 / box', '₹25.00', '₹30.00'])
+  })
+})

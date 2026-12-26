@@ -1513,6 +1513,20 @@ describe('email.ts', () => {
       expect(mockSendAuditedMail.mock.calls[0][0].html).toContain('New Widget')
     })
 
+    it('says "From …" where options cost differently and names the pack a price is for', async () => {
+      const [one] = products
+      await sendProductAnnouncementEmail({
+        toEmail: 'cust@example.com',
+        subject: 'New Arrivals',
+        intro: 'New stuff',
+        products: [{ ...one, price: '100.00', price_varies: true }, { ...one, price: '236.00', pack: 'box' }, { ...one, price: '25.00', price_varies: false, pack: null }],
+      })
+      const { html, text } = mockSendAuditedMail.mock.calls[0][0]
+      const prices = ['From ₹100.00', '₹236.00 / box', '₹25.00']
+      expect([...html.matchAll(/color:#0f172a;font-size:14px;">([^<]+)</g)].map((m: string[]) => m[1])).toEqual(prices)
+      for (const price of prices) expect(text).toContain(`New Widget — ${price}\n`)
+    })
+
     it('strips markdown from intro', async () => {
       await sendProductAnnouncementEmail({
         toEmail: 'cust@example.com',

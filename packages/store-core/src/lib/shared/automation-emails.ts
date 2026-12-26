@@ -1,4 +1,5 @@
 import type { Translate } from '@jeffi/i18n'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
 import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { mailFor, type Mail } from '@/lib/email/recipient'
 import {
@@ -101,6 +102,12 @@ export function renderCampaignTemplate(
 const MONEY_MARK = /<!--m:(-?\d+(?:\.\d+)?)-->[\s\S]*?<!--\/m-->/g
 const priceMark = (n: number, india: string) => `<!--m:${n}-->${india}<!--/m-->`
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+// "From …" of a product whose options cost differently: English here, in the recipient's language by localizeVars.
+const FROM_PRICE = /<!--from-->From ([\s\S]*?)<!--\/from-->/g
+const itemPrice = (n: number, { from, pack }: { from?: boolean; pack?: string | null }) => {
+  const price = priceMark(n, rupees(n)) + (pack ? ` / ${unitSymbol(pack)}` : '')
+  return from ? `<!--from-->From ${price}<!--/from-->` : price
+}
 
 const abroad = (m: Pick<Mail, 'region'>) => !!m.region && 'isIndia' in m.region && m.region.isIndia === false
 
@@ -125,12 +132,21 @@ const QTY_CELL = /(<div style="color:#777;font-size:13px;margin-top:4px;">)Qty: 
 // Likewise the hero card's prior price (rule 4(13)).
 const PRIOR_CELL = /(<div data-prior-price style="color:#777;font-size:13px;margin-top:6px;">)Prior: ([^<]*)/g
 
+// i18n-keys: ui.productCard.fromPrice
+async function fromPriceIn(vars: Record<string, string | number>, locale: string): Promise<(price: string) => string> {
+  const used = Object.values(vars).some(v => typeof v === 'string' && v.includes('<!--from-->'))
+  const t = used ? await getTranslator(locale, 'ui.productCard').catch(() => null) : null
+  return price => (t ? t('fromPrice', { price }) : `From ${price}`)
+}
+
 async function localizeVars(vars: Record<string, string | number>, m: Mail): Promise<Record<string, string | number>> {
+  const fromPrice = await fromPriceIn(vars, m.locale)
   const out = Object.fromEntries(
     Object.entries(vars).map(([key, value]) => [
       key,
       typeof value === 'string'
         ? wordPrices(value, m)
+            .replace(FROM_PRICE, (_, price: string) => fromPrice(price))
             .replace(QTY_CELL, (_, open: string, qty: string) => open + m.t('qty', { qty }))
             .replace(PRIOR_CELL, (_, open: string, price: string) => open + m.t('priorPrice', { price }))
         : value,
@@ -338,6 +354,10 @@ export interface EmailItem {
   quantity?: number
   unitLabel?: string
   price?: number
+  /** Its options cost differently: the price reads "From …". */
+  from?: boolean
+  /** The pack the price is for: "… / box". */
+  pack?: string | null
   imageUrl?: string | null
   productUrl?: string | null
   /** Lowest price of the last 30 days, for a row that announces a cut (rule 4(13)). */
@@ -352,10 +372,10 @@ export function renderItemRows(items: EmailItem[], t?: Translate): string {
   const rows = items
     .map(i => {
       const img = i.imageUrl || PLACEHOLDER_IMAGE
-      const qty = i.quantity != null ? `${i.quantity}${i.unitLabel ? ` ${i.unitLabel}` : ''}` : ''
+      const qty = i.quantity != null ? `${i.quantity}${i.unitLabel ? ` ${unitSymbol(i.unitLabel)}` : ''}` : ''
       const priceCell =
         i.price != null
-          ? `<td align="right" valign="top" style="padding:12px 0 12px 12px;color:#1a3a4a;font-weight:600;font-size:14px;white-space:nowrap;">${priceMark(i.price, rupees(i.price))}</td>`
+          ? `<td align="right" valign="top" style="padding:12px 0 12px 12px;color:#1a3a4a;font-weight:600;font-size:14px;white-space:nowrap;">${itemPrice(i.price, i)}</td>`
           : ''
       const nameCell = i.productUrl
         ? `<a href="${i.productUrl}" style="color:#1a3a4a;text-decoration:none;font-weight:600;font-size:15px;">${i.name}</a>`
@@ -382,6 +402,10 @@ export function renderHeroProduct(item: {
   productUrl?: string | null
   oldPrice?: number
   newPrice?: number
+  /** Its options cost differently: the new price reads "From …". */
+  from?: boolean
+  /** The pack the prices are for: "… / box". */
+  pack?: string | null
   /** Lowest price of the last 30 days, shown with a struck old price (rule 4(13)). */
   priorPrice?: number | null
 }): string {
@@ -389,7 +413,7 @@ export function renderHeroProduct(item: {
   const struck = item.oldPrice != null && item.oldPrice !== item.newPrice
   const priceBlock =
     item.newPrice != null
-      ? `<div style="margin:12px 0 0;">${struck ? `<span style="color:#999;text-decoration:line-through;font-size:14px;">${priceMark(item.oldPrice!, rupees(item.oldPrice!))}</span>&nbsp;&nbsp;` : ''}<strong style="color:#e07b3f;font-size:22px;">${priceMark(item.newPrice, rupees(item.newPrice))}</strong></div>` +
+      ? `<div style="margin:12px 0 0;">${struck ? `<span style="color:#999;text-decoration:line-through;font-size:14px;">${priceMark(item.oldPrice!, rupees(item.oldPrice!))}</span>&nbsp;&nbsp;` : ''}<strong style="color:#e07b3f;font-size:22px;">${itemPrice(item.newPrice, item)}</strong></div>` +
         (struck ? priorLine(item.priorPrice ?? item.newPrice) : '')
       : ''
   const nameWrap = item.productUrl

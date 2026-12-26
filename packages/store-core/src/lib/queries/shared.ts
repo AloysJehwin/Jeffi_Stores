@@ -189,6 +189,10 @@ export const PRODUCT_IN_STOCK_SQL = `
 
 /** One piece's price on staff pages, in mails and posts: the lowest option's where `p` has options, its own otherwise. */
 export const EFFECTIVE_PRICE_SQL = `COALESCE(CASE WHEN p.has_variants THEN NULLIF(${VARIANT_MIN_PRICE_SQL}, 0) END, p.base_price, 0)`
+/** What the shop asks for product `p`, for a mail or a post: that price, or a whole pack's where only packs are sold. With GST. */
+export const SOLD_PRICE_SQL = `COALESCE((${boughtSql(true, 'x.price * COALESCE(u.factor, 1)')}), ${EFFECTIVE_PRICE_SQL})`
+/** The name of that pack, null where one piece can be bought. */
+export const SOLD_PACK_SQL = `(${boughtSql(true, "COALESCE(NULLIF(u.display_label, ''), u.unit)")})`
 /** The MRP beside it: `p`'s own, else the lowest among its options, null without one. */
 export const EFFECTIVE_MRP_SQL = `COALESCE(NULLIF(p.mrp, 0), CASE WHEN p.has_variants THEN ${VARIANT_MIN_MRP_SQL} END)`
 /** Whether the options of `p` cost differently, so that its price reads "From …". */
