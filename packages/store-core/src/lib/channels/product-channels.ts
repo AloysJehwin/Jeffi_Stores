@@ -27,6 +27,8 @@ const ENTRIES = {
   flipkart: { name: 'Flipkart', writeScope: 'flipkart:write', subOptions: true, off: 'inactive' },
   myntra: { name: 'Myntra', writeScope: 'myntra:write', subOptions: true },
   ajio: { name: 'AJIO', writeScope: 'ajio:write', subOptions: true, off: 'file' },
+  // Taking something off sends stock 0 (Konnect, or the next stock file).
+  jiomart: { name: 'JioMart', writeScope: 'jiomart:write', subOptions: true },
   gmc: { name: 'Google', writeScope: 'merchant_sync:write', subOptions: false, off: 'feed', auto: true, inactive: true, tab: 'choice' },
   meta_ads: { name: 'Meta', writeScope: 'meta_ads:write', subOptions: false, off: 'feed', auto: true, silent: true },
 } as const satisfies Partial<Record<Channel, Entry>>

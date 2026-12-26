@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
-import { ajioInvoiceSql } from '../../lib/marketplace-guard'
+import { theirInvoiceSql } from '../../lib/marketplace-guard'
 import { queryMany, queryOne, presignStoredUrl } from '@jeffi/tenancy'
 import { INVOICES_ENTITY, buildWhere, buyerName, buyerTaxId, normalizeQuery, sortClause } from '@jeffi/list-filters'
 
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
         o.payment_status, o.status, o.source, ${buyerTaxId('o')} AS buyer_gstin,
         o.irn, o.irn_status, o.eway_bill_no,
         inv.pdf_url,
-        ${ajioInvoiceSql('o')} AS ajio_invoice,
+        ${theirInvoiceSql('o')} AS ajio_invoice,
         o.created_at
       FROM orders o
       LEFT JOIN invoices inv ON inv.order_id = o.id

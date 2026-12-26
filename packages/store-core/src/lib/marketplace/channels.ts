@@ -59,6 +59,10 @@ export interface SalesChannelSpec {
   own?: true
   /** Orders only, through its own module (Amazon): no adapter, listings or stock here. */
   ordersOnly?: true
+  /** It may issue the order's invoice number itself: such a number is never ours to render or replace. */
+  issuesInvoiceNumbers?: true
+  /** Where the seller downloads the marketplace's own invoice. */
+  portalName?: string
 }
 
 const CONSOLE: readonly ConsoleTab[] = ['overview', 'products', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
@@ -112,6 +116,8 @@ const BUILT_IN = [
     plans: ['pro', 'enterprise'],
     mark: { letters: 'AJ', color: '#2C4152' },
     own: true,
+    issuesInvoiceNumbers: true,
+    portalName: 'AJIO Seller Central',
   },
   {
     id: 'flipkart',
@@ -128,6 +134,23 @@ const BUILT_IN = [
     plans: ['pro', 'enterprise'],
     mark: { letters: 'F', color: '#2874F0' },
     own: true,
+  },
+  {
+    id: 'jiomart',
+    name: 'JioMart (Reliance)',
+    orderPrefix: 'JIO',
+    provider: 'jiomart_seller',
+    countries: 'IN',
+    connection: 'api',
+    brandApproval: true,
+    subOptions: true,
+    couriers: ['marketplace', 'self'],
+    orders: ['poll', 'push'],
+    tabs: ['overview', 'products', 'import', ...CONSOLE.slice(2)],
+    plans: ['pro', 'enterprise'],
+    mark: { letters: 'JM', color: '#0078AD' },
+    issuesInvoiceNumbers: true,
+    portalName: 'the JioMart seller portal',
   },
 ] as const satisfies readonly SalesChannelSpec[]
 
@@ -147,6 +170,8 @@ export function registerSalesChannel(spec: SalesChannelSpec): void {
 
 export const salesChannels = (): readonly SalesChannelSpec[] => LIST
 export const salesChannel = (id: unknown): SalesChannelSpec | undefined => LIST.find(c => c.id === id)
+/** Channels whose own invoice number can stand on an order. */
+export const invoiceIssuingChannels = (): string[] => LIST.filter(c => c.issuesInvoiceNumbers).map(c => c.id)
 /** Channels whose listings, stock and orders run through the marketplace pipeline. */
 export const marketplaceSpecs = (): readonly SalesChannelSpec[] => LIST.filter(c => !c.ordersOnly)
 /** The ones without routes of their own: served by /api/admin/marketplaces/[channel] and /admin/channels/[channel]. */

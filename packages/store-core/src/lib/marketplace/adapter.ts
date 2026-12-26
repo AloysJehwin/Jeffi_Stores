@@ -109,8 +109,20 @@ export type ReturnDecision = (typeof RETURN_DECISIONS)[number]
 
 export interface ReturnActionInput {
   externalReturnId: string
+  /** The order the return belongs to, as the marketplace numbers it. */
+  externalOrderId?: string | null
+  returnType?: 'customer' | 'rto' | null
   action: ReturnDecision | 'receive' | 'qc_pass' | 'qc_fail'
   note?: string
+  /** QC piece by piece (JioMart): per returned line, how many came back good and how many bad. */
+  pieces?: ReturnPiece[]
+}
+
+export interface ReturnPiece {
+  lineId: string
+  good: number
+  bad: number
+  remarks?: string
 }
 
 export interface SettlementRow {
@@ -152,6 +164,8 @@ export interface MarketplaceAdapter {
   pushInventory(updates: InventoryUpdate[]): Promise<InventoryResult[]>
   /** Prices apart from the listing, where the channel takes them so. Absent = prices travel with the listing. */
   pushPrices?(updates: PriceUpdate[]): Promise<PriceResult[]>
+  /** A return is checked piece by piece: good pieces come back into stock, bad ones don't. */
+  countsReturnPieces?: boolean
   orderAction(input: OrderActionInput): Promise<OrderActionResult>
   /** Self-ship: tell the marketplace the order left with our courier's tracking. Absent = portal only. */
   shipOrder?(input: ShipOrderInput): Promise<OrderActionResult>

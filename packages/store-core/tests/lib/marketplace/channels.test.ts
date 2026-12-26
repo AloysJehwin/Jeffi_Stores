@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { CHANNEL_ID, channelPagePath, channelScopes, marketplaceSpecs, salesChannels } from '@/lib/marketplace/channels'
+import { CHANNEL_ID, channelPagePath, channelScopes, invoiceIssuingChannels, marketplaceSpecs, salesChannels } from '@/lib/marketplace/channels'
+import { theirInvoiceSql } from '@/lib/marketplace/ajio-invoice'
+import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { CHANNEL_LABEL, MARKETPLACE_CHANNELS, ORDER_CHANNELS, ORDER_PREFIX } from '@/lib/marketplace/types'
 import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import { CHANNELS, CHANNEL_INFO, CHANNEL_LOCKS } from '@/lib/channels/types'
@@ -25,6 +27,16 @@ const guard = read('document-service/src/lib/marketplace-guard.ts')
 const noStockCheck = read('document-service/src/lib/invoice-stock.ts').match(/\[([^\]]*)\]\.includes\(o\.source\)/)?.[1] ?? ''
 
 describe('the sales channel description', () => {
+  it('names one rule for an invoice number the marketplace issued, here and in document-service', () => {
+    expect(invoiceIssuingChannels()).toEqual(['ajio', 'jiomart'])
+    expect(theirInvoiceSql('o')).toContain(`o.source IN ('ajio', 'jiomart')`)
+    const theirs = [...(guard.match(/THEIR_INVOICE[^=]*=\s*\{([\s\S]*?)\n\}/)?.[1] ?? '').matchAll(/^\s*(\w+): \{/gm)].map(m => m[1])
+    expect(theirs).toEqual(invoiceIssuingChannels())
+    // Every order gets an invoice of ours where the marketplace issued none: making one is not refused.
+    for (const c of invoiceIssuingChannels()) expect(marketplaceRefusal(c, 'invoice')).toBeNull()
+    expect(marketplaceRefusal('flipkart', 'invoice')).toBeTruthy()
+  })
+
   it('has unique ids the database takes, prefixes and providers', () => {
     const all = salesChannels()
     for (const key of ['id', 'orderPrefix', 'provider'] as const) expect(new Set(all.map(c => c[key])).size).toBe(all.length)
@@ -32,21 +44,22 @@ describe('the sales channel description', () => {
   })
 
   it('keeps what the first channels were before it', () => {
-    expect(MARKETPLACE_CHANNELS).toEqual(['myntra', 'ajio', 'flipkart'])
-    expect(ORDER_CHANNELS).toEqual(['amazon', 'flipkart', 'myntra', 'ajio'])
-    expect(CHANNEL_LABEL).toEqual({ amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' })
-    expect(ORDER_PREFIX).toEqual({ amazon: 'AMZ', myntra: 'MYN', ajio: 'AJI', flipkart: 'FKT' })
-    expect(MARKETPLACE_SOURCES).toEqual(['amazon', 'myntra', 'ajio', 'flipkart'])
-    expect(CHANNELS).toEqual(['gmc', 'amazon', 'amazon_ads', 'meta_ads', 'social', 'razorpay', 'myntra', 'ajio', 'flipkart', 'myntra_ads', 'ajio_ads', 'flipkart_ads'])
-    expect(MARKETPLACE_PROVIDER).toEqual({ myntra: 'myntra_seller', ajio: 'ajio_seller', flipkart: 'flipkart_seller' })
-    expect(BRAND_GATED_CHANNELS).toEqual({ amazon: true, myntra: true, ajio: true, flipkart: true, gmc: false, meta_ads: false })
-    expect(Object.keys(CHANNEL_LOCKS)).toHaveLength(28)
+    expect(MARKETPLACE_CHANNELS).toEqual(['myntra', 'ajio', 'flipkart', 'jiomart'])
+    expect(ORDER_CHANNELS).toEqual(['amazon', 'flipkart', 'myntra', 'ajio', 'jiomart'])
+    expect(CHANNEL_LABEL).toEqual({ amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', jiomart: 'JioMart (Reliance)' })
+    expect(ORDER_PREFIX).toEqual({ amazon: 'AMZ', myntra: 'MYN', ajio: 'AJI', flipkart: 'FKT', jiomart: 'JIO' })
+    expect(MARKETPLACE_SOURCES).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'jiomart'])
+    expect(CHANNELS).toEqual(['gmc', 'amazon', 'amazon_ads', 'meta_ads', 'social', 'razorpay', 'myntra', 'ajio', 'flipkart', 'myntra_ads', 'ajio_ads', 'flipkart_ads', 'jiomart'])
+    expect(MARKETPLACE_PROVIDER).toEqual({ myntra: 'myntra_seller', ajio: 'ajio_seller', flipkart: 'flipkart_seller', jiomart: 'jiomart_seller' })
+    expect(BRAND_GATED_CHANNELS).toEqual({ amazon: true, myntra: true, ajio: true, flipkart: true, jiomart: true, gmc: false, meta_ads: false })
+    expect(Object.keys(CHANNEL_LOCKS)).toHaveLength(32)
     expect(CHANNEL_LOCKS).toMatchObject({ myntra_sync: 84219661, ajio_stock: 84219673, flipkart_settlements: 84219692 })
-    const tabs = ['overview', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
+    const tabs = ['overview', 'products', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
     expect(marketplaceSpecs().map(c => [c.id, c.tabs])).toEqual([
       ['myntra', tabs],
-      ['ajio', ['overview', 'import', ...tabs.slice(1)]],
+      ['ajio', ['overview', 'products', 'import', ...tabs.slice(2)]],
       ['flipkart', tabs],
+      ['jiomart', ['overview', 'products', 'import', ...tabs.slice(2)]],
     ])
   })
 

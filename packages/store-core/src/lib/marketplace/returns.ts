@@ -1,6 +1,7 @@
+import type { PoolClient } from 'pg'
 import { query, queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
-import { RETURN_DECISIONS, type MarketplaceAdapter, type ReturnDecision } from './adapter'
+import { RETURN_DECISIONS, type MarketplaceAdapter, type ReturnDecision, type ReturnPiece } from './adapter'
 import { redactBuyerPii } from './pii'
 import type { UpsertOutcome } from './upsert'
 import { CHANNEL_LABEL, STATUS_RANK, type Logistics, type NormalizedOrder, type OrderChannel, type ReturnInfo, type ReturnStatus } from './types'
@@ -106,7 +107,7 @@ export async function recordMarketplaceReturn(
       info.lineIds ?? [],
       info.refundAmount ?? null,
       info.trackingNumber ?? null,
-      JSON.stringify(redactBuyerPii(order.raw ?? {})),
+      JSON.stringify({ ...(redactBuyerPii(order.raw ?? {}) as object), ...(info.pieces ? { pieces: info.pieces } : {}) }),
       LOCAL_STATUSES,
     ]
   )
@@ -165,6 +166,7 @@ export interface ReturnTarget {
   id: string
   channel: OrderChannel
   external_return_id: string
+  external_order_id?: string | null
   status: ReturnStatus
   restocked: boolean
   line_ids: string[]
@@ -179,7 +181,7 @@ export interface ReturnTarget {
 export async function loadReturn(channel: OrderChannel, id: string): Promise<ReturnTarget | null> {
   return queryOne<ReturnTarget>(
     `SELECT r.id, r.channel, r.external_return_id, r.status, r.restocked, r.line_ids, r.marketplace_order_id, r.order_id, r.return_type,
-            mo.logistics, r.raw->'decision'->>'action' AS decision
+            mo.logistics, mo.external_order_id, r.raw->'decision'->>'action' AS decision
        FROM marketplace_returns r LEFT JOIN marketplace_orders mo ON mo.id = r.marketplace_order_id
       WHERE r.channel = $1 AND r.id = $2`,
     [channel, id]
@@ -201,17 +203,38 @@ export interface ReturnActionOutcome {
 /** Tells the marketplace (where it has the API), then records the step; QC passed restocks once.
  * Stock comes back for a whole-order return of an order whose stock was deducted; a partial return
  * is recorded without restocking (the order's deduction can't be split by line). */
-export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKind, note: string | null, adapter: MarketplaceAdapter | null): Promise<ReturnActionOutcome> {
+export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKind, note: string | null, adapter: MarketplaceAdapter | null, pieces?: ReturnPiece[]): Promise<ReturnActionOutcome> {
   // A decision means nothing unless the marketplace hears it.
   if (isDecision(action) && !adapter?.returnAction) throw new Error(`Connect ${CHANNEL_LABEL[r.channel]} first.`)
   let warning = ''
+  // Counted pieces decide the step: any bad one fails QC, and only the good ones come back.
+  const counted = (action === 'qc_pass' || action === 'qc_fail') && (!!pieces?.length || !!adapter?.countsReturnPieces)
+  let allowed: Map<string, number> | null = null
+  if (counted) {
+    allowed = await returnPieces(r)
+    if (!pieces?.length && adapter?.countsReturnPieces && allowed.size) throw new Error('Say how many pieces came back good and how many bad.')
+    pieces = pieces?.length ? pieces : [...allowed].map(([lineId, n]) => ({ lineId, good: action === 'qc_pass' ? n : 0, bad: action === 'qc_fail' ? n : 0 }))
+    for (const p of pieces) {
+      const most = allowed.get(p.lineId)
+      if (most == null) throw new Error(`Item ${p.lineId} is not part of this return.`)
+      if (p.good + p.bad > most) throw new Error(`Item ${p.lineId}: ${p.good + p.bad} pieces checked, but ${most} came back.`)
+    }
+    action = pieces.some(p => p.bad > 0) ? 'qc_fail' : 'qc_pass'
+  }
   if (adapter?.returnAction) {
     // Flipkart closes a self-ship return once the seller says the goods arrived; QC is recorded either way.
     if (sellerRun(r) && (action === 'qc_pass' || action === 'qc_fail') && (r.status === 'initiated' || r.status === 'in_transit')) {
       const done = await adapter.returnAction({ externalReturnId: r.external_return_id, action: 'receive' }).catch(e => ({ ok: false, message: String((e as Error).message ?? e) }))
       if (!done.ok) warning = ` ${CHANNEL_LABEL[r.channel]} did not take the completion (${done.message || 'no reason given'}); complete it in Seller Hub.`
     }
-    const res = await adapter.returnAction({ externalReturnId: r.external_return_id, action, note: note ?? undefined })
+    const res = await adapter.returnAction({
+      externalReturnId: r.external_return_id,
+      externalOrderId: r.external_order_id ?? null,
+      returnType: r.return_type,
+      action,
+      note: note ?? undefined,
+      ...(pieces?.length ? { pieces } : {}),
+    })
     if (!res.ok) throw new Error(res.message || `${CHANNEL_LABEL[r.channel]} did not accept this.`)
   }
   if (isDecision(action)) return recordDecision(r, action, note)
@@ -245,7 +268,21 @@ export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKin
       checkedBefore = others.some(o => o.status === 'qc_passed')
       done = whole || lines.every(l => returned.has(l.line_id) || others.some(o => !o.line_ids?.length || o.line_ids.includes(l.line_id)))
     }
-    if (action === 'qc_pass' && !restocked) {
+    if (counted && pieces) {
+      const good = pieces.reduce((s, p) => s + p.good, 0)
+      const bad = pieces.reduce((s, p) => s + p.bad, 0)
+      const mo = cur.marketplace_order_id
+        ? (await db.query<{ stock_state: string }>(`SELECT stock_state FROM marketplace_orders WHERE id = $1 FOR UPDATE`, [cur.marketplace_order_id])).rows[0]
+        : null
+      if (restocked) message = `QC recorded: ${good} good, ${bad} bad. Stock for this return was already put back.`
+      else if (!cur.order_id || !mo) message = `QC recorded: ${good} good, ${bad} bad. This return is not linked to an order, so stock was not restored.`
+      else if (mo.stock_state !== 'deducted') message = `QC recorded: ${good} good, ${bad} bad. Stock was not taken for this order, so nothing was put back.`
+      else {
+        if (good > 0) await restorePieces(db, cur.order_id, cur.marketplace_order_id!, pieces)
+        restocked = good > 0
+        message = `${good} good piece(s) back in stock; ${bad} bad piece(s) not.`
+      }
+    } else if (action === 'qc_pass' && !restocked) {
       const mo = cur.marketplace_order_id
         ? (await db.query<{ stock_state: string }>(`SELECT stock_state FROM marketplace_orders WHERE id = $1 FOR UPDATE`, [cur.marketplace_order_id])).rows[0]
         : null
@@ -273,6 +310,58 @@ export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKin
     }
     return { status, restocked, message: message + warning }
   })
+}
+
+/** The pieces a return may hold per line: what its row says came back, else every unit of its lines. */
+async function returnPieces(r: Pick<ReturnTarget, 'id' | 'marketplace_order_id' | 'line_ids'>): Promise<Map<string, number>> {
+  const row = await queryOne<{ pieces: Record<string, number> | null }>(`SELECT raw->'pieces' AS pieces FROM marketplace_returns WHERE id = $1`, [r.id])
+  const out = new Map<string, number>()
+  if (row?.pieces && typeof row.pieces === 'object') {
+    for (const [lineId, n] of Object.entries(row.pieces)) if (Number(n) > 0) out.set(lineId, Math.floor(Number(n)))
+    if (out.size) return out
+  }
+  if (!r.marketplace_order_id) return out
+  const units = await queryMany<{ line_id: string; n: string }>(
+    `SELECT external_line_id AS line_id, count(*) AS n FROM marketplace_order_items
+      WHERE marketplace_order_id = $1 AND COALESCE(status, '') NOT IN ('cancelled', 'rejected') AND (cardinality($2::text[]) = 0 OR external_line_id = ANY($2::text[]))
+      GROUP BY 1`,
+    [r.marketplace_order_id, r.line_ids ?? []]
+  )
+  for (const u of units) out.set(u.line_id, Number(u.n))
+  return out
+}
+
+/** Puts the good pieces back, line by line, onto the order lines they were sold on; the ledger caps each at what left. */
+async function restorePieces(db: PoolClient, orderId: string, marketplaceOrderId: string, pieces: ReturnPiece[]): Promise<void> {
+  const only: { orderItemId: string; quantity: number }[] = []
+  for (const p of pieces) {
+    if (p.good <= 0) continue
+    const unit = (
+      await db.query<{ product_id: string | null; variant_id: string | null; sub_variant_id: string | null; sku: string | null }>(
+        `SELECT product_id, variant_id, sub_variant_id, sku FROM marketplace_order_items WHERE marketplace_order_id = $1 AND external_line_id = $2 AND product_id IS NOT NULL LIMIT 1`,
+        [marketplaceOrderId, p.lineId]
+      )
+    ).rows[0]
+    if (!unit) continue
+    const items = (
+      await db.query<{ id: string; quantity: string }>(
+        `SELECT id, quantity FROM order_items WHERE order_id = $1 AND product_id = $2 AND variant_id IS NOT DISTINCT FROM $3::uuid AND sub_variant_id IS NOT DISTINCT FROM $4::uuid ORDER BY (product_sku IS NOT DISTINCT FROM $5) DESC, id`,
+        [orderId, unit.product_id, unit.variant_id, unit.sub_variant_id, unit.sku]
+      )
+    ).rows
+    let left = p.good
+    for (const it of items) {
+      if (left <= 0) break
+      const taken = only.filter(o => o.orderItemId === it.id).reduce((s, o) => s + o.quantity, 0)
+      const room = Math.max(0, Number(it.quantity) - taken)
+      const n = Math.min(room, left)
+      if (n > 0) only.push({ orderItemId: it.id, quantity: n })
+      left -= n
+    }
+  }
+  const merged = new Map<string, number>()
+  for (const o of only) merged.set(o.orderItemId, (merged.get(o.orderItemId) ?? 0) + o.quantity)
+  if (merged.size) await restoreOrderStock(orderId, db, [...merged].map(([orderItemId, quantity]) => ({ orderItemId, quantity })))
 }
 
 async function recordDecision(r: ReturnTarget, action: ReturnDecision, note: string | null): Promise<ReturnActionOutcome> {

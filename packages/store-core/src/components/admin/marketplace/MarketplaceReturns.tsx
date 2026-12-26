@@ -7,6 +7,7 @@ import { Check, PackageCheck, PackageX, Truck, X } from 'lucide-react'
 import MobileCard from '@/components/admin/MobileCard'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import { Badge, api, money, when } from '@/components/admin/kit/core'
+import { Dialog } from '@/components/admin/kit/dialog'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -21,6 +22,7 @@ import { CHANNEL_NAME, RETURN_STATUS, StatusPill, type Channel } from './queue-s
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import Ltr from '@/components/ui/Ltr'
 import { consoleApiBase } from '@/lib/marketplace/channels'
+import ReturnPiecesCheck from './ReturnPiecesCheck'
 
 // Marketplace returns and RTOs. "Received / QC ok" brings the stock back (once); "QC failed"
 // records the return without restocking. Approve, reject and pickup show where the row allows them.
@@ -56,6 +58,8 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
   const prompt = usePrompt()
   const canWrite = useCanWrite(`${channel}_orders`)
   const cardsOpener = useRef<(() => void) | null>(null)
+  // A return with its lines known is checked piece by piece; the others take one answer.
+  const [checking, setChecking] = useState<{ row: ReturnRow; bad: boolean } | null>(null)
 
   // Only the latest load lands (open/all switched mid-flight).
   const seq = useRef(0)
@@ -75,6 +79,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
   useLiveRefresh(() => void load(true).catch(() => {}))
 
   async function act(row: ReturnRow, action: Step) {
+    if ((action === 'qc_pass' || action === 'qc_fail') && row.pieces?.length) return setChecking({ row, bad: action === 'qc_fail' })
     const p = prompts(t)[action]
     // i18n-keys: admin.marketing.marketplace.returns.claims.*
     const claim = CLAIMS_ELSEWHERE.includes(channel) ? ` ${t(`marketplace.returns.claims.${channel}`)}` : ''
@@ -184,6 +189,21 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
       )}
       empty={{ title: scopeView === 'open' ? t('marketplace.returns.noOpen') : t('marketplace.returns.noneYet'), body: t('marketplace.returns.emptyBody', { channel: name }) }}
     />
+    <Dialog open={!!checking} onClose={() => setChecking(null)} title={checking ? `${t('marketplace.returnPieces.title')}: ${checking.row.external_return_id}` : ''}>
+      {checking && (
+        <ReturnPiecesCheck
+          key={`${checking.row.id}:${checking.bad}`}
+          channel={channel}
+          returnId={checking.row.id}
+          lines={checking.row.pieces ?? []}
+          allBad={checking.bad}
+          onDone={() => {
+            setChecking(null)
+            load()
+          }}
+        />
+      )}
+    </Dialog>
     </div>
   )
 }

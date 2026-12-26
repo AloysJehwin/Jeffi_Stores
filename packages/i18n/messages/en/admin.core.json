@@ -3000,6 +3000,18 @@
       "label": "Flipkart Orders (Write)",
       "description": "Pack, dispatch and cancel Flipkart shipments, and handle Flipkart returns"
     },
+    "jiomartRead": {
+      "label": "JioMart (Read)",
+      "description": "View JioMart orders, returns, listings, stock, payouts and alerts"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (Write)",
+      "description": "Connect JioMart, map listings, push price and stock, and read its files"
+    },
+    "jiomartOrdersWrite": {
+      "label": "JioMart Orders (Write)",
+      "description": "Accept, pack, dispatch and cancel JioMart orders, and check returns"
+    },
     "ordersRead": {
       "label": "Orders (Read)",
       "description": "View orders, shipment status and documents"

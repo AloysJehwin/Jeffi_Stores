@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
-import { ajioInvoiceSql } from '../../lib/marketplace-guard'
+import { theirInvoiceSql } from '../../lib/marketplace-guard'
 import { queryOne, queryMany, presignStoredUrl } from '@jeffi/tenancy'
 import { orderAddressJoinSql } from '@jeffi/gst'
 import { buyerTaxId } from '@jeffi/list-filters'
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         o.razorpay_qr_id, o.razorpay_qr_image_url, o.needs_delivery,
         a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country, a.country_code, a.phone AS address_phone,
         inv.pdf_url,
-        ${ajioInvoiceSql('o')} AS ajio_invoice
+        ${theirInvoiceSql('o')} AS ajio_invoice
       FROM orders o
       ${orderAddressJoinSql('a', 'o')}
       LEFT JOIN invoices inv ON inv.order_id = o.id
