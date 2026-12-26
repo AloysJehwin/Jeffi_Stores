@@ -36,6 +36,7 @@ interface WishlistItem {
   id: string
   product_id: string
   snapshot_price: number | string | null
+  current_price: number | string | null
   snapshot_in_stock: boolean | null
   inventory_in_stock: boolean | null
   products: {
@@ -157,10 +158,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
     const p = item.products
     const inStock = !!p.is_digital || (p.has_variants ? Number(p.variant_stock_total) > 0 : p.stock_status !== 'Out of Stock')
     return wishlistBadges({
-      hasVariants: p.has_variants,
       shownPrice: priceOf(p),
       shownInStock: inStock,
-      basePrice: p.base_price,
+      currentPrice: item.current_price,
       inventoryInStock: item.inventory_in_stock,
       snapshotPrice: item.snapshot_price,
       snapshotInStock: item.snapshot_in_stock,
@@ -365,10 +365,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
             const mrpDiscount = mrp && mrp > inclPrice ? Math.round(((mrp - inclPrice) / mrp) * 100) : 0
             const isAddingToCart = addingToCart.has(item.product_id)
             const badges = wishlistBadges({
-              hasVariants,
               shownPrice: price,
               shownInStock: isInStock,
-              basePrice: item.products.base_price,
+              currentPrice: item.current_price,
               inventoryInStock: item.inventory_in_stock,
               snapshotPrice: item.snapshot_price,
               snapshotInStock: item.snapshot_in_stock,

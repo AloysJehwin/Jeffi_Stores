@@ -29,6 +29,8 @@ interface WishlistRow {
   id: string
   product_id: string
   snapshot_price: number | string | null
+  /** With GST, like snapshot_price; a store from before says neither for a product with options. */
+  current_price?: number | string | null
   snapshot_in_stock: boolean | null
   inventory_in_stock: boolean | null
   products: {
@@ -58,19 +60,18 @@ const FILTERS: Filter[] = ['all', 'in', 'out']
 
 // controller-service components/visitor/account/wishlist-badges.ts
 function wishlistBadges(i: {
-  hasVariants: boolean
   shownPrice: number
   shownInStock: boolean
-  basePrice: number | string | null
+  currentPrice: number | string | null
   inventoryInStock: boolean | null
   snapshotPrice: number | string | null
   snapshotInStock: boolean | null
 }) {
   const backInStock = i.snapshotInStock === false && i.inventoryInStock === true && i.shownInStock
   const snapshot = Number(i.snapshotPrice)
-  const current = Number(i.basePrice)
+  const current = Number(i.currentPrice)
   let priceDrop: { was: number; pct: number } | null = null
-  if (!i.hasVariants && snapshot > 0 && current > 0 && current < snapshot && i.shownPrice > 0) {
+  if (snapshot > 0 && current > 0 && current < snapshot && i.shownPrice > 0) {
     const pct = Math.round(((snapshot - current) / snapshot) * 100)
     if (pct >= 1) priceDrop = { was: Math.round(((i.shownPrice * snapshot) / current) * 100) / 100, pct }
   }
@@ -134,10 +135,9 @@ const WishlistCard = memo(function WishlistCard({
   const inclPrice = hasVariants && p.variant_min_price ? Number(p.variant_min_price) : Number(p.base_price)
   const mrpDiscount = mrp && mrp > inclPrice ? Math.round(((mrp - inclPrice) / mrp) * 100) : 0
   const badges = wishlistBadges({
-    hasVariants,
     shownPrice: price,
     shownInStock: inStock,
-    basePrice: p.base_price,
+    currentPrice: item.current_price ?? (hasVariants ? null : p.base_price),
     inventoryInStock: item.inventory_in_stock,
     snapshotPrice: item.snapshot_price,
     snapshotInStock: item.snapshot_in_stock,

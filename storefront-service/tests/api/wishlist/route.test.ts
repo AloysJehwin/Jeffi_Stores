@@ -123,6 +123,7 @@ describe('GET /api/wishlist', () => {
         id: 'wi-1',
         product_id: PRODUCT_ID,
         snapshot_price: '500.00',
+        current_price: '450.00',
         snapshot_in_stock: false,
         inventory_in_stock: true,
         products: { id: PRODUCT_ID },
@@ -132,6 +133,7 @@ describe('GET /api/wishlist', () => {
     const body = await res.json()
     expect(body.items[0]).toMatchObject({
       snapshot_price: '500.00',
+      current_price: '450.00',
       snapshot_in_stock: false,
       inventory_in_stock: true,
     })

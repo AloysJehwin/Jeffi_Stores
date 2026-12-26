@@ -224,8 +224,24 @@ describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
     for (const productId of ALL) await wishlist.POST((await apiRequest('POST', 'http://localhost/api/wishlist', { sid, body: { productId } })) as any)
     const { items } = await get(wishlist.GET, '/api/wishlist')
     expect(onCards(items.map((i: any) => ({ ...i.products, id: i.product_id })))).toEqual(WITH_GST)
-    const saved = Object.fromEntries(items.map((i: any) => [i.product_id, Number(i.snapshot_price)]))
-    expect([saved[BOXED], saved[MIXED], saved[PLAIN], saved[FIVES]]).toEqual([236, 23.6, 23.6, 94.4])
+    // What the same thing cost when saved, and costs today.
+    const both = (list: any[]) => Object.fromEntries(list.map((i: any) => [i.product_id, [Number(i.snapshot_price), Number(i.current_price)]]))
+    const asSaved = Object.fromEntries(Object.entries(WITH_GST).map(([id, [price]]) => [id, [price, price]]))
+    expect(both(items)).toEqual(asSaved)
+
+    // The pair, one of the sub-options, and an option by the piece get cheaper; a cheaper option is new.
+    const cut = (table: string, id: string, price: number) => db.query(`UPDATE ${table} SET price = $2 WHERE id = $1`, [id, price])
+    await cut('product_variants', PAIRS, 24)
+    await cut('product_sub_variants', SUB_THREE, 12)
+    await cut('product_variants', LESS, 7)
+    const fresh = uid(28)
+    await db.query(`INSERT INTO product_variants (id, product_id, variant_name, sku, price, is_active, stock_status) VALUES ($1::uuid, $2, 'New', 'SOLD-' || $1::text, 5, TRUE, 'In Stock')`, [fresh, HALF])
+    const now = (await get(wishlist.GET, '/api/wishlist')).items
+    expect(both(now)).toEqual({ ...asSaved, [PACKS]: [60, 48], [SUBS]: [45, 36], [OWN]: [14, 7], [HALF]: [5, 5] })
+    await db.query('DELETE FROM product_variants WHERE id = $1', [fresh])
+    await cut('product_variants', PAIRS, 30)
+    await cut('product_sub_variants', SUB_THREE, 15)
+    await cut('product_variants', LESS, 14)
   })
 
   it('the app’s product page: prices per piece for its buy box, the pack for its cards', async () => {

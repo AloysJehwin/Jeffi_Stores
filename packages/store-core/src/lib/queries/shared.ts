@@ -82,10 +82,9 @@ const PACKS_ONLY_SQL = `EXISTS (SELECT 1 FROM product_units hp WHERE hp.product_
     SELECT 1 FROM product_units h1 WHERE h1.product_id = hp.product_id AND h1.factor = 1
       AND COALESCE(h1.sub_variant_id, h1.variant_id, h1.product_id) = COALESCE(hp.sub_variant_id, hp.variant_id, hp.product_id)))`
 
-// What of product `p` can be bought: each option on sale, else the product itself, with the pack it is sold by where no unit
-// in force holds one piece. Read only for products that have such packs, so the others cost one index look.
-const boughtSql = (gstEnabled: boolean, what: string) => `
-  CASE WHEN ${PACKS_ONLY_SQL} THEN (
+// The cheapest thing of product `p` that can be bought: each option on sale (`x`), else the product itself, with the pack it is
+// sold by (`u`) where no unit in force holds one piece.
+const cheapestSql = (gstEnabled: boolean, what: string) => `(
     SELECT ${what} FROM (
       SELECT NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.base_price AS price, p.price_ex_gst, p.mrp WHERE p.has_variants IS NOT TRUE
       UNION ALL
@@ -104,7 +103,10 @@ const boughtSql = (gstEnabled: boolean, what: string) => `
       ) s WHERE s.place = 1 AND NOT s.by_piece
     ) u ON true
     WHERE x.price > 0
-    ORDER BY one.price * COALESCE(u.factor, 1), u.factor NULLS FIRST LIMIT 1) END`
+    ORDER BY one.price * COALESCE(u.factor, 1), u.factor NULLS FIRST LIMIT 1)`
+// The same only for products that have such packs, so the others cost one index look.
+const boughtSql = (gstEnabled: boolean, what: string) => `
+  CASE WHEN ${PACKS_ONLY_SQL} THEN ${cheapestSql(gstEnabled, what)} END`
 
 /**
  * The cheapest thing of product `p` that can be bought, for a list's `sold_as` column (asSold puts it on the row): null for a
@@ -193,6 +195,26 @@ export const EFFECTIVE_PRICE_SQL = `COALESCE(CASE WHEN p.has_variants THEN NULLI
 export const SOLD_PRICE_SQL = `COALESCE((${boughtSql(true, 'x.price * COALESCE(u.factor, 1)')}), ${EFFECTIVE_PRICE_SQL})`
 /** The name of that pack, null where one piece can be bought. */
 export const SOLD_PACK_SQL = `(${boughtSql(true, "COALESCE(NULLIF(u.display_label, ''), u.unit)")})`
+/** Its lowest price of the last 30 days (rule 4(13)), null while none is recorded; a draft is recorded at 0. */
+export const SOLD_PRIOR_PRICE_SQL = `NULLIF(COALESCE(
+  (${boughtSql(true, "(public.product_prior_price(p.id, x.variant_id, x.sub_variant_id) ->> 'price')::numeric * COALESCE(u.factor, 1)")}),
+  (${PRIOR_PRICE_SQL} ->> 'price')::numeric), 0)`
+
+// What option `x` cost when the snapshot `wi` was taken: its last price recorded up to then, else the first after it.
+const atSnapshotSql = (subOption: string) => `(SELECT h.price FROM product_price_history h
+      WHERE h.product_id = p.id AND h.variant_id = x.variant_id AND h.sub_variant_id ${subOption} AND wi.snapshot_taken_at IS NOT NULL
+      ORDER BY h.recorded_at <= wi.snapshot_taken_at DESC, abs(EXTRACT(EPOCH FROM h.recorded_at - wi.snapshot_taken_at)) LIMIT 1)`
+/**
+ * What SOLD_PRICE_SQL would have said when the snapshot `wi` of a saved product was taken. The snapshot keeps the product's own
+ * price, which says nothing of its options: for them it is the lowest of what today's options cost then, by the price history,
+ * so that a cheaper option added since is no price drop.
+ */
+export const SAVED_PRICE_SQL = `(CASE WHEN p.has_variants THEN ${cheapestSql(
+  true,
+  `MIN(CASE WHEN x.sub_variant_id IS NULL THEN ${atSnapshotSql('IS NULL')}
+      ELSE ${atSnapshotSql('= x.sub_variant_id')} END * COALESCE(u.factor, 1)) OVER ()`
+)}
+  ELSE wi.snapshot_price * COALESCE((${boughtSql(true, 'u.factor')}), 1) END)`
 /** The MRP beside it: `p`'s own, else the lowest among its options, null without one. */
 export const EFFECTIVE_MRP_SQL = `COALESCE(NULLIF(p.mrp, 0), CASE WHEN p.has_variants THEN ${VARIANT_MIN_MRP_SQL} END)`
 /** Whether the options of `p` cost differently, so that its price reads "From …". */

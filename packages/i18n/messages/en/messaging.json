@@ -14,7 +14,8 @@
     "points": "You have {points} points to spend",
     "tier": "You reached {tier}!",
     "referral": "Refer a friend and earn {points} points: {url}",
-    "priceDrop": "{product} is now {price}"
+    "priceDrop": "{product} is now {price}",
+    "priceDropFrom": "{product} is now from {price}"
   },
   "campaignSms": {
     "cartLeft": "You left {items} in your cart. Complete your order before it's gone.",

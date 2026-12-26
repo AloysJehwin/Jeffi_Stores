@@ -13,6 +13,7 @@ import {
   PRODUCT_IN_STOCK_SQL,
   PRIOR_PRICE_SQL,
 } from '@/lib/queries'
+import { SAVED_PRICE_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { asSold } from '@jeffi/api-contracts/src/sold-as'
 import { logActivity } from '@/lib/shared/activity'
@@ -27,16 +28,6 @@ const AddWishlistSchema = z
     variantId: zUuid.nullish(),
   })
   .refine(d => d.productId != null || d.product_id != null, { message: 'productId is required' })
-
-type SavedRow = { snapshot_price: number | string | null; products: object }
-
-/** A saved product with the price of what is sold; its price when saved on the same pack, so the two compare. */
-function asSaved<T extends SavedRow>(item: T) {
-  const products = asSold(item.products)
-  return products.pack && item.snapshot_price != null
-    ? { ...item, products, snapshot_price: Number(item.snapshot_price) * products.pack.factor }
-    : { ...item, products }
-}
 
 async function handleGet(request: NextRequest) {
   try {
@@ -58,11 +49,12 @@ async function handleGet(request: NextRequest) {
     const { gstEnabled } = await getFeatureFlags()
     const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL
 
-    const wishlistItems = await queryMany<SavedRow>(
+    // Beside the price a card shows: what the same thing cost when it was saved and costs today, both with GST.
+    const wishlistItems = await queryMany<{ products: object }>(
       `
       SELECT
         wi.id, wi.product_id, wi.created_at,
-        wi.snapshot_price, wi.snapshot_in_stock,
+        ${SAVED_PRICE_SQL} AS snapshot_price, ${SOLD_PRICE_SQL} AS current_price, wi.snapshot_in_stock,
         ${PRODUCT_IN_STOCK_SQL} AS inventory_in_stock,
         json_build_object(
           'id', p.id, 'name', p.name, 'slug', p.slug,
@@ -91,7 +83,7 @@ async function handleGet(request: NextRequest) {
       [userId]
     )
 
-    return NextResponse.json({ items: await localizeLineItems((wishlistItems || []).map(asSaved), new URL(request.url).searchParams.get('locale')) })
+    return NextResponse.json({ items: await localizeLineItems((wishlistItems || []).map(item => ({ ...item, products: asSold(item.products) })), new URL(request.url).searchParams.get('locale')) })
   } catch (error) {
     console.error('[wishlist] GET failed:', error)
     const t = await getTranslations('account')
