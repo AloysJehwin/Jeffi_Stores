@@ -21,6 +21,7 @@ import {
 import ReviewSummaryLink from '@/components/visitor/pdp/ReviewSummaryLink'
 import { useProductPage } from '@/components/visitor/pdp/ProductPageProvider'
 import type { AddonLayout, AddonShow } from '@/components/shared/addon-choice-styles'
+import { ownWords } from '../own-words'
 
 // The product page's interactive parts for code sections. Each reads the page's ProductPageProvider, so they share
 // the selection, quantity and wishlist in any order; outside a product page they render nothing.
@@ -144,7 +145,7 @@ export function AddToCartPart({ label, viewCart = true, sticky = true, className
       <PurchaseAddons s={s} className="rounded-lg bg-surface p-3" />
       <PurchaseNotices s={s} />
       <PurchaseSubscribe s={s} />
-      <PurchaseButtons s={s} buyNow="digital" viewCart={viewCart} addLabel={label} />
+      <PurchaseButtons s={s} buyNow="digital" viewCart={viewCart} addLabel={ownWords('addToCart', label)} />
       {sticky && <PurchaseStickyBar s={s} />}
     </div>
   )
@@ -158,7 +159,7 @@ export function BuyNowPart({ label, className }: Cls & { label?: string }) {
   if (s.digital || s.alreadyOwned || s.subscribing) return null
   return (
     <div className={className}>
-      <BuyNowButton s={s} label={label} />
+      <BuyNowButton s={s} label={ownWords('buyNow', label)} />
     </div>
   )
 }

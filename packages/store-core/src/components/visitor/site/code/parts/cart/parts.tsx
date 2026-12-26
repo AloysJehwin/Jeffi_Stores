@@ -7,6 +7,7 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
 import { useCheckoutParts } from '../checkout/context'
 import { CheckoutCoupon } from '../checkout/parts'
+import { ownWords } from '../own-words'
 import { useCartParts } from './context'
 import { CartEmptyPage, CartLineCard, CartLineList, CartMobileBar, CheckoutCta, CouponInput, SavedForLater, SummaryTotals } from './pieces'
 import type { DemoLine } from './demo'
@@ -222,7 +223,7 @@ export function CheckoutButtonPart({ label, className, demo = false }: { label?:
   if (c.isLoading || c.cartItems.length === 0) return null
   return (
     <div className={className}>
-      <CheckoutCta c={c} label={label || undefined} />
+      <CheckoutCta c={c} label={ownWords('checkout', label)} />
       <CartMobileBar c={c} />
     </div>
   )
