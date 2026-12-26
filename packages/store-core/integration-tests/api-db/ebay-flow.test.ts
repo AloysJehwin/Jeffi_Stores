@@ -82,9 +82,22 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
 
   it('connects with the store\'s own app, and an ended token says so in words', async () => {
     const { finishConnect, answerChallenge } = await import('@/lib/marketplace/ebay/connect')
+    const { connectionPost, marketplaceConnectionStatus } = await import('@/lib/marketplace/connection-route')
+    const { NextRequest } = await import('next/server')
     withTokens(fakeEbay())
     const { refresh_token: _r, refresh_token_expires_at: _e, ...keys } = connectedFields()
-    const done = await finishConnect({ mode: 'live', fields: { ...keys } }, 'v^1.1#code', Date.parse('2026-12-26T00:00:00Z'))
+    // Keys saved before signing in: checked with an app token, and the deletion address gets its token at once.
+    creds.delete('ebay')
+    const admin = { adminId: null, email: 'staff@example.com', role: 'admin', scopes: [] } as any
+    const saved = await connectionPost(new NextRequest('https://shop.example.com/api/admin/marketplaces/ebay/connection', { method: 'POST', body: JSON.stringify({ mode: 'live', fields: keys }), headers: { 'content-type': 'application/json' } }), 'ebay', admin)
+    expect(saved.status).toBe(200)
+    const status = await marketplaceConnectionStatus('ebay')
+    expect(status.pushUrl).toMatch(/\/api\/webhooks\/marketplaces\/ebay$/)
+    const shownToken = status.shown!.verification_token
+    expect(shownToken).toMatch(/^[A-Za-z0-9_-]{32,80}$/)
+    expect(JSON.stringify(status.fields)).not.toContain('PRD-secret')
+    const done = await finishConnect(creds.get('ebay'), 'v^1.1#code', Date.parse('2026-12-26T00:00:00Z'))
+    expect(done.fields.verification_token).toBe(shownToken)
     expect(done.fields.refresh_token).toBe('v^1.1#refresh')
     // 47,304,000 s after the code was exchanged.
     expect(done.fields.refresh_token_expires_at).toBe('2028-06-25T12:00:00.000Z')

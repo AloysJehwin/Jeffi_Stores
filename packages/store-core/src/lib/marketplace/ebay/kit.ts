@@ -1,5 +1,6 @@
 import type { MarketplaceKit } from '../registry'
 import { ebayAdapter, type EbayAdapter } from './adapter'
+import { withVerificationToken } from './connect'
 
 // eBay in the marketplace registry: what the connect form asks for, and the adapter tied to the store's
 // region (currency, country) and its SKU table. Settings beyond keys (policies, price rules) have their own form.
@@ -37,4 +38,10 @@ export function ebayKitAdapter(creds: Parameters<MarketplaceKit['adapter']>[0]):
   })
 }
 
-export const ebayKit: MarketplaceKit = { fields: EBAY_FIELDS, adapter: ebayKitAdapter }
+export const ebayKit: MarketplaceKit = {
+  fields: EBAY_FIELDS,
+  adapter: ebayKitAdapter,
+  // The deletion address must answer eBay before live keys work, so its token exists from the first save.
+  prepare: withVerificationToken,
+  shown: creds => (creds?.fields.verification_token ? { verification_token: creds.fields.verification_token } : {}),
+}

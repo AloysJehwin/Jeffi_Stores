@@ -85,6 +85,15 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
     client,
 
     async test() {
+      // Before the owner signs in at eBay there is no user token: the keys are checked on their own.
+      if (!f.refresh_token) {
+        try {
+          await ebayAppToken(env, keys, true)
+          return { ok: true, message: 'eBay accepted the App ID and Cert ID. Now sign in with eBay to connect the seller account.' }
+        } catch (e) {
+          return { ok: false, message: e instanceof Error ? e.message : 'eBay could not be reached.' }
+        }
+      }
       try {
         const p = await client.json({ api: 'account', path: '/sell/account/v1/privilege' })
         const left = p?.sellingLimit
