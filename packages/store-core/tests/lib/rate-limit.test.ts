@@ -67,6 +67,7 @@ describe('TIER pattern matching', () => {
     ['/api/forms/contact', 10],
     ['/api/support/ticket', 15],
     ['/api/webhooks/razorpay', 200],
+    ['/api/webhooks/enquiries/indiamart/secret', 100],
     ['/api/ai-pitch', 60],
     ['/api/reviews/generate', 10],
     ['/api/customer-agent/chat', 20],
@@ -163,6 +164,19 @@ describe('Redis path — over limit returns 429', () => {
     const res = await applyRateLimit(makeRequest(path))
     expect(res!.status).toBe(429)
     expect(res!.headers.get('X-RateLimit-Limit')).toBe(String(max))
+  })
+
+  it('counts enquiry calls together, without the secret of the address in the counter', async () => {
+    const keys: string[] = []
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      keys.push(JSON.parse(String(init.body))[0][1])
+      return new Response(JSON.stringify([{ result: 101 }, { result: 1 }]))
+    })
+    const { applyRateLimit } = await import('@/lib/shared/rate-limit')
+    const res = await applyRateLimit(makeRequest('/api/webhooks/enquiries/justdial/a-long-secret'))
+    expect(res!.headers.get('X-RateLimit-Limit')).toBe('100')
+    expect(keys).toHaveLength(1)
+    expect(keys[0]).toMatch(/:\/api\/webhooks\/enquiries$/)
   })
 
   // Shoppers of one carrier share an address, and every page load asks who is signed in.

@@ -20,6 +20,7 @@ import type { ChannelCounts, FulfilmentAction } from '@/lib/marketplace/fulfilme
 import type { OrderChannel } from '@/lib/marketplace/types'
 import { CHANNEL_NAME, Countdown, LOGISTICS_LABEL, StatusPill, useNow, type QueueChannel } from './queue-shared'
 import Ltr from '@/components/ui/Ltr'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
 // The marketplace orders queue: New (accept by) -> To pack -> Ready to dispatch -> Shipped, plus
 // cancelled / returned. Actions go to the marketplace first; labels, invoices and manifests come
@@ -84,7 +85,7 @@ export default function OrdersQueue({
   const t = useTranslations('admin.marketing')
   const all = channel === 'all'
   const name = all ? t('marketplace.queue.anyChannel') : CHANNEL_NAME[channel]
-  const base = baseProp ?? (all ? '/api/admin/orders/marketplace' : `/api/admin/${channel}`)
+  const base = baseProp ?? (all ? '/api/admin/orders/marketplace' : consoleApiBase(channel))
   const scope = all ? 'orders:write' : `${channel}_orders:write`
   const nameOf = (r: QueueOrderRow) => CHANNEL_NAME[r.channel ?? (all ? 'amazon' : channel)]
   const [bucket, setBucket] = useState<QueueBucket>('new')

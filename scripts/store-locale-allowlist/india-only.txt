@@ -15,6 +15,7 @@ packages/store-core/src/lib/amazon/orders.ts money  # India-only: Amazon.in
 packages/store-core/src/lib/amazon/pricing-api.ts money  # India-only: Amazon.in
 packages/store-core/src/lib/amazon/reports.ts money time  # India-only: Amazon.in
 packages/store-core/src/lib/channel-standard/amazon.ts money  # India-only: Amazon.in
+packages/store-core/src/lib/enquiries/ist.ts time  # India-only: IndiaMART, TradeIndia and JustDial
 packages/store-core/src/lib/filters/entities/amazon-listings.ts time  # India-only: Amazon.in
 packages/store-core/src/lib/filters/fields/amazon-listings.ts money  # India-only: Amazon.in
 packages/store-core/src/lib/marketplace-ads/columns.ts money  # India-only: Amazon.in and Flipkart ads reports

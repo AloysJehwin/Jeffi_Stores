@@ -1,4 +1,4 @@
-import type { GuideLink } from './registry'
+import { INDIAMART_KEYS, TRADEINDIA, type GuideLink } from './registry'
 
 // "How to do it" walkthroughs, one per setup step: what to have ready, the clicks in order, and
 // where the outside accounts come from. The "use your own credentials" guides stay in registry.ts.
@@ -323,6 +323,22 @@ export const HOW_TO: Record<string, HowTo> = {
     ],
     links: [{ label: 'Flipkart Seller Hub', url: 'https://seller.flipkart.com/' }],
     wait: 'account verification: a few days; brand approvals vary',
+  },
+  enquiries: {
+    before: [
+      'A paid account at the sites you use: IndiaMART with the Lead Manager API, TradeIndia, or a JustDial listing',
+      'For IndiaMART: the phone with your main mobile number, for the one-time code',
+    ],
+    steps: [
+      'Open Enquiries → Sites enquiries come from (top right) and press Connect on the site you use.',
+      'Do what its card says at the site, and enter the key it gives you: see "Use your own credentials".',
+      'Press Test the key. For IndiaMART’s and JustDial’s address, send a test enquiry from there (at JustDial, ask for one). It shows up in the list.',
+      'At the bottom of the page, choose who hears of a new enquiry: the bell, an email or both.',
+      'Open an enquiry to call or answer the buyer, give it to a colleague, set a reminder or make a quotation from it.',
+    ],
+    links: [INDIAMART_KEYS, TRADEINDIA],
+    wait: 'IndiaMART and TradeIndia: none. JustDial: until their team has entered the address.',
+    notes: ['A buyer’s name and phone stay in the admin. Nothing is sent to a buyer by itself: your team presses Send.', 'Enquiries from before you connected a site come in quietly, without the bell.'],
   },
 
   // ── Advertise ──────────────────────────────────────────────────────────

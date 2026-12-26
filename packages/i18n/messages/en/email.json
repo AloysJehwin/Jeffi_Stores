@@ -1506,5 +1506,21 @@
       "paidOn": "Date paid",
       "open": "Open the order"
     }
+  },
+  "enquiry": {
+    "subject": "New enquiry from {source}: {what}",
+    "subjectMany": "{count, plural, one {# new enquiry} other {# new enquiries}} from {source}",
+    "title": "A buyer asks for an offer",
+    "titleMany": "Buyers ask for offers",
+    "intro": "A new enquiry came in from {source}. Buyers there usually ask several sellers, so a quick answer counts.",
+    "introMany": "{count, plural, one {# new enquiry} other {# new enquiries}} came in from {source}. Buyers there usually ask several sellers, so a quick answer counts.",
+    "product": "Asked for",
+    "quantity": "Quantity",
+    "place": "Place",
+    "received": "Received",
+    "noProduct": "No product named",
+    "more": "{count, plural, one {# more is} other {# more are}} in the list.",
+    "open": "Open the enquiry",
+    "openMany": "Open the enquiries"
   }
 }

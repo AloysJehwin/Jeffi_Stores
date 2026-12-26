@@ -121,6 +121,7 @@ const TOOL_GROUPS: { test: RegExp; tools: string[] }[] = [
     test: /\b(bulk|batch|mass|all|these|those|every|many|several|\d+)\b.*\b(customers?|buyers?|accounts?|users?)\b|\b(customers?|buyers?|accounts?)\b.*\b(bulk|batch|mass|tag|untag|flag|deactivate|activate|suspend)\b/i,
     tools: ['search_customers', 'list_customers_by_tag', 'propose_bulk_customer_action'],
   },
+  { test: /\b(enquir(y|ies)|inquir(y|ies)|leads?|indiamart|tradeindia|justdial)\b/i, tools: ['list_enquiries', 'propose_update_enquiry'] },
   { test: /\b(similar|recommend|like this|related)\b/i, tools: ['find_similar_products'] },
   { test: /\b(recent|latest|new)\b/i, tools: ['get_recent_customers', 'get_recent_products'] },
   {

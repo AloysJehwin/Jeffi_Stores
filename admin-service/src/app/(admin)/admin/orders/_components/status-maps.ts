@@ -1,5 +1,6 @@
 import { ORDER_STATUS, PAYMENT_STATUS, type StatusMap } from '@/components/admin/kit/status'
 import type { Tone } from '@/components/admin/kit/tones'
+import { MARKETPLACE_LABELS, MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 
 // Order statuses the kit map does not carry (return flow, cancel review, payment rows).
 export const ORDER_STATUS_FULL: StatusMap = {
@@ -24,8 +25,8 @@ export type Translator = {
   has(key: string): boolean
 }
 
-const SOURCE_BRAND: Record<string, string> = { amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
-export const SOURCE_TONE: Record<string, Tone> = { online: 'blue', business: 'green', amazon: 'amber', myntra: 'amber', ajio: 'amber', flipkart: 'amber' }
+const SOURCE_BRAND: Record<string, string> = MARKETPLACE_LABELS
+export const SOURCE_TONE: Record<string, Tone> = { online: 'blue', business: 'green', ...Object.fromEntries(MARKETPLACE_SOURCES.map(s => [s, 'amber' as Tone])) }
 export function sourceLabel(s: string, t: Translator) {
   if (SOURCE_BRAND[s]) return SOURCE_BRAND[s]
   if (s === 'online') return t('orders.source.online')

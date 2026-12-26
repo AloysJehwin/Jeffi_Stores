@@ -1,6 +1,6 @@
 import { cellValue, savedTemplateMappings, type TemplateMapping, type UnitRows } from '@/lib/marketplace/catalog-export'
 import { loadSellableUnits, type SellableUnit } from '@/lib/marketplace/catalog-load'
-import type { MarketplaceChannel } from '@/lib/marketplace/types'
+import { CHANNEL_LABEL, type MarketplaceChannel } from '@/lib/marketplace/types'
 import type { StandardIssue } from '../types'
 import { resolveRows } from './maps'
 import { loadStoredRows } from './store'
@@ -8,7 +8,7 @@ import { loadStoredRows } from './store'
 // Flipkart, Myntra and AJIO: the right column is the category template's headers; a unit missing a header the
 // template marks mandatory is held back from the export.
 
-const LABEL: Record<MarketplaceChannel, string> = { flipkart: 'Flipkart', myntra: 'Myntra', ajio: 'AJIO' }
+const LABEL: Record<MarketplaceChannel, string> = CHANNEL_LABEL
 
 /** The store's rows for a template category, per unit (its own category chain decides overrides). */
 export async function templateRowsFor(channel: MarketplaceChannel, category: string): Promise<UnitRows | undefined> {

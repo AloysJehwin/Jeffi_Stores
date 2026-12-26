@@ -2,6 +2,8 @@
 // (/api/internal/cron-record) and the admin status page (/api/admin/cron/status). A job that is
 // scheduled but missing here is rejected by the recorder with 400 and its history is lost.
 
+import { channelScopes, sharedRouteSpecs } from '../marketplace/channels'
+
 const SEC = 1000
 const MIN = 60 * SEC
 const HOUR = 60 * MIN
@@ -705,6 +707,17 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'orders:read',
   },
   {
+    id: 'enquiries_sync',
+    name: 'Enquiries from IndiaMART and TradeIndia',
+    path: '/api/cron/enquiries-sync',
+    method: 'GET',
+    intervalMs: 5 * MIN,
+    intervalLabel: 'every 5 min',
+    startDelayMs: 735 * SEC,
+    lockTtlMs: 5 * MIN - 30 * SEC,
+    tenantScope: 'enquiries:read',
+  },
+  {
     id: 'myntra_sync',
     name: 'Myntra orders, listings, stock and alerts',
     path: '/api/cron/myntra-sync',
@@ -947,6 +960,20 @@ export const CRON_JOBS: readonly CronJob[] = [
     lockTtlMs: HOUR - MIN,
     tenantScope: null,
   },
+  // One sync per sales channel of the description without a job of its own, 15 s apart after Flipkart's.
+  ...sharedRouteSpecs().map(
+    (c, i): CronJob => ({
+      id: `${c.id}_sync`,
+      name: `${c.name} orders, listings, stock and alerts`,
+      path: `/api/cron/marketplace-sync/${c.id}`,
+      method: 'GET',
+      intervalMs: 10 * MIN,
+      intervalLabel: 'every 10 min',
+      startDelayMs: (795 + 15 * i) * SEC,
+      lockTtlMs: 10 * MIN - 30 * SEC,
+      tenantScope: channelScopes(c.id).read,
+    })
+  ),
 ]
 
 export const CRON_JOB_IDS: readonly string[] = CRON_JOBS.map(j => j.id)

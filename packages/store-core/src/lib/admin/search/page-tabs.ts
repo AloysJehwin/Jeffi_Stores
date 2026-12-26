@@ -1,3 +1,4 @@
+import { channelPagePath, sharedRouteSpecs } from '../../marketplace/channels'
 import type { AdminPageTab } from './types'
 
 // URL-addressable tabs per admin page, keyed by the un-prefixed page path. `id` is what the page reads from the
@@ -297,6 +298,7 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
   '/admin/myntra': marketplaceTabs(),
   '/admin/ajio': marketplaceTabs(),
   '/admin/flipkart': marketplaceTabs(),
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [`/admin${channelPagePath(c)}`, marketplaceTabs()])),
   '/admin/myntra-ads': marketplaceAdsTabs(),
   '/admin/ajio-ads': marketplaceAdsTabs(),
   '/admin/flipkart-ads': marketplaceAdsTabs(),

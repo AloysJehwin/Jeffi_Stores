@@ -1,3 +1,5 @@
+import { channelPagePath, channelScopes, salesChannel, sharedRouteSpecs, type SalesChannelSpec } from '../marketplace/channels'
+
 export interface ScopeDefinition {
   key: string
   label: string
@@ -10,6 +12,17 @@ export interface ScopeDefinition {
   minRole?: 'super_admin' | 'admin'
   /** Granted by the role alone and sold on every plan: never plan-locked. */
   everyPlan?: boolean
+}
+
+// The three scopes of a sales channel of the description without scopes of its own.
+function channelScopeDefs(spec: SalesChannelSpec): ScopeDefinition[] {
+  const s = channelScopes(spec.id)
+  const routes = [`/admin${channelPagePath(spec)}`]
+  return [
+    { key: s.read, label: `${spec.name} (Read)`, description: `View ${spec.name} orders, returns, listings, stock, payments and alerts`, routes, group: 'Catalogue' },
+    { key: s.write, label: `${spec.name} (Write)`, description: `Connect ${spec.name}, choose and send listings, push stock and import payments`, routes, group: 'Catalogue' },
+    { key: s.orders, label: `${spec.name} Orders (Write)`, description: `Ship and cancel ${spec.name} orders, and handle ${spec.name} returns`, routes, group: 'Orders' },
+  ]
 }
 
 export const ADMIN_SCOPES: ScopeDefinition[] = [
@@ -240,6 +253,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     routes: ['/admin/flipkart'],
     group: 'Orders',
   },
+  ...sharedRouteSpecs().flatMap(channelScopeDefs),
 
   // Sales
   {
@@ -344,6 +358,21 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     label: 'Quotations (Write)',
     description: 'Create, edit and convert B2B quotations to invoices',
     routes: ['/admin/quotations'],
+    group: 'Sales',
+  },
+  // Buyers' enquiries from IndiaMART, TradeIndia and JustDial.
+  {
+    key: 'enquiries:read',
+    label: 'Enquiries (Read)',
+    description: 'View enquiries that buyers send on IndiaMART, TradeIndia and JustDial',
+    routes: ['/admin/enquiries'],
+    group: 'Sales',
+  },
+  {
+    key: 'enquiries:write',
+    label: 'Enquiries (Write)',
+    description: 'Answer, assign and quote enquiries, and connect the sites they come from',
+    routes: ['/admin/enquiries'],
     group: 'Sales',
   },
   {
@@ -1121,6 +1150,9 @@ export function getScopeForPath(pathname: string): string | null {
       }
     }
   }
+  // The page that offers every sales channel, and the 404 of a name no channel has: whoever sees orders. A channel's
+  // own page matched its scope above.
+  if (pathname === '/admin/channels' || pathname.startsWith('/admin/channels/')) return 'orders:read'
 
   if (pathname.startsWith('/api/admin/notifications')) return 'notifications:read'
   if (pathname.startsWith('/api/admin/setup-guide')) return 'setup_guide:read'
@@ -1139,6 +1171,7 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/gst')) return 'gst:read'
   if (pathname.startsWith('/api/admin/labels')) return 'labels:read'
   if (pathname.startsWith('/api/admin/quotations')) return 'quotations:read'
+  if (pathname.startsWith('/api/admin/enquiries')) return 'enquiries:read'
   if (pathname.startsWith('/api/admin/invoices')) return 'invoices:read'
   // Warehouses section and packing station. The trailing slash keeps /api/admin/packing-slips out.
   if (pathname.startsWith('/api/admin/warehouses')) return 'warehouses:read'
@@ -1172,6 +1205,11 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/ajio')) return 'ajio:read'
   if (pathname.startsWith('/api/admin/flipkart-ads')) return 'flipkart_ads:read'
   if (pathname.startsWith('/api/admin/flipkart')) return 'flipkart:read'
+  // Shared routes of the sales channels without their own: the channel's read scope; an unknown one is the handler's 404.
+  if (pathname.startsWith('/api/admin/marketplaces/')) {
+    const spec = salesChannel(pathname.split('/')[4])
+    return spec && !spec.own ? channelScopes(spec.id).read : null
+  }
   if (pathname.startsWith('/api/admin/meta-ads')) return 'meta_ads:read'
   if (pathname.startsWith('/api/admin/integrations/meta-ads')) return 'meta_ads:read'
   if (pathname.startsWith('/api/admin/social')) return 'social:read'

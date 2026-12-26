@@ -22,10 +22,12 @@ import { isGstin } from '@jeffi/gst'
 import { moneyText } from '@/lib/orders/store-money'
 import { MESSAGING_LOCK_HINT, type MessagingLocks } from '@/lib/billing/messaging-locks'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
+import { needsStore, sourceName } from '@/lib/enquiries/sources'
 import { legalPhone } from '@/lib/legals/eu-phone'
 import { isEuMember, isEuropeanStore } from '@/lib/legals/europe'
 import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
 import type { StoreRegion } from '@/lib/region/store-region'
+import { sharedRouteSpecs } from '@/lib/marketplace/channels'
 
 // Step status from real state. Each resolver reads the facts it needs from a memoised context, so the
 // resolvers run in parallel and share queries. Detected states are cached ~30 s per store; manual
@@ -65,6 +67,8 @@ export interface StatusContext {
   merchant(): Promise<{ connected: boolean; lastStatus: string | null }>
   amazon(): Promise<boolean>
   marketplace(c: MarketChannel): Promise<{ mode: string } | null>
+  /** The sites enquiries come from that are connected. */
+  enquirySources(): Promise<{ name: string; problem: string | null; heard: boolean }[]>
   lastImport(c: 'myntra_ads' | 'ajio_ads' | 'flipkart_ads'): Promise<string | null>
   googleAds(): Promise<{ connected: boolean; pendingAccount: boolean }>
   amazonAds(): Promise<{ profileId: string | null } | null>
@@ -327,9 +331,19 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     if (!(await ctx.amazon())) return todo()
     return (await criticalAlert(ctx, 'amazon')) ?? done()
   },
+  async enquiries(ctx) {
+    const sites = await ctx.enquirySources()
+    if (!sites.length) return todo()
+    const broken = sites.find(s => needsStore(s.problem))
+    if (broken) return attention(`${broken.name} does not take the key or the details you entered`)
+    const names = (list: typeof sites) => list.map(s => s.name).join(', ')
+    const heard = sites.filter(s => s.heard)
+    return heard.length ? done(names(heard)) : waiting(`${names(sites)}: waiting for the first enquiry`)
+  },
   myntra: ctx => marketplaceStep(ctx, 'myntra'),
   ajio: ctx => marketplaceStep(ctx, 'ajio'),
   flipkart: ctx => marketplaceStep(ctx, 'flipkart'),
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, (ctx: StatusContext) => marketplaceStep(ctx, c.id as MarketChannel)])),
 
   async 'google-ads'(ctx) {
     const g = await ctx.googleAds()
@@ -525,6 +539,10 @@ export async function buildContext(tenantId: string | null, region?: StatusConte
       const { resolveMarketplaceCreds } = await import('@/lib/integrations/resolve')
       const creds = await resolveMarketplaceCreds(c, credKey).catch(() => null)
       return creds ? { mode: creds.mode } : null
+    }),
+    enquirySources: memo(async () => {
+      const { sourceStates } = await import('@/lib/enquiries/state')
+      return [...(await sourceStates()).values()].map(s => ({ name: sourceName(s.source), problem: s.lastError, heard: !!(s.lastPushAt || s.lastOkAt) }))
     }),
     lastImport: memoBy(async (c: 'myntra_ads' | 'ajio_ads' | 'flipkart_ads') => {
       const r = await queryOne<{ at: string | null }>(

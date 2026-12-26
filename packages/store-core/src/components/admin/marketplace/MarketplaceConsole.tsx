@@ -20,6 +20,8 @@ import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
+import { consoleApiBase, consolePagePath, salesChannel } from '@/lib/marketplace/channels'
+import { CHANNEL_LABEL } from '@/lib/marketplace/types'
 import AjioReportImport from './AjioReportImport'
 import ConnectPanel, { modeBadge } from './ConnectPanel'
 import InventoryPanel from './InventoryPanel'
@@ -29,6 +31,7 @@ import MarketplaceReturns from './MarketplaceReturns'
 import ChannelOrders from './ChannelOrders'
 import SettlementsPanel from './SettlementsPanel'
 import { MarketplaceBodyLoading } from './skeletons'
+import { CHANNEL_PANELS } from './channel-panels'
 
 type Channel = MarketplaceConnectionStatus['channel']
 type Tab = 'overview' | 'products' | 'import' | 'orders' | 'returns' | 'listings' | 'conversions' | 'brands' | 'inventory' | 'settlements' | 'alerts' | 'changes' | 'runs'
@@ -40,9 +43,9 @@ const TABS: Tab[] = ['overview', 'products', 'orders', 'returns', 'listings', 'c
 const OPEN_TABS: Tab[] = ['products', 'listings', 'conversions', 'brands']
 
 // AJIO has no seller API, so its reports are imported here.
-const tabsFor = (channel: Channel): Tab[] => (channel === 'ajio' ? ['overview', 'products', 'import', ...TABS.slice(2)] : TABS)
+const tabsFor = (channel: Channel): Tab[] => [...(salesChannel(channel)?.tabs ?? TABS)]
 
-const TITLE: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+const TITLE: Record<Channel, string> = CHANNEL_LABEL
 
 /** Console shell for Myntra, AJIO and Flipkart: the connection lives in the gear; tabs fill in as they land. */
 export default function MarketplaceConsole({ channel }: { channel: Channel }) {
@@ -62,7 +65,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
   const toast = useActionToast()
 
   const load = useCallback(async () => {
-    const r = await api<MarketplaceConnectionStatus>(`/api/admin/${channel}/connection`)
+    const r = await api<MarketplaceConnectionStatus>(`${consoleApiBase(channel)}/connection`)
     if (r.ok) {
       setStatus(r.data)
       setError(null)
@@ -110,7 +113,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
     // The product list's filters are in the address too; to another tab they say something else.
     const params = new URLSearchParams(tab === 'products' || next === 'products' ? '' : sp.toString())
     params.set('tab', next)
-    router.push(`${ap(`/admin/${channel}`)}?${params.toString()}`, { scroll: false })
+    router.push(`${ap(consolePagePath(channel))}?${params.toString()}`, { scroll: false })
   }
 
   const state: ConnectionState = status?.connected ? 'connected' : 'none'
@@ -182,13 +185,22 @@ function Body({
     )
   }
   if (tab === 'products') return <ChannelProducts channel={channel} tab="products" />
-  if (tab === 'import') return <AjioReportImport />
+  const own = CHANNEL_PANELS[channel] ?? {}
+  if (tab === 'import') return own.files ? <own.files channel={channel} /> : <AjioReportImport />
   if (tab === 'alerts') return <ChannelAlerts channel={channel} />
   if (tab === 'changes') return <ChangeHistory channel={channel} />
   if (tab === 'runs') return <JobRuns channel={channel} />
   if (tab === 'orders') return <ChannelOrders channel={channel} />
   if (tab === 'returns') return <MarketplaceReturns channel={channel} />
-  if (tab === 'listings') return <ListingsMapper channel={channel} />
+  if (tab === 'listings') {
+    if (!own.listings) return <ListingsMapper channel={channel} />
+    return (
+      <div className="space-y-5 max-md:space-y-4">
+        <own.listings channel={channel} />
+        <ListingsMapper channel={channel} />
+      </div>
+    )
+  }
   if (tab === 'brands') return <BrandApprovalsPanel channel={channel} />
   if (tab === 'conversions') return <ConversionsPanel channel={channel} />
   if (tab === 'inventory') return <InventoryPanel channel={channel} byFile={channel === 'ajio' && status.mode !== 'mock'} />

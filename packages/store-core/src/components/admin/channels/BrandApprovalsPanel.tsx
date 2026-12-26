@@ -13,8 +13,10 @@ import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { channelScopes, sharedRouteSpecs } from '@/lib/marketplace/channels'
+import type { MarketplaceChannel } from '@/lib/marketplace/types'
 
-export type BrandChannel = 'gmc' | 'amazon' | 'myntra' | 'ajio' | 'flipkart' | 'meta_ads'
+export type BrandChannel = 'gmc' | 'amazon' | 'meta_ads' | MarketplaceChannel
 type ApprovalStatus = 'approved' | 'pending' | 'not_approved'
 
 export interface BrandApproval {
@@ -48,17 +50,19 @@ interface CheckResult {
   errors: Array<{ brand: string; error: string }>
 }
 
-const WRITE_SCOPE: Record<BrandChannel, string> = {
+const WRITE_SCOPE = {
   gmc: 'merchant_sync:write',
   amazon: 'amazon:write',
   myntra: 'myntra:write',
   ajio: 'ajio:write',
   flipkart: 'flipkart:write',
   meta_ads: 'meta_ads:write',
-}
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, channelScopes(c.id).write])),
+} as Record<BrandChannel, string>
 
-export const BRAND_CHANNEL_NAME: Record<BrandChannel, string> = { gmc: 'Google', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', meta_ads: 'the Meta catalogue' }
-const SHORT_NAME: Record<BrandChannel, string> = { gmc: 'Google', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', meta_ads: 'Meta' }
+const SHARED_NAMES = Object.fromEntries(sharedRouteSpecs().map(c => [c.id, c.name]))
+export const BRAND_CHANNEL_NAME = { gmc: 'Google', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', meta_ads: 'the Meta catalogue', ...SHARED_NAMES } as Record<BrandChannel, string>
+const SHORT_NAME = { gmc: 'Google', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', meta_ads: 'Meta', ...SHARED_NAMES } as Record<BrandChannel, string>
 
 /** Which brands may be pushed to a sales channel, with a per-brand status control. */
 export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel }) {

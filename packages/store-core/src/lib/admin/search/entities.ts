@@ -7,6 +7,7 @@ import {
   suggestCategories,
   suggestCoupons,
   suggestCustomers,
+  suggestEnquiries,
   suggestInvoices,
   suggestOrders,
   suggestProducts,
@@ -38,6 +39,7 @@ export const ENTITY_SOURCES: EntitySource[] = [
   { type: 'cash_sales', label: 'Cash sales', scope: 'invoices:read', run: suggestCashSales, href: view('/admin/cash-sale') },
   { type: 'quotations', label: 'Quotations', scope: 'quotations:read', run: suggestQuotations, href: view('/admin/quotations') },
   { type: 'business_rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', run: suggestBusinessRfqs, href: view('/admin/business/rfqs') },
+  { type: 'enquiries', label: 'Enquiries', scope: 'enquiries:read', run: suggestEnquiries, href: view('/admin/enquiries') },
   {
     type: 'purchase_orders',
     label: 'Purchase orders',
