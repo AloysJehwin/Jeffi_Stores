@@ -9,7 +9,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { phoneCountry } from '@/lib/shared/phone'
-import { BUILTIN_VARIABLE_KEYS, VARIABLE_KEY_RE, localSamples, type TemplateVariableDef } from '@/lib/templates/variables-shared'
+import { BUILTIN_VARIABLE_KEYS, VARIABLE_KEY_RE, type TemplateVariableDef } from '@/lib/templates/variables-shared'
 
 interface CustomVar {
   id: string
@@ -187,7 +187,7 @@ export default function TemplateVariablesPanel() {
           <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">{t('siteControls.templateVariables.builtIn')}</p>
           <div className="divide-y divide-border-default border border-border-default rounded-lg">
             {/* i18n-keys: admin.core.siteControls.templateVariables.builtins.* */}
-            {localSamples(builtIns, region?.country).map(v => {
+            {builtIns.map(v => {
               const known = BUILTIN_VARIABLE_KEYS.has(v.key)
               return (
                 <div key={v.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
