@@ -7,6 +7,7 @@ import JSZip from 'jszip'
 import { DateTime } from 'luxon'
 import Papa from 'papaparse'
 import sharp from 'sharp'
+import { ensureWithResolvers } from '@/lib/shared/with-resolvers'
 import { NodeError } from '../errors'
 import type { BinaryRef, Item, ItemsContext, ItemsNodeExecutor, ItemsResult, PairedItem } from '../types'
 import { clone, fieldList, getPath, isPlainObject } from '../util'
@@ -206,21 +207,6 @@ function cellValue(v: unknown, raw: boolean): unknown {
     return JSON.stringify(v)
   }
   return v
-}
-
-// pdfjs 6 calls Promise.withResolvers (Node 22+); the app images run Node 20.
-function ensureWithResolvers() {
-  const P = Promise as PromiseConstructor & { withResolvers?: unknown }
-  if (typeof P.withResolvers === 'function') return
-  P.withResolvers = function <T>() {
-    let resolve!: (value: T | PromiseLike<T>) => void
-    let reject!: (reason?: unknown) => void
-    const promise = new Promise<T>((res, rej) => {
-      resolve = res
-      reject = rej
-    })
-    return { promise, resolve, reject }
-  }
 }
 
 async function readPdf(bytes: Uint8Array, password: string, maxPages: number): Promise<{ pages: string[]; info: unknown }> {
