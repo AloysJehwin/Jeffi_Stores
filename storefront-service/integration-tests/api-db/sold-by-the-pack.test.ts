@@ -8,7 +8,7 @@ import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/s
 import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
 vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
-vi.mock('@/lib/email', () => ({ sendOrderConfirmationEmail: vi.fn(async () => {}), sendNewOrderNotification: vi.fn(async () => {}) }))
+vi.mock('@/lib/email', () => ({ sendOrderConfirmationEmail: vi.fn(async () => {}), sendNewOrderNotification: vi.fn(async () => {}), sendPaymentStatusUpdate: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/sms', () => ({ sendOrderConfirmedSMS: vi.fn(async () => {}) }))
 vi.mock('@/lib/documents/invoice', () => ({ createDraftInvoice: vi.fn(async () => {}) }))
 vi.mock('@/lib/orders/placement', async original => ({ ...(await original<object>()), afterOrderPlaced: vi.fn(async () => {}) }))
@@ -128,6 +128,8 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
   afterAll(async () => {
     const users = [USER, BUYER]
     await db.query('DELETE FROM cart_items WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
+    await db.query('DELETE FROM pending_payment_intents WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
+    await db.query('DELETE FROM payments WHERE order_id IN (SELECT id FROM orders WHERE user_id = ANY($1::uuid[]))', [users]).catch(() => {})
     await db.query('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE user_id = ANY($1::uuid[]))', [users]).catch(() => {})
     await db.query('DELETE FROM orders WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
     await db.query('DELETE FROM addresses WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
@@ -221,7 +223,7 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     })
   })
 
-  it('a line from before is shown as boxes without touching it, and is one when an order starts', async () => {
+  it('a line from before is shown as boxes without touching it, and is one when a checkout starts', async () => {
     await oldLine(BOXED, 3)
     await oldLine(OPTIONS, 1, 25, { variantId: BY_DOZEN })
     await oldLine(MIXED, 2)
@@ -234,6 +236,8 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     expect(line(MIXED)).toMatchObject({ buy_mode: 'unit', buy_unit: null })
     expect(await rows(BOXED)).toEqual([[3, 23.6, 'unit', null]])
 
+    expect((await call(intents.POST, 'POST', '/api/checkout/intents', { mode: 'cart' })).status).toBe(200)
+    expect(await rows(BOXED)).toEqual([[3, 236, 'box', 'box']])
     // Paid online: the cart the payment is confirmed with is still the one it started from.
     const drafted = await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'cart' })
     expect(drafted.body).toMatchObject({ subtotal: 708 + 300 + 47.2 })
@@ -245,6 +249,69 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     const { total, lines } = await lastOrder()
     expect(total).toBe(708 + 300 + 47.2)
     expect(lines.sort()).toEqual([[BOXED, 3, 236, 708, 'box', 'box'], [MIXED, 2, 23.6, 47.2, 'unit', null], [OPTIONS, 1, 300, 300, 'dozen', 'dozen']].sort())
+  })
+
+  // On the day of the release: what a page opened before it shows is never charged as something else.
+  it('a checkout opened while the line was a piece is told so once, and orders nothing it did not show', async () => {
+    const orders = async () => (await db.queryOne<any>('SELECT COUNT(*)::int AS n FROM orders WHERE user_id = $1', [USER])).n
+    const before = await orders()
+    const told = { status: 409, body: { error: 'Cart changed since checkout was started. Please review and try again.', code: 'CART_CHANGED' } }
+    await oldLine(BOXED, 1)
+    await oldLine(MIXED, 1)
+    expect(await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).toEqual(told)
+    expect(await orders()).toBe(before)
+    const { body } = await call(cart.GET, 'GET', '/api/cart')
+    expect(body.items.map((i: any) => [i.product_id, Number(i.quantity), Number(i.price_at_addition)]).sort()).toEqual([[BOXED, 1, 236], [MIXED, 1, 23.6]].sort())
+    expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)
+    expect((await lastOrder()).total).toBe(259.6)
+
+    await oldLine(BOXED, 1)
+    const pay = () => call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'cart' })
+    expect(await pay()).toEqual(told)
+    expect((await pay()).body).toMatchObject({ subtotal: 236 })
+  })
+
+  it('a buy-now page that showed the price of a piece starts again', async () => {
+    const { signIntent } = await import('@/lib/orders/checkout-intent')
+    const old = (productId: string) => signIntent({ mode: 'buyNow', productId, variantId: null, subVariantId: null, qty: 1, buyMode: 'unit', buyUnit: null })
+    const read = (token: string) => call(intent.GET, 'GET', '/api/checkout/intents/x', undefined, sid, { params: Promise.resolve({ token }) })
+    const boxed = await old(BOXED)
+    expect((await read(boxed)).status).toBe(400)
+    expect(await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'buyNow', intent: boxed })).toMatchObject({ status: 409, body: { code: 'CART_CHANGED' } })
+    expect(await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', intent: boxed })).toMatchObject({ status: 409, body: { code: 'CART_CHANGED' } })
+    // A designed site's checkout sends the line it shows.
+    const item = { productId: BOXED, qty: 1, buyMode: 'unit', buyUnit: null }
+    expect(await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', item })).toMatchObject({ status: 409, body: { code: 'CART_CHANGED' } })
+
+    const mixed = await old(MIXED)
+    expect((await read(mixed)).body).toMatchObject({ qty: 1, buyMode: 'unit', price: 23.6 })
+    expect((await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', intent: mixed })).status).toBe(200)
+    expect((await lastOrder()).total).toBe(23.6)
+  })
+
+  it('a payment that was open becomes the order it showed, also after a look at the cart', async () => {
+    const { commitDraftFromCapture } = await import('@/lib/payments/capture')
+    const opened = async (ref: string, draftOf: object) => {
+      const token = await drafts.signDraftToken({
+        userId: USER, addressId: ADDRESS, couponId: null, shippingAmount: 0, codFeeAmount: 0, cartHash: null, cartItemIds: null, buyNowItem: null,
+        notes: null, paymentMethod: 'razorpay', businessDiscountAmount: 0, mode: 'cart', ...draftOf,
+      })
+      await db.query('INSERT INTO pending_payment_intents (razorpay_order_id, draft_token, user_id, amount_paise) VALUES ($1, $2, $3, 2360)', [ref + tag, token, USER])
+      return () => commitDraftFromCapture(ref + tag, { id: `pay_${ref}${tag}`, amount: 2360, currency: 'INR', status: 'captured' }, null)
+    }
+    await oldLine(BOXED, 1)
+    const paid = await opened('cart_', { cartHash: drafts.hashCartItems(commit.cartItemsForHash(await commit.loadActiveCart(USER))) })
+    await call(cart.GET, 'GET', '/api/cart')
+    expect(await paid()).toMatchObject({ status: 'committed', order: { total_amount: '23.60' } })
+
+    const bought = await opened('now_', { mode: 'buyNow', buyNowItem: { productId: BOXED, variantId: null, subVariantId: null, qty: 1, buyMode: 'unit', buyUnit: null, price: 23.6 } })
+    expect(await bought()).toMatchObject({ status: 'committed', order: { total_amount: '23.60' } })
+  })
+
+  it('a subscription stays by the piece, in what it says and in what it charges', async () => {
+    expect(await commit.resolveBuyNowItem({ productId: BOXED, qty: 2, gstEnabled: true, byPiece: true })).toMatchObject({
+      ok: true, item: { qty: 2, buyMode: 'unit', buyUnit: null, price: 23.6 },
+    })
   })
 
   it('a line from before joins the box beside it, and takes the place of one saved for later, as adding it does', async () => {

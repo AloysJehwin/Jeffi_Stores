@@ -118,7 +118,9 @@ async function post(request: NextRequest) {
 
     const cartUserId = userId
 
-    await refreshCartPrices(cartUserId, isGSTEnabled)
+    // What is charged is what the page showed: one opened while a line was a piece is told once, and starts again.
+    const madePacks = await refreshCartPrices(cartUserId, isGSTEnabled)
+    if (madePacks) return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
     const cartItems = await queryMany(
       `
       SELECT

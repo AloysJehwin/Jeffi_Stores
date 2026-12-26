@@ -104,8 +104,9 @@ async function inPacks<T extends PricedLine>(lines: T[]): Promise<T[]> {
 /**
  * Saves such lines as the packs they are sold by: into the line of the same pack where the cart has one, as adding it
  * again would. Lines saved for later wait until they are back in the cart. Never while a payment is being confirmed.
+ * True when there were any: a page opened before may still show the price of the pieces.
  */
-export async function savePackLines(userId: string): Promise<void> {
+export async function savePackLines(userId: string): Promise<boolean> {
   const cart = await queryMany<PricedLine & { id: string; quantity: string }>(
     `SELECT id, product_id::text, variant_id::text, sub_variant_id::text, quantity::text, buy_mode, buy_unit, price_at_addition::text
        FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`,
@@ -113,7 +114,7 @@ export async function savePackLines(userId: string): Promise<void> {
   )
   const old = (cart ?? []).filter(namesNoUnit)
   const bought = await boughtUnits(old.map(unitRequest))
-  if (!bought.some(b => b.unit)) return
+  if (!bought.some(b => b.unit)) return false
   const { currency } = await getStoreRegion()
   const optionOf = (l: PricedLine) => `${l.product_id}:${l.variant_id ?? ''}:${l.sub_variant_id ?? ''}`
   for (const [i, l] of old.entries()) {
@@ -129,20 +130,23 @@ export async function savePackLines(userId: string): Promise<void> {
       [l.id, userId, quantity, roundStoreMoney(sellingUnitPrice(Number(l.price_at_addition), unit.factor), currency), buyMode]
     )
   }
+  return true
 }
 
 /**
  * Saves today's price on the lines without an option, for a checkout about to be priced. Never call it while a
- * payment is being confirmed: that compares the cart with the one the payment started from.
+ * payment is being confirmed: that compares the cart with the one the payment started from. True when a line of pieces
+ * became packs (savePackLines).
  */
-export async function refreshCartPrices(userId: string, gstEnabled: boolean): Promise<void> {
-  await savePackLines(userId)
+export async function refreshCartPrices(userId: string, gstEnabled: boolean): Promise<boolean> {
+  const madePacks = await savePackLines(userId)
   const lines = await ownLinePrices(userId, gstEnabled)
-  if (!lines.length) return
+  if (!lines.length) return madePacks
   await query(
     `UPDATE cart_items ci SET price_at_addition = v.price
        FROM unnest($2::uuid[], $3::numeric[]) AS v(id, price)
       WHERE ci.id = v.id AND ci.user_id = $1 AND ci.price_at_addition <> v.price`,
     [userId, lines.map(l => l.id), lines.map(l => l.price)]
   )
+  return madePacks
 }

@@ -176,6 +176,10 @@ async function post(request: NextRequest) {
       gstEnabled: isGSTEnabled,
     })
     if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+    // The page showed the price of another unit (a piece, of what is sold by the box now): it starts again.
+    if (item.buyMode && item.buyMode !== resolved.item.buyMode) {
+      return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
+    }
 
     const product = await queryOne<any>(`SELECT p.*, p.gst_percentage, p.hsn_code FROM products p WHERE p.id = $1`, [
       resolved.item.productId,

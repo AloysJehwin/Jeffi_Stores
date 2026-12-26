@@ -104,7 +104,9 @@ async function post(req: NextRequest) {
   const money = (n: number) => roundStoreLine(n, currency)
 
   if (mode === 'cart') {
-    await refreshCartPrices(authUser.userId, gstEnabled)
+    // What is charged is what the page showed: one opened while a line was a piece is told once, and starts again.
+    const madePacks = await refreshCartPrices(authUser.userId, gstEnabled)
+    if (madePacks) return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
     const cart = await loadActiveCart(authUser.userId)
     if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
     const limitError = await cartLimitError(cart)
@@ -172,6 +174,9 @@ async function post(req: NextRequest) {
     }
     const resolved = await resolveBuyNowItem({ ...resolveInput, gstEnabled })
     if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+    if (resolveInput.buyMode && resolveInput.buyMode !== resolved.item.buyMode) {
+      return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
+    }
     subtotal = roundStoreMoney(resolved.item.price * resolved.item.qty, currency)
     buyNowItem = resolved.item
     addonsAmount = addonsTotal([await buyNowAddons(resolved.item, gstEnabled)])
