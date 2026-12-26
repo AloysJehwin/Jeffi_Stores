@@ -264,7 +264,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
                 label={t('dashboard.growth.openPos')}
                 value={numStr(cash.openPos)}
                 sub={cash.openPos ? rsCompact(cash.openPosValue) : undefined}
-                href={ap('/admin/inventory/po', host)}
+                href={ap('/admin/purchase-orders?tab=orders', host)}
               />
             )}
           </div>
