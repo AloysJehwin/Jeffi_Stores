@@ -90,7 +90,6 @@ export default function OfferDetailClient({
   }
   const [saving, setSaving] = useState(false)
   const [publishing, setPublishing] = useState(false)
-  const [pickerKey, setPickerKey] = useState(0)
   const [conflicts, setConflicts] = useState<MergeConflict[] | null>(null)
 
   const lock = useDraftLock({ resourceType: 'offer', resourceId: draftId, initial: initialLock })
@@ -101,13 +100,12 @@ export default function OfferDetailClient({
     resourceId: draftId,
     lock,
     onCancelled: () => {
-      // Reset local state + remount picker so it re-fetches the restored live rows.
+      // The draft may be gone with it, so the picker isn't loaded again: the page leaves.
       setTitle(offer.title)
       setSavedTitle(offer.title)
       setStartsAt(offer.starts_at)
       setEndsAt(offer.ends_at)
       setIsActive(offer.is_active)
-      setPickerKey(k => k + 1)
       router.push(backHref)
     },
   })
@@ -323,7 +321,6 @@ export default function OfferDetailClient({
 
             <div className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               <OfferProductPicker
-                key={pickerKey}
                 offerId={offer.id}
                 draftId={draftId}
                 canWrite={canWrite && !readOnly}

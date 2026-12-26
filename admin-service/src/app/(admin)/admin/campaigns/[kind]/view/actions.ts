@@ -6,6 +6,7 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { query, queryOne } from '@/lib/shared/db'
 import { draftEditUrl, tryAcquireForAction } from '@/lib/admin/draft-locks'
 import { requireActionScope } from '@/lib/auth/action-scope'
+import { CAMPAIGN_DRAFT_FIELDS_SQL } from '@/lib/campaigns/draft-fields'
 
 // Create (or reuse) an edit-draft for the campaign kind, then redirect to /edit.
 // Mirrors startCouponDraft / startBrandDraft. The edit page's own guard sends
@@ -18,26 +19,7 @@ export async function startCampaignDraft(kind: string, formData: FormData) {
   await query(
     `INSERT INTO campaign_drafts (kind, fields, updated_at)
      SELECT c.kind,
-       jsonb_strip_nulls(jsonb_build_object(
-         'enabled', c.enabled,
-         'delay_hours', c.delay_hours,
-         'discount_percent', c.discount_percent,
-         'coupon_id', c.coupon_id,
-         'scenario_kind', c.scenario_kind,
-         'subject_template', c.subject_template,
-         'body_template', c.body_template,
-         'template_layout', c.template_layout,
-         'template_mode', c.template_mode,
-         'blocks', c.blocks,
-         'sms_template', c.sms_template,
-         'wa_template_sid', c.wa_template_sid,
-         'wa_variables', c.wa_variables,
-         'wa_header_image_url', c.wa_header_image_url,
-         'email_template_slug', c.email_template_slug,
-         'sms_template_slug', c.sms_template_slug,
-         'wa_template_slug', c.wa_template_slug,
-         'parameters', c.parameters
-       )),
+       ${CAMPAIGN_DRAFT_FIELDS_SQL},
        now()
      FROM campaigns c WHERE c.kind = $1
      ON CONFLICT (kind) DO UPDATE

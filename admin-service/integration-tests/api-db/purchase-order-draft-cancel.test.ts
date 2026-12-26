@@ -62,7 +62,10 @@ describe.skipIf(!API_DB_ENABLED)('cancelling a new purchase order (real DB)', ()
     ['an item', [item], undefined],
     ['a note only', [blank], 'Call before delivery'],
   ])('a new order leaves nothing: %s', async (_what, lines, notes) => {
-    expect(await editAndCancel(await draft([]), { lines, notes })).toBeNull()
+    const id = await draft([])
+    expect(await editAndCancel(id, { lines, notes })).toBeNull()
+    // Nor a row in the Drafts list, which shows open locks.
+    expect(await db.queryOne(`SELECT 1 FROM draft_locks WHERE resource_type = 'po_new' AND resource_id = $1 AND closed_at IS NULL`, [id])).toBeNull()
   })
 
   it('an empty draft left behind earlier goes too', async () => {
