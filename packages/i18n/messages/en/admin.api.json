@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "from and to date params required (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "A refresh is already in progress",
   "invoiceNotGeneratedYet": "Invoice not generated yet",
+  "einvoiceNeedsGstin": "The buyer has no GSTIN. An e-invoice is made only for a buyer with a GSTIN or for an export.",
   "noOrdersMatchTheseFilters": "No orders match these filters.",
   "chooseAtLeastOneDocument": "Choose at least one document",
   "orderIdsRequired": "order_ids required",

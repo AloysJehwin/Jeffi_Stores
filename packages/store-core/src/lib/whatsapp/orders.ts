@@ -1,4 +1,5 @@
 import 'server-only'
+import { gstinOf } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import type { AdminJWTPayload } from '@/lib/auth/jwt'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
@@ -12,7 +13,7 @@ import type { AgentRef } from '@/lib/support/admin'
 import { postMessage } from '@/lib/support/messages'
 import type { SessionRow } from '@/lib/support/sessions'
 import { loadMatch } from '@/lib/support/inbox/catalog'
-import { chatPhone, inr, windowOf } from '@/lib/support/inbox/common'
+import { chatPhone, inIndia, inr, windowOf } from '@/lib/support/inbox/common'
 import { buildOpsContext } from '@/lib/support/inbox/context'
 import { InboxError, windowClosed } from '@/lib/support/inbox/errors'
 import { attachmentOf, storeChatFile } from '@/lib/support/inbox/files'
@@ -138,7 +139,8 @@ async function invoiceData(session: SessionRow, lines: CartLine[], paymentMode: 
     city: addr?.city ?? '',
     state: addr?.state ?? '',
     postalCode: addr?.postal_code ?? '',
-    buyerGstin: customer.gstin ?? null,
+    // As on the orders they place themselves: in India only what is written as a GSTIN.
+    buyerGstin: (await inIndia()) ? gstinOf(customer.gstin) : (customer.gstin ?? null),
     notes: 'Created from a WhatsApp chat',
     items: await invoiceLines(lines),
     paymentMode,

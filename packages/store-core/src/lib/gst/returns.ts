@@ -358,6 +358,8 @@ export interface GstRefund {
   unpaid: boolean
   /** The invoice is an export: so is its credit note. */
   export_type?: ExportType | null
+  /** The buyer's: the credit note to a registered one names it. */
+  buyer_gstin?: string | null
   /** The taxable value and tax the refund holds, by rate. */
   lines: RefundLine[]
 }
@@ -387,6 +389,7 @@ export async function loadGstRefunds(from: string, to: string): Promise<GstRefun
     left_out: !!r.left_out,
     unpaid: !!r.unpaid,
     ...(r.export_type && { export_type: r.export_type }),
+    ...(r.buyer_gstin && { buyer_gstin: r.buyer_gstin }),
     // Returned goods bring their own lines; a refund holds its share of the invoice's.
     lines: r.unpaid ? splitRefund(1, 1, r.lines) : splitRefund(num(r.amount), num(r.total_amount), r.lines),
   }))

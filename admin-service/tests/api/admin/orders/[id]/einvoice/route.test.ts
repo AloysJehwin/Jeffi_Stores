@@ -40,6 +40,7 @@ const order = {
   sgst_amount: '9',
   igst_amount: '0',
   full_name: 'Buyer',
+  buyer_gstin: '33AAAPS1234S1ZH',
 }
 
 describe('einvoice route', () => {
@@ -85,7 +86,7 @@ describe('einvoice route', () => {
       expect(res.status).toBe(200)
       expect(await res.json()).toMatchObject({ success: true, irn: 'IRN9', configured: true })
       const payload = vi.mocked(generateIRN).mock.calls[0][0]
-      expect(payload).toMatchObject({ invoiceNumber: 'INV-1', invoiceDate: '04/03/2025', supplyType: 'B2C', sellerGstin: '33AAAAA', totalInvVal: 118 })
+      expect(payload).toMatchObject({ invoiceNumber: 'INV-1', invoiceDate: '04/03/2025', supplyType: 'B2B', buyerGstin: '33AAAPS1234S1ZH', sellerGstin: '33AAAAA', totalInvVal: 118 })
       expect(payload.items[0]).toMatchObject({ hsnCode: '1234', qty: 2, totalItemVal: 118 })
       expect(payload).not.toHaveProperty('consignee')
       const upd = vi.mocked(queryOne).mock.calls[1]
@@ -132,15 +133,24 @@ describe('einvoice route', () => {
       billing_address: { full_name: 'Asha Traders', address_line1: '4 Mount Road', city: 'Chennai', state: 'Tamil Nadu', postal_code: '600002', phone: '9000000002' },
     }
     it.each([
-      ['with a GSTIN, in its state', '33AAAPS1234S1ZH', '33'],
-      ['without one, where the goods go', null, '29'],
-    ])('names a buyer billed apart, %s, and the consignee apart', async (_how, gstin, pos) => {
-      vi.mocked(queryOne).mockResolvedValueOnce({ ...APART, buyer_gstin: gstin }).mockResolvedValueOnce(null)
+      ['billed where the goods go', order],
+      ['billed apart', APART],
+    ])('refuses a sale at home to a buyer without a GSTIN, %s', async (_how, o) => {
+      vi.mocked(queryOne).mockResolvedValueOnce({ ...o, buyer_gstin: null })
+      const res = await post()
+      expect(res.status).toBe(422)
+      expect((await res.json()).error).toMatch(/no GSTIN/)
+      expect(generateIRN).not.toHaveBeenCalled()
+      expect(queryOne).toHaveBeenCalledTimes(1)
+    })
+
+    it('names a buyer billed apart in the state of its GSTIN, and the consignee apart', async () => {
+      vi.mocked(queryOne).mockResolvedValueOnce(APART).mockResolvedValueOnce(null)
       vi.mocked(queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([{ key: 'business_state_code', value: '29' }])
       vi.mocked(generateIRN).mockResolvedValue({ irn: 'IRN9', status: 'generated' } as never)
       expect((await post()).status).toBe(200)
       expect(vi.mocked(generateIRN).mock.calls[0][0]).toMatchObject({
-        buyerLegalName: 'Asha Traders', buyerAddress1: '4 Mount Road', buyerCity: 'Chennai', buyerStateCode: '33', buyerPincode: 600002, buyerPos: pos,
+        buyerLegalName: 'Asha Traders', buyerAddress1: '4 Mount Road', buyerCity: 'Chennai', buyerStateCode: '33', buyerPincode: 600002, buyerPos: '33',
         consignee: { legalName: 'Ravi Kumar', address1: '4 Lake View Road', city: 'Mysuru', pincode: 570001, stateCode: '29' },
       })
     })

@@ -37,10 +37,13 @@ export interface InvoiceScope {
 }
 const NONE: InvoiceScope = { o: '', cs: '' }
 
+// needsEInvoice (@jeffi/gst) for a sale at home, of the invoices the returns count.
+const E_INVOICED = `COALESCE(TRIM(o.buyer_gstin), '') <> '' AND ${taxOn('o')} > 0 AND NOT ${gstLeftOut('o')}`
+
 const INV = (f: InvoiceScope) => `inv AS (
   SELECT 'order'::text AS kind, o.id, o.invoice_number, o.invoice_date AS at,
          COALESCE(NULLIF(o.customer_name, ''), 'Customer') AS customer,
-         NULLIF(TRIM(o.buyer_gstin), '') AS gstin, o.total_amount AS amount,
+         CASE WHEN ${E_INVOICED} THEN TRIM(o.buyer_gstin) END AS gstin, o.total_amount AS amount,
          CASE WHEN ${gstLeftOut('o')} THEN 0 ELSE COALESCE(o.taxable_amount, 0) END AS taxable,
          CASE WHEN ${gstLeftOut('o')} THEN 0 ELSE ${taxOn('o')} END AS gst,
          o.payment_status, COALESCE(o.status, '') AS status, o.status = 'cancelled' AS voided,

@@ -57,6 +57,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (order.irn && order.irn_status === 'generated') {
       return NextResponse.json({ error: 'IRN already generated', irn: order.irn }, { status: 409 })
     }
+    const abroad = isExportType(order.export_type) ? order.export_type : null
+    // The portal has no type of supply for a sale at home to a buyer without one.
+    if (!abroad && !order.buyer_gstin) return NextResponse.json({ error: await adminApi('einvoiceNeedsGstin') }, { status: 422 })
 
     const items = (await loadInvoiceLines(id)).map(einvoiceLine)
 
@@ -67,20 +70,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // The invoice's own day, in India, as dd/mm/yyyy.
     const day = zonedToday(INDIA_REGION.timeZone, new Date(order.invoice_date || order.created_at))
 
-    const abroad = isExportType(order.export_type) ? order.export_type : null
     const amounts = (...columns: string[]) => columns.reduce((sum, c) => sum + (parseFloat(order[c]) || 0), 0)
     const { buyer, consignee, pos } = orderSupplyParties(order, s.business_state_code || '')
     const payload: EInvoicePayload = {
       invoiceNumber: order.invoice_number,
       invoiceDate: day.split('-').reverse().join('/'),
-      supplyType: order.buyer_gstin ? 'B2B' : 'B2C',
+      supplyType: 'B2B',
       sellerGstin: s.business_gstin || '',
       sellerLegalName: s.business_legal_name || '',
       sellerAddress1: s.business_address || '',
       sellerCity: s.business_city || '',
       sellerStateCode: s.business_state_code || '33',
       sellerPincode: parseInt(s.business_pincode || '600001'),
-      buyerGstin: order.buyer_gstin || '',
+      buyerGstin: order.buyer_gstin,
       buyerLegalName: buyer.name,
       buyerAddress1: buyer.line1,
       buyerCity: buyer.city,

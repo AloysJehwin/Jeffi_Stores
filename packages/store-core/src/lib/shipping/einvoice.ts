@@ -23,7 +23,7 @@ export interface EInvoicePayload {
   invoiceNumber: string
   invoiceDate: string
   /** EXPWP: an export with payment of IGST; EXPWOP: one without. */
-  supplyType: 'B2B' | 'B2C' | 'EXPWP' | 'EXPWOP'
+  supplyType: 'B2B' | 'EXPWP' | 'EXPWOP'
   sellerGstin: string
   sellerLegalName: string
   sellerAddress1: string

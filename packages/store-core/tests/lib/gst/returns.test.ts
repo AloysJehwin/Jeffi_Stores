@@ -232,6 +232,37 @@ describe('every numbered invoice of the period, refunds beside it', () => {
     const csv = Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
     expect(csv).toContain('IRN pending,1')
   })
+
+  it('e-Invoice: none is made for a bill without GST, whoever the buyer', async () => {
+    const free = { ...inv('JS/5', 'online', 400, '22BBBBB1111B1Z5'), cgst_amount: '0.00', sgst_amount: '0.00', igst_amount: '0.00', total_amount: '400.00' }
+    serveInvoices([...INVOICES, free])
+    const file = async (irn?: string) => {
+      const out = await runExport(IRN_EXPORT, admin, {
+        options: { format: 'csv', scope: 'filtered', columns: ['invoice_number', 'type'], filters: irn ? { irn: [irn] } : {}, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
+      })
+      return Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
+    }
+    const all = await file()
+    expect(all).toContain('JS/5,B2B')
+    expect(all).toContain('IRN pending,1')
+    const pending = await file('pending')
+    expect(pending).toContain('JS/1,B2B')
+    expect(pending).not.toContain('JS/5')
+  })
+
+  it('names the GSTIN of a registered buyer beside the refund: the credit note is made out to it', async () => {
+    serveInvoices(INVOICES, [{ ...REFUNDS[0], buyer_gstin: null }, { ...REFUNDS[1], buyer_gstin: '22BBBBB1111B1Z5' }])
+    const r = await getGstr1('2026-11-01', '2026-11-30')
+    expect(r.refunds.map(x => x.buyer_gstin)).toEqual([undefined, '22BBBBB1111B1Z5'])
+    const out = await runExport(GSTR1_EXPORT, admin, {
+      options: { format: 'csv', scope: 'filtered', columns: ['invoice_number'], filters: {}, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
+    })
+    const csv = Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8').replace(/\r/g, '')
+    expect(csv).toContain('IGST,Note,Buyer GSTIN\n')
+    expect(csv).toMatch(/JS\/2,.*,,\n/)
+    // On each of its rates.
+    expect(csv.match(/^JS\/8,.*,22BBBBB1111B1Z5$/gm)).toHaveLength(2)
+  })
 })
 
 describe('GSTR-3B', () => {
