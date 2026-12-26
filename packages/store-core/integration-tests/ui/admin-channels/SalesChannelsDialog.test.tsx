@@ -45,7 +45,9 @@ describe('many products on the sales channels', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenLastCalledWith(false)
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Take off Amazon' }))
+    const off = within(dialog).getByRole('button', { name: 'Take off Amazon' })
+    await waitFor(() => expect(off).toBeEnabled())
+    fireEvent.click(off)
     fireEvent.click(within(await screen.findByRole('dialog', { name: /^Take 40/ })).getByRole('button', { name: 'Take off Amazon' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/^40 products/), 'success', expect.objectContaining({ action: expect.objectContaining({ label: 'Send now' }) })))
     expect(callsTo(f, AMAZON).map((_, i) => bodyOf(f, AMAZON, i))).toEqual([

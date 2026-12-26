@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { Kpi, KpiGrid, Section, api } from '@/components/admin/channels/ui'
+import { Kpi, Section, api } from '@/components/admin/channels/ui'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { FormButton, FormField, MoneyInput, NumberInput } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
@@ -354,7 +355,7 @@ export function EbayLimit() {
       {!v.limit ? (
         <p className="text-xs text-foreground-muted">{t('marketplace.connect.ebay.limit.none')}</p>
       ) : (
-        <KpiGrid>
+        <WidgetArea area="marketplace.ebay.limit.kpis">
           {v.limit.quantity != null && (
             <Kpi label={t('marketplace.connect.ebay.limit.items')} value={String(v.left?.quantity ?? 0)} sub={t('marketplace.connect.ebay.limit.ofItems', { count: v.limit.quantity })} />
           )}
@@ -365,7 +366,7 @@ export function EbayLimit() {
               sub={t('marketplace.connect.ebay.limit.ofValue', { amount: fixed(v.limit.amount), currency: v.limit.currency ?? '' })}
             />
           )}
-        </KpiGrid>
+        </WidgetArea>
       )}
       {v.left?.reached && <p className="mt-2 text-xs text-foreground-muted">{t('marketplace.connect.ebay.limit.reached')}</p>}
     </Section>
