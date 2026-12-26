@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { MANUAL_CARRIERS, carrierById, carrierByName, isAutoTrackingLink, isTrackingUrl, trackingLink } from '@/lib/shipping/manual-carriers'
+import { MANUAL_CARRIERS, carrierById, carrierByName, carriersFor, isAutoTrackingLink, isTrackingUrl, trackingLink } from '@/lib/shipping/manual-carriers'
 
 // Opened in a browser on 2026-12-26 with made-up numbers, never with a real parcel's.
 describe('trackingLink', () => {
@@ -18,11 +18,19 @@ describe('trackingLink', () => {
     expect(link('deutsche_post', 'RX123456789DE')).toBe('https://www.deutschepost.de/sendung/simpleQuery.html?piececode=RX123456789DE')
     expect(link('india_post', 'EE123456789IN')).toBeNull()
     expect(link('blue_dart', '12345678901')).toBeNull()
-    expect(link('hermes', 'H1234567890123456789')).toBeNull()
+    expect(link('hermes', 'H1003400000000001')).toBe('https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation/#H1003400000000001')
     expect(carrierByName(' hermes ')?.id).toBe('hermes')
     expect(link('evri', ' H01 234 ')).toBe('https://www.evri.com/track/parcel/H01234/details')
     expect(link('postnl', '3SABCD1234567')).toBe('https://jouw.postnl.nl/track-and-trace/')
     for (const c of MANUAL_CARRIERS) for (const u of [c.url, ...Object.values(c.byCountry ?? {})]) if (u) expect(isTrackingUrl(u), c.name).toBe(true)
+  })
+
+  it("lists the carriers of the store's country first, and leaves India's list and an unknown country as they are", () => {
+    expect(carriersFor('DE').slice(0, 5).map(c => c.id)).toEqual(['dhl_paket', 'dpd', 'gls', 'hermes', 'deutsche_post'])
+    expect(carriersFor('GB').slice(0, 3).map(c => c.id)).toEqual(['royal_mail', 'dpd', 'evri'])
+    expect(carriersFor('DE')).toHaveLength(MANUAL_CARRIERS.length)
+    expect(carriersFor('IN')).toEqual(MANUAL_CARRIERS)
+    expect(carriersFor(null)).toEqual(MANUAL_CARRIERS)
   })
 
   it("opens DPD's page of the store's country, and the group's anywhere else", () => {
