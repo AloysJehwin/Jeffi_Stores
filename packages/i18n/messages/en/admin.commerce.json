@@ -3884,8 +3884,8 @@
         "codPending": "COD Pending",
         "codCollected": "COD Collected"
       },
-      "autoReset": "Payment status changed to \"{payment, select, pending {Pending} unpaid {Unpaid} partial {Partially paid} paid {Paid} failed {Failed} refunded {Refunded} cod_pending {COD Pending} cod_collected {COD Collected} other {{payment}}}\" to match the order status \"{order, select, pending {Pending} confirmed {Confirmed} processing {Processing} shipped {Shipped} out_for_delivery {Out for Delivery} delivered {Delivered} granted {Access granted} cancel_requested {Cancel Requested} cancel_rejected {Cancel Rejected} cancelled {Cancelled} return_requested {Return Requested} return_approved {Return Approved} return_received {Return Received} return_rejected {Return Rejected} returned {Returned} other {{order}}}\".",
-      "crossField": "Payment status \"{payment, select, pending {Pending} unpaid {Unpaid} partial {Partially paid} paid {Paid} failed {Failed} refunded {Refunded} cod_pending {COD Pending} cod_collected {COD Collected} other {{payment}}}\" is not valid for an order in \"{order, select, pending {Pending} confirmed {Confirmed} processing {Processing} shipped {Shipped} out_for_delivery {Out for Delivery} delivered {Delivered} granted {Access granted} cancel_requested {Cancel Requested} cancel_rejected {Cancel Rejected} cancelled {Cancelled} return_requested {Return Requested} return_approved {Return Approved} return_received {Return Received} return_rejected {Return Rejected} returned {Returned} other {{order}}}\" status.",
+      "autoReset": "Payment status changed to \"{payment}\" to match the order status \"{order}\".",
+      "crossField": "Payment status \"{payment}\" is not valid for an order in \"{order}\" status.",
       "reasonTooShort": "Give a reason of at least {min} characters — it is recorded in the audit log.",
       "batchLoadFailed": "Failed to load batch information",
       "batchCheckFailed": "Failed to check batch availability",

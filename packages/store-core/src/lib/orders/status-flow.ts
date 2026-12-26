@@ -54,21 +54,21 @@ export const PAYMENT_STATUS_TRANSITIONS: Record<string, string[]> = {
   cod_collected: ['paid', 'refunded'],
 }
 
-// Payment statuses that fit each order status.
+// Payment statuses that fit each order status. A partly paid order moves on as an unpaid one does.
 export const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
   // paid: a paid order waits here when Site Controls' status of a new order is Pending.
-  pending: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  confirmed: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
+  pending: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],
+  confirmed: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],
   // pending: a bank transfer order can be worked on while its proof is checked.
-  processing: ['paid', 'pending', 'unpaid', 'cod_pending'],
+  processing: ['paid', 'pending', 'unpaid', 'partial', 'cod_pending'],
   // unpaid: an order on credit is shipped and delivered before it is paid.
-  shipped: ['paid', 'cod_pending', 'cod_collected', 'unpaid'],
-  out_for_delivery: ['paid', 'cod_pending', 'cod_collected', 'unpaid'],
-  delivered: ['paid', 'cod_collected', 'unpaid'],
+  shipped: ['paid', 'cod_pending', 'cod_collected', 'unpaid', 'partial'],
+  out_for_delivery: ['paid', 'cod_pending', 'cod_collected', 'unpaid', 'partial'],
+  delivered: ['paid', 'cod_collected', 'unpaid', 'partial'],
   granted: ['paid', 'refunded'],
-  cancel_requested: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  cancel_rejected: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  cancelled: ['paid', 'pending', 'unpaid', 'failed', 'refunded'],
+  cancel_requested: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],
+  cancel_rejected: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],
+  cancelled: ['paid', 'pending', 'unpaid', 'partial', 'failed', 'refunded'],
 }
 
 /** A terminal order can only change through an override. */

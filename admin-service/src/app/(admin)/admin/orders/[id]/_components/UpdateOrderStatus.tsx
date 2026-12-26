@@ -36,6 +36,7 @@ const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
 const VALID_PAYMENT_TRANSITIONS: Record<string, string[]> = {
   pending: ['paid', 'failed'],
   unpaid: ['paid', 'failed'],
+  partial: ['paid'],
   paid: ['refunded'],
   failed: ['paid', 'pending'],
   refunded: [],
@@ -85,6 +86,7 @@ export default function UpdateOrderStatus({
   const paymentLabels: Record<string, string> = {
     pending: t('orders.update.payment.pending'),
     unpaid: t('orders.update.payment.unpaid'),
+    partial: t('orders.paymentStatus.partial'),
     paid: t('orders.update.payment.paid'),
     failed: t('orders.update.payment.failed'),
     refunded: t('orders.update.payment.refunded'),
@@ -93,6 +95,7 @@ export default function UpdateOrderStatus({
   }
   const toStatusOption = (value: string) => ({ value, label: statusLabels[value] })
   const toPaymentOption = (value: string) => ({ value, label: paymentLabels[value] })
+  const inWords = (payment: string, order: string) => ({ payment: paymentLabels[payment] ?? payment, order: statusLabels[order] ?? order })
   const [status, setStatus] = useState(currentStatus)
   const [paymentStatus, setPaymentStatus] = useState(currentPaymentStatus)
   // A refresh brings the order's statuses; a pick the admin changed stays.
@@ -123,12 +126,14 @@ export default function UpdateOrderStatus({
 
   const statusOptions = (overrideMode ? [...ALL_STATUSES, ...OVERRIDE_ONLY_STATUSES] : ALL_STATUSES.filter(s => allowedStatuses.includes(s))).map(toStatusOption)
   const allowedForStatus = PAYMENT_ALLOWED_FOR_STATUS[status] ?? []
+  // "Partially paid" comes with a recorded payment: shown where the order has it, never offered.
+  const paymentStatuses = currentPaymentStatus === 'partial' ? ['partial', ...ALL_PAYMENT_STATUSES] : ALL_PAYMENT_STATUSES
   const paymentOptions = (
     overrideMode
       ? // Cash on delivery exists in India only.
-        ALL_PAYMENT_STATUSES.filter(s => india || !s.startsWith('cod_') || s === currentPaymentStatus)
+        paymentStatuses.filter(s => india || !s.startsWith('cod_') || s === currentPaymentStatus)
       : // A choice the order status no longer fits stays listed; the line under the fields says why.
-        ALL_PAYMENT_STATUSES.filter(s => s === paymentStatus || (allowedPaymentStatuses.includes(s) && allowedForStatus.includes(s)))
+        paymentStatuses.filter(s => s === paymentStatus || (allowedPaymentStatuses.includes(s) && allowedForStatus.includes(s)))
   ).map(toPaymentOption)
 
   useEffect(() => {
@@ -144,7 +149,7 @@ export default function UpdateOrderStatus({
       )
       if (firstValid) {
         setPaymentStatus(firstValid)
-        setPaymentAutoResetNote(t('orders.update.autoReset', { payment: firstValid, order: status }))
+        setPaymentAutoResetNote(t('orders.update.autoReset', inWords(firstValid, status)))
       }
     } else {
       setPaymentAutoResetNote(null)
@@ -153,7 +158,7 @@ export default function UpdateOrderStatus({
 
   const crossFieldError =
     !overrideMode && !(PAYMENT_ALLOWED_FOR_STATUS[status] ?? []).includes(paymentStatus)
-      ? t('orders.update.crossField', { payment: paymentStatus, order: status })
+      ? t('orders.update.crossField', inWords(paymentStatus, status))
       : null
 
   const reasonTooShort = overrideMode && overrideReason.trim().length < MIN_REASON
