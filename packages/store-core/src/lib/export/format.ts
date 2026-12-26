@@ -207,10 +207,17 @@ export const XLSX_NUMFMT: Partial<Record<ColumnType, string>> = {
   datetime: 'dd-mmm-yyyy hh:mm',
 }
 
-/** The sheet format of a column: money without decimals for a currency that has none (yen, won). Abroad Jeffi's charges
- *  carry the rupee sign, since the sheet's other amounts are in the store's currency. */
-export function xlsxNumFmt(type: ColumnType | undefined, cells: CellFormat = DEFAULT_CELLS): string | undefined {
+// "0.##" keeps its point when no decimal follows ("7.", "18.%"), so a whole number gets a format without one.
+const WHOLE_NUMFMT: Partial<Record<ColumnType, string>> = { number: '#,##0', percent: '0"%"' }
+
+/** Whether a sheet that shows two decimals has none to show; it rounds on 15 digits. */
+export const showsWhole = (n: number) => Math.round(Number((n * 100).toPrecision(15))) % 100 === 0
+
+/** The sheet format of a column, or of one cell when its value is given: money without decimals for a currency that has none
+ *  (yen, won). Abroad Jeffi's charges carry the rupee sign, since the sheet's other amounts are in the store's currency. */
+export function xlsxNumFmt(type: ColumnType | undefined, cells: CellFormat = DEFAULT_CELLS, value?: unknown): string | undefined {
   if (!type) return undefined
+  if (typeof value === 'number' && WHOLE_NUMFMT[type] && showsWhole(value)) return WHOLE_NUMFMT[type]
   if (type === 'charge' && cells.currency !== DEFAULT_CURRENCY) return `"${currencySymbol(DEFAULT_CURRENCY)}"${XLSX_NUMFMT.charge}`
   return type === 'money' && currencyDigits(cells.currency) === 0 ? XLSX_NUMFMT.int : XLSX_NUMFMT[type]
 }

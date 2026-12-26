@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { endCustomerSessions } from '@/lib/auth/auth-sessions'
 import { hasScope } from '@/lib/auth/scopes'
 import { query } from '@/lib/shared/db'
 import { logActivity } from '@/lib/shared/activity'
@@ -84,9 +85,15 @@ export async function POST(request: NextRequest) {
     }
 
     const changed = (await query<{ id: string }>(sql, params as any[])).rows.map(r => r.id)
-    // A few at a time: the timeline and task writes must not take the whole pool.
+    const signsOut = action === 'flag' || action === 'deactivate'
+    // A few at a time: the session, timeline and task writes must not take the whole pool.
     for (let i = 0; i < changed.length; i += 8) {
-      await Promise.allSettled(changed.slice(i, i + 8).map(async userId => after(userId)))
+      await Promise.allSettled(
+        changed.slice(i, i + 8).map(async userId => {
+          if (signsOut) await endCustomerSessions(userId).catch(err => console.error('[route]', err))
+          await after(userId)
+        })
+      )
     }
     return NextResponse.json({ success: true, updated: changed.length })
   } catch (err) {

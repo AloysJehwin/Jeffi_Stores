@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
-import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
+import { CUSTOMER_SEGMENTS } from '@/lib/filters/entities/customers'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,36 +39,8 @@ export async function GET(req: NextRequest) {
         []
       )
     } else if (mode === 'segment' && segment) {
-      const seg = segment
-      let segCondition = ''
-      if (seg === 'b2b') {
-        segCondition = `(u.gst_number IS NOT NULL OR u.company_name IS NOT NULL)`
-      } else if (seg === 'vip') {
-        segCondition = `(SELECT COALESCE(SUM(o.total_amount), 0) FROM orders o WHERE o.user_id = u.id AND ${FULFILLED_SQL}) >= 50000`
-      } else if (seg === 'loyal') {
-        segCondition = `(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid') >= 5
-          AND (SELECT COALESCE(SUM(o.total_amount), 0) FROM orders o WHERE o.user_id = u.id AND ${FULFILLED_SQL}) >= 25000`
-      } else if (seg === 'repeat') {
-        segCondition = `(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) >= 3`
-      } else if (seg === 'new') {
-        segCondition = `u.created_at >= NOW() - INTERVAL '30 days'`
-      } else if (seg === 'at_risk') {
-        segCondition = `EXISTS (
-          SELECT 1 FROM orders o WHERE o.user_id = u.id
-          AND o.created_at >= NOW() - INTERVAL '180 days'
-          AND o.created_at < NOW() - INTERVAL '90 days'
-        )`
-      } else if (seg === 'dormant') {
-        segCondition = `NOT EXISTS (
-          SELECT 1 FROM orders o WHERE o.user_id = u.id
-          AND o.created_at >= NOW() - INTERVAL '180 days'
-        ) AND EXISTS (SELECT 1 FROM orders o2 WHERE o2.user_id = u.id)`
-      } else if (seg === 'one_time') {
-        segCondition = `(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) = 1`
-      } else if (seg === 'lead') {
-        segCondition = `NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)`
-      }
-
+      // The segments of the customers list.
+      const segCondition = Object.hasOwn(CUSTOMER_SEGMENTS, segment) ? CUSTOMER_SEGMENTS[segment] : ''
       if (!segCondition) return NextResponse.json({ error: 'Unknown segment' }, { status: 400 })
 
       rows = await queryMany<UserRow>(

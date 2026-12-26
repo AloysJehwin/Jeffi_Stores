@@ -10,7 +10,7 @@ import { AlertCircle, CheckCircle2, MoreHorizontal, TrendingDown, TrendingUp } f
 import AdminSelect from '@/components/admin/AdminSelect'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
 import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
-import { NoteMark, TitleIcon } from './own-card'
+import { NoteMark, TitleIcon, figureFit, figureStep, sizeOf } from './own-card'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { useListLinkPending } from './list-busy'
@@ -52,6 +52,16 @@ export function Empty({ msg }: { msg?: string }) {
   return <p className="text-sm text-foreground-muted text-center py-8">{msg ?? tc('empty.title')}</p>
 }
 
+// A value in the look's size (S, M, L); a long figure a size or two smaller.
+const VALUE_SIZES = [
+  ['text-base [--kpi:1rem]', 'text-lg [--kpi:1.125rem]', 'text-2xl [--kpi:1.5rem]'],
+  ['text-sm [--kpi:0.875rem]', 'text-base [--kpi:1rem]', 'text-xl [--kpi:1.25rem]'],
+  ['text-[13px] [--kpi:13px]', 'text-sm [--kpi:0.875rem]', 'text-lg [--kpi:1.125rem]'],
+] as const
+
+/** One number with its sign, currency or unit. A name, a period or "3 of 5" may wrap between its words. */
+const isFigure = (value: string) => value.split(' ').filter(w => /\d/.test(w)).length === 1 && value.replace(/\P{L}/gu, '').length <= 4
+
 export function Kpi({
   label,
   value,
@@ -85,7 +95,9 @@ export function Kpi({
   href = look?.href ?? href
   const good = delta == null ? null : invert ? delta < 0 : delta > 0
   const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 max-md:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
-  const [text, lead] = look?.size === 'l' ? ['text-2xl', 'leading-8'] : look?.size === 's' ? ['text-base', 'leading-6'] : ['text-lg', 'leading-7']
+  const figure = isFigure(value)
+  const text = sizeOf(look, VALUE_SIZES[figure ? figureStep(value) : 0])
+  const lead = sizeOf(look, ['leading-6', 'leading-7', 'leading-8'])
   const inner = (
     <>
       <div className="flex items-center justify-between gap-2">
@@ -95,7 +107,14 @@ export function Kpi({
         </p>
         {icon && <span className="shrink-0 text-foreground-muted [&_svg]:w-4 [&_svg]:h-4">{icon}</span>}
       </div>
-      <p className={`${text} font-bold ${lead} tabular-nums [overflow-wrap:anywhere] ${highlight ? 'text-accent-500' : 'text-foreground'}`} style={look?.color ? { color: look.color } : undefined}>{value}</p>
+      <div className="[container-type:inline-size]">
+        <p
+          className={`${text} font-bold ${lead} tabular-nums ${figure ? 'whitespace-nowrap' : '[overflow-wrap:anywhere]'} ${highlight ? 'text-accent-500' : 'text-foreground'}`}
+          style={{ ...(figure && figureFit(value)), ...(look?.color && { color: look.color }) }}
+        >
+          {value}
+        </p>
+      </div>
       {(delta != null || sub) && (
         <p className="kpi-extra flex min-w-0 flex-wrap items-start gap-x-1.5 gap-y-0.5 text-xs leading-4 text-foreground-muted">
           {delta != null && (

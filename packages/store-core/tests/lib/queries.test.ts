@@ -947,6 +947,13 @@ describe('getCustomerById', () => {
     expect(result.segments).toContain('repeat') // 3 orders
   })
 
+  it('averages over the orders in the sum, and has no average without one', async () => {
+    setupMocks(undefined, { total_orders: '5', lifetime_value: '36000', last_order_at: null, paid_orders: '2', listed_orders: '7' })
+    expect(await getCustomerById('u1')).toMatchObject({ total_orders: 5, listed_orders: 7, average_order: 18000 })
+    setupMocks(undefined, { total_orders: '1', lifetime_value: '0', last_order_at: null, paid_orders: '0', listed_orders: '1' })
+    expect((await getCustomerById('u1')).average_order).toBeNull()
+  })
+
   it('includes b2b segment when gst_number present', async () => {
     setupMocks({ ...mockCustomer, gst_number: '27XXXXX' })
     const result = await getCustomerById('u1')

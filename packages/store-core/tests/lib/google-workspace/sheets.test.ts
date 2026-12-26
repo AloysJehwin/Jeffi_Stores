@@ -60,6 +60,23 @@ describe('exportToSheet cells', () => {
     expect(patterns).toEqual(['dd-mmm-yyyy hh:mm', '#,##0'])
   })
 
+  it('leaves no bare point: a column of whole numbers has no decimals, any other shows two', async () => {
+    const hsn = { ...doc(INDIA_REGION), sections: [{
+      key: 'hsn',
+      columns: [{ key: 'qty', label: 'Quantity', type: 'number' }, { key: 'rate', label: 'Rate', type: 'percent' }, { key: 'weight', label: 'Weight', type: 'number' }, { key: 'share', label: 'Share', type: 'percent' }],
+      rows: (async function* () {
+        yield [{ qty: 7, rate: 18, weight: 7, share: 2.5 }]
+        yield [{ qty: '212', rate: null, weight: '1234.5', share: 18 }]
+      })(),
+      totals: null,
+    }] } as unknown as ExportDocument
+    await exportToSheet({ exportKey: 'hsn', mode: 'new', adminId: 'a1', build: async () => ({ doc: hsn, rows: () => 2 }) })
+    const bodies = api.gjson.mock.calls.map(c => (c[2] as { body?: any } | undefined)?.body)
+    expect(bodies.find(b => b?.data)!.data[0].values.slice(1)).toEqual([[7, 18, 7, 2.5], [212, '', 1234.5, 18]])
+    const formats = bodies.find(b => b?.requests)!.requests.map((r: any) => r.repeatCell?.cell.userEnteredFormat.numberFormat?.pattern).filter(Boolean)
+    expect(formats).toEqual(['#,##0', '0"%"', '#,##0.00', '0.00"%"'])
+  })
+
   it("keeps India's clock and two decimals for an Indian store", async () => {
     const { row, patterns } = await run(INDIA_REGION)
     expect(row).toEqual([serial(Date.UTC(2026, 6, 1, 15, 30)), 1200])

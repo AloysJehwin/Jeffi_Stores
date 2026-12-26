@@ -43,6 +43,12 @@ export function useOwnCard() {
 /** The value's text size: `[small, as written, large]`. */
 export const sizeOf = (look: CardLook | undefined, [s, m, l]: readonly [string, string, string]) => (look?.size === 's' ? s : look?.size === 'l' ? l : m)
 
+/** How many sizes smaller a card draws a figure of this length: it stays whole on one line. */
+export const figureStep = (value: string) => (value.length >= 12 ? 2 : value.length >= 9 ? 1 : 0)
+
+/** The figure's type: its size (`--kpi`), or less in a card too narrow for it (the nearest `[container-type:inline-size]`). */
+export const figureFit = (value: string) => ({ fontSize: `min(var(--kpi, 22px), ${(100 / (Math.max(value.length, 1) * 0.62)).toFixed(2)}cqi)` })
+
 /** A KPI tile's name line, with the chosen icon at its end as Kpi draws it; as written while none is chosen. */
 export function LabelRow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   if (!icon) return <>{children}</>

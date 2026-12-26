@@ -13,6 +13,9 @@ import { isReviewAccount, reviewScopes, REVIEW_SESSION_MARK } from '@/lib/auth/a
 
 export type PrincipalType = 'admin' | 'customer' | 'business' | 'owner' | 'vault'
 
+/** Sessions that stand on users.is_active. Staff have admins.is_active, store owners live elsewhere. */
+const CUSTOMER_PRINCIPALS: readonly PrincipalType[] = ['customer', 'business', 'vault']
+
 export const IDLE_TIMEOUT_MS = 30 * 24 * 60 * 60 * 1000 // 30d of inactivity ends a storefront session (non-admin cap). Was 24h, which logged returning shoppers out on their next reload; admins keep their own shorter per-account window via idleWindowMsFor.
 export const DEFAULT_ADMIN_IDLE_MINUTES = 8 * 60 // admins with no per-account timeout set
 // Allowed per-admin idle timeouts (minutes). Shared with the team-section toggle + the PATCH guard.
@@ -421,12 +424,13 @@ export async function resolveSession(
     email: string | null
     first_name: string | null
     last_name: string | null
+    user_active: boolean | null
   }>(
     `SELECT s.id, s.principal_type, s.principal_id, s.revoked_at, s.expires_at, s.last_seen_at, s.created_at,
             s.role, s.scopes, s.cert_cn, s.approval_status, s.tenant_id, s.user_agent,
             s.accept_lang, s.ua_platform, s.ip_net, s.fp_hash,
             a.idle_timeout_minutes,
-            u.email, u.first_name, u.last_name
+            u.email, u.first_name, u.last_name, u.is_active AS user_active
      FROM auth_sessions s
      LEFT JOIN admins a ON a.id = s.principal_id AND s.principal_type = 'admin'
      LEFT JOIN users u ON u.id = COALESCE(a.user_id, s.principal_id)
@@ -435,6 +439,7 @@ export async function resolveSession(
   )
   if (!row) return null
   if (row.revoked_at) return null
+  if (row.user_active === false && CUSTOMER_PRINCIPALS.includes(row.principal_type)) return null
   const now = Date.now()
   if (new Date(row.expires_at).getTime() <= now) return null
   // Idle window: admins use their per-account timeout (or the admin default); everyone else the
@@ -671,6 +676,12 @@ export async function revokeAllForPrincipal(principalType: PrincipalType, princi
       ? await revokeVaultSessionsFor(principalType, principalId)
       : 0
   return (res?.rowCount || 0) + vault
+}
+
+/** A deactivated or flagged customer: ends their sessions in the shop, the business portal and the vault. */
+export async function endCustomerSessions(userId: string): Promise<void> {
+  await revokeAllForPrincipal('customer', userId)
+  await revokeAllForPrincipal('business', userId)
 }
 
 /**

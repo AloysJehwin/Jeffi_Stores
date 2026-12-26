@@ -76,8 +76,9 @@ export async function renderXlsx(doc: ExportDocument, run: <T>(fn: () => Promise
           totals.add(r)
           const row = ws.addRow(s.columns.map(c => xlsxValue(r[c.key], c.type, cells)))
           s.columns.forEach((c, ci) => {
-            const fmt = xlsxNumFmt(c.type, cells)
-            if (fmt) row.getCell(ci + 1).numFmt = fmt
+            const cell = row.getCell(ci + 1)
+            const fmt = xlsxNumFmt(c.type, cells, cell.value)
+            if (fmt) cell.numFmt = fmt
           })
           row.commit()
         }
@@ -92,7 +93,7 @@ export async function renderXlsx(doc: ExportDocument, run: <T>(fn: () => Promise
           cell.font = { bold: true }
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: TOTAL_FILL } }
           cell.border = { top: { style: 'thin', color: { argb: 'FF94A3B8' } } }
-          const fmt = xlsxNumFmt(c.type, cells)
+          const fmt = xlsxNumFmt(c.type, cells, cell.value)
           if (fmt) cell.numFmt = fmt
         })
         row.commit()
@@ -102,7 +103,7 @@ export async function renderXlsx(doc: ExportDocument, run: <T>(fn: () => Promise
         for (const m of s.summary) {
           const row = ws.addRow([m.label, xlsxValue(m.value, m.type, cells)])
           row.getCell(1).font = { bold: true }
-          const fmt = xlsxNumFmt(m.type, cells)
+          const fmt = xlsxNumFmt(m.type, cells, row.getCell(2).value)
           if (fmt) row.getCell(2).numFmt = fmt
           row.commit()
         }
