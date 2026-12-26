@@ -18,7 +18,6 @@ import {
 } from '@/lib/queries'
 import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { pickUnitPrice } from '@/lib/catalog/pricing'
 import ProductDetailClient from '@/components/visitor/ProductDetailClient'
 import ProductPageParts from '@/components/visitor/site/code/parts/product/ProductPageParts'
 import ProductSpecifications from '@/components/visitor/pdp/ProductSpecifications'
@@ -42,7 +41,8 @@ import { siteOrigin } from '@/app-shell/site-origin'
 import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrls, resolveMedia } from '@/lib/catalog/product-media'
 import { loadProductAddons } from '@/lib/catalog/product-addons'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
-import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
+import { offersLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
+import { smallestBuyPrice } from '@/lib/catalog/smallest-buy'
 import { minReturnDays } from '@/lib/legals/europe'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { cachedProductPage } from '@/lib/catalog/catalog-cache'
@@ -170,10 +170,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const { gstEnabled } = await getFeatureFlags()
   const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
-  const displayPrice =
-    product.has_variants && product.variant_min_price
-      ? product.variant_min_price
-      : pickUnitPrice({ inclusive: product.base_price || 0, exGst: product.price_ex_gst }, gstEnabled)
   const description = product.description?.slice(0, 160) || t('description', { name: product.name, store: identity.name })
   const [paths, translated] = await Promise.all([productPaths(product), translatedLocalesOf('product', product.id)])
   const alternates = await storeAlternates(slugPath('/products', product.source_slug), paths, translated)
@@ -190,7 +186,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       type: 'website',
     },
     other: {
-      'product:price:amount': String(Number(displayPrice)),
+      'product:price:amount': String(smallestBuyPrice(product, gstEnabled)),
       'product:price:currency': region.currency,
     },
   }
@@ -200,41 +196,7 @@ function buildProductJsonLd(product: any, baseUrl: string, currency: string, cou
   const fromMedia = resolveImageUrls(product.media ?? [])
   const images = fromMedia.length ? fromMedia : (product.product_images || []).map((img: any) => img.image_url)
   const subjectOf = mediaStructuredData(resolveMedia(product.media ?? []), product.name, product.description)
-  const hasVariants = product.has_variants && product.product_variants?.length > 0
-  const itemCondition = itemConditionLd(product)
   const returns = returnPolicyLd(product, country, minReturnDays(country))
-
-  const offers = hasVariants
-    ? product.product_variants.map((v: any) => {
-        const price = v.price
-        return {
-          '@type': 'Offer',
-          name: v.variant_name,
-          sku: v.sku,
-          ...(v.mpn && { mpn: v.mpn }),
-          ...(v.gtin && { gtin: v.gtin }),
-          price: price != null ? Number(price) : undefined,
-          priceCurrency: currency,
-          availability:
-            v.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          itemCondition,
-          ...(returns && { hasMerchantReturnPolicy: returns }),
-          url: `${baseUrl}${slugPath('/products', product.source_slug ?? product.slug)}?sku=${encodeURIComponent(v.sku)}`,
-        }
-      })
-    : [
-        {
-          '@type': 'Offer',
-          sku: product.sku,
-          price: Number(product.base_price),
-          priceCurrency: currency,
-          availability:
-            product.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          itemCondition,
-          ...(returns && { hasMerchantReturnPolicy: returns }),
-          url: `${baseUrl}${slugPath('/products', product.source_slug ?? product.slug)}`,
-        },
-      ]
 
   return {
     '@context': 'https://schema.org',
@@ -248,7 +210,7 @@ function buildProductJsonLd(product: any, baseUrl: string, currency: string, cou
     ...(product.brands && { brand: { '@type': 'Brand', name: product.brands.name } }),
     ...(product.categories && { category: product.categories.name }),
     ...productExtrasLd(product),
-    offers: hasVariants ? { '@type': 'AggregateOffer', offerCount: offers.length, offers } : offers[0],
+    offers: offersLd(product, { url: `${baseUrl}${slugPath('/products', product.source_slug ?? product.slug)}`, currency, returns }),
     ...(subjectOf.length > 0 && { subjectOf }),
   }
 }

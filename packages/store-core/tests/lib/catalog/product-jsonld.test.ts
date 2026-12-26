@@ -7,7 +7,7 @@ vi.mock('@/lib/catalog/product-specs', () => ({
   specValues: (v: unknown) => (Array.isArray(v) ? v.map(String) : [String(v)]),
 }))
 
-import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
+import { itemConditionLd, offersLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
 
 describe('itemConditionLd', () => {
   it('maps each known condition, open_box → used', () => {
@@ -20,6 +20,37 @@ describe('itemConditionLd', () => {
   it('defaults to NewCondition for unknown / missing', () => {
     expect(itemConditionLd({ condition: 'mystery' })).toBe('https://schema.org/NewCondition')
     expect(itemConditionLd(null)).toBe('https://schema.org/NewCondition')
+  })
+})
+
+describe('offersLd', () => {
+  const at = { url: 'https://shop.test/products/nail', currency: 'INR' }
+  const box = { unit: 'box', factor: 10, is_base: true, dimension: 'count', min_qty: 1, qty_step: 1 }
+  const nail = { sku: 'NAIL', base_price: '23.60', stock_status: 'In Stock' }
+
+  it('offers a piece at its price, and what is sold only by the box at the price of a box', () => {
+    const piece = { '@type': 'Offer', sku: 'NAIL', price: 23.6, priceCurrency: 'INR', availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', url: at.url }
+    expect(offersLd(nail, at)).toEqual(piece)
+    expect(offersLd({ ...nail, product_units: [box] }, at)).toEqual({ ...piece, price: 236 })
+  })
+
+  it('offers each option at its own amount, and says from and up to what', () => {
+    const returns = { '@type': 'MerchantReturnPolicy' }
+    const product = {
+      ...nail, has_variants: true, product_units: [{ ...box, variant_id: 'v1' }],
+      product_variants: [
+        { id: 'v1', variant_name: 'M6', sku: 'N 6', price: '2.00', mpn: 'M', gtin: 'G', stock_status: 'Out of Stock' },
+        { id: 'v2', variant_name: 'M8', sku: 'N-8', price: '50.00', sub_variants: [{ id: 's1', price: 7 }] },
+        { id: 'v3', variant_name: 'M9', sku: 'N-9', price: null },
+      ],
+    }
+    const ld: any = offersLd(product, { ...at, returns })
+    expect(ld).toMatchObject({ '@type': 'AggregateOffer', offerCount: 3, lowPrice: 7, highPrice: 20, priceCurrency: 'INR' })
+    expect(ld.offers[0]).toEqual({
+      '@type': 'Offer', name: 'M6', sku: 'N 6', mpn: 'M', gtin: 'G', price: 20, priceCurrency: 'INR', availability: 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition', hasMerchantReturnPolicy: returns, url: `${at.url}?sku=N%206`,
+    })
+    expect(ld.offers.map((o: any) => o.price)).toEqual([20, 7, undefined])
   })
 })
 

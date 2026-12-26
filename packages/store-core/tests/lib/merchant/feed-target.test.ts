@@ -121,6 +121,11 @@ describe('feedShipping', () => {
     expect(feedShipping(plan(banded), { product: { weight_grams: 800 }, price: 50 })).toEqual({ country: 'DE', service: FEED_SERVICE, price: 0 })
   })
 
+  it('weighs a box sold whole as all its pieces', () => {
+    expect(feedShipping(plan(banded), { product: { weight_grams: 300, weighs: 10 }, price: 20 })?.price).toBe(7.46)
+    expect(feedShipping(plan(banded), { product: { weight_grams: 300, weighs: 10 }, variant: { weight_grams: 200, weighs: 4 }, price: 20 })?.price).toBe(4.9)
+  })
+
   it('is none for a unit heavier than the heaviest band, which checkout refuses', () => {
     expect(feedShipping(plan(banded), { product: { weight_grams: 6000 }, price: 80 })).toBeNull()
   })

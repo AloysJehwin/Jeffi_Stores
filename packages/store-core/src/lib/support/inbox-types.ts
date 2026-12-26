@@ -32,6 +32,8 @@ export interface CatalogMatch {
   url: string | null
   /** 0..1, how well it fits what was asked. */
   score: number
+  /** Of an item of the WhatsApp catalog: how many of the unit it is sold in the item stands for (a pack sold from five up: 5); else 1. */
+  each?: number
 }
 
 /** One thing the customer asked for, as they wrote it and normalised. */

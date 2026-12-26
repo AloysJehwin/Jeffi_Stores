@@ -3,6 +3,7 @@ import { createSign } from 'crypto'
 import { queryMany } from '@/lib/shared/db'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google-merchant-helpers'
+import { atSmallestBuy } from '@/lib/merchant/feed-rows'
 import { resilientFetch } from '@jeffi/resilience'
 
 // Spreadsheet ID is environment-driven: local dev points GOOGLE_SHEET_ID at a test
@@ -314,7 +315,7 @@ export async function syncAllProductsToSheet(
 ): Promise<{ inserted: number; updated: number; skipped: number }> {
   const token = await getAccessToken()
   const baseUrl = await catalogBaseUrl()
-  const products = await fetchAllProducts(testLimit)
+  const products = await atSmallestBuy(await fetchAllProducts(testLimit))
 
   const existingRes = await resilientFetch('google:sheets',
     `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A:${LAST_COL}`,
@@ -403,7 +404,8 @@ export async function syncProductToSheet(productId: string): Promise<void> {
       return
     }
 
-    const newRows = productToSheetRows(product, baseUrl)
+    const [priced] = await atSmallestBuy([product])
+    const newRows = productToSheetRows(priced, baseUrl)
 
     const existingRes = await resilientFetch('google:sheets',
       `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A:A`,

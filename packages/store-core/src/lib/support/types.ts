@@ -93,6 +93,8 @@ export interface CartItem {
   name: string | null
   sku: string | null
   imageUrl: string | null
+  /** How many of the unit it is sold in one item stands for (CatalogMatch); 1 when not set. */
+  each?: number
 }
 
 /** A cart the customer sent from the store's WhatsApp catalog (order message). */

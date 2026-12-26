@@ -16,7 +16,6 @@ import {
   OPTION_ORDER_SQL,
   SUB_OPTION_ORDER_SQL,
 } from '@/lib/queries'
-import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { productCardProps } from '@/lib/catalog/product-card-props'
 import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getAppRegion } from '@/lib/i18n/store-formatters'
@@ -33,7 +32,8 @@ import ProductPitchLine from '@/components/storefront-ai/ProductPitchLine'
 import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrls, resolveMedia } from '@/lib/catalog/product-media'
 import { loadProductAddons } from '@/lib/catalog/product-addons'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
-import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
+import { offersLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
+import { smallestBuyPrice } from '@/lib/catalog/smallest-buy'
 import { siteOrigin } from '@/app-shell/site-origin'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
@@ -136,10 +136,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const { gstEnabled } = await getFeatureFlags()
   const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
-  const displayPrice =
-    product.has_variants && product.variant_min_price
-      ? product.variant_min_price
-      : pickUnitPrice({ inclusive: product.base_price, exGst: product.price_ex_gst }, gstEnabled)
   const baseUrl = await siteOrigin()
   const storeName = (await getStoreIdentity()).name
   const fallbackDescription = t('metaDescription', { name: product.name, store: storeName })
@@ -156,7 +152,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       type: 'website',
     },
     other: {
-      'product:price:amount': String(Number(displayPrice)),
+      'product:price:amount': String(smallestBuyPrice(product, gstEnabled)),
       'product:price:currency': currency,
     },
   }
@@ -166,41 +162,7 @@ function buildProductJsonLd(product: any, baseUrl: string, currency: string, cou
   const fromMedia = resolveImageUrls(product.media ?? [])
   const images = fromMedia.length ? fromMedia : (product.product_images || []).map((img: any) => img.image_url)
   const subjectOf = mediaStructuredData(resolveMedia(product.media ?? []), product.name, product.description)
-  const hasVariants = product.has_variants && product.product_variants?.length > 0
-  const itemCondition = itemConditionLd(product)
   const returns = returnPolicyLd(product, country)
-
-  const offers = hasVariants
-    ? product.product_variants.map((v: any) => {
-        const price = v.price
-        return {
-          '@type': 'Offer',
-          name: v.variant_name,
-          sku: v.sku,
-          ...(v.mpn && { mpn: v.mpn }),
-          ...(v.gtin && { gtin: v.gtin }),
-          price: price != null ? Number(price) : undefined,
-          priceCurrency: currency,
-          availability:
-            v.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          itemCondition,
-          ...(returns && { hasMerchantReturnPolicy: returns }),
-          url: `${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(v.sku)}`,
-        }
-      })
-    : [
-        {
-          '@type': 'Offer',
-          sku: product.sku,
-          price: Number(product.base_price),
-          priceCurrency: currency,
-          availability:
-            product.stock_status !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          itemCondition,
-          ...(returns && { hasMerchantReturnPolicy: returns }),
-          url: `${baseUrl}/products/${product.slug}`,
-        },
-      ]
 
   return {
     '@context': 'https://schema.org',
@@ -214,7 +176,7 @@ function buildProductJsonLd(product: any, baseUrl: string, currency: string, cou
     ...(product.brands && { brand: { '@type': 'Brand', name: product.brands.name } }),
     ...(product.categories && { category: product.categories.name }),
     ...productExtrasLd(product),
-    offers: hasVariants ? { '@type': 'AggregateOffer', offerCount: offers.length, offers } : offers[0],
+    offers: offersLd(product, { url: `${baseUrl}/products/${product.slug}`, currency, returns }),
     ...(subjectOf.length > 0 && { subjectOf }),
   }
 }

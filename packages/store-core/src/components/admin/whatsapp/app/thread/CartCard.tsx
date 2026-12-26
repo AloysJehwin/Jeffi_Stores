@@ -21,7 +21,7 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
   const [step, setStep] = useState<Step>({ s: 'idle' })
   const [error, setError] = useState<string | null>(null)
   const matched = cart.items.filter(i => i.productId)
-  const items = matched.map(i => ({ productId: i.productId, variantId: i.variantId, qty: i.quantity, name: i.name ?? undefined }))
+  const items = matched.map(i => ({ productId: i.productId, variantId: i.variantId, qty: i.quantity * (i.each ?? 1), name: i.name ?? undefined }))
   const sell = chatPath(chatId, 'sell')
 
   const preview = async () => {

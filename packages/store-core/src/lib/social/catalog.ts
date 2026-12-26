@@ -1,5 +1,4 @@
 import { META_GRAPH } from '@/lib/catalog/meta'
-import { attachPriorPrices } from '@/lib/catalog/prior-price'
 import { feedPrior } from '@/lib/catalog/prior-price-shared'
 import { decryptToken } from '@/lib/crypto/token-cipher'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
@@ -9,6 +8,7 @@ import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { loadProductMediaMany, resolveImageUrls } from '@/lib/catalog/product-media'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
+import { feedRows } from '@/lib/merchant/feed-rows'
 import { clipTitle, listedPrices } from '@/lib/merchant/item-rules'
 import { INDIA_FEED, feedAmount } from '@/lib/merchant/feed-target'
 import { loadFeedTarget } from '@/lib/merchant/feed-plan'
@@ -232,7 +232,7 @@ export async function loadCatalogItems(productIds?: string[]): Promise<Array<Rec
     [ids.length > 0, ids]
   )
   const gate = await loadBrandGate('meta_ads')
-  const products = await attachPriorPrices(rows.filter((p: any) => gate.allows(p.brand_id)))
+  const products = await feedRows(rows.filter((p: any) => gate.allows(p.brand_id)))
   const [baseUrl, media, target] = await Promise.all([catalogBaseUrl(), loadProductMediaMany(products.map((p: any) => p.id)), loadFeedTarget()])
   return mapProductsToItems(products, baseUrl, media, target.currency)
 }

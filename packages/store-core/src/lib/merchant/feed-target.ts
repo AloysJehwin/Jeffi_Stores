@@ -59,7 +59,8 @@ export function homeZone(zones: readonly ShippingZone[], country: string): Shipp
 // What checkout's query weighs a variant at when neither it nor its product has a weight.
 const UNWEIGHED_GRAMS = 500
 
-type Weighed = { weight_grams?: unknown } | null | undefined
+/** `weighs`: how many times that weight the item is sold by (feed-rows), 1 when not set. */
+type Weighed = { weight_grams?: unknown; weighs?: number } | null | undefined
 
 /** One unit's weight as checkout weighs it abroad: a variant falls back to its product's weight, then 500 g; a weight
  *  that is missing, 0 or unreadable counts as the store's default product weight. */
@@ -77,12 +78,13 @@ export interface FeedShipping {
   price: number
 }
 
-/** One unit's delivery to the store's country, or null: India, no zone takes the whole country, or the unit is
+/** An item's delivery to the store's country, or null: India, no zone takes the whole country, or the item is
  *  heavier than the zone's heaviest band (checkout would refuse it). `price` is the selling price, which the zone's
  *  free delivery threshold reads as the subtotal. */
 export function feedShipping(plan: FeedPlan, item: { product: Weighed; variant?: Weighed; price: number }): FeedShipping | null {
   const zone = plan.abroad?.zone
   if (!plan.abroad || !zone) return null
-  const priced = zoneCharge(zone, { weightGrams: unitGrams(item, plan.abroad.defaultGrams), subtotal: item.price, currency: plan.target.currency })
+  const weightGrams = unitGrams(item, plan.abroad.defaultGrams) * ((item.variant ?? item.product)?.weighs ?? 1)
+  const priced = zoneCharge(zone, { weightGrams, subtotal: item.price, currency: plan.target.currency })
   return priced ? { country: plan.target.country, service: FEED_SERVICE, price: priced.charge } : null
 }
