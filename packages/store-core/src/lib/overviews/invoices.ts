@@ -36,32 +36,23 @@ export interface InvoiceScope {
 }
 const NONE: InvoiceScope = { o: '', cs: '' }
 
-// India's tax is in the three GST columns; a store abroad keeps its own in tax_amount and tax_lines.
-const IN_INDIA = `(SELECT public.store_country()) = 'IN'`
-
 const INV = (f: InvoiceScope) => `inv AS (
   SELECT 'order'::text AS kind, o.id, o.invoice_number, o.invoice_date AS at,
          COALESCE(NULLIF(o.customer_name, ''), 'Customer') AS customer,
          NULLIF(TRIM(o.buyer_gstin), '') AS gstin, o.total_amount AS amount,
          CASE WHEN ${gstLeftOut('o')} THEN 0 ELSE COALESCE(o.taxable_amount, 0) END AS taxable,
-         CASE WHEN ${gstLeftOut('o')} THEN 0
-              WHEN ${IN_INDIA} THEN COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0)
-              ELSE COALESCE(o.tax_amount, 0) END AS gst,
+         CASE WHEN ${gstLeftOut('o')} THEN 0 ELSE COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0) END AS gst,
          o.payment_status, COALESCE(o.status, '') AS status, o.status = 'cancelled' AS voided,
          o.source, o.irn_status
     FROM orders o
    WHERE o.invoice_number IS NOT NULL AND o.source <> 'cash_sale' AND o.invoice_date IS NOT NULL${f.o}
   UNION ALL
   SELECT 'cash_sale', cs.id, cs.invoice_number, cs.invoice_date, COALESCE(NULLIF(cs.customer_name, ''), 'Walk-in Customer'),
-         NULL, cs.total_amount, cs.taxable_amount,
-         CASE WHEN ${IN_INDIA} THEN cs.cgst_amount + cs.sgst_amount + cs.igst_amount ELSE COALESCE(cs.tax_amount, 0) END,
+         NULL, cs.total_amount, cs.taxable_amount, cs.cgst_amount + cs.sgst_amount + cs.igst_amount,
          cs.payment_status, cs.status, cs.status = 'cancelled', 'cash_sale', NULL
     FROM cash_sales cs
    WHERE cs.invoice_number IS NOT NULL AND cs.invoice_date IS NOT NULL${f.cs}
 )`
-
-/** A document's tax lines (name, rate, taxable, amount), an empty list when it has none. */
-const taxLines = (t: string) => `jsonb_array_elements(CASE WHEN jsonb_typeof(${t}.tax_lines) = 'array' THEN ${t}.tax_lines ELSE '[]'::jsonb END)`
 
 /** `a` scopes the queries bound after the three period args, `z` the ones without args. */
 const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
@@ -94,7 +85,6 @@ const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
      ORDER BY at ASC LIMIT 8`,
   byRate: `WITH ${BOUNDS},
     lines AS (
-      SELECT * FROM (
       SELECT oi.gst_rate AS rate, COALESCE(oi.taxable_amount, 0) AS taxable,
              COALESCE(oi.cgst_amount, 0) + COALESCE(oi.sgst_amount, 0) + COALESCE(oi.igst_amount, 0) AS gst
         FROM order_items oi JOIN orders o ON o.id = oi.order_id, b
@@ -104,18 +94,6 @@ const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
       SELECT csi.gst_rate, csi.taxable_amount, csi.cgst_amount + csi.sgst_amount + csi.igst_amount
         FROM cash_sale_items csi JOIN cash_sales cs ON cs.id = csi.sale_id, b
        WHERE cs.invoice_number IS NOT NULL AND cs.status <> 'cancelled'
-         AND cs.invoice_date >= b.c0 AND cs.invoice_date < b.c1${a.cs}
-      ) gst_lines WHERE ${IN_INDIA}
-      UNION ALL
-      -- Abroad: the documents' tax lines, which carry the delivery's share the item lines leave out.
-      SELECT (l->>'rate')::numeric, COALESCE((l->>'taxable')::numeric, 0), COALESCE((l->>'amount')::numeric, 0)
-        FROM orders o CROSS JOIN LATERAL ${taxLines('o')} l, b
-       WHERE NOT ${IN_INDIA} AND o.invoice_number IS NOT NULL AND o.source <> 'cash_sale' AND o.status <> 'cancelled' AND NOT ${gstLeftOut('o')}
-         AND o.invoice_date >= b.c0 AND o.invoice_date < b.c1${a.o}
-      UNION ALL
-      SELECT (l->>'rate')::numeric, COALESCE((l->>'taxable')::numeric, 0), COALESCE((l->>'amount')::numeric, 0)
-        FROM cash_sales cs CROSS JOIN LATERAL ${taxLines('cs')} l, b
-       WHERE NOT ${IN_INDIA} AND cs.invoice_number IS NOT NULL AND cs.status <> 'cancelled'
          AND cs.invoice_date >= b.c0 AND cs.invoice_date < b.c1${a.cs}
     )
     SELECT rate, COUNT(*) AS lines, SUM(taxable) AS taxable, SUM(gst) AS gst
