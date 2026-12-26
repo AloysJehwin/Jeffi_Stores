@@ -16,6 +16,7 @@ import { useCanUseAi, useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { OrderMailTemplate } from '@/lib/orders/customer-mail'
+import { orderStatusMap } from './status-maps'
 
 /**
  * Who the email goes to: one order's customer (the order page), or the customer of every order a
@@ -127,6 +128,7 @@ export default function OrderMailForm({
   const fitting = data?.templates.filter(x => x.fits) ?? []
   const others = data?.templates.filter(x => !x.fits) ?? []
   const count = data?.count ?? 0
+  const orderStatus = data?.order?.status ?? ''
   const sampleNumber = data?.sample?.orderNumber ?? ''
 
   function choose(slug: string, list = data?.templates ?? []) {
@@ -371,7 +373,7 @@ export default function OrderMailForm({
       {template && !template.fits && scenario && (
         <p className="flex items-start gap-1.5 text-[11px] text-amber-600 dark:text-amber-400">
           <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
-          {t('orders.mail.differentState', { status: data?.order?.status ?? '' })}
+          {t('orders.mail.differentState', { status: String(orderStatusMap(t)[orderStatus]?.label ?? orderStatus) })}
         </p>
       )}
       {scenario?.reply && (
