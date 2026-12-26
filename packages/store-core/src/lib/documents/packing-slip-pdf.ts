@@ -705,8 +705,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
 
 // The slip goes in the parcel: its words and line names are in the buyer's language, or in English where that
 // language's font is not installed (readable, where the script would print blank).
-async function prepare(row: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ order: PackingSlipOrder; text: DocText }> {
-  const order = await withSlipExtras(row)
+async function prepare(order: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ order: PackingSlipOrder; text: DocText }> {
   const locale = drawableLocale(documentLocale(order), fonts)
   const [text, names] = await Promise.all([docText(locale), nameTranslations(order.items.map(i => i.product_name), locale)])
   if (!names.size) return { order, text }
@@ -717,7 +716,9 @@ async function prepare(row: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ or
 const fontsFor = (orders: PackingSlipOrder[], store: StoreSettings) =>
   scriptFonts([...new Set(orders.flatMap(o => scriptsIn(documentLocale(o), [o, store])))])
 
-export async function generatePackingSlipPDF(order: PackingSlipOrder, store: StoreSettings): Promise<Buffer> {
+// The fonts are chosen from the slip as printed: a paid service's name can be the only text in its script.
+export async function generatePackingSlipPDF(row: PackingSlipOrder, store: StoreSettings): Promise<Buffer> {
+  const order = await withSlipExtras(row)
   const fonts = await fontsFor([order], store)
   const page = await prepare(order, fonts)
   return new Promise((resolve, reject) => {
@@ -733,7 +734,9 @@ export async function generatePackingSlipPDF(order: PackingSlipOrder, store: Sto
   })
 }
 
-export async function generateBulkPackingSlipPDF(orders: PackingSlipOrder[], store: StoreSettings): Promise<Buffer> {
+export async function generateBulkPackingSlipPDF(rows: PackingSlipOrder[], store: StoreSettings): Promise<Buffer> {
+  const orders: PackingSlipOrder[] = []
+  for (const row of rows) orders.push(await withSlipExtras(row))
   const fonts = await fontsFor(orders, store)
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false })

@@ -25,6 +25,12 @@ vi.mock('@/lib/shared/db', () => ({
 
 vi.mock('@/lib/catalog/product-addons', () => ({ loadOrderAddons: vi.fn(async () => []), addonLineName: (a: { name: string }) => a.name }))
 
+// Which fonts a slip asks for; none is loaded.
+vi.mock('@jeffi/i18n/pdf-fonts', async importOriginal => ({
+  ...(await importOriginal<typeof import('@jeffi/i18n/pdf-fonts')>()),
+  scriptFonts: vi.fn(async () => []),
+}))
+
 // #486: loadStoreSettings now falls back to the CURRENT store's identity (tenant-aware) instead of
 // a hardcoded 'JEFFI STORES' / 'jeffistores.in'. Mock it to the platform default for determinism.
 vi.mock('@/lib/catalog/site-controls', () => ({
@@ -58,6 +64,8 @@ import {
 } from '@/lib/documents/packing-slip-pdf'
 
 import { queryMany } from '@/lib/shared/db'
+import { loadOrderAddons } from '@/lib/catalog/product-addons'
+import { scriptFonts } from '@jeffi/i18n/pdf-fonts'
 const mockQueryMany = vi.mocked(queryMany)
 
 // ---------------------------------------------------------------------------
@@ -532,5 +540,18 @@ describe('generatePackingSlipPDF — additional branches', () => {
     const storeNoEmail: StoreSettings = { ...mockStore, email: '' }
     const result = await generatePackingSlipPDF(mockOrder, storeNoEmail)
     expect(result).toBeInstanceOf(Buffer)
+  })
+})
+
+describe('generatePackingSlipPDF — what the lines alone do not say', () => {
+  it('chooses its fonts from the slip as printed: a service named only in Tamil asks for the Tamil font, alone and in bulk', async () => {
+    const wrap = { kind: 'service', name: 'பரிசுப் பொதி', product_name: 'M6 Hex Bolt', variant_name: null, quantity: 1, unit_price: 50, total_price: 50, hsn_code: null, gst_rate: 0, taxable_amount: 50 }
+    vi.mocked(loadOrderAddons).mockResolvedValueOnce([wrap] as never)
+    await generatePackingSlipPDF(mockOrder, mockStore)
+    expect(vi.mocked(scriptFonts)).toHaveBeenCalledWith(['Tamil'])
+    vi.mocked(scriptFonts).mockClear()
+    vi.mocked(loadOrderAddons).mockResolvedValueOnce([]).mockResolvedValueOnce([wrap] as never)
+    await generateBulkPackingSlipPDF([mockOrder, { ...mockOrder, id: 'order-2', order_number: 'ON-002' }], mockStore)
+    expect(vi.mocked(scriptFonts)).toHaveBeenCalledWith(['Tamil'])
   })
 })
