@@ -81,6 +81,14 @@ describe('BankTransferCard', () => {
     expect((await screen.findByRole('link', { name: 'Send payment proof' })).getAttribute('href')).toBe('/pay/bank/o1')
   })
 
+  it('lets its button grow with its words on phones, so a label in two lines stays inside', async () => {
+    fetchMock.mockResolvedValue(json(true, view))
+    render(<BankTransferCard orderId="o1" href="/pay/bank/o1" />)
+    const classes = (await screen.findByRole('link', { name: 'Send payment proof' })).className.split(/\s+/)
+    expect(classes).toEqual(expect.arrayContaining(['max-md:min-h-control', 'max-md:leading-tight', 'max-md:text-center']))
+    expect(classes).not.toContain('max-md:h-control')
+  })
+
   it('renders nothing for an order not paid by bank transfer', async () => {
     fetchMock.mockResolvedValue(json(false, { error: 'This order is not paid by bank transfer.' }))
     const { container } = render(<BankTransferCard orderId="o1" href="/pay/bank/o1" />)

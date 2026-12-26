@@ -189,6 +189,14 @@ describe('ManualPayCard', () => {
     expect(screen.getByText('PayPal (USD)')).toBeTruthy()
   })
 
+  it('lets its button grow with its words on phones, so a label in two lines stays inside', async () => {
+    fetchMock.mockResolvedValue(json(true, view))
+    render(<ManualPayCard orderId="o1" href="/pay/manual/o1" />)
+    const classes = (await screen.findByRole('link', { name: 'Send payment details' })).className.split(/\s+/)
+    expect(classes).toEqual(expect.arrayContaining(['max-md:min-h-control', 'max-md:leading-tight', 'max-md:text-center']))
+    expect(classes).not.toContain('max-md:h-control')
+  })
+
   it('renders nothing for an order not paid by a manual method', async () => {
     fetchMock.mockResolvedValue(json(false, { error: 'This order is not waiting for a payment by this method.' }))
     const { container } = render(<ManualPayCard orderId="o1" href="/pay/manual/o1" />)
