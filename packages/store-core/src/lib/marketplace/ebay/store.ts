@@ -171,3 +171,59 @@ export const ebayParcelSql = (o: string) =>
 export async function waitForChoice(): Promise<void> {
   await query(`INSERT INTO site_settings (key, value, updated_at) VALUES ('ebay_new_products', 'wait', now()) ON CONFLICT (key) DO NOTHING`)
 }
+
+/** Products with a row on eBay: the ones a price and stock run reads. */
+export async function offeredProductIds(): Promise<string[]> {
+  const rows = await queryMany<{ product_id: string }>(`SELECT DISTINCT product_id::text FROM ebay_offers WHERE offer_id IS NOT NULL`)
+  return rows.map(r => r.product_id)
+}
+
+/** Of these SKUs, the ones the store no longer lists on eBay (product choice): their stock goes out as 0. */
+export async function stoppedSkus(ourSkus: string[]): Promise<Set<string>> {
+  if (!ourSkus.length) return new Set()
+  const rows = await queryMany<{ our_sku: string; product_id: string; variant_id: string | null; sub_variant_id: string | null }>(
+    `SELECT DISTINCT our_sku, product_id::text, variant_id::text, sub_variant_id::text FROM ebay_offers WHERE our_sku = ANY($1::text[])`,
+    [ourSkus],
+  )
+  if (!rows.length) return new Set()
+  const { loadProductGate } = await import('@/lib/channels/product-choice')
+  const gate = await loadProductGate('ebay', [...new Set(rows.map(r => r.product_id))])
+  return new Set(rows.filter(r => !gate.allows(r.product_id, r.variant_id, r.sub_variant_id)).map(r => r.our_sku))
+}
+
+const SINCE_KEY = 'ebay_orders_since'
+
+export async function ordersSince(): Promise<Date | null> {
+  const row = await queryOne<{ value: string | null }>(`SELECT value FROM site_settings WHERE key = $1`, [SINCE_KEY])
+  const t = row?.value ? Date.parse(row.value) : NaN
+  return Number.isNaN(t) ? null : new Date(t)
+}
+
+export async function setOrdersSince(at: Date): Promise<void> {
+  await query(
+    `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+    [SINCE_KEY, at.toISOString()],
+  )
+}
+
+export async function ourSkusFor(ebaySkus: string[]): Promise<Map<string, string>> {
+  if (!ebaySkus.length) return new Map()
+  const rows = await queryMany<{ ebay_sku: string; our_sku: string }>(`SELECT ebay_sku, our_sku FROM ebay_offers WHERE ebay_sku = ANY($1::text[])`, [ebaySkus])
+  return new Map(rows.map(r => [r.ebay_sku, r.our_sku]))
+}
+
+/** The console's listing row of each unit (one per unit, whatever the sites): live once a site listed it. */
+export async function saveListingRows(rows: { productId: string; variantId: string | null; subVariantId: string | null; ourSku: string; listingId: string | null; price: number | null; issues: string[] }[]): Promise<void> {
+  for (const r of rows) {
+    await query(
+      `INSERT INTO marketplace_listings (channel, product_id, variant_id, sub_variant_id, our_sku, listing_ref, status, issues, listed_price, synced_at)
+       VALUES ('ebay', $1, $2, $3, $4, $5, $6, $7::jsonb, $8, now())
+       ON CONFLICT (channel, product_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid))
+       DO UPDATE SET our_sku = EXCLUDED.our_sku,
+         listing_ref = COALESCE(EXCLUDED.listing_ref, marketplace_listings.listing_ref),
+         status = CASE WHEN EXCLUDED.status = 'live' OR marketplace_listings.status <> 'live' THEN EXCLUDED.status ELSE marketplace_listings.status END,
+         issues = EXCLUDED.issues, listed_price = COALESCE(EXCLUDED.listed_price, marketplace_listings.listed_price), synced_at = now(), updated_at = now()`,
+      [r.productId, r.variantId, r.subVariantId, r.ourSku, r.listingId, r.listingId ? 'live' : 'rejected', JSON.stringify(r.issues), r.price],
+    )
+  }
+}

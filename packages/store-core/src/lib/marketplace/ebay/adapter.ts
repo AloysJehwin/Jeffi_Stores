@@ -31,6 +31,10 @@ export interface EbayAdapterOptions {
   standing?: () => Promise<StoreStanding>
   /** The SKU table: our SKUs to eBay's per site, with the offer ids. */
   skuRows?: (ourSkus: string[]) => Promise<SkuRow[]>
+  /** Of these SKUs, the ones the store no longer lists on eBay: sent with stock 0. */
+  stopped?: (ourSkus: string[]) => Promise<Set<string>>
+  /** eBay's SKUs (one per site) back to ours, so an order's lines find their product. */
+  ourSkus?: (ebaySkus: string[]) => Promise<Map<string, string>>
   perSecond?: number
   retryDelays?: number[]
   sleep?: (ms: number) => Promise<void>
@@ -118,6 +122,12 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
     },
 
     async hydrate(event) {
+      const read = async (id: string) => {
+        const order = await readEbayOrder(client, id)
+        if (!opts.ourSkus || !Array.isArray(order?.lineItems)) return order
+        const map = await opts.ourSkus(order.lineItems.map((li: Obj) => String(li.sku ?? '')).filter(Boolean))
+        return { ...order, lineItems: order.lineItems.map((li: Obj) => (map.has(li.sku) ? { ...li, sku: map.get(li.sku), ebaySku: li.sku } : li)) }
+      }
       if (event.type === 'return' || event.type === 'return_notice') {
         const p = event.payload as Obj
         const id = String(p.orderReturn?.returnId ?? '')
@@ -125,12 +135,12 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
         const ret = event.type === 'return' ? p.orderReturn : await afterSale().returnById(id)
         const orderId = ret.orderId ?? event.externalOrderId
         if (!orderId) throw new EbayError(`eBay names no order for return ${id}.`, 404)
-        const order = await readEbayOrder(client, String(orderId))
+        const order = await read(String(orderId))
         return { ...event, type: 'return', externalOrderId: String(orderId), payload: { order, ctx: await context(order), orderReturn: ret } }
       }
       if (event.type === 'cancel_notice' && event.externalOrderId) return adapter.hydrate!({ ...event, type: 'order_notice' })
       if (event.type !== 'order' && event.type !== 'order_notice') return event
-      const order = await readEbayOrder(client, String(event.externalOrderId))
+      const order = await read(String(event.externalOrderId))
       if (!order?.orderId) throw new EbayError(`eBay returned no order ${event.externalOrderId}.`, 404)
       return { ...event, type: 'order', occurredAt: order.lastModifiedDate ?? event.occurredAt, payload: { order, ctx: await context(order) } }
     },
@@ -231,7 +241,10 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
 
     async pushInventory(updates: InventoryUpdate[]): Promise<InventoryResult[]> {
       const rows = opts.skuRows ? await opts.skuRows(updates.map(u => u.sku)) : []
-      const send = updates.flatMap(u => rows.filter(r => r.ourSku === u.sku && r.offerId).map(r => ({ ebaySku: r.ebaySku, offerId: r.offerId!, quantity: u.quantity })))
+      const stopped = opts.stopped ? await opts.stopped(updates.map(u => u.sku)) : new Set<string>()
+      const send = updates.flatMap(u =>
+        rows.filter(r => r.ourSku === u.sku && r.offerId).map(r => ({ ebaySku: r.ebaySku, offerId: r.offerId!, quantity: stopped.has(u.sku) ? 0 : u.quantity }))
+      )
       const results = send.length ? await pushPriceQuantity(client, send) : []
       return updates.map(u => {
         const mine = rows.filter(r => r.ourSku === u.sku && r.offerId)

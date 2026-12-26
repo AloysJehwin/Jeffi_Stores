@@ -25,6 +25,8 @@ export function ebayKitAdapter(creds: Parameters<MarketplaceKit['adapter']>[0]):
       const want = new Set(ourSkus)
       return (await skuRows()).filter(r => want.has(r.ourSku))
     },
+    stopped: async ourSkus => (await import('./store')).stoppedSkus(ourSkus),
+    ourSkus: async ebaySkus => (await import('./store')).ourSkusFor(ebaySkus),
   })
 }
 
