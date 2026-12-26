@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { productLabel, variantLabel, hasVariantGrain, grainsOnce } from '@/lib/catalog/product-label'
+import { productLabel, variantLabel, hasVariantGrain, grainsOnce, lineSku } from '@/lib/catalog/product-label'
+
+describe('lineSku', () => {
+  it("is the size's, the option's, the one saved with the line, then the product's", () => {
+    const line = { sub_variant: { sku: 'KB-250-G' }, variant: { sku: 'KB-250' }, product_sku: 'SAVED', products: { sku: 'KB' } }
+    expect(lineSku(line)).toBe('KB-250-G')
+    expect(lineSku({ ...line, sub_variant: { sku: null } })).toBe('KB-250')
+    expect(lineSku({ ...line, sub_variant: null, variant: null })).toBe('SAVED')
+    // Lines made from quotations were saved without one.
+    expect(lineSku({ product_sku: '', products: { sku: 'KB' } })).toBe('KB')
+    expect(lineSku({ product_sku: '' })).toBeNull()
+  })
+})
 
 describe('productLabel', () => {
   it('joins all three grains with the default separator', () => {

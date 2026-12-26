@@ -85,6 +85,16 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
   })
   const consigneeRow = row({ ...CONSIGNEE, name: CONSIGNEE.customerName, phone: CONSIGNEE.customerPhone } as any, 'shipping')
 
+  // A route of the document service, asked by staff.
+  type Route = (req: any, ctx: any) => Promise<Response>
+  const doc = async (route: Route, id: string, body: unknown = {}) => {
+    const { NextRequest } = await import('../../../../document-service/src/next')
+    const req = new NextRequest('http://doc/x', { method: 'PATCH', body: JSON.stringify(body) })
+    req.claims = { internal: true, tenantId: 't', adminId: FIXTURES.adminId, role: 'admin', scopes: ['invoices:read', 'invoices:write', 'quotations:write'] } as any
+    const res = await route(req, { params: Promise.resolve({ id }) })
+    expect(res.status, JSON.stringify(await res.clone().json())).toBe(200)
+  }
+
   beforeAll(() => requireTestDb())
   beforeEach(async () => {
     const db = await import('@/lib/shared/db')
@@ -133,8 +143,23 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
     expect(o.bill).toMatchObject({ ...row(BUYER, 'billing'), phone: '' })
   })
 
+  it("made from a quotation, its lines carry the article number of what was sold: the size's, the option's, the product's", async () => {
+    const add = async (table: string, cols: Record<string, unknown>) => {
+      const names = Object.keys(cols)
+      return (await one<{ id: string }>(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`, Object.values(cols))).id
+    }
+    const product_id = await add('products', { sku: `coffee-${tag}`, name: 'Coffee', slug: `coffee-${tag}`, base_price: 100 })
+    const variant_id = await add('product_variants', { product_id, variant_name: '250 g', sku: `coffee-250-${tag}` })
+    const sub_variant_id = await add('product_sub_variants', { product_id, variant_id, sub_variant_name: 'Ground', sku: `coffee-250-ground-${tag}` })
+    const quote = await add('quotations', { quote_number: `QT-${tag}`, status: 'final', consignee_name: 'Ravi Kumar', consignee_state: 'Karnataka' })
+    for (const [i, cols] of [{ product_id }, { product_id, variant_id }, { product_id, variant_id, sub_variant_id }, {}].entries())
+      await add('quotation_items', { quotation_id: quote, position: i, description: `Line ${i}`, quantity: 1, rate: 100, amount: 100, ...cols })
+    await doc((await import('../../../../document-service/src/admin/quotations/convert-to-invoice')).POST, quote, { paymentMode: 'cash' })
+    const lines = await c.query(`SELECT product_sku FROM order_items WHERE order_id = (SELECT converted_order_id FROM quotations WHERE id = $1) ORDER BY product_name`, [quote])
+    expect(lines.rows.map(r => r.product_sku)).toEqual([`coffee-${tag}`, `coffee-250-${tag}`, `coffee-250-ground-${tag}`, ''])
+  })
+
   describe('its account', () => {
-    type Route = (req: any, ctx: any) => Promise<Response>
     const account = async (email: string, phone: string | null, more: Record<string, unknown> = {}) => {
       const cols = { email, phone, first_name: 'Ravi', user_type: 'customer', is_guest: false, ...more }
       const names = Object.keys(cols)
@@ -142,13 +167,6 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
     }
     const accountOf = async (id: string) => (await one(`SELECT user_id FROM orders WHERE id = $1`, [id])).user_id
     const typed = async (extra: Record<string, unknown> = {}) => (await make(extra)).orderId
-    const doc = async (route: Route, id: string, body: unknown = {}) => {
-      const { NextRequest } = await import('../../../../document-service/src/next')
-      const req = new NextRequest('http://doc/x', { method: 'PATCH', body: JSON.stringify(body) })
-      req.claims = { internal: true, tenantId: 't', adminId: FIXTURES.adminId, role: 'admin', scopes: ['invoices:read', 'invoices:write'] } as any
-      const res = await route(req, { params: Promise.resolve({ id }) })
-      expect(res.status, JSON.stringify(await res.clone().json())).toBe(200)
-    }
     const editInvoice = async (id: string, extra: Record<string, unknown>) =>
       doc((await import('../../../../document-service/src/admin/invoices/edit')).PATCH, id, { ...CONSIGNEE, items, paymentMode: 'cash', ...extra })
 

@@ -31,6 +31,15 @@ export function hasVariantGrain(names: GrainNames): boolean {
   return [names.variant_name, names.sub_variant_name].some(part => !!part?.trim())
 }
 
+interface WithSku {
+  sku?: string | null
+}
+
+/** The article number of an order's line: its sub-option's, its option's, the one saved with it, the product's. */
+export function lineSku(line: { sub_variant?: WithSku | null; variant?: WithSku | null; product_sku?: string | null; products?: WithSku | null }): string | null {
+  return line.sub_variant?.sku || line.variant?.sku || line.product_sku || line.products?.sku || null
+}
+
 const SEPARATORS = [' — ', ' / ', ' (']
 const nameHolds = (name: string, grain: string) =>
   SEPARATORS.some(before => name.endsWith(before + grain) || [...SEPARATORS, ')'].some(after => name.includes(before + grain + after)))

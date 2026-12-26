@@ -111,12 +111,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       ? quotation.consignee_email || quotation.buyer_email || null
       : quotation.buyer_email || quotation.consignee_email || null
 
-    // Fetch unit factor for every quotation item (needed to compute effectiveQty = qty × factor for count-dimension units)
+    // Every quotation item's article number (its sub-option's, option's or product's own) and unit factor (needed to
+    // compute effectiveQty = qty × factor for count-dimension units).
     // Uses sold_unit_factor when pre-computed (RFQ→quotation path), otherwise buy_unit, else unit (RFQ-converted
     // items where buy_unit may be NULL), else the default, all in the line's set in force.
     const unitFactorRows = await queryMany<any>(
       `SELECT
          qi.id AS item_id,
+         COALESCE(NULLIF(psv.sku, ''), NULLIF(pv.sku, ''), p.sku) AS sku,
          CASE
            WHEN qi.sold_unit_factor IS NOT NULL THEN qi.sold_unit_factor
            ELSE COALESCE(su.factor, 1)
@@ -126,12 +128,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
            ELSE COALESCE(su.dimension, 'count')
          END AS dimension
        FROM quotation_items qi
+       LEFT JOIN products p ON p.id = qi.product_id
+       LEFT JOIN product_variants pv ON pv.id = qi.variant_id
+       LEFT JOIN product_sub_variants psv ON psv.id = qi.sub_variant_id
        ${lineUnitJoinSql('su', 'qi', ['qi.buy_unit', 'qi.unit'])}
        WHERE qi.quotation_id = $1`,
       [id]
     )
-    const unitFactorMap = new Map<string, { factor: number; dimension: string }>(
-      (unitFactorRows || []).map((r: any) => [r.item_id, { factor: parseFloat(r.factor) || 1, dimension: r.dimension }])
+    const unitFactorMap = new Map<string, { factor: number; dimension: string; sku?: string | null }>(
+      (unitFactorRows || []).map((r: any) => [r.item_id, { factor: parseFloat(r.factor) || 1, dimension: r.dimension, sku: r.sku }])
     )
 
     let subtotal = 0
@@ -189,7 +194,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         id: item.id,
         product_id: item.product_id || null,
         product_name: item.description,
-        product_sku: '',
+        product_sku: unitInfo?.sku || '',
         variant_id: item.variant_id || null,
         sub_variant_id: item.sub_variant_id || null,
         variant_name: item.variant_name || null,

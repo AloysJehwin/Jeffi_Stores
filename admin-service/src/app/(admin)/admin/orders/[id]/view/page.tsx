@@ -10,6 +10,7 @@ import Link from 'next/link'
 import CopySku from '@/components/ui/CopySku'
 import { headers } from 'next/headers'
 import { getOrder, getReturnRequest } from '@/lib/queries'
+import { lineSku } from '@/lib/catalog/product-label'
 import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
 import { resolveRequestTenant, queryMany } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
@@ -494,7 +495,7 @@ export default async function OrderDetailsPage({
                             <ProductLink
                               productId={item.product_id}
                               name={item.product_name || item.products?.name}
-                              sku={item.product_sku || item.products?.sku}
+                              sku={lineSku(item)}
                               className="hover:underline text-accent-500"
                             >
                               {item.product_name || item.products?.name || t('orders.items.product')}
@@ -504,10 +505,8 @@ export default async function OrderDetailsPage({
                           )}
                         </h3>
                         <p className="text-sm text-foreground-muted mt-1 break-words">
-                          SKU: {item.product_sku || item.products?.sku}
-                          {(item.product_sku || item.products?.sku) && (
-                            <CopySku sku={item.product_sku || item.products?.sku} className="ms-1" />
-                          )}
+                          SKU: {lineSku(item)}
+                          <CopySku sku={lineSku(item)} className="ms-1" />
                         </p>
                         {item.variant_name && (
                           <span className="mt-1 inline-block max-w-full rounded bg-accent-500/10 px-1.5 py-0.5 text-[11px] font-medium text-accent-600 [overflow-wrap:anywhere]">
@@ -704,7 +703,7 @@ export default async function OrderDetailsPage({
                                 <ProductLink
                                   productId={item.product_id}
                                   name={item.product_name}
-                                  sku={item.sub_variant?.sku || item.variant?.sku || item.product_sku}
+                                  sku={lineSku(item)}
                                   className="hover:underline text-accent-500"
                                 >
                                   {item.product_name}
@@ -714,13 +713,8 @@ export default async function OrderDetailsPage({
                               )}
                             </p>
                             <p className="text-xs text-foreground-muted mt-0.5 break-words">
-                              SKU: {item.sub_variant?.sku || item.variant?.sku || item.product_sku}
-                              {(item.sub_variant?.sku || item.variant?.sku || item.product_sku) && (
-                                <CopySku
-                                  sku={item.sub_variant?.sku || item.variant?.sku || item.product_sku}
-                                  className="ms-1"
-                                />
-                              )}
+                              SKU: {lineSku(item)}
+                              <CopySku sku={lineSku(item)} className="ms-1" />
                               {' · '}
                               {t('orders.view.ordered', {
                                 qty:
