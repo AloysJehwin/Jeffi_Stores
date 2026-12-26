@@ -211,7 +211,7 @@ function terms(p: Policy, t: LegalTerms): Policy {
       'An order placed online is an offer to buy. We accept the order when we dispatch it (or, for business credit orders, when we issue the invoice).',
       'We accept the payment methods shown at checkout.',
       'Invoices are emailed and available in your account.',
-      'For business RFQs: a quoted price is valid for the period stated on the quotation; after that we may revise it based on stock and input cost.',
+      'For quotes to business customers: a quoted price is valid for the period stated on the quotation; after that we may revise it based on stock and input cost.',
     ],
     '5a. Bank Offers & Cashback': null,
     '5b. Subscriptions & auto-debit': null,
@@ -222,7 +222,7 @@ function terms(p: Policy, t: LegalTerms): Policy {
           // No cap at the order's value: a shop may not limit its liability to a consumer for injury, intent or gross
           // negligence (§ 309 no. 7 BGB; Consumer Rights Act 2015, s. 65).
           '9. Liability': [
-            'We do not guarantee uninterrupted availability — we run at normal SaaS uptime and may schedule maintenance.',
+            'We do not guarantee that the shop is always available: there can be faults, and we may take it offline for maintenance.',
             'We are liable without limit for death or injury, for loss caused on purpose or by gross negligence, for what we have guaranteed, and wherever the law does not allow a limit.',
             'Otherwise we are liable only if we breach a duty your contract depends on, and only for the loss that could be expected when you ordered.',
             'A manufacturer warranty applies as marked on the product detail page and comes on top of your legal rights for faulty goods, which these terms do not limit.',
