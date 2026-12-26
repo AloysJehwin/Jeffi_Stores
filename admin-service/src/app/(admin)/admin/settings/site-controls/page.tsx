@@ -216,7 +216,7 @@ export default async function SiteControlsPage({
                           type="email"
                           initial={c.identity.email}
                           // i18n-ignore
-                          placeholder="hello@jeffistores.in"
+                          placeholder={india ? 'hello@jeffistores.in' : 'hello@yourstore.com'}
                           {...(europe ? { refreshOnSave: true } : {})}
                         />
                       </WithNote>
@@ -235,7 +235,7 @@ export default async function SiteControlsPage({
                         hint={t('siteControls.identity.webHint')}
                         initial={c.identity.web}
                         // i18n-ignore
-                        placeholder="jeffistores.in"
+                        placeholder={india ? 'jeffistores.in' : 'yourstore.com'}
                       />
                       <TextControl
                         settingKey="business_email_accent"
