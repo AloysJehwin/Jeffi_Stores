@@ -16,7 +16,8 @@ channel. Amazon, Flipkart, Myntra and AJIO keep routes and pages of their own; e
      `orders` (`'push'`, `'poll'`), `tabs` (start from Flipkart's), `plans` (`['pro', 'enterprise']`), `mark` (the
      logo: letters on a colour; the repository holds no logo files), optional `orderUrl` (`…{orderId}…`) and `images`
      (photo rules).
-2. **Adapter**: `packages/store-core/src/lib/marketplace/<id>.ts`, a `MarketplaceAdapter` (`adapter.ts`). Add its kit
+2. **Adapter**: a folder of its own, `packages/store-core/src/lib/marketplace/<id>/`, with a `MarketplaceAdapter`
+   (`adapter.ts`). Add its kit
    (the settings fields and the adapter factory) to `KITS` in `lib/marketplace/registry.ts`. Its API addresses go in
    `DEFAULTS` of `lib/marketplace/endpoints.ts`, or it starts from the neutral ones (push token header `x-push-token`).
    What the base calls besides orders, stock and documents:
@@ -41,6 +42,9 @@ channel. Amazon, Flipkart, Myntra and AJIO keep routes and pages of their own; e
    `document-service/src/lib/marketplace-guard.ts` and the list in `document-service/src/lib/invoice-stock.ts`.
    The finance pages (`admin-service/src/app/(admin)/admin/financial/_components/OverviewTab.tsx`,
    `MarketplaceSettlementsTab.tsx`) keep a colour, path and label per channel; add the line there too.
+
+7. **Console panels** (only if the shared ones are not enough): an entry in `CHANNEL_PANELS`
+   (`components/admin/marketplace/channel-panels.ts`): `files` takes the import tab, `listings` sits above the listings.
 
 Nothing else: no route, page, menu, middleware, rate-limit, scope, lock or label file names the channel.
 
