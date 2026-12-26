@@ -787,7 +787,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   )
                                 )
                               }
-                              className="w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                              className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
                           </div>
                           <div>
@@ -812,7 +812,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   )
                                 )
                               }
-                              className="w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                              className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
                             <p className="text-xs text-foreground-muted mt-1">{t('quote.edit.maxDiscount')}</p>
                           </div>
@@ -827,7 +827,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   prev.map((it, idx) => (idx === i ? { ...it, notes: e.target.value } : it))
                                 )
                               }
-                              className="w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                              className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
                           </div>
                         </div>
@@ -1073,7 +1073,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                         onChange={e =>
                                           setCounterPrices(p => ({ ...p, [ci.rfq_item_id]: e.target.value }))
                                         }
-                                        className="w-28 min-h-11 max-md:min-h-control px-2 py-1 border border-border-secondary rounded-md bg-surface text-foreground text-sm text-end focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                                        className="ui-input w-28 min-h-11 max-md:min-h-control px-2 py-1 border border-border-secondary rounded-md bg-surface text-foreground text-sm text-end focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                                       />
                                     </div>
                                   </div>
@@ -1086,7 +1086,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               value={counterReplyText}
                               onChange={e => setCounterReplyText(e.target.value)}
                               placeholder={t('quote.thread.counterPlaceholder')}
-                              className="w-full px-3 py-2 border border-border-secondary rounded-xl bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500 resize-none"
+                              className="ui-input w-full px-3 py-2 border border-border-secondary rounded-xl bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500 resize-none"
                             />
                             <div className="flex gap-2">
                               <button
@@ -1147,7 +1147,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   placeholder={t('quote.notesPlaceholder')}
                   value={editNotes}
                   onChange={e => setEditNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500 resize-none"
+                  className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500 resize-none"
                 />
               </div>
             )}

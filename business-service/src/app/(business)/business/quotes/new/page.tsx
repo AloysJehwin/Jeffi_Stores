@@ -124,7 +124,7 @@ export default function NewRFQPage() {
                   value={item.description}
                   onChange={e => updateItem(i, 'description', e.target.value)}
                   placeholder={t('quotes.new.descriptionPlaceholder')}
-                  className="w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -137,7 +137,7 @@ export default function NewRFQPage() {
                     min={1}
                     value={item.quantity}
                     onChange={e => updateItem(i, 'quantity', e.target.value)}
-                    className="w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                    className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                   />
                 </div>
                 <div className="sm:col-span-3">
@@ -153,7 +153,7 @@ export default function NewRFQPage() {
                     value={item.requested_price}
                     onChange={e => updateItem(i, 'requested_price', e.target.value)}
                     placeholder={t('quotes.new.targetPlaceholder')}
-                    className="w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                    className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                   />
                   <p className="text-xs text-foreground-muted mt-1">
                     {t('quotes.new.maxDiscount')}
@@ -170,7 +170,7 @@ export default function NewRFQPage() {
                   value={item.notes}
                   onChange={e => updateItem(i, 'notes', e.target.value)}
                   placeholder={t('quotes.new.notesPlaceholder')}
-                  className="w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
               </div>
             </div>
@@ -188,7 +188,7 @@ export default function NewRFQPage() {
           onChange={e => setNotes(e.target.value)}
           rows={3}
           placeholder={t('quotes.new.overallPlaceholder')}
-          className="w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none"
+          className="ui-input w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none"
         />
       </div>
 

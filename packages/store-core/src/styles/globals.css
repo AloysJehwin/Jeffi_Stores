@@ -614,9 +614,9 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 .ui-heading:where(.font-bold) { font-weight: var(--ui-heading-weight, 700); }
 .ui-heading:where(.font-extrabold) { font-weight: var(--ui-heading-weight, 800); }
 .ui-heading:where(.font-black) { font-weight: var(--ui-heading-weight, 900); }
-.ui-input:where(.rounded-r-lg) { border-top-right-radius: var(--ui-input-radius, 0.5rem); border-bottom-right-radius: var(--ui-input-radius, 0.5rem); }
-.ui-addon:where(.rounded-l-lg) { border-top-left-radius: var(--ui-input-radius, 0.5rem); border-bottom-left-radius: var(--ui-input-radius, 0.5rem); }
-.ui-addon:where(.border.border-r-0) { border-width: var(--ui-addon-border-width, 1px 0 1px 1px); }
+.ui-input:where(.rounded-e-lg) { border-start-end-radius: var(--ui-input-radius, 0.5rem); border-end-end-radius: var(--ui-input-radius, 0.5rem); }
+.ui-addon:where(.rounded-s-lg) { border-start-start-radius: var(--ui-input-radius, 0.5rem); border-end-start-radius: var(--ui-input-radius, 0.5rem); }
+.ui-addon:where(.border.border-e-0) { border-width: var(--ui-addon-border-width, 1px); border-inline-end-width: 0; }
 .ui-addon:where(.border-border-secondary) { border-color: var(--ui-input-border, var(--color-border-secondary)); }
 /* The store's product card (ProductCard), whose corners change at sm: 20px on phones and 0.5rem from sm up (the card,
    and its stretched link's focus ring), each breakpoint restated so an unset token keeps it; its picture frame; and a

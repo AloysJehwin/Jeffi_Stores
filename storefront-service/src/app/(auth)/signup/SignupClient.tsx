@@ -655,7 +655,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={email}
                     readOnly
                     disabled
-                    className="w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface-secondary text-foreground-muted cursor-not-allowed"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface-secondary text-foreground-muted cursor-not-allowed"
                   />
                 </div>
               )}

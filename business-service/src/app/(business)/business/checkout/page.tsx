@@ -1229,7 +1229,7 @@ function CheckoutPage() {
                   rows={4}
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                   placeholder={t('notes.placeholder')}
                 />
               </div>

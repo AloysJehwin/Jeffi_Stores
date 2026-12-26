@@ -484,7 +484,7 @@ function BusinessSignUpPage() {
   ]
 
   const inputCls =
-    'w-full px-3 py-2.5 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
+    'ui-input w-full px-3 py-2.5 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
 
   const googleBusy = googleLoading || (leaving && via.current === 'google')
   const formBusy = isLoading || (leaving && via.current === 'form')

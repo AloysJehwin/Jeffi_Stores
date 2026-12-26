@@ -438,7 +438,7 @@ export default function CartPage() {
                                     if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
                                   }}
                                   disabled={isUpdating}
-                                  className="w-24 h-11 max-md:h-control px-3 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
+                                  className="ui-input w-24 h-11 max-md:h-control px-3 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
                                 />
                                 <span className="text-sm text-foreground-muted">{unitLabel ?? item.buy_unit}</span>
                                 <span className="text-xs text-foreground-muted">
@@ -696,7 +696,7 @@ export default function CartPage() {
                           }}
                           onKeyDown={e => e.key === 'Enter' && handleApplyCoupon()}
                           placeholder={t('summary.couponPlaceholder')}
-                          className="min-w-0 flex-1 h-11 max-md:h-control px-3 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+                          className="ui-input min-w-0 flex-1 h-11 max-md:h-control px-3 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
                         />
                         <button
                           onClick={handleApplyCoupon}

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -51,6 +52,23 @@ describe('an Arabic page', () => {
   it('the invoice page and the document viewer write dir next to lang', () => {
     expect(read('document-service/src/tenant/public.tsx')).toMatch(/localeDir\(lang\) === 'rtl' \? ' dir="rtl"'/)
     expect(read('document-service/src/server.ts')).toContain('dir="${localeDir(text.locale)}"')
+  })
+})
+
+describe("a store's own field and card style", () => {
+  it('reaches every corner its markup rounds, from either reading direction', () => {
+    const css = read('packages/store-core/src/styles/globals.css')
+    const rules = new Set([...css.matchAll(/\.(ui-[a-z]+):where\(\.([^)]+?)\)/g)].map(m => `${m[1]} ${m[2].replace(/\\/g, '')}`))
+    const files = execFileSync('git', ['ls-files', 'packages/store-core/src/components/**/*.tsx', 'storefront-service/src/**/*.tsx', 'business-service/src/**/*.tsx'], { cwd: ROOT, encoding: 'utf8' })
+    const plain = new Set<string>()
+    for (const file of files.trim().split('\n'))
+      for (const [, cls] of read(file).matchAll(/["'`]([^"'`\n]*\bui-(?:card|input|btn|badge|media|raised|addon)\b[^"'`\n]*)["'`]/g)) {
+        const all = cls.split(/\s+/)
+        for (const hook of all.filter(c => /^ui-(card|input|btn|badge|media|raised|addon)$/.test(c)))
+          for (const corner of all.filter(c => /^rounded(-|$)/.test(c) && !c.includes('var('))) if (!rules.has(`${hook} ${corner}`)) plain.add(`${hook} ${corner}`)
+      }
+    // A sheet at the bottom edge and the home page's large picture keep corners of their own.
+    expect([...plain].sort()).toEqual(['ui-card rounded-[2rem]', 'ui-raised rounded-t-2xl'])
   })
 })
 
