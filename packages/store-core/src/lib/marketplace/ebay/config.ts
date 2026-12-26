@@ -42,7 +42,7 @@ export const EBAY_API_HOST: Record<string, keyof EbayHosts> = {
   dispute: 'apiz',
   media: 'apim',
   notification: 'api',
-  identity: 'api',
+  identity: 'apiz',
   feed: 'api',
 }
 

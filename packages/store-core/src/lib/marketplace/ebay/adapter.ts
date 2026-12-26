@@ -1,0 +1,173 @@
+import type { MarketplaceCreds } from '@/lib/integrations/resolve'
+import type { DeliverOrderInput, DocumentKind, InventoryResult, InventoryUpdate, MarketplaceAdapter, MarketplaceDocument, OrderActionInput, OrderActionResult, PushEvent, ShipOrderInput } from '../adapter'
+import { eventKey } from '../adapter'
+import { ebayEnvOf, ebayKeys, ebayAppToken, ebayUserToken } from './auth'
+import { EbayError, ebayClient, type EbayClient } from './client'
+import { normalizeEbayOrder, orderCurrency, orderEvent, pollEbayOrders, readEbayOrder, shippable, type EbayNormalizedOrder, type OrderContext } from './orders'
+import { parseNotice, parseSignatureHeader, publicKeyFor, verifyEbaySignature } from './notifications'
+import { defaultRateSource, type RateSource } from './rates'
+import { shipEbayParcel } from './shipping'
+
+// eBay as a marketplace: the store's own app keys, orders polled (notices only make it sooner), our own
+// courier, listing through the Inventory API, after-sale through GraphQL, money through Finances.
+
+type Obj = Record<string, any>
+
+export interface StoreStanding {
+  storeCurrency: string
+  storeCountry: string
+  lutOnFile: boolean
+}
+
+export interface EbayAdapterOptions {
+  rateSource?: RateSource
+  /** The store's currency, country and GST standing; read when an order is hydrated. */
+  standing?: () => Promise<StoreStanding>
+  perSecond?: number
+  retryDelays?: number[]
+  sleep?: (ms: number) => Promise<void>
+}
+
+export type EbayAdapter = Omit<MarketplaceAdapter, 'channel' | 'normalize'> & {
+  readonly channel: 'ebay'
+  readonly client: EbayClient
+  normalize(event: PushEvent): EbayNormalizedOrder | null
+  /** The signature of a notice, checked against eBay's public key (kept an hour). */
+  verifyNotice(rawBody: string, signatureHeader: string | null): Promise<boolean>
+}
+
+const defaultStanding = async (): Promise<StoreStanding> => ({ storeCurrency: 'USD', storeCountry: 'US', lutOnFile: false })
+
+export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, opts: EbayAdapterOptions = {}): EbayAdapter {
+  const env = ebayEnvOf(creds.mode)
+  const f = creds.fields ?? {}
+  const keys = ebayKeys(f)
+  const rateSource = opts.rateSource ?? defaultRateSource
+  const standing = opts.standing ?? defaultStanding
+  const paceKey = `ebay:${env}:${keys.clientId}`
+  const client = ebayClient({ env, getToken: force => ebayUserToken(env, f, force), paceKey, perSecond: opts.perSecond, retryDelays: opts.retryDelays, sleep: opts.sleep })
+  const appClient = ebayClient({ env, getToken: force => ebayAppToken(env, keys, force), paceKey: `${paceKey}:app`, perSecond: opts.perSecond, retryDelays: opts.retryDelays, sleep: opts.sleep })
+
+  const context = async (order: Obj): Promise<OrderContext> => {
+    const s = await standing()
+    const from = orderCurrency(order) ?? s.storeCurrency
+    return { storeCurrency: s.storeCurrency, storeCountry: s.storeCountry, lutOnFile: s.lutOnFile, rate: await rateSource(from, s.storeCurrency) }
+  }
+
+  const adapter: EbayAdapter = {
+    channel: 'ebay',
+    mode: creds.mode === 'sandbox' ? 'sandbox' : 'live',
+    client,
+
+    async test() {
+      try {
+        const p = await client.json({ api: 'account', path: '/sell/account/v1/privilege' })
+        const left = p?.sellingLimit
+        const limit = left?.amount ? ` Selling limit: ${left.quantity ?? '?'} items, ${left.amount.value} ${left.amount.currency} a month.` : ''
+        return { ok: true, message: `Connected to eBay.${limit}` }
+      } catch (e) {
+        return { ok: false, message: e instanceof Error ? e.message : 'eBay could not be reached.' }
+      }
+    },
+
+    parsePush(body: unknown): PushEvent[] {
+      const n = parseNotice(body)
+      if (!n) throw new Error('Not an eBay notification')
+      const d = n.data
+      const at = n.eventDate
+      switch (n.topic) {
+        case 'ORDER_CONFIRMATION': {
+          const id = String(d.order?.orderId ?? d.orderId ?? '')
+          return id ? [{ key: eventKey('ebay', 'notice', n.notificationId || id), type: 'order_notice', externalOrderId: id, occurredAt: at, payload: { orderId: id } }] : []
+        }
+        case 'ORDER_CANCELLATION_ACTIVITY':
+        case 'ORDER_RETURN_ACTIVITY':
+        case 'ORDER_INQUIRY_ACTIVITY': {
+          const id = String(d.orderCancellation?.orderId ?? d.orderReturn?.orderId ?? d.orderInquiry?.orderId ?? d.orderId ?? '')
+          const type = n.topic === 'ORDER_RETURN_ACTIVITY' ? 'return_notice' : n.topic === 'ORDER_CANCELLATION_ACTIVITY' ? 'cancel_notice' : 'inquiry_notice'
+          return [{ key: eventKey('ebay', type, n.notificationId), type, externalOrderId: id || null, occurredAt: at, payload: d }]
+        }
+        case 'AUTHORIZATION_REVOCATION':
+          return [{ key: eventKey('ebay', 'revoked', n.notificationId), type: 'revoked', externalOrderId: null, occurredAt: at, payload: { revokeReason: d.revokeReason ?? null } }]
+        case 'MARKETPLACE_ACCOUNT_DELETION':
+          return [{ key: eventKey('ebay', 'deletion', n.notificationId), type: 'account_deletion', externalOrderId: null, occurredAt: at, payload: d }]
+        default:
+          return []
+      }
+    },
+
+    async hydrate(event) {
+      if (event.type !== 'order' && event.type !== 'order_notice') return event
+      const p = event.payload as Obj
+      const order = event.type === 'order' ? p : await readEbayOrder(client, String(event.externalOrderId))
+      if (!order?.orderId) throw new EbayError(`eBay returned no order ${event.externalOrderId}.`, 404)
+      return { ...event, type: 'order', occurredAt: order.lastModifiedDate ?? event.occurredAt, payload: { order, ctx: await context(order) } }
+    },
+
+    normalize(event) {
+      if (event.type !== 'order') return null
+      const p = event.payload as Obj
+      if (!p?.ctx) throw new Error('eBay order read without its context; hydrate first')
+      return normalizeEbayOrder(p.order, p.ctx, event.occurredAt)
+    },
+
+    async pollOrders(since: Date) {
+      return pollEbayOrders(client, since)
+    },
+
+    async ack() {},
+
+    async shipOrder(input: ShipOrderInput): Promise<OrderActionResult> {
+      const order = await readEbayOrder(client, input.externalOrderId)
+      if (!shippable(order)) return { ok: false, message: 'This eBay order is not paid, failed or refunded, or was cancelled. It must not be shipped.' }
+      const items: Obj[] = Array.isArray(order.lineItems) ? order.lineItems : []
+      const wanted = input.lineIds?.length ? items.filter(li => input.lineIds!.includes(String(li.lineItemId))) : items
+      const lines = wanted.map(li => ({ lineItemId: String(li.lineItemId), quantity: Number(li.quantity) || 1 }))
+      try {
+        const { fulfillmentId } = await shipEbayParcel(client, { orderId: input.externalOrderId, lines, tracking: input.tracking })
+        return {
+          ok: true,
+          status: 'shipped',
+          shipment: { packetId: fulfillmentId, trackingNumber: input.tracking.trackingNumber, courier: input.tracking.courier, trackingUrl: input.tracking.trackingUrl ?? null, lineIds: lines.map(l => l.lineItemId), shipConfirmedAt: new Date().toISOString(), confirmError: null },
+        }
+      } catch (e) {
+        return { ok: false, message: e instanceof Error ? e.message : 'eBay did not take the tracking number.' }
+      }
+    },
+
+    async markDelivered(_input: DeliverOrderInput): Promise<OrderActionResult> {
+      // eBay learns delivery from the courier's tracking; nothing to send.
+      return { ok: true, status: 'delivered' }
+    },
+
+    async orderAction(input: OrderActionInput): Promise<OrderActionResult> {
+      if (input.action === 'accept') return { ok: true, status: 'accepted', message: 'A paid eBay order is binding; nothing to accept.' }
+      return { ok: false, message: 'eBay has no such step for an order.' }
+    },
+
+    async pushInventory(updates: InventoryUpdate[]): Promise<InventoryResult[]> {
+      return updates.map(u => ({ sku: u.sku, ok: false, error: 'eBay stock goes with the listing; list the product on eBay first.' }))
+    },
+
+    async document(_kind: DocumentKind): Promise<MarketplaceDocument> {
+      throw new EbayError('eBay makes no label or invoice for this store: print them here with your own courier.', 0)
+    },
+
+    async verifyNotice(rawBody, signatureHeader) {
+      const header = parseSignatureHeader(signatureHeader)
+      if (!header) return false
+      try {
+        const key = await publicKeyFor(header.kid, async kid => {
+          const res = await appClient.json({ api: 'notification', path: `/commerce/notification/v1/public_key/${encodeURIComponent(kid)}` })
+          return String(res?.key ?? '')
+        })
+        return verifyEbaySignature(rawBody, header, key)
+      } catch {
+        return false
+      }
+    },
+  }
+  return adapter
+}
+
+export { orderEvent }
