@@ -59,8 +59,8 @@ memory. A release does not touch it; run `up` again to move it on.
 - Its owner is `owner-de@example.com`; the team owns it too. It starts with no order, so staff can still change its country and
   currency on the controller's store page, to try a third one. The first order, invoice or payment locks both.
 - `test-store certificate abroad` gives its owner's certificate, `test-store logs storefront-abroad` a service's output.
-- Sign-ups from outside India are open on the box's controller (`INTL_SIGNUPS_ENABLED` in `settings.ts`), and on live only once its
-  founder opens them.
+- Sign-ups from outside India are open on the box's controller (`INTL_SIGNUPS_ENABLED` in `settings.ts`), whatever live's manifest
+  says.
 
 ## Address
 Live's edge passes `teststore.jeffistores.in` and its sister hosts to the box over Tailscale

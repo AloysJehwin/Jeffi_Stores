@@ -234,7 +234,7 @@ async function main() {
     MESSAGING_URL: `http://${SLUG}-messaging-service:3101`, DOCUMENTS_URL: `http://${SLUG}-document-service:3102`,
     // There is no flagship store here: its share of a scheduled job fails at once and the test store's runs.
     CRON_FLAGSHIP_BASE: 'http://127.0.0.1:9', CRON_HOST: ROOT,
-    // Live's stay closed until its founder opens them; here is where they are tried.
+    // Open here whatever live's manifest says: this is where they are tried.
     INTL_SIGNUPS_ENABLED: 'true',
   })
   writeEnv('redis', { REDIS_PASSWORD: redis })

@@ -1,6 +1,6 @@
 # Stores outside India
 
-Status: built, December 2026. Sign-ups from abroad stay closed until `INTL_SIGNUPS_ENABLED` is on. Indian stores work as before.
+Status: built, December 2026. Sign-ups from abroad are open (`INTL_SIGNUPS_ENABLED`), and staff approve each store. Indian stores work as before.
 
 A store abroad is an ordinary tenant with another **region**. Code asks the region; it never assumes India.
 
@@ -99,12 +99,12 @@ Some of these countries require certified till software for cash takings, and th
 
 | Switch | Values | Where | What it opens |
 |---|---|---|---|
-| `INTL_SIGNUPS_ENABLED` | `true` | The controller's environment, or `platform_infra` row `intl_signups_enabled` | Sign-ups from the allowlist |
+| `INTL_SIGNUPS_ENABLED` | `true` | The controller's environment (on in `deploy/k8s/platform/40-controller-service.yaml`), or `platform_infra` row `intl_signups_enabled` | Sign-ups from the allowlist |
 | `INTL_BILLING_ENABLED` | `true` | The controller's environment, or `platform_infra` row `intl_billing_enabled` | Owners abroad pay the platform by card |
 | `STRIPE_PAYMENTS` | `off`, `test`, `live` | The stores' vault entry | Card payments through a store's own Stripe account |
 | `PAYPAL_PAYMENTS` | `off`, `sandbox`, `live` | The stores' vault entry | PayPal payments through a store's own account |
 
-All are off by default. A `platform_infra` row wins over the environment and needs no release. The vault entry is read when a pod starts, so roll the stores out after changing it.
+Without a setting each is off. A `platform_infra` row wins over the environment and needs no release. The vault entry is read when a pod starts, so roll the stores out after changing it.
 
 ## Adding a country
 

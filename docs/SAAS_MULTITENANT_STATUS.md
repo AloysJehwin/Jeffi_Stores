@@ -32,7 +32,7 @@ Branch: `feat/multitenant-foundation` → **PR #425** (open, do NOT merge until 
 
 A store has a country, currency, time zone and tax regime; code asks for them and no longer assumes India. How it works, what only Indian stores get, and how to add a country: [`STORES_ABROAD.md`](STORES_ABROAD.md).
 
-- **Sign-up:** fourteen countries besides India, each with its own papers, tax ID, address and phone formats. Staff approve; payment starts optional. Closed until `INTL_SIGNUPS_ENABLED` is on (the test box has it on).
+- **Sign-up:** fourteen countries besides India, each with its own papers, tax ID, address and phone formats. Staff approve; payment starts optional. Open since the release of December 2026 (`INTL_SIGNUPS_ENABLED` in the controller's manifest).
 - **Provisioning** copies the region to the store's `site_settings` and leaves out Razorpay Route and Delhivery. Nothing else in the steps differs.
 - **Off until switched on:** cards and PayPal through a store's own account (`STRIPE_PAYMENTS`, `PAYPAL_PAYMENTS`), and owners abroad paying us by card (`INTL_BILLING_ENABLED`).
 - **Not for stores abroad yet:** Google Ads, Meta ads and Merchant Center screens; Showcase and the calling agent stay Indian.
