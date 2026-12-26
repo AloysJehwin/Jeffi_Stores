@@ -1,11 +1,10 @@
 import 'server-only'
 import { orderAddressJoinSql, orderAddressSql, orderBillTo, stateFromCode, supplyStateCode } from '@jeffi/gst'
-import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
 import { buyerStateCode } from '@/lib/shipping/buyer-state'
-import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
+import { orderItemFactorSql, saleItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { CASH_SALE_PAID, ORDER_PAID, STORE_STATE_CODE, gstCashSale, gstOrder, refundsInPeriod } from './invoice-set'
 
 // GSTR-1 and GSTR-3B from the period's invoices as invoice-set.ts counts them: orders (every channel) and counter
@@ -204,14 +203,6 @@ const ITEM_OBJ = (t: string, pieces = `${t}.quantity`) => `json_build_object(
 
 const ITEM_JSON = (t: string, pieces?: string) => `${ITEM_OBJ(t, pieces)} ORDER BY ${t}.created_at`
 
-// A counter line's pieces: its quantity times the count unit it was sold in, found as the sale found it for stock (the
-// unit typed, else the default one).
-const COUNTER_PIECES = `ci.quantity * COALESCE((
-          SELECT CASE WHEN pu.dimension = 'count' AND pu.factor > 1 THEN pu.factor END FROM product_units pu
-           WHERE ${unitScopeSql('pu', 'ci.product_id', 'ci.variant_id', 'ci.sub_variant_id')}
-             AND (lower(pu.unit) = lower(ci.buy_unit) OR lower(COALESCE(ci.buy_unit, '')) IN ('', 'unit'))
-           ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1), 1)`
-
 // Product add-ons (warranty, install) are in the order's tax totals, so they join its lines after the items.
 const ORDER_ITEMS_JSON = `(SELECT json_agg(x.j ORDER BY x.grp, x.created_at) FROM (
                SELECT 0 AS grp, oi.created_at, ${ITEM_OBJ('oi', `oi.quantity * COALESCE(${orderItemFactorSql('oi')}, 1)`)} AS j FROM order_items oi ${CATS('oi')} WHERE oi.order_id = o.id
@@ -262,7 +253,7 @@ export async function loadGstInvoices(from: string, to: string): Promise<GstInvo
       SELECT 'cash_sale', 'cash_sale', cs.invoice_number, cs.invoice_date, cs.sale_number,
              COALESCE(NULLIF(cs.customer_name, ''), 'Walk-in Customer'), NULL, cs.is_igst, cs.taxable_amount,
              cs.cgst_amount, cs.sgst_amount, cs.igst_amount, cs.total_amount, ${STORE_STATE}, NULL, ${STORE_STATE_CODE}, NULL, NULL, NULL, NULL,
-             (SELECT json_agg(${ITEM_JSON('ci', COUNTER_PIECES)}) FROM cash_sale_items ci ${CATS('ci')} WHERE ci.sale_id = cs.id), ${CASH_SALE_PAID('cs')},
+             (SELECT json_agg(${ITEM_JSON('ci', saleItemPiecesSql())}) FROM cash_sale_items ci ${CATS('ci')} WHERE ci.sale_id = cs.id), ${CASH_SALE_PAID('cs')},
              NULL::jsonb, NULL::jsonb
         FROM cash_sales cs
        WHERE ${gstCashSale('cs', '$1', '$2')}

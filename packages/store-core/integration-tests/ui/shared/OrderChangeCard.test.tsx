@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { defaultsForCountry } from '@/lib/region/store-region'
+import { readerLocale } from '../../../tests/helpers/next-intl'
 
 const store = vi.hoisted(() => ({ region: undefined as any }))
 vi.mock('@/contexts/StoreConfigContext', async importOriginal => ({
@@ -36,6 +37,7 @@ describe('OrderChangeCard', () => {
   beforeEach(() => {
     store.region = undefined
   })
+  afterEach(() => readerLocale())
 
   it('shows each line before and after, the refund, and answers with the change', () => {
     const { onConfirm, onDecline } = mount(change())
@@ -48,6 +50,17 @@ describe('OrderChangeCard', () => {
     expect(onConfirm).toHaveBeenCalledWith('adj1')
     fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
     expect(onDecline).toHaveBeenCalledWith('adj1')
+  })
+
+  it('reads the other way round on Arabic pages: the arrows turn, names and quantities keep their own way', () => {
+    readerLocale('ar')
+    mount(change())
+    const arrows = screen.getAllByText('→')
+    expect(arrows).toHaveLength(2)
+    for (const arrow of arrows) expect(arrow).toHaveClass('inline-block', 'rtl:-scale-x-100')
+    expect([...document.querySelectorAll('li bdi')].map(b => b.textContent)).toEqual(['Halo Speaker', '2', '1', 'Cable', 'Black Strap', 'Blue Strap', '1'])
+    // Inside a sentence the quantity is only text: it carries the marks that keep "3 m" from reading "m 3".
+    expect(screen.getAllByRole('listitem')[1].textContent).toBe('Remove Cable (\u20683 m\u2069)')
   })
 
   it('names what an order not paid yet now costs, and an extra to pay with the way to pay it', () => {
