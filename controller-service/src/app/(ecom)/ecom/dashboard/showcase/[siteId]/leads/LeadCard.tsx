@@ -66,7 +66,7 @@ export default function LeadCard({ lead: l, index, open, busy, marking, onToggle
             onClick={onToggle}
             aria-expanded={open}
             aria-label={open ? t('showcase.leads.hideDetails') : t('showcase.leads.showDetails')}
-            className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary hit-44"
+            className="relative inline-flex h-control w-control shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary hit-44"
           >
             <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
           </button>

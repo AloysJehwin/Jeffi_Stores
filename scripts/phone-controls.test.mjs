@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { counts, decideWords, readList, readTag, run } from './phone-controls.mjs'
+import { counts, decideWords, looseAreas, readList, readTag, run } from './phone-controls.mjs'
 
 // One class string as the script reads it: each word with its place.
 const ws = text => [...text.matchAll(/\S+/g)].map(m => ({ word: m[0], start: m.index, end: m.index + m[0].length, part: 0, glued: false }))
@@ -135,6 +135,11 @@ test('readTag reads a tag, its attributes and the strings inside an expression',
   assert.equal(input.self, true)
   assert.deepEqual(input.attrs.map(a => a.name), ['className', '...'])
   assert.equal(readTag('a < b', 2), null)
+})
+
+test('a tap area without a position of its own is refused', () => {
+  const src = ['<button className="hit-44 p-1" />', '<button className="relative hit-44 p-1" />', "const X = 'absolute end-2 max-md:hit-44'", "const Y = 'p-1 max-md:hit-44'", '// hit-44 in a comment', ' * hit-44']
+  assert.deepEqual(looseAreas(src.join('\n')), [1, 4])
 })
 
 test('the ratchet counts what each file still has and reads its list', () => {

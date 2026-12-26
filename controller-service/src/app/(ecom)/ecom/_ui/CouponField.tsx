@@ -111,7 +111,7 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
                 {c.usableUntil && <span className="block text-xs text-foreground-muted">{t('coupons.until', { date: day(c.usableUntil) })}</span>}
               </span>
               {c.benefits.every(b => b.state === 'open') && (
-                <button type="button" onClick={() => void drop(c)} disabled={busy} aria-label={t('coupons.remove', { code: c.code })} className="ecom-focus hit-44 -me-1 rounded-full p-1.5 text-foreground-muted hover:text-foreground">
+                <button type="button" onClick={() => void drop(c)} disabled={busy} aria-label={t('coupons.remove', { code: c.code })} className="ecom-focus relative hit-44 -me-1 rounded-full p-1.5 text-foreground-muted hover:text-foreground">
                   <X className="h-4 w-4" aria-hidden />
                 </button>
               )}
