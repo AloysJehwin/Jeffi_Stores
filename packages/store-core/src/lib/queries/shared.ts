@@ -209,7 +209,7 @@ export const SOLD_PRIOR_PRICE_SQL = `COALESCE(
 // price of its own cost what the product did, unless it had one then that was lower.
 const AT_SNAPSHOT = `LEAST(CASE WHEN x.price_of IS NULL THEN NULLIF(wi.snapshot_price, 0) END, (SELECT h.price FROM product_price_history h
       WHERE h.product_id = p.id AND h.variant_id = x.variant_id AND h.sub_variant_id IS NOT DISTINCT FROM NULLIF(x.price_of, x.variant_id)
-        AND wi.snapshot_taken_at IS NOT NULL
+        AND h.price > 0 AND wi.snapshot_taken_at IS NOT NULL
       ORDER BY h.recorded_at <= wi.snapshot_taken_at DESC, abs(EXTRACT(EPOCH FROM h.recorded_at - wi.snapshot_taken_at)) LIMIT 1))`
 /**
  * What SOLD_PRICE_SQL would have said when the snapshot `wi` of a saved product was taken. The snapshot keeps the product's own
