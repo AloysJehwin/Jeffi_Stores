@@ -152,7 +152,8 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
       return konnectEvents(body, 'push')
     },
     async hydrate(event: PushEvent) {
-      if (!event.externalOrderId || event.type.startsWith('poll:')) return event
+      // A polled record is fresh; a row of the portal's report is what the seller downloaded.
+      if (!event.externalOrderId || event.type.startsWith('poll:') || event.type.startsWith('report:')) return event
       const hint = konnectStatus(event.payload)
       const rec = await readKonnectOrder(client, event.externalOrderId, hint)
       if (!rec) throw new KonnectError('Fynd Konnect does not show this order yet; it is read again on the next run.', 404)
@@ -239,6 +240,9 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
       if (input.action !== 'qc_pass' && input.action !== 'qc_fail' && input.action !== 'receive')
         return { ok: false, message: 'JioMart decides returns itself; record the goods when they come back.' }
       try {
+        // Piece by piece: one line of 2 can be 1 good and 1 bad.
+        if (input.pieces?.length && input.action !== 'receive')
+          return jiomartReturnChecked(client, orderId, input.pieces.map(p => ({ orderItemId: p.lineId, good: p.good, bad: p.bad, remarks: p.remarks ?? input.note })))
         const rec = await readKonnectOrder(client, orderId, 'RETURN_DELIVERED')
         const bad = input.action === 'qc_fail'
         const items = itemsOf(rec).map(i => ({ ...i, badQc: bad, ...(bad ? { reasonCode: KONNECT_BAD_QC_REASON, remarks: input.note?.slice(0, 200) } : {}) }))

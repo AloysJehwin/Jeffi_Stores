@@ -5,6 +5,7 @@ import { ajioAdapter } from './ajio'
 import { flipkartAdapter } from './flipkart'
 import { jiomartAdapter } from './jiomart/adapter'
 import { JIOMART_FIELDS } from './jiomart/channel'
+import { JIOMART_FILE_KINDS, jiomartListingStates } from './jiomart/files'
 import { jiomartInvoiceFor, recordJiomartInvoice } from './jiomart/gst'
 import { mockAdapter, mockTestOrder } from './mock'
 import { myntraAdapter } from './myntra'
@@ -35,11 +36,36 @@ export interface MarketplaceField {
 type PushSecret = 'push_token' | 'push_token_prev' | 'push_token_rotated_at'
 export type AdapterCreds = Pick<MarketplaceCreds, 'mode' | 'fields'> & Partial<Pick<MarketplaceCreds, 'endpoints' | 'session' | PushSecret>>
 
+/** A file the seller brings from the marketplace's portal: read in, or filled and handed back (files-route.ts). */
+export interface ChannelFileKind {
+  direction: 'in' | 'out'
+  /** Columns to map; empty when the file is read without a map. */
+  fields: { key: string; label: string; required?: boolean }[]
+  inspect(buf: Buffer): Promise<{ headers: string[]; rows: number; samples: Record<string, string> }>
+  suggest(headers: string[]): Record<string, string | null | undefined>
+  problems(mapping: Record<string, string | null | undefined>, headers: string[]): string[]
+  /** `commit` false: what would happen; true: imports, or gives the filled file. */
+  run(input: { buf: Buffer; mapping: Record<string, string | null | undefined>; creds: MarketplaceCreds; commit: boolean; filename: string }): Promise<ChannelFileOutcome>
+}
+
+export type ChannelFileOutcome =
+  | { ready: number; errors: string[]; summary?: Record<string, unknown> }
+  | { file: Buffer; filename: string; counts: Record<string, number | string[]> }
+
+export interface ListingStateRow {
+  sku: string
+  state: string
+  sentence: string
+}
+
 export interface MarketplaceKit {
   fields: MarketplaceField[]
   adapter: (creds: AdapterCreds) => MarketplaceAdapter
   /** Runs after each order event of this channel (order-events.ts): JioMart records whose invoice counts. */
   afterOrder?: (order: NormalizedOrder) => Promise<unknown>
+  files?: Record<string, ChannelFileKind>
+  /** The marketplace's own view of each SKU: listed, matched, active, with what to do. */
+  listingStates?: (creds: AdapterCreds, skus: string[]) => Promise<ListingStateRow[]>
 }
 
 const KITS: Record<MarketplaceChannel, MarketplaceKit> = {
@@ -76,6 +102,8 @@ const KITS: Record<MarketplaceChannel, MarketplaceKit> = {
     adapter: creds => jiomartAdapter(creds, { invoiceFor: jiomartInvoiceFor }),
     fields: JIOMART_FIELDS.map(({ only, ...f }) => (only ? { ...f, showWhen: { key: 'connect_via', value: only } } : f)),
     afterOrder: recordJiomartInvoice,
+    files: JIOMART_FILE_KINDS,
+    listingStates: jiomartListingStates,
   },
 }
 
@@ -89,6 +117,8 @@ export function registerMarketplaceKit(channel: string, kit: MarketplaceKit): vo
 }
 
 export const hasMarketplaceKit = (channel: string): boolean => Object.hasOwn(KITS, channel)
+
+export const marketplaceKit = (channel: string): MarketplaceKit | undefined => (Object.hasOwn(KITS, channel) ? KITS[channel as MarketplaceChannel] : undefined)
 
 /** The channel's own step after an order event, if its kit has one. */
 export const afterOrderHook = (channel: string): MarketplaceKit['afterOrder'] => (Object.hasOwn(KITS, channel) ? KITS[channel as MarketplaceChannel].afterOrder : undefined)

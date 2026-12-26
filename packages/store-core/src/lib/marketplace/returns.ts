@@ -1,6 +1,6 @@
 import { query, queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
-import { RETURN_DECISIONS, type MarketplaceAdapter, type ReturnDecision } from './adapter'
+import { RETURN_DECISIONS, type MarketplaceAdapter, type ReturnDecision, type ReturnPiece } from './adapter'
 import { redactBuyerPii } from './pii'
 import type { UpsertOutcome } from './upsert'
 import { CHANNEL_LABEL, STATUS_RANK, type Logistics, type NormalizedOrder, type OrderChannel, type ReturnInfo, type ReturnStatus } from './types'
@@ -201,7 +201,7 @@ export interface ReturnActionOutcome {
 /** Tells the marketplace (where it has the API), then records the step; QC passed restocks once.
  * Stock comes back for a whole-order return of an order whose stock was deducted; a partial return
  * is recorded without restocking (the order's deduction can't be split by line). */
-export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKind, note: string | null, adapter: MarketplaceAdapter | null): Promise<ReturnActionOutcome> {
+export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKind, note: string | null, adapter: MarketplaceAdapter | null, pieces?: ReturnPiece[]): Promise<ReturnActionOutcome> {
   // A decision means nothing unless the marketplace hears it.
   if (isDecision(action) && !adapter?.returnAction) throw new Error(`Connect ${CHANNEL_LABEL[r.channel]} first.`)
   let warning = ''
@@ -211,7 +211,7 @@ export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKin
       const done = await adapter.returnAction({ externalReturnId: r.external_return_id, action: 'receive' }).catch(e => ({ ok: false, message: String((e as Error).message ?? e) }))
       if (!done.ok) warning = ` ${CHANNEL_LABEL[r.channel]} did not take the completion (${done.message || 'no reason given'}); complete it in Seller Hub.`
     }
-    const res = await adapter.returnAction({ externalReturnId: r.external_return_id, action, note: note ?? undefined })
+    const res = await adapter.returnAction({ externalReturnId: r.external_return_id, action, note: note ?? undefined, ...(pieces?.length ? { pieces } : {}) })
     if (!res.ok) throw new Error(res.message || `${CHANNEL_LABEL[r.channel]} did not accept this.`)
   }
   if (isDecision(action)) return recordDecision(r, action, note)

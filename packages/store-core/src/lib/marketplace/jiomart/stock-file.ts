@@ -51,6 +51,32 @@ const num = (s: string) => {
   return s.trim() && Number.isFinite(n) ? n : null
 }
 
+/** The file's columns, rows and a sample per column, read the way the fill reads them. */
+export async function inspectJiomartFile(buf: Buffer): Promise<{ headers: string[]; rows: number; samples: Record<string, string> }> {
+  const wb = new ExcelJS.Workbook()
+  try {
+    await wb.xlsx.load(buf as any)
+  } catch {
+    throw badFile('Could not read the file. Upload the .xlsx file as JioMart gave it.')
+  }
+  const sheet = wb.worksheets.map(ws => ({ ws, layout: detectLayout(ws) })).filter(s => s.layout).sort((a, b) => b.layout!.headers.length - a.layout!.headers.length)[0]
+  if (!sheet) throw badFile('No sheet in this file has a header row.')
+  const { headers, headerRow } = sheet.layout!
+  const samples: Record<string, string> = {}
+  let rows = 0
+  for (let r = headerRow + 1; r <= sheet.ws.rowCount; r++) {
+    let filled = false
+    headers.forEach((h, i) => {
+      const v = String(sheet.ws.getRow(r).getCell(i + 1).text ?? '').trim()
+      if (!v) return
+      filled = true
+      if (h && !samples[h]) samples[h] = v.slice(0, 60)
+    })
+    if (filled) rows++
+  }
+  return { headers: headers.filter(Boolean), rows, samples }
+}
+
 /** `units` is keyed by lower-cased SKU. `location` limits the fill to that location's rows when the file has them. */
 export async function fillJiomartFile(buf: Buffer, mapping: JiomartFileMapping, units: Map<string, JiomartUnit>, location?: string | null): Promise<JiomartFill> {
   const wb = new ExcelJS.Workbook()

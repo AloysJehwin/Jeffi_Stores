@@ -3,17 +3,9 @@ import { suggestColumns, type SheetData } from '../sheet'
 
 // JioMart's payout file ("disbursement" report): no call gives payouts on any Reliance route, and its columns
 // are not published. The owner maps the columns once (kept like the others' settlement mappings) and the rows
-// go into payments and Finance the way Flipkart's, Myntra's and AJIO's settlements do.
+// go into payments and Finance the way Flipkart's, Myntra's and AJIO's settlements do (the shared settlements import).
 
-export const JIOMART_SETTLEMENT_SYNONYMS: Record<SettlementField, string[]> = {
-  ...SETTLEMENT_SYNONYMS.flipkart,
-  settlement_ref: ['disbursement id', 'disbursement reference', 'disbursement ref', ...SETTLEMENT_SYNONYMS.flipkart.settlement_ref],
-  settled_on: ['disbursement date', 'disbursed on', ...SETTLEMENT_SYNONYMS.flipkart.settled_on],
-  order_id: ['order id', ...SETTLEMENT_SYNONYMS.flipkart.order_id],
-  line_id: ['order item id', ...SETTLEMENT_SYNONYMS.flipkart.line_id],
-  tax_withheld: ['total tcs deducted', 'tcs amount', 'tds 194o amount', ...SETTLEMENT_SYNONYMS.flipkart.tax_withheld],
-  net: ['disbursement amount', 'amount disbursed', 'net disbursement', ...SETTLEMENT_SYNONYMS.flipkart.net],
-}
+export const JIOMART_SETTLEMENT_SYNONYMS: Record<SettlementField, string[]> = SETTLEMENT_SYNONYMS.jiomart!
 
 export function suggestJiomartPayoutColumns(headers: string[]): SettlementMapping {
   return suggestColumns(headers, JIOMART_SETTLEMENT_SYNONYMS)

@@ -99,6 +99,15 @@ export interface ReturnActionInput {
   externalReturnId: string
   action: ReturnDecision | 'receive' | 'qc_pass' | 'qc_fail'
   note?: string
+  /** QC piece by piece (JioMart): per returned line, how many came back good and how many bad. */
+  pieces?: ReturnPiece[]
+}
+
+export interface ReturnPiece {
+  lineId: string
+  good: number
+  bad: number
+  remarks?: string
 }
 
 export interface SettlementRow {

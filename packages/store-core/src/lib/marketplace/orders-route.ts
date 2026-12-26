@@ -378,14 +378,15 @@ export async function testOrderPost(request: NextRequest, admin: AdminJWTPayload
   }
 }
 
-const ReturnBody = z.object({ id: uuid, action: z.enum(RETURN_ACTIONS), note: z.string().trim().max(500).optional() })
+const Piece = z.object({ lineId: z.string().min(1).max(100), good: z.number().int().min(0).max(999), bad: z.number().int().min(0).max(999), remarks: z.string().trim().max(200).optional() })
+const ReturnBody = z.object({ id: uuid, action: z.enum(RETURN_ACTIONS), note: z.string().trim().max(500).optional(), pieces: z.array(Piece).max(200).optional() })
 const RETURN_VERB = { approve: 'Approved', reject: 'Rejected', pickup: 'Picked up', receive: 'Received', qc_pass: 'QC passed', qc_fail: 'QC failed' } as const
 
 /** POST { id, action: approve | reject | pickup | receive | qc_pass | qc_fail, note? }. QC passed restocks once. */
 export async function returnsActionPost(request: NextRequest, channel: OrderChannel, admin: AdminJWTPayload): Promise<NextResponse> {
   const parsed = ReturnBody.safeParse(await readJson(request))
   if (!parsed.success) return bad(parsed.error.issues[0]?.message ?? 'Invalid request')
-  const { id, action, note } = parsed.data
+  const { id, action, note, pieces } = parsed.data
   try {
     const r = await loadReturn(channel, id)
     if (!r) return bad('Return not found', 404)
@@ -406,7 +407,7 @@ export async function returnsActionPost(request: NextRequest, channel: OrderChan
           if (!returnDecisions(r).includes(decision)) return ['Only a self-ship customer return takes this step.']
           return decision !== 'pickup' && !note ? ['Add a comment; Flipkart requires one.'] : []
         },
-        apply: () => applyReturnAction(r, action, note ?? null, conn?.adapter ?? null),
+        apply: () => applyReturnAction(r, action, note ?? null, conn?.adapter ?? null, pieces),
       },
       actorOf(admin),
       false

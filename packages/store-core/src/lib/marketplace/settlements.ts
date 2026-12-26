@@ -66,6 +66,15 @@ export const SETTLEMENT_SYNONYMS: Partial<Record<MarketplaceChannel, Record<Sett
     tax_withheld: ['tcs (rs.)', ...COMMON.tax_withheld],
   },
 }
+// JioMart's payout ("disbursement") file reads like Flipkart's, with its own words first (jiomart/payout-file.ts).
+const FLIPKART = SETTLEMENT_SYNONYMS.flipkart!
+SETTLEMENT_SYNONYMS.jiomart = {
+  ...FLIPKART,
+  settlement_ref: ['disbursement id', 'disbursement reference', 'disbursement ref', ...FLIPKART.settlement_ref],
+  settled_on: ['disbursement date', 'disbursed on', ...FLIPKART.settled_on],
+  tax_withheld: ['total tcs deducted', 'tcs amount', 'tds 194o amount', ...FLIPKART.tax_withheld],
+  net: ['disbursement amount', 'amount disbursed', 'net disbursement', ...FLIPKART.net],
+}
 
 export function suggestSettlementColumns(channel: MarketplaceChannel, headers: string[]): SettlementMapping {
   return suggestColumns(headers, SETTLEMENT_SYNONYMS[channel] ?? COMMON)
