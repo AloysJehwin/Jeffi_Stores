@@ -72,8 +72,15 @@ export async function startEdge({ routes = {}, onUse, deployedApi = false, abroa
       for (const k of ['connection', 'keep-alive', 'transfer-encoding']) delete headers[k]
       res.writeHead(r.statusCode, headers)
       r.pipe(res)
+      r.on('close', () => { if (!r.complete) res.destroy() })
     })
-    up.on('error', e => { if (!res.headersSent) res.writeHead(502); res.end(`edge: ${e.message}`) })
+    up.on('error', e => {
+      if (res.headersSent || res.destroyed) return res.destroy()
+      res.writeHead(502).end(`edge: ${e.message}`)
+    })
+    // A page that is left closes its side; without this its open streams stay open at the store, which refuses the 501st
+    // (429 max connections reached). After a finished answer there is nothing left to close.
+    res.on('close', () => up.destroy())
     req.pipe(up)
   })
   server.on('upgrade', (req, socket, head) => {
