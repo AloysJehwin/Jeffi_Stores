@@ -12,6 +12,7 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 import UnitRulesPanel, { ProductUnitRule } from '@/components/admin/UnitRulesPanel'
 import BaseUnitForm, { BaseUnitRow } from '@/components/admin/BaseUnitForm'
 import AdminSelect from '@/components/admin/AdminSelect'
+import SellingUnits from '@/components/admin/SellingUnits'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { type ProductUnit } from '@/components/admin/BaseUnitForm'
 import { Dimension, DIMENSION_LABEL, UNITS, computeAreaFactor, computeVolumeFactor } from '@/lib/catalog/units'
@@ -575,31 +576,10 @@ export default function UnitsManager({
       </div>
     )
 
-  if (readOnly || !canWrite) {
-    const baseUnit = allUnits.find(u => u.is_base) ?? (isVariantScope || isSubVariantScope ? null : allUnits[0] ?? null)
-    const extras = allUnits.filter(u => !u.is_base)
-    if (!baseUnit) return <p className="text-xs text-foreground-muted py-2">{t('units.noneConfigured')}</p>
-    return (
-      <div className="space-y-1 text-sm">
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-foreground">{baseUnit.display_label || baseUnit.unit}</span>
-          <span className="text-xs text-foreground-muted">({baseUnit.dimension})</span>
-          {baseUnit.factor && Number(baseUnit.factor) !== 1 && (
-            <span className="text-xs text-foreground-muted">× {baseUnit.factor}</span>
-          )}
-          <span className="text-[10px] px-1.5 py-0.5 bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 rounded">
-            {t('units.base')}
-          </span>
-        </div>
-        {extras.map((u, i) => (
-          <div key={i} className="flex items-center gap-2 text-foreground-secondary">
-            <span>{u.display_label || u.unit}</span>
-            <span className="text-xs text-foreground-muted">× {u.factor}</span>
-          </div>
-        ))}
-      </div>
-    )
-  }
+  const inheritedNote = inherited ? t(isSubVariantScope && inheritedFrom !== 'product' ? 'units.inheritedFrom.variant' : 'units.inheritedFrom.product') : null
+
+  if (readOnly || !canWrite)
+    return <SellingUnits units={allUnits.map(u => ({ ...u, rules: rules.filter(r => r.product_unit_id === u.id) }))} price={basePrice} note={inheritedNote} />
 
   // The set in force wins whole: its flagged base, else its first row, is the default.
   const baseUnit = allUnits.find(u => u.is_base) ?? allUnits[0] ?? null
@@ -630,11 +610,7 @@ export default function UnitsManager({
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-bold uppercase tracking-wide text-foreground-secondary flex items-center gap-2">
           {isSubVariantScope ? t('units.heading.subVariant') : isVariantScope ? t('units.heading.variant') : t('units.heading.product')}
-          {(isVariantScope || isSubVariantScope) && inherited && (
-            <span className={`${badgeCls('muted')} normal-case`}>
-              {isSubVariantScope && inheritedFrom !== 'product' ? t('units.inheritedFrom.variant') : t('units.inheritedFrom.product')}
-            </span>
-          )}
+          {(isVariantScope || isSubVariantScope) && inheritedNote && <span className={`${badgeCls('muted')} normal-case`}>{inheritedNote}</span>}
         </h4>
         {formMode === null && (
           <span className="text-[10px] text-foreground-muted">

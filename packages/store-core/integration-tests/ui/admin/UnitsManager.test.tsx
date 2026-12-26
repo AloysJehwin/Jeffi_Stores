@@ -84,12 +84,23 @@ describe('UnitsManager', () => {
 
   it('shows a read-only summary without inventory write access', async () => {
     canWrite = false
-    render(<UnitsManager productId="p1" />)
-    expect(await screen.findByText('Base')).toBeInTheDocument()
-    expect(screen.getByText('(count)')).toBeInTheDocument()
-    expect(screen.getByText('× 100')).toBeInTheDocument()
+    const tier = { id: 'r1', product_unit_id: 'u2', rule_type: 'tiered_price', config: { tiers: [{ min_qty: 5, price: 900 }] }, is_active: true, priority: 0 }
+    serve([base, extra], { rules: [tier] })
+    const { container } = render(<UnitsManager productId="p1" basePrice="10" />)
+    expect(await screen.findByText('Piece')).toBeInTheDocument()
+    expect([...container.querySelectorAll('li')].map(li => li.textContent)).toEqual([
+      'PieceDefault in the shop₹10.00 per piece',
+      'Box of 100At least 2 boxes · At most 20 boxesFrom 5 boxes: ₹900.00 per box, before GST₹1,000.00 per box',
+    ])
     expect(screen.queryByText('Edit base')).not.toBeInTheDocument()
     expect(screen.queryByText('Add unit')).not.toBeInTheDocument()
+  })
+
+  it("read-only, a variant's inherited set says where it comes from", async () => {
+    canWrite = false
+    serve([base], { inherited: true, inherited_from: 'product' })
+    render(<UnitsManager productId="p1" variantId="v1" />)
+    expect(await screen.findByText('inherited from product')).toBeInTheDocument()
   })
 
   it('says no unit is configured in read-only mode with nothing loaded', async () => {

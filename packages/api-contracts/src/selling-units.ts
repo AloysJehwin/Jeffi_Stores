@@ -83,3 +83,7 @@ export function unitScopeSql(pu: string, product: string, variant: string, subVa
 
 /** ORDER BY terms that put the default unit of a set first, as unitsInForce does. */
 export const unitDefaultOrderSql = (pu = 'pu') => `${pu}.is_base DESC, ${pu}.factor ASC, ${pu}.unit COLLATE "C" ASC`
+
+/** What one selling unit costs: the price typed for one piece, metre, m², litre or kg times what the unit holds. */
+export const sellingUnitPrice = (price: number, factor: string | number | null | undefined): number =>
+  price * (factor == null ? 1 : Number(factor))
