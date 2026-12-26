@@ -143,6 +143,18 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom onboarding API (real DB, owner
       expect(body.draft.current_step).toBe(1)
       expect(body.draft.data.displayName).toBe('Draft Co')
     })
+
+    it('POST from a country not open yet waits, and staff find it in the lead list', async () => {
+      const { readPlatform } = await import('@controller/lib/ecom-campaigns/sources')
+      const lead = async () => (await readPlatform('leads')).rows.find(r => r.values.Email === email)?.values
+      const save = async (country: string) =>
+        POST(await apiRequest('POST', 'http://localhost/api/ecom/onboard/draft', { body: { step: 0, data: { region: { country } } } }) as any)
+      ownerSidCookie = sid
+      expect((await save('JP')).status).toBe(200)
+      expect(await lead()).toMatchObject({ Country: 'JP', 'Waiting list': 'yes' })
+      expect((await save('IN')).status).toBe(200)
+      expect(await lead()).toMatchObject({ Country: 'IN', 'Waiting list': '' })
+    })
   })
 
   describe('pincode (GET)', () => {
