@@ -12,7 +12,15 @@ import {
 import { orderAddressSql } from '@jeffi/gst'
 import { CANCEL_REASON_SQL, NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
 import { BUCKET_STATUSES, QUEUE_BUCKETS } from '@/lib/marketplace/queue-buckets'
-import { ORDER_ALIASES, ORDER_FIELDS } from '../fields/orders'
+import {
+  ORDER_ALIASES,
+  ORDER_FIELDS,
+  ORDER_SOURCE_OPTIONS,
+  ORDER_STATUS_OPTIONS,
+  PAYMENT_MODE_OPTIONS,
+  PAYMENT_STATUS_OPTIONS,
+  SHIPMENT_STATUS_OPTIONS,
+} from '../fields/orders'
 import { localTime, STORE_TZ } from './shared'
 
 type OrderKey = FieldKeys<typeof ORDER_FIELDS>
@@ -232,24 +240,36 @@ export const ORDER_SORTS: Record<string, string> = {
 
 const col = (key: string, label: string, sql: string): ExportColumn => ({ key, label, sql })
 
+/** A stored code in the words of the list's filters ("cod_collected" → "COD collected"); a code they don't know as it is. */
+const worded = (sql: string, options: readonly { value: string; label: string }[]) =>
+  `CASE ${sql}::text ${options.map(o => `WHEN '${o.value}' THEN '${o.label.replace(/'/g, "''")}'`).join(' ')} ELSE ${sql}::text END`
+
+// A manual method by the name the shopper chose it by, as the order's page and mails call it ("SEPA transfer").
+const MANUAL_METHOD_NAME = `(SELECT NULLIF(btrim(p.gateway_response->'method'->>'name'), '') FROM payments p
+  WHERE p.order_id = o.id AND p.payment_gateway = 'manual_method' ORDER BY p.created_at DESC LIMIT 1)`
+
 // One row per order, in IST, for accounts and ops spreadsheets.
 const EXPORT_COLUMNS: ExportColumn[] = [
   col('order_number', 'Order no', 'o.order_number'),
   col('external_order_id', 'Marketplace order ID', 'o.external_order_id'),
   col('date', 'Date', localTime('o.created_at')),
-  col('status', 'Status', 'o.status'),
-  col('payment_status', 'Payment status', 'o.payment_status'),
-  col('payment_mode', 'Payment mode', 'o.payment_mode'),
-  col('shipment_status', 'Shipment status', 'o.shipment_status'),
-  col('source', 'Source', 'o.source'),
+  col('status', 'Status', worded('o.status', ORDER_STATUS_OPTIONS)),
+  col('payment_status', 'Payment status', worded('o.payment_status', PAYMENT_STATUS_OPTIONS)),
+  col(
+    'payment_mode',
+    'Payment mode',
+    `COALESCE(CASE WHEN o.payment_mode = 'manual_method' THEN ${MANUAL_METHOD_NAME} END, ${worded('o.payment_mode', PAYMENT_MODE_OPTIONS)})`
+  ),
+  col('shipment_status', 'Shipment status', worded('o.shipment_status', SHIPMENT_STATUS_OPTIONS)),
+  col('source', 'Source', worded('o.source', ORDER_SOURCE_OPTIONS)),
   col('customer', 'Customer', buyerName('o')),
   col('email', 'Email', 'o.customer_email'),
   col('phone', 'Phone', 'o.customer_phone'),
   col(
     'customer_type',
     'Customer type',
-    `COALESCE((SELECT CASE WHEN u.user_type = 'business' THEN 'business' WHEN u.is_guest IS NOT TRUE THEN 'registered' END
-      FROM users u WHERE u.id = o.user_id), 'guest')`
+    `COALESCE((SELECT CASE WHEN u.user_type = 'business' THEN 'Business' WHEN u.is_guest IS NOT TRUE THEN 'Registered' END
+      FROM users u WHERE u.id = o.user_id), 'Guest')`
   ),
   col('units', 'Units', '(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id)'),
   col('subtotal', 'Subtotal', 'o.subtotal'),

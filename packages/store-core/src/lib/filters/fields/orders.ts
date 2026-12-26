@@ -49,7 +49,7 @@ export const ORDER_SOURCE_OPTIONS = opts([
   ...MARKETPLACE_SOURCES.map((v): [string, string] => [v, MARKETPLACE_LABELS[v]]),
 ])
 
-const PAYMENT_MODE_OPTIONS = opts([
+export const PAYMENT_MODE_OPTIONS = opts([
   ['razorpay', 'Razorpay'],
   ['cod', 'Cash on delivery'],
   ['manual', 'Manual / bank'],
@@ -64,7 +64,7 @@ const PAYMENT_MODE_OPTIONS = opts([
   ['marketplace', 'Marketplace'],
 ])
 
-const SHIPMENT_STATUS_OPTIONS = opts([
+export const SHIPMENT_STATUS_OPTIONS = opts([
   ['created', 'Created'],
   ['picked_up', 'Picked up'],
   ['in_transit', 'In transit'],
