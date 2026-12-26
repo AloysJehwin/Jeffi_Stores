@@ -310,8 +310,8 @@ describe('brochure', () => {
     // The second size of a name goes to the list pages, with their narrow price column.
     const sizes = [of('p1', 'Steel Pipe 10mm', 1000), of('p2', 'Steel Pipe 12mm', 12345678)]
     const said: { text: string; right: number }[] = []
-    const text = vi.spyOn(PDFDocument.prototype, 'text').mockImplementation(function (this: any, s: string, _x: number, _y: number, o?: { width?: number }) {
-      if (String(s).startsWith('From ')) said.push({ text: String(s), right: (o?.width ?? 0) - this.widthOfString(String(s)) })
+    const text = vi.spyOn(PDFDocument.prototype, 'text').mockImplementation(function (this: any, s: any, ...rest: any[]) {
+      if (String(s).startsWith('From ')) said.push({ text: String(s), right: (rest[2]?.width ?? 0) - this.widthOfString(String(s)) })
       return this
     })
     await generateBrochurePDF(sizes, { store, showPrices: true })

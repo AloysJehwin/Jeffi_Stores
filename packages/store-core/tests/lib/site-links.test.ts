@@ -59,7 +59,7 @@ function wrong(href: string, everywhere = true): string | null {
     if (name === 'sort') {
       if (!productSortSql({ sort: value }, true)) return `the list has no order "${value}"`
     } else if (name === 'onSale' || name === 'inStock') {
-      if (!buildProductFilterClauses({ [name]: value }, 1).conditions.length) return `the list does not read ${name}=${value}`
+      if (!buildProductFilterClauses({ [name]: value }, 1, true).conditions.length) return `the list does not read ${name}=${value}`
     } else if (!LIST_PARAMS.includes(name)) return `the list does not know "${name}"`
   }
   return null
