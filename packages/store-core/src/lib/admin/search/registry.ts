@@ -16,6 +16,7 @@ interface ExtraPage {
   label: string
   scope: string
   group?: string
+  indiaOnly?: true
 }
 
 /** Searchable pages that aren't in the sidebar. */
@@ -26,6 +27,7 @@ export const EXTRA_PAGES: ExtraPage[] = [
   { href: '/admin/agent/proposed-tools', label: 'Proposed tools', scope: 'agent:read', group: 'AI assistant' },
   { href: '/admin/settings/homepage', label: 'Homepage', scope: 'settings:write', group: 'Online store' },
   { href: '/admin/products/glossary', label: 'Glossary', scope: 'products:read', group: 'Catalog' },
+  { href: '/admin/enquiries/sources', label: 'Enquiry sites', scope: 'enquiries:read', group: 'Customers', indiaOnly: true },
 ]
 
 interface QuickAction {
@@ -206,6 +208,7 @@ export function buildAdminSearchIndex({ role, scopes, lockedScopes, region, show
   }
   if (showWallet) addPage({ href: '/admin/wallet', label: 'Wallet', group: 'Finance' })
   for (const p of EXTRA_PAGES) {
+    if (p.indiaOnly && region?.isIndia === false) continue
     if (hasScope(role, scopes, p.scope) && routeOpen(p.href, role, scopes)) addPage(p)
   }
 
