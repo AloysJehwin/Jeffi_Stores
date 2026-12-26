@@ -2,6 +2,7 @@
 // visitor's language by exact text. Unknown texts pass through; non-JSON bodies are never read.
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
+import { GSTIN_INVALID } from '@/lib/auth/signup-tax-id'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -46,6 +47,7 @@ const MESSAGES: Record<string, string> = {
   'All fields are required': 'auth.errors.business.allFieldsRequired',
   'A business account with this email already exists': 'auth.errors.business.accountExists',
   'All business fields are required': 'auth.errors.business.businessFieldsRequired',
+  [GSTIN_INVALID]: 'auth.errors.business.gstinInvalid',
   'Account is inactive': 'auth.errors.accountInactive',
   'Login failed': 'auth.errors.loginFailed',
   'Email and OTP are required': 'auth.errors.emailOtpRequired',

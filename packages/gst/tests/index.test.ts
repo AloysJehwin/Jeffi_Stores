@@ -4,6 +4,8 @@ import {
   stateFromCode,
   isInterState,
   gstinStateCode,
+  gstinInput,
+  isGstin,
   supplyStateCode,
   isInterStateSupply,
   quotationParties,
@@ -52,6 +54,19 @@ describe('isInterState', () => {
   })
   it('true when buyer and seller differ (inter-state)', () => {
     expect(isInterState('Karnataka', '33')).toBe(true)
+  })
+})
+
+describe('isGstin', () => {
+  it('takes a GSTIN however it is written, a tax deductor’s too', () => {
+    for (const ok of ['29ABCDE1234F1Z5', '27AAPFU0939F1ZV', ' 22aaaaa0000a1z5 ', '33AAAGT1234B2DK', '97AAAAA0000A1Z5']) expect(isGstin(ok), ok).toBe(true)
+  })
+  it('refuses any other text', () => {
+    for (const bad of ['', null, undefined, 'ABC123', '29ABCDE1234F1Z', '29ABCDE1234F1Z55', '29 ABCDE1234F1Z5', '00ABCDE1234F1Z5', '40ABCDE1234F1Z5', '29ABCD11234F1Z5', '29ABCDE1234F0Z5', 'DE123456789'])
+      expect(isGstin(bad), String(bad)).toBe(false)
+  })
+  it('keeps the letters and digits of what is typed or pasted', () => {
+    expect(gstinInput(' 29 abcde-1234 f1z5 and more')).toBe('29ABCDE1234F1Z5')
   })
 })
 

@@ -1,4 +1,5 @@
 export * from './states'
+export * from './gstin'
 
 export interface GSTBreakdown {
   taxableAmount: number

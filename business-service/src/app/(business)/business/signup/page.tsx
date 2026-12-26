@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { gstinInput, isGstin } from '@jeffi/gst/src/gstin'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { openGoogleOAuthPopup, consumeGoogleRedirect, type GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
@@ -85,6 +86,10 @@ function BusinessSignUpPage() {
   const dobOptional = birthDateOptional(country)
   const [companyName, setCompanyName] = useState('')
   const [gstNumber, setGstNumber] = useState('')
+  const [gstLeft, setGstLeft] = useState(false)
+  const gstRef = useRef<HTMLInputElement>(null)
+  const gstWrong = isIndia && !!gstNumber && !isGstin(gstNumber)
+  const showGstError = gstWrong && gstLeft
   const [industry, setIndustry] = useState('')
 
   // Back from a provider sign-in with no business account yet (?oauth=<provider>): the details step
@@ -376,6 +381,11 @@ function BusinessSignUpPage() {
     // Outside India the tax ID is optional (sent empty when not given).
     if (isIndia && !gstNumber.trim()) {
       setError(t('errors.gstNumber'))
+      return
+    }
+    if (gstWrong) {
+      setGstLeft(true)
+      gstRef.current?.focus()
       return
     }
     if (!industry.trim()) {
@@ -785,15 +795,24 @@ function BusinessSignUpPage() {
                     {isIndia ? t('details.gstNumber') : tAbroad('signup.taxId')}
                   </label>
                   <input
+                    ref={gstRef}
                     type="text"
                     required={isIndia}
                     value={gstNumber}
-                    onChange={e => setGstNumber(e.target.value.toUpperCase())}
-                    maxLength={isIndia ? 15 : 50}
+                    onChange={e => setGstNumber(isIndia ? gstinInput(e.target.value) : e.target.value.toUpperCase())}
+                    onBlur={() => setGstLeft(true)}
+                    maxLength={isIndia ? undefined : 50}
+                    aria-invalid={showGstError}
+                    aria-describedby={showGstError ? 'b-signup-gst-error' : undefined}
                     className={`${inputCls} font-mono tracking-wider`}
                     // i18n-ignore: example GSTIN
                     placeholder={isIndia ? '22AAAAA0000A1Z5' : tAbroad('signup.taxIdPlaceholder')}
                   />
+                  {showGstError && (
+                    <p id="b-signup-gst-error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+                      {tAuth('errors.business.gstinInvalid')}
+                    </p>
+                  )}
                 </div>
 
                 {/* Structured address: India's PIN lookup, else the country's own fields */}
