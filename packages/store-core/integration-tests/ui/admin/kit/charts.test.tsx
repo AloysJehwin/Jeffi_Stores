@@ -211,6 +211,12 @@ describe('DonutSplit', () => {
     rerender(<DonutSplit segments={[{ label: 'B2B', value: 0, color: 'red' }]} />)
     expect(screen.getByText('0%')).toBeInTheDocument()
   })
+
+  it('never cuts a name: the legend goes below the ring where it does not fit beside it', () => {
+    const { container } = render(<DonutSplit segments={[{ label: 'Supplier / PO payments', value: 1, color: 'red' }]} />)
+    expect(container.firstElementChild).toHaveClass('flex-wrap')
+    expect(screen.getByText('Supplier / PO payments')).not.toHaveClass('truncate')
+  })
 })
 
 describe('RankedBars', () => {

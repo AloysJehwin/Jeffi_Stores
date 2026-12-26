@@ -16,7 +16,7 @@ import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
-import Ltr from '@/components/ui/Ltr'
+import { messageKindText } from '@/lib/shared/messaging/kind-labels'
 
 // Jeffi's charges, in rupees for every store.
 const money = (v: number | null | undefined, digits = 0) => (v == null || !Number.isFinite(v) ? '-' : formatPlatformMoney(v, { fractionDigits: digits }))
@@ -95,6 +95,7 @@ export function MessagingTab() {
 
 function Body({ d }: { d: Payload }) {
   const t = useTranslations('admin.commerce')
+  const core = useTranslations('admin.core')
   const { count } = useStoreKpiFormats()
   const channels = channelLabels(t)
   const directions = directionLabels(t)
@@ -122,9 +123,10 @@ function Body({ d }: { d: Payload }) {
   const tplCols: Col<ByTemplate>[] = [
     {
       key: 'slug',
+      wrap: true,
       label: t('financial.col.template'),
-      render: r => <span className="font-mono text-xs text-foreground"><Ltr>{r.slug}</Ltr></span>,
-      sort: r => r.slug,
+      render: r => <span className="text-foreground">{messageKindText(core, r.slug)}</span>,
+      sort: r => messageKindText(core, r.slug),
     },
     { key: 'channel', label: t('financial.col.channel'), render: r => <ChannelPill k={r.channel} />, sort: r => r.channel },
     { key: 'sends', label: t('financial.col.sends'), num: true, render: r => count(r.sends), sort: r => r.sends },

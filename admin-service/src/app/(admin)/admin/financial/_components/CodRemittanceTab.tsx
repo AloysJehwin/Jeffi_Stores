@@ -232,7 +232,7 @@ function Body({
         wide={
           // i18n-keys: admin.commerce.financial.chart.granHint.*
           <KeyedTrendCard
-            title={t('financial.section.weeklyCollection')}
+            title={t('financial.method.cod')}
             hint={t(`financial.chart.granHint.${d.bucket}`)}
             data={d.series}
             keys={['collected', 'remitted']}

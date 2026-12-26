@@ -706,7 +706,7 @@ function SeriesChip({
 
 /**
  * Hand-rolled SVG donut for 2–4 segment splits (payment mode, buyer type, etc.).
- * Renders proportional arcs with a centered total and a legend.
+ * Renders proportional arcs with a centered total and a legend, which goes below the ring where its names don't fit beside it.
  */
 export function DonutSplit({
   segments,
@@ -730,7 +730,7 @@ export function DonutSplit({
   let offset = 0
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0 -rotate-90">
         <circle
           cx={R}
@@ -778,7 +778,7 @@ export function DonutSplit({
             return (
               <li key={i} className="flex items-center gap-2 text-xs">
                 <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: seg.color }} />
-                <span title={seg.label} className="text-foreground-secondary flex-1 min-w-0 truncate">{seg.label}</span>
+                <span className="text-foreground-secondary flex-1 min-w-0 [overflow-wrap:anywhere]">{seg.label}</span>
                 <span className="text-foreground font-semibold tabular-nums">{pct}%</span>
               </li>
             )
