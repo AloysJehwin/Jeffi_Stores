@@ -81,6 +81,18 @@ describe('eBay orders', () => {
     expect(normalizeEbayOrder(usOrder({ cancelStatus: { cancelState: 'NONE_REQUESTED', cancelRequests: [] } }), inr(1))!.buyerCancelRequested).toBeNull()
   })
 
+  it('a refund after sending is a return record with no pieces back and asks for a credit note', () => {
+    const [l1, l2] = usOrder().lineItems
+    const sent = normalizeEbayOrder(usOrder({ orderFulfillmentStatus: 'IN_PROGRESS', orderPaymentStatus: 'PARTIALLY_REFUNDED', lineItems: [{ ...l1, lineItemFulfillmentStatus: 'FULFILLED' }, l2],
+      paymentSummary: { payments: [{ paymentStatus: 'PAID' }], refunds: [{ amount: { value: '10.00', currency: 'USD' }, refundStatus: 'REFUNDED' }, { amount: { value: '5.00', currency: 'USD' }, refundStatus: 'FAILED' }] } }), inr(84))!
+    expect(sent.status).toBe('accepted')
+    expect(sent.returnInfo).toMatchObject({ externalReturnId: 'REFUND-12-34567-89012', status: 'closed', lineIds: ['10001'], pieces: { '10001': 0 }, refundAmount: 840 })
+    expect(sent.creditNote).toBe('refunded the buyer after sending')
+    // Before sending a refund cancels instead: no return record.
+    const before = normalizeEbayOrder(usOrder({ orderPaymentStatus: 'FULLY_REFUNDED', paymentSummary: { refunds: [{ amount: { value: '67.21', currency: 'USD' } }] } }), inr(84))!
+    expect([before.status, before.returnInfo, before.creditNote]).toEqual(['cancelled', undefined, undefined])
+  })
+
   it('polls what changed since last time; the same order twice is one event, a change is a new one', async () => {
     const fake = fakeEbay()
     let round = 0

@@ -77,6 +77,34 @@ const lineRefunded = (li: Obj) => {
 
 const LINE_STATUS: Record<string, MarketStatus> = { NOT_STARTED: 'accepted', IN_PROGRESS: 'accepted', FULFILLED: 'shipped' }
 
+/** Money given back for goods that left: a return record with the refund and no pieces back (no stock), so Finance
+ * and the GST returns count it, plus the credit-note notice. One record per order, holding every such refund. */
+function refundAfterSending(order: Obj, items: Obj[], lines: NormalizedLine[], conv: (n: number) => number): Pick<NormalizedOrder, 'returnInfo' | 'creditNote'> {
+  const sent = lines.filter(l => l.status === 'shipped').map(l => l.lineId)
+  if (!sent.length) return {}
+  const ok = (r: Obj) => !/FAIL/i.test(String(r.refundStatus ?? ''))
+  const orderRefunds = arr(order.paymentSummary?.refunds).filter(ok)
+  const lineRefunds = items.filter(li => sent.includes(String(li.lineItemId ?? '')) && arr(li.refunds).length)
+  const amount = orderRefunds.length
+    ? orderRefunds.reduce((t, r) => t + num(r.amount), 0)
+    : lineRefunds.reduce((t, li) => t + arr(li.refunds).reduce((s, r) => s + num(r.amount), 0), 0)
+  if (!(amount > 0)) return {}
+  const refunded = lineRefunds.length ? lineRefunds.map(li => String(li.lineItemId)) : sent
+  return {
+    returnInfo: {
+      externalReturnId: `REFUND-${order.orderId}`,
+      type: 'customer',
+      status: 'closed',
+      reason: 'Refunded after sending; the goods did not come back.',
+      lineIds: refunded,
+      pieces: Object.fromEntries(refunded.map(id => [id, 0])),
+      refundAmount: conv(amount),
+      trackingNumber: null,
+    },
+    creditNote: 'refunded the buyer after sending',
+  }
+}
+
 /** A line that never left and was refunded (alone, or with the whole order) is cancelled and leaves the packing. */
 function lineStatus(li: Obj, pay: string): MarketStatus | null {
   const ful = String(li.lineItemFulfillmentStatus ?? '')
@@ -209,6 +237,8 @@ export function normalizeEbayOrder(order: Obj, ctx: OrderContext, occurredAt?: s
     }
   })
 
+  const refund = refundAfterSending(order, items, lines, conv)
+
   const shipTo = shipToOf(order)
   const buyerCountry = shipTo?.country ?? null
   const shipBy = items.map(li => li.lineItemFulfillmentInstructions?.shipByDate).filter((d): d is string => typeof d === 'string').sort()[0] ?? null
@@ -230,6 +260,7 @@ export function normalizeEbayOrder(order: Obj, ctx: OrderContext, occurredAt?: s
     // A withdrawn or refused request clears the mark; no requests at all leave it as it is.
     buyerCancelRequested: arr(order.cancelStatus?.cancelRequests).length ? arr(order.cancelStatus?.cancelRequests).some(r => String(r.cancelRequestState ?? '') === 'REQUESTED') : null,
     lines,
+    ...refund,
     // No buyer data: the original sums, the tax eBay collected (shown, not the store's income) and customs numbers.
     raw: {
       orderId: externalOrderId,

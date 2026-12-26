@@ -74,9 +74,15 @@ describe('eBay returns', () => {
     // US and DE are both polled, the return comes once per site that has it.
     const returns = events.filter(e => e.type === 'return')
     expect(returns.length).toBeGreaterThan(0)
-    const o = a.normalize(await a.hydrate!(returns[0]))!
-    expect(o.status).toBe('returned')
-    expect(o.returnInfo).toEqual({ externalReturnId: '5000012345', type: 'customer', status: 'initiated', reason: 'Doesn\'t fit', lineIds: ['10001'], refundAmount: null, trackingNumber: null })
+    const read = await a.hydrate!(returns[0])
+    const o = a.normalize(read)!
+    // One of two pieces comes back: the order stays shipped, the return holds its piece under eBay's id.
+    expect(o.status).toBe('shipped')
+    expect(o.returnInfo).toEqual({ externalReturnId: '5000012345', type: 'customer', status: 'initiated', reason: 'Doesn\'t fit', lineIds: ['10001'], pieces: { '10001': 1 }, refundAmount: null, trackingNumber: null })
+    const ret = (read.payload as any).orderReturn
+    const every = [{ ...ret.lines[0], quantity: 2 }, { ...ret.lines[0], returnLineItemId: 'RL-2', orderLineItemId: '10002', quantity: 1 }]
+    const all = a.normalize({ ...read, payload: { ...(read.payload as any), orderReturn: { ...ret, lines: every } } })!
+    expect(all.status).toBe('returned')
     expect(o.externalOrderId).toBe('12-34567-89012')
   })
 

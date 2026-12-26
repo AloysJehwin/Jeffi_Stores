@@ -84,7 +84,9 @@ export function parseReturn(r: Obj): EbayReturn {
 }
 
 export function returnInfoOf(r: EbayReturn, refundAmount?: number | null): ReturnInfo {
-  return { externalReturnId: r.returnId, type: 'customer', status: r.status, reason: r.reason, lineIds: r.lines.map(l => l.orderLineItemId), refundAmount: refundAmount ?? null, trackingNumber: null }
+  const pieces: Record<string, number> = {}
+  for (const l of r.lines) pieces[l.orderLineItemId] = (pieces[l.orderLineItemId] ?? 0) + l.quantity
+  return { externalReturnId: r.returnId, type: 'customer', status: r.status, reason: r.reason, lineIds: Object.keys(pieces), pieces, refundAmount: refundAmount ?? null, trackingNumber: null }
 }
 
 export type AfterSale = ReturnType<typeof ebayAfterSale>

@@ -90,6 +90,8 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
   const adapter: EbayAdapter = {
     channel: 'ebay',
     mode: creds.mode === 'sandbox' ? 'sandbox' : 'live',
+    // The check is ours: pieces that came back good or bad go through the shared count.
+    countsReturnPieces: true,
     client,
     appClient,
 
@@ -172,7 +174,11 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
       const o = normalizeEbayOrder(p.order, p.ctx, event.occurredAt)
       if (!o || event.type !== 'return') return o
       const ret = p.orderReturn as EbayReturn | undefined
-      return ret?.returnId ? { ...o, status: 'returned', eventAt: ret.requestedAt ?? o.eventAt, returnInfo: returnInfoOf(ret) } : o
+      if (!ret?.returnId) return o
+      const info = returnInfoOf(ret)
+      // Only a return of every piece makes the order returned; a part return leaves it as it is.
+      const whole = o.lines.every(l => (info.pieces?.[l.lineId] ?? 0) >= l.quantity)
+      return { ...o, status: whole ? 'returned' : o.status, eventAt: ret.requestedAt ?? o.eventAt, returnInfo: info }
     },
 
     async pollOrders(since: Date) {
