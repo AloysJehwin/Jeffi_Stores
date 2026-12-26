@@ -6,6 +6,7 @@ import { getMessagingAddonPricing } from '@/lib/billing/messaging-addon'
 import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { showcaseHost } from '@/lib/showcase/host'
 import type { BillingInterval } from '@controller/lib/payments/razorpay-subscriptions'
+import type { LineCoupon } from './coupon-math'
 
 // What a workspace is billed for (billing_lines) and the arithmetic over it. Prices are monthly and GST-inclusive;
 // a yearly subscription bills 10× monthly for every line (decision 10).
@@ -35,6 +36,7 @@ export interface BillingLine {
   legacyRef: string | null
   lastNotice: string | null
   createdAt: string
+  coupon?: LineCoupon | null
 }
 
 /** One line as a subscription charges it (billing_subscriptions.lines, billing_charges.lines). */
@@ -64,6 +66,7 @@ export function toLine(r: Record<string, any>): BillingLine {
     legacyRef: r.legacy_ref ?? null,
     lastNotice: r.last_notice ?? null,
     createdAt: iso(r.created_at)!,
+    coupon: r.coupon ?? null,
   }
 }
 

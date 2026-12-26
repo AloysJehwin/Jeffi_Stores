@@ -31,6 +31,7 @@ import {
   STORE_ONLY,
 } from './lines'
 import { extendEntitlements } from './entitlements'
+import type { SubscriptionCoupon } from './coupon-math'
 import { PaymentAbroadOff, platformPay } from '@controller/lib/region/intl-billing'
 
 // One Razorpay subscription per workspace, its amount the sum of its lines (docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
@@ -73,6 +74,7 @@ export interface BillingSubscription {
   lastEventAt: string | null
   checkoutUrl: string | null
   createdAt: string
+  coupon?: SubscriptionCoupon | null
 }
 
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null)
@@ -100,6 +102,7 @@ export function toSubscription(r: Record<string, any>): BillingSubscription {
     lastEventAt: iso(r.last_event_at),
     checkoutUrl: r.checkout_url ?? null,
     createdAt: iso(r.created_at)!,
+    coupon: r.coupon ?? null,
   }
 }
 

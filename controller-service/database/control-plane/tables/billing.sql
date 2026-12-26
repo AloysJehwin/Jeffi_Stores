@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS public.billing_subscriptions (
     grace_until              timestamp with time zone,                           -- halted: sites and add-ons stop after this
     last_event_at            timestamp with time zone,                           -- older webhook events don't move the status back
     checkout_url             text,
+    coupon                   jsonb,                                              -- coupons it holds (lib/billing/coupon-math.ts SubscriptionCoupon): a prepaid first period
     created_at               timestamp with time zone NOT NULL DEFAULT now(),
     updated_at               timestamp with time zone NOT NULL DEFAULT now()
 );
@@ -49,6 +50,7 @@ CREATE TABLE IF NOT EXISTS public.billing_lines (
     grace_until              timestamp with time zone,
     legacy_ref               character varying(96),                              -- wallet_ledger external_ref of the open wallet-paid period
     last_notice              character varying(64),                              -- last reminder sent (the sweep's dedupe key)
+    coupon                   jsonb,                                              -- a coupon on this line (LineCoupon): months given back on charges, or a free trial
     created_at               timestamp with time zone NOT NULL DEFAULT now(),
     updated_at               timestamp with time zone NOT NULL DEFAULT now()
 );
@@ -65,5 +67,6 @@ CREATE TABLE IF NOT EXISTS public.billing_charges (
     lines                    jsonb NOT NULL DEFAULT '[]'::jsonb,
     period_start             timestamp with time zone,
     period_end               timestamp with time zone,
+    coupon                   jsonb,                                              -- coupons' share given back on this charge: {paise, lines, state due|done, refundId}
     charged_at               timestamp with time zone NOT NULL DEFAULT now()
 );
