@@ -15,7 +15,7 @@ import { syncPerishableStock, decrementNonPerishableShelfStock } from '../../lib
 import { deleteBatchIfEmpty, resolveLineUnit, readAvailableStock } from '../../lib/inventory-deduct'
 import { getFeatureFlags, getBusinessValues } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
-import { productLabel } from '../../lib/product-label'
+import { poLineName } from '../../lib/po-paper'
 import type { SellingUnit } from '../../lib/selling-unit'
 import {
   billingOf,
@@ -116,7 +116,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         if (extraBase <= 1e-6) continue
         extras.set(item, { extraBase, unit })
         const available = await readAvailableStock(client, line)
-        const s = buildShortfall(productLabel(item), unit?.unit ?? item.buy_unit, factor, extraBase, available)
+        // The option once: the saved name ("Mug — Blue") may hold it already.
+        const s = buildShortfall(poLineName(item), unit?.unit ?? item.buy_unit, factor, extraBase, available)
         if (s) shortfalls.push(s)
       }
       const insufficientItems = shortfalls.map(formatShortfall)

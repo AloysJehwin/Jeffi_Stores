@@ -406,6 +406,12 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     expect(json.insufficientItems[0]).toMatch(/Blue/)
   })
 
+  it('names an option the saved name holds once in the shortfall', async () => {
+    useClient({ stock: '1' })
+    const res = await PATCH(patchReq(withItem({ product_name: 'Kaffeebohnen Hausmischung — 250 g', variant_id: VARIANT_ID, variant_name: '250 g' })), params)
+    expect((await res.json()).insufficientItems[0]).toMatch(/^Kaffeebohnen Hausmischung — 250 g — need /)
+  })
+
   it('reports insufficient sub_variant stock (moveToDraft)', async () => {
     useClient({ stock: '0' })
     const res = await PATCH(
