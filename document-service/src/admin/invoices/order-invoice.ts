@@ -9,6 +9,7 @@ import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem 
 import { uploadInvoicePDF, presignStoredUrl } from '@jeffi/tenancy'
 import { documentFinancialYear, getStoreRegion } from '../../lib/store-region'
 import { assignInvoiceNumber, generateOrderInvoice } from '../../lib/invoice'
+import { mailIfItWaited, unnumbered } from '../../lib/converted-invoice'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { localeColumns } from '../../lib/doc-text'
 import { inDocumentLanguage } from '../../lib/item-names'
@@ -242,7 +243,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (!UNDER_WAY.includes(order.status)) {
         return NextResponse.json({ error: 'The invoice is made when the payment is in, or when the order moves to Processing' }, { status: 400 })
       }
-      const invoiceNumber = await withTransaction(client => assignInvoiceNumber(client, orderId))
+      const { now, invoiceNumber } = await withTransaction(async client => ({
+        now: await unnumbered(client, orderId),
+        invoiceNumber: await assignInvoiceNumber(client, orderId),
+      }))
+      if (now) await mailIfItWaited(orderId)
       return NextResponse.json({ success: true, invoiceNumber })
     }
 
@@ -257,6 +262,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     const updated = await queryOne('SELECT invoice_number FROM orders WHERE id = $1', [orderId])
+    await mailIfItWaited(orderId)
 
     return NextResponse.json({ success: true, invoiceNumber: updated?.invoice_number || null })
   } catch (err) {

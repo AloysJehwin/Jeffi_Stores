@@ -2,6 +2,7 @@
 import { withTransaction } from '@jeffi/tenancy'
 import { NextResponse, type NextRequest } from '../../next'
 import { createDraftInvoice, assignInvoiceNumber, generateOrderInvoice } from '../../lib/invoice'
+import { mailIfItWaited, unnumbered } from '../../lib/converted-invoice'
 import { getStoreRegion } from '../../lib/store-region'
 
 const idOf = async (ctx: { params: Promise<{ id: string }> }) => (await ctx.params).id
@@ -23,14 +24,18 @@ export async function number(req: NextRequest, ctx: { params: Promise<{ id: stri
   const id = await idOf(ctx)
   // Read before the transaction: a read inside it takes a second pooled connection.
   const region = await getStoreRegion()
-  const r = await withTransaction(client => assignInvoiceNumber(client, id, region))
+  const { now, r } = await withTransaction(async client => ({ now: await unnumbered(client, id), r: await assignInvoiceNumber(client, id, region) }))
+  if (now) await mailIfItWaited(id)
   return NextResponse.json({ ok: true, invoice_number: r })
 }
 
 export async function generate(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const refused = refusal(req)
   if (refused) return refused
-  const pdf = await generateOrderInvoice(await idOf(ctx))
+  const id = await idOf(ctx)
+  const pdf = await generateOrderInvoice(id)
+  // Nothing for one that had its number.
   if (!pdf) return new NextResponse(null, { status: 204 })
+  await mailIfItWaited(id)
   return new NextResponse(new Uint8Array(pdf), { headers: { 'content-type': 'application/pdf', 'content-length': String(pdf.length) } })
 }

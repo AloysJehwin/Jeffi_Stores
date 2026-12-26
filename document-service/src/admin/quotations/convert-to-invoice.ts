@@ -1,4 +1,3 @@
-import { documentUrl, orderUrlById } from '../../lib/customer-links'
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
@@ -11,10 +10,7 @@ import {
 import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { deductOrderStock, checkLineStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { CUSTOM_UNIT_MAX, formatShortfall, type Shortfall } from '../../lib/invoice-line-items'
-import { sendInvoiceFinalizedEmail } from '../../lib/mail'
-import { mailOutcome } from '../../lib/mail-outcome'
-import { invoiceReply } from '../../lib/reply-context'
-import { sendBusinessInvoiceGeneratedEmail } from '../../lib/mail-business'
+import { mailConvertedInvoice } from '../../lib/converted-invoice'
 import { lineItemExGst } from '../../lib/pricing'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { getFeatureFlags, getBusinessValues } from '../../lib/site-controls'
@@ -439,45 +435,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await announceLock(admin, 'quotation', id, result.quoteLock)
     if (result.invoiceDraft) await lockNewDraft(admin, 'invoice', result.id)
 
-    // The invoice stands either way; the answer says whether its mail went.
+    // The invoice stands either way; the answer says whether its mail went. An order that waits for its goods gets its
+    // number later, and this mail with it (lib/converted-invoice.ts).
     const issued = result.invoice_number
     const mail =
       !result.saveAsDraft && issued && customerEmail
-        ? await mailOutcome(async () => {
-            // Fetch the view_token so the invoice link is correct.
-            // The store's invoice host serves /<token> (invoice-{slug}. on a tenant). Without a token,
-            // the order's own page on the customer's portal.
-            const orderRow = await queryOne<{ view_token: string }>(`SELECT view_token FROM orders WHERE id = $1`, [
-              result.id,
-            ])
-            const invoiceViewUrl = orderRow?.view_token
-              ? await documentUrl('invoice', orderRow.view_token)
-              : await orderUrlById(result.id)
-
-            // B2B (came from an RFQ) → business-specific email; regular → standard invoice email.
-            // Never send both — the customer would receive two identical emails.
-            const reply = await invoiceReply(result.id)
-            return quotation.from_rfq
-              ? sendBusinessInvoiceGeneratedEmail(
-                  customerEmail,
-                  customerName,
-                  issued,
-                  result.order_number,
-                  result.total,
-                  invoiceViewUrl,
-                  reply,
-                  { paid: isPaid }
-                )
-              : sendInvoiceFinalizedEmail(
-                  customerEmail,
-                  customerName,
-                  issued,
-                  result.total,
-                  result.order_number,
-                  invoiceViewUrl,
-                  reply,
-                  { paid: isPaid }
-                )
+        ? await mailConvertedInvoice({
+            id: result.id,
+            order_number: result.order_number,
+            invoice_number: issued,
+            customer_email: customerEmail,
+            customer_name: customerName,
+            total: result.total,
+            paid: isPaid,
+            from_rfq: quotation.from_rfq,
           })
         : null
 
