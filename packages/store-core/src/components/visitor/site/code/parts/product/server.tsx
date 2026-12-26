@@ -16,6 +16,7 @@ import { siteCard } from '@/lib/site/card'
 import { priorText } from '@/lib/site/data/prior-text'
 import { siteFormat } from '@/lib/site/data/site-format'
 import { getAppRegion, getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import type { RenderCtx } from '@/lib/site/code/registry'
 import type { ProductDetailView, ProductView, SiteData } from '@/lib/site/data/types'
 import { productParts } from './context'
@@ -292,12 +293,14 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
         </div>
       )
     case 'DeliveryCheck': {
-      const { isIndia } = await getAppRegion()
+      const { isIndia, country } = await getAppRegion()
+      // As on the product page itself (DeliveryInfo): nobody has set "genuine" in Europe.
+      const tiles = isEuropeanStore(country) ? POLICY_TILES.filter(tile => tile.key !== 'genuine') : POLICY_TILES
       return (
         <div role="presentation" className={cx('space-y-3', className)}>
           {props.policies !== false && (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {POLICY_TILES.map(({ Icon, key }) => (
+            <div className={cx('grid grid-cols-2 gap-2', tiles.length < 4 ? 'sm:grid-cols-3' : 'sm:grid-cols-4')}>
+              {tiles.map(({ Icon, key }) => (
                 <span key={key} className="ui-btn flex flex-col items-center gap-1 rounded-lg border border-border-default bg-surface-elevated px-2 py-3 text-center text-xs text-foreground-secondary">
                   <Icon aria-hidden className="h-5 w-5 text-accent-600" />
                   {t(`preview.policy.${key}`)}

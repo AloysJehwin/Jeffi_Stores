@@ -21,5 +21,14 @@ export function crossesCustoms(storeCountry: string, destination: string): boole
   return !(countryInfo(from)?.eu && countryInfo(to)?.eu)
 }
 
+export type PerkTile = 'free' | 'returns' | 'replacement' | 'faulty' | 'genuine'
+
+/** The product page's tiles. In Europe nothing is promised that nobody has set: no number of days for faulty goods, no
+ *  "100% Genuine". Abroad with no free-delivery threshold the "free above" tile is left out. */
+export function perkTiles({ abroad, europe, freeAbove }: { abroad: boolean; europe: boolean; freeAbove: number }): PerkTile[] {
+  const tiles: PerkTile[] = europe ? ['free', 'returns', 'faulty'] : ['free', 'returns', 'replacement', 'genuine']
+  return abroad && freeAbove <= 0 ? tiles.slice(1) : tiles
+}
+
 /** A shop in Europe may ask for a birth date but not insist on it. */
 export const birthDateOptional = (country?: string | null): boolean => isEuropeanStore(country)
