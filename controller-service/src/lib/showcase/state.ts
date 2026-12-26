@@ -4,10 +4,12 @@ import { getOwnerTenants, hasService, listPlans } from '@/lib/tenant-registry'
 import { showcaseHost, showcasePreviewUrl, showcaseUrl } from '@/lib/showcase/host'
 import type { ShowcaseStatus } from '@/lib/showcase/types'
 import { showcaseBilling, showcaseLine, showcaseWalletTenant, type ShowcaseBilling } from './billing'
-import { currentSubscription, getBillingSubscription, isPaying } from '@controller/lib/billing/subscription'
+import { couponView, currentSubscription, getBillingSubscription, isPaying, type LineCouponView } from '@controller/lib/billing/subscription'
 
 /** What the console's Showcase page and its API show. */
 export interface ShowcaseConsoleState extends ShowcaseBilling {
+  /** A platform coupon making its hosting free. Absent without one. */
+  coupon?: LineCouponView
   id: string
   slug: string
   name: string
@@ -60,8 +62,12 @@ export async function showcaseConsoleState(site: ShowcaseSiteRow): Promise<Showc
     tenantId ? currentSubscription(tenantId).catch(() => null) : Promise.resolve(null),
   ])
   const lineSub = line?.subscriptionId ? (line.subscriptionId === sub?.id ? sub : await getBillingSubscription(line.subscriptionId).catch(() => null)) : null
+  const coupon = couponView(line?.coupon, Date.now(), lineSub?.interval)
+  // A coupon's free months run past the site's own trial: the line's end is when it pauses unless paid.
+  const freeTo = coupon?.freeUntil && line?.status === 'trial' && line.trialEndsAt && (!site.trialEndsAt || Date.parse(line.trialEndsAt) > Date.parse(site.trialEndsAt)) ? line.trialEndsAt : null
   return {
-    ...showcaseBilling(site, line),
+    ...(coupon ? { coupon } : {}),
+    ...showcaseBilling(freeTo ? { ...site, trialEndsAt: freeTo } : site, line),
     subscriptionStatus: sub?.status ?? null,
     autopay: isPaying(lineSub) && line?.status !== 'ending',
     checkoutUrl: lineSub?.status === 'created' ? lineSub.checkoutUrl : null,

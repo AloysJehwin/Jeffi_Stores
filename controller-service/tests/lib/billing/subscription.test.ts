@@ -196,6 +196,50 @@ describe('planChange: changes to a paying subscription', () => {
   })
 })
 
+describe('planChange: a coupon’s prepaid months', () => {
+  // Half off a ₹3,000 plan for 3 months, paid at once 30 days ago; the subscription's first charge is in 60 days.
+  const first = { code: 'HALF', percentOff: 50, amountOffInr: null, plans: null, months: 3, planSlug: 'basic', periodMonths: 3, paise: 450000, offPaise: 450000, monthlyPaise: 300000 }
+  const prepaid = (o = {}) =>
+    sub({ status: 'authenticated', currentStart: null, currentEnd: null, startAt: iso(NOW + 60 * DAY), amountPaise: 300000, coupon: { codes: ['HALF'], first, startedAt: iso(NOW - 30 * DAY) }, ...o })
+  const plan = () => store({ amountPaise: 300000, subscriptionId: 'bs-cur' })
+  const move = (amountPaise: number, slug: string) => ({ amounts: [{ kind: 'store_plan' as const, amountPaise }], pendingChange: { plan: { slug, interval: 'monthly' as const } } })
+
+  it('an upgrade pays the difference at the coupon’s prices for the rest of them, once; the new price starts after them', () => {
+    const p = planChange(T, [plan()], prepaid(), move(500000, 'growth'), NOW)
+    expect(p.kind).toBe('increase')
+    expect(p.startAt).toBe(NOW + 60 * DAY)
+    // Three months at half price: ₹4,500 → ₹7,500, and 60 of the 90 days are left: ₹2,000.
+    expect(p.upfrontPaise).toBe(200000)
+    expect(p.cyclePaise).toBe(500000)
+  })
+
+  it('a plan the coupon is not for pays its full price for the rest of them', () => {
+    const only = prepaid({ coupon: { codes: ['HALF'], first: { ...first, plans: ['basic'] }, startedAt: iso(NOW - 30 * DAY) } })
+    // ₹4,500 → ₹15,000 over the three months, two thirds of it left.
+    expect(planChange(T, [plan()], only, move(500000, 'growth'), NOW).upfrontPaise).toBe(700000)
+  })
+
+  it('a replacement made during them keeps reckoning over them', () => {
+    const replacement = sub({ id: 'bs-rep', status: 'authenticated', currentStart: null, currentEnd: null, startAt: iso(NOW + 60 * DAY), amountPaise: 500000, coupon: { codes: [], first: null, prepaid: { ...first, planSlug: 'growth', from: iso(NOW - 30 * DAY), until: iso(NOW + 60 * DAY) } } })
+    const p = planChange(T, [store({ amountPaise: 500000, subscriptionId: 'bs-rep' })], replacement, move(600000, 'pro'), NOW)
+    expect(p.startAt).toBe(NOW + 60 * DAY)
+    expect(p.upfrontPaise).toBe(100000)
+  })
+
+  it('a downgrade starts when they end, nothing paid back', () => {
+    const p = planChange(T, [plan()], prepaid(), move(200000, 'starter'), NOW)
+    expect(p.kind).toBe('decrease')
+    expect(p.startAt).toBe(NOW + 60 * DAY)
+    expect(p.upfrontPaise).toBe(0)
+    expect(p.lowered[0]).toMatchObject({ amountPaise: 200000, line: { changesAt: iso(NOW + 60 * DAY) } })
+  })
+
+  it('once they are over, a change reckons over the ordinary cycle again', () => {
+    const over = prepaid({ status: 'active', startAt: iso(NOW - 15 * DAY), currentStart: iso(NOW - 15 * DAY), currentEnd: iso(NOW + 15 * DAY) })
+    expect(planChange(T, [plan()], over, move(500000, 'growth'), NOW).upfrontPaise).toBe(100000)
+  })
+})
+
 describe('isPaying', () => {
   it('is true for authenticated, active and pending subscriptions only', () => {
     expect(isPaying(sub({ status: 'authenticated' }))).toBe(true)

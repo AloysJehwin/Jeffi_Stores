@@ -13,6 +13,7 @@ import type { BillingOverview, OverviewLine } from '@controller/lib/billing/over
 import { focusRing } from '../../_ui'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
 import Meter from './Meter'
+import { LineCouponNote } from '../../_ui/CouponBill'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
 interface Plan {
@@ -100,6 +101,7 @@ export default function BillingClient({
   yearlyMonths = 10,
   closingDays = 7,
   children,
+  coupons,
 }: {
   tenant: TenantRow
   plans: Plan[]
@@ -116,6 +118,8 @@ export default function BillingClient({
   closingDays?: number
   /** Add-on cards and invoices, shown between the subscription and the cancel section. */
   children?: ReactNode
+  /** The coupon field and Showcase coupons waiting for a site. */
+  coupons?: ReactNode
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
@@ -305,6 +309,10 @@ export default function BillingClient({
               {nextCharge && current && (
                 <HeroStat label={t('billing.current.nextCharge')}>
                   <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise), date: fmtDate(nextCharge, locale) })}</span>
+                  {overview?.nextCoupon && (
+                    <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.nextBack', { amount: rupees(overview.nextCoupon.paise), codes: overview.nextCoupon.codes.join(', ') })}</span>
+                  )}
+                  {current.prepaid && <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.paidUntil', { code: current.prepaid.code, date: fmtDate(current.prepaid.until, locale) })}</span>}
                 </HeroStat>
               )}
               {current?.paymentMethod && (
@@ -392,6 +400,7 @@ export default function BillingClient({
                     <div className="min-w-0 flex-1 basis-40">
                       <div className="text-sm font-medium text-foreground break-words">{l.label}</div>
                       {note && <div className="text-xs text-foreground-muted mt-0.5">{note}</div>}
+                      <LineCouponNote coupon={l.coupon} pricePaise={l.amountPaise} className="mt-0.5 text-xs text-foreground-secondary" />
                     </div>
                     <span className={`${pill} ${st.color}`}>{t(st.label)}</span>
                     <div className="ms-auto min-w-[5.5rem] text-end text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise) })}</div>
@@ -421,6 +430,7 @@ export default function BillingClient({
             {t.rich('billing.changePlan', { link: chunks => <a href="/dashboard/compute" className={`underline ${focusRing}`}>{chunks}</a> })}
           </p>
         )}
+        {coupons}
       </div>
 
       {(period || storage) && (

@@ -8227,6 +8227,37 @@
       "region": "This coupon isn’t for stores in your country.",
       "taken": "You have used this coupon already.",
       "tooManyTries": "Too many tries. Wait a minute and try again."
+    },
+    "bill": {
+      "planFirst": "{months, plural, one {Coupon {code}: {first} for your first month, then {then} a month} other {Coupon {code}: {first} for your first {months} months, then {then} a month}}",
+      "planFree": "{months, plural, one {Coupon {code}: your first month is free, then {then} a month} other {Coupon {code}: your first {months} months are free, then {then} a month}}",
+      "planFirstYear": "Coupon {code}: {first} for your first year ({months, plural, one {{months} month} other {{months} months}} of it at the lower price), then {then} a year",
+      "planFreeYear": "Coupon {code}: your first year is free, then {then} a year",
+      "planBack": "Coupon {code}: {off} back after each of your next {months, plural, one {charge} other {{months} charges}}",
+      "planBackYear": "Coupon {code}: {off} back after your next yearly charge",
+      "planNotFor": "Coupon {code} isn’t for this plan: it gives nothing back while you are on it.",
+      "prepaid": "Your coupon months are paid until {date}. A higher price costs only the difference until then; a lower price starts on {date}.",
+      "addonFree": "Free for {months, plural, one {{months} month} other {{months} months}} with coupon {code}",
+      "freeUntil": "Free with coupon {code} until {date}",
+      "freeNext": "Free with coupon {code} for your next {months, plural, one {charge} other {{months} charges}}",
+      "freeNextYear": "{months, plural, one {Coupon {code}: {months} month of your next yearly charge comes back after it} other {Coupon {code}: {months} months of your next yearly charge come back after it}}",
+      "nextBack": "{amount} of it comes back with coupon {codes}",
+      "paidUntil": "Paid with coupon {code} until {date}",
+      "payFirst": "{months, plural, one {Your first payment of {first} covers your first month (coupon {code}).} other {Your first payment of {first} covers your first {months} months (coupon {code}).}}",
+      "payFirstYear": "Your first payment of {first} covers your first year (coupon {code}).",
+      "payFree": "{months, plural, one {Your first month is free with coupon {code}: you only approve the autopay now.} other {Your first {months} months are free with coupon {code}: you only approve the autopay now.}}",
+      "payFreeYear": "Your first year is free with coupon {code}: you only approve the autopay now.",
+      "payThen": "After that, {then} a month from {date}.",
+      "payThenYear": "After that, {then} a year from {date}.",
+      "payAddonBack": "{months, plural, one {{addon}: {amount} comes back after your first charge with coupon {code}.} other {{addon}: {amount} comes back after each of your first {months} charges with coupon {code}.}}",
+      "payAddonBackThen": "{months, plural, one {{addon}: then {amount} comes back after your next charge with coupon {code}.} other {{addon}: then {amount} comes back after each of your next {months} charges with coupon {code}.}}",
+      "payAddonBackYear": "{addon}: {amount} comes back after your first yearly charge with coupon {code}.",
+      "payAddonBackYearThen": "{addon}: then {amount} comes back after your next yearly charge with coupon {code}.",
+      "pickSite": "Coupon {code} makes a Showcase site free for {months, plural, one {{months} month} other {{months} months}}. Choose the site:",
+      "pickMultilingual": "Coupon {code} makes Showcase multilingual free for {months, plural, one {{months} month} other {{months} months}}. Choose the site:",
+      "pickSiteLabel": "Site for coupon {code}",
+      "useOnSite": "Use the coupon",
+      "pickFailed": "The coupon could not be used on this site. Try again."
     }
   }
 }

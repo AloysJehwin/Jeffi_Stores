@@ -7,6 +7,8 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { getOwnerTenants, setSubscriptionStatus } from '@/lib/tenant-registry'
 import { getSubscription } from '@controller/lib/payments/razorpay-subscriptions'
 import { startStoreIfReady } from '@controller/lib/provisioning/start-store'
+import { subscriptionByRazorpayId } from '@controller/lib/billing/subscription'
+import { replaySubscription } from '@controller/lib/billing/sweep'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import PurchaseBeacon from './PurchaseBeacon'
@@ -61,6 +63,9 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
     const paid = sub && ['active', 'authenticated', 'charged'].includes(sub.status)
     if (paid) {
       paidNow = true
+      // A checkout with a coupon: its first period starts through billing, once, as the webhook would start it.
+      const billing = await subscriptionByRazorpayId(tenant.razorpay_subscription_id).catch(() => null)
+      if (billing?.coupon) await replaySubscription(billing, `callback:${billing.id}`).catch(e => console.error('[onboard] coupon start not replayed', e?.message || e))
       // Paid (the reliable path locally, and a fallback for a late webhook). The subscription covers
       // plan and servers, so this starts the store unless the webhook already did.
       await setSubscriptionStatus(tenant.id, 'active')
