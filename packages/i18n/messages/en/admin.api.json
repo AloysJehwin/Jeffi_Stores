@@ -192,5 +192,10 @@
   "scheduleTimeOver": "This time is over. Pick a later one.",
   "enquiryKeysMissing": "Some values are missing. Copy all of them from {source}.",
   "enquirySourceNoKey": "There is no key for {source} to try.",
-  "enquirySourceNotConnected": "Connect {source} first."
+  "enquirySourceNotConnected": "Connect {source} first.",
+  "enquiryPerson": "Choose somebody who can read enquiries",
+  "enquiryNoMail": "This enquiry has no email address",
+  "enquiryWhatsAppFailed": "Could not reach WhatsApp. Try again.",
+  "enquiryFollowUp": "Follow up the {source} enquiry",
+  "enquiryFollowUpProduct": "Follow up the {source} enquiry: {product}"
 }

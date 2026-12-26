@@ -12,6 +12,7 @@ import { getStoreRegion } from '../../lib/store-region'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
 import { mailOutcome } from '../../lib/mail-outcome'
 import { invoiceReply } from '../../lib/reply-context'
+import { enquiryWon } from '../../lib/enquiry'
 import { generateOrderInvoice, assignInvoiceNumber } from '../../lib/invoice'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
 import { assertCompleteLines, IncompleteLinesError } from '../../lib/invoice-line-items'
@@ -117,6 +118,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (order.status === 'draft') {
         lock = await assertHolder(client, admin, 'invoice', id, { epoch: epochFrom(request) })
         await closeLock(client, admin, 'invoice', id, 'finalized')
+        await enquiryWon(client, id)
       }
       if (qr) await recordQrPayment(client, id, qr)
       if (dryRun) throw new DryRun({ totalAmount: total })

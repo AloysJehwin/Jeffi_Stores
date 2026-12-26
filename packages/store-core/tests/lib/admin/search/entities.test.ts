@@ -8,6 +8,7 @@ const suggest = vi.hoisted(() => ({
   suggestCategories: vi.fn(),
   suggestCoupons: vi.fn(),
   suggestCustomers: vi.fn(),
+  suggestEnquiries: vi.fn(),
   suggestInvoices: vi.fn(),
   suggestOrders: vi.fn(),
   suggestProducts: vi.fn(),

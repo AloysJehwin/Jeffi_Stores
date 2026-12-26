@@ -91,6 +91,26 @@ export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
     include: ['status'],
     includeLabels: { status: 'RFQ statuses' },
   },
+  enquiries: {
+    title: 'Enquiries',
+    columns: {
+      received: { ...DT, id: true },
+      source: { id: true },
+      external_id: { optional: true },
+      buyer: { id: true, width: 1.4 },
+      company: { width: 1.4 },
+      product: { width: 1.8 },
+      message: { optional: true, width: 2.4 },
+      pincode: { optional: true },
+      country: { optional: true },
+      category: { optional: true },
+      matched: { optional: true, width: 1.6 },
+      replied: DT,
+      note: { optional: true, width: 1.8 },
+    },
+    include: ['source', 'status', 'kind'],
+    includeLabels: { source: 'Sources', status: 'Enquiry statuses', kind: 'Types' },
+  },
   business_customers: {
     title: 'Business customers',
     columns: {

@@ -905,6 +905,7 @@
       "cashSales": "Cash sales",
       "quotations": "Quotations",
       "businessRfqs": "Business RFQs",
+      "enquiries": "Enquiries",
       "purchaseOrders": "Purchase orders",
       "suppliers": "Suppliers",
       "categories": "Categories",
@@ -916,7 +917,8 @@
       "products": "Search products for “{q}”",
       "customers": "Search customers for “{q}”",
       "invoices": "Search invoices for “{q}”",
-      "quotations": "Search quotations for “{q}”"
+      "quotations": "Search quotations for “{q}”",
+      "enquiries": "Search enquiries for “{q}”"
     }
   },
   "layout": {
@@ -2075,6 +2077,8 @@
       "brand": "Brand",
       "brands": "Brands",
       "business_rfqs": "Business RFQs",
+      "channel_enquiries": "Enquiries",
+      "enquiry_source": "Enquiry source",
       "campaign": "Campaign",
       "campaigns": "Campaigns",
       "cash_sale": "Cash sale",

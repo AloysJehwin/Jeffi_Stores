@@ -18,8 +18,8 @@ export function jsonForDb(value: unknown): string {
   return JSON.stringify(walk(value))
 }
 
-/** Stores what came in and answers the ids of the new ones; what is there already stays as the staff left it. One older
- *  than the connection is quiet: it raises no bell and waits for nobody. */
+/** Stores what came in and answers the ids of the new ones; what is there already stays as the staff left it, and one
+ *  they deleted stays away. One older than the connection is quiet: it raises no bell and waits for nobody. */
 export async function storeEnquiries(source: EnquirySource, items: IncomingEnquiry[], via: 'push' | 'pull'): Promise<string[]> {
   if (!items.length) return []
   const rows = await queryMany<{ id: string }>(
@@ -35,6 +35,7 @@ export async function storeEnquiries(source: EnquirySource, items: IncomingEnqui
             "buyerState" text, "buyerPincode" text, "buyerCountry" text, "doNotCall" boolean, "productName" text, "categoryName" text, quantity text,
             subject text, message text, "callSeconds" int, raw jsonb)
        LEFT JOIN channel_enquiry_sources s ON s.source = $1::text
+      WHERE NOT EXISTS (SELECT 1 FROM channel_enquiries_deleted d WHERE d.source = $1::text AND d.external_id = e."externalId")
      ON CONFLICT (source, external_id) DO NOTHING
      RETURNING id::text AS id`,
     [source, via, jsonForDb(items.map(e => ({ ...e, phoneKey: phoneKey(e.buyerPhone) ?? phoneKey(e.buyerPhoneAlt) })))]

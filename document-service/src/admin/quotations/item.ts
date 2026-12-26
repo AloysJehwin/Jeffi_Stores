@@ -7,6 +7,7 @@ import { isInterStateSupply, quotationParties, taxPaperRows } from '@jeffi/gst'
 import { sendQuotationFinalizedEmail } from '../../lib/mail'
 import { mailOutcome } from '../../lib/mail-outcome'
 import { quotationReply } from '../../lib/reply-context'
+import { enquiryQuoted } from '../../lib/enquiry'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { z } from 'zod'
 import { parseBody } from '../../lib/validate'
@@ -216,7 +217,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       // A draft is edited only by its lock holder; finalising ends the lock.
       let lock = null
       if (existing.status === 'draft' || qt?.status === 'draft') lock = await assertHolder(client, admin, 'quotation', id, { epoch: epochFrom(request) })
-      if (existing.status === 'draft' && qt && qt.status !== 'draft') await closeLock(client, admin, 'quotation', id, 'finalized')
+      if (existing.status === 'draft' && qt && qt.status !== 'draft') {
+        await closeLock(client, admin, 'quotation', id, 'finalized')
+        await enquiryQuoted(client, id)
+      }
       return { qt, lock }
     })
     await announceLock(admin, 'quotation', id, lock)

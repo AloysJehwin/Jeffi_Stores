@@ -221,6 +221,18 @@ CREATE TABLE public.channel_enquiry_sources (
 );
 
 
+--
+-- Name: channel_enquiries_deleted; Type: TABLE; Schema: public; Owner: -
+-- Enquiries the staff deleted. The next reading of the source brings them again; one that stands here is not stored.
+--
+
+CREATE TABLE public.channel_enquiries_deleted (
+    source character varying(16) NOT NULL,
+    external_id character varying(120) NOT NULL,
+    deleted_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
 -- Where each marketplace field takes its value, per channel category (Amazon product type, marketplace template
 -- category) and optionally one of our categories. Platform defaults live in code; rows here are the store's own.
 CREATE TABLE public.channel_field_maps (
