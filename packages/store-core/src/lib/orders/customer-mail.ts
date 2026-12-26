@@ -1,6 +1,7 @@
 import { orderAddressSql } from '@jeffi/gst'
 import { DEFAULT_LOCALE, createFormatters, currencyDigits } from '@jeffi/i18n'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { ORDER_CHANGE, moneyBack } from '@/lib/finance/money-back'
 import { orderUrl } from '@/lib/shared/customer-links'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { INDIA_REGION } from '@/lib/region/store-region'
@@ -37,7 +38,11 @@ type OrderRow = {
   address: Record<string, string | null> | null
   payment_link_url: string | null
   payment_link_status: string | null
-  refund: string | null
+  /** The order's last refund request, rejected ones left out: its status and what its lines ask for. */
+  return_status: string | null
+  return_asked: string | null
+  /** What went back (order changes left out): since the last refund request, else since a replacement was made. */
+  back: string | null
 }
 
 const loadOrder = (id: string) =>
@@ -46,10 +51,17 @@ const loadOrder = (id: string) =>
             o.customer_name, o.customer_email, u.email AS u_email, u.first_name AS u_first, u.last_name AS u_last,
             o.tracking_url, o.awb_number, o.tracking_number, o.delhivery_shipment_id::text, o.courier_name, o.shipping_provider,
             COALESCE(o.courier_edd, o.estimated_delivery_date)::text AS edd, ${orderAddressSql('o')} AS address,
-            o.payment_link_url, o.payment_link_status,
-            (SELECT SUM(ri.refund_amount) FROM return_request_items ri JOIN return_requests rr ON rr.id = ri.return_request_id
-              WHERE rr.order_id = o.id)::text AS refund
+            o.payment_link_url, o.payment_link_status, ret.status AS return_status, ret.asked::text AS return_asked,
+            -- A replacement's money sits on the order it replaced.
+            (SELECT SUM(mb.amount) FROM (${moneyBack('COALESCE(o.original_order_id, o.id)')}) mb
+              WHERE mb.purpose NOT IN ${ORDER_CHANGE}
+                AND mb.at >= COALESCE(ret.created_at, CASE WHEN o.original_order_id IS NOT NULL THEN o.created_at END, '-infinity'))::text AS back
        FROM orders o LEFT JOIN users u ON u.id = o.user_id
+       LEFT JOIN LATERAL (
+         SELECT rr.status, rr.created_at, (SELECT SUM(ri.refund_amount) FROM return_request_items ri WHERE ri.return_request_id = rr.id) AS asked
+           FROM return_requests rr
+          WHERE rr.order_id = o.id AND rr.type = 'refund' AND rr.status <> 'rejected'
+          ORDER BY rr.created_at DESC LIMIT 1) ret ON true
       WHERE o.id = $1`,
     [id]
   )
@@ -77,6 +89,21 @@ async function mailFormats() {
     // A delivery date is a calendar day ('2026-05-10'), which formatDate reads the same in every zone.
     day: (d: string | null) => (d ? dates.date(d, { day: 'numeric', month: 'long', year: 'numeric' }) : ''),
   }
+}
+/**
+ * The refund a mail names: an open return's, what it gives back after the return charge; a finished one's, what went back
+ * for it (nothing, when nothing did); without a return, what went back on the order, else its total (a cancellation).
+ */
+async function refundNamed(o: OrderRow): Promise<number | string> {
+  const total = Number(o.total_amount)
+  if (o.return_status && o.return_status !== 'completed') {
+    const { getBusinessValues } = await import('@/lib/catalog/site-controls')
+    const charge = (await getBusinessValues().catch(() => null))?.returnStandardCharge ?? 0
+    const asked = Math.min(o.return_asked == null ? total : Number(o.return_asked), total)
+    return Math.max(0, Math.round((asked - charge) * 100) / 100)
+  }
+  const back = Number(o.back) || 0
+  return back > 0 || o.return_status ? back : o.total_amount
 }
 const itemName = (i: { product_name: string; variant_name: string | null }) => [i.product_name, i.variant_name].filter(Boolean).join(' - ')
 
@@ -178,7 +205,7 @@ export async function orderMailVars(orderId: string, opts: { itemId?: string | n
       courier: o.shipping_provider === 'manual' ? (o.courier_name ?? '') : o.delhivery_shipment_id || o.awb_number ? 'Delhivery' : '',
       awb: o.awb_number || o.tracking_number || '',
       expected_delivery: day(o.edd),
-      refund_amount: amount(o.refund ?? o.total_amount),
+      refund_amount: amount(await refundNamed(o)),
       payment_url: paymentUrl,
       item_name: item ? itemName(item) : '',
       // Abroad the town line follows the address's country, which is named.

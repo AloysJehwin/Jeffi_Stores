@@ -11,6 +11,8 @@ vi.mock('@/lib/templates/variables-shared', () => ({
 }))
 const lib = vi.hoisted(() => ({ listPageTemplates: vi.fn(async () => []) }))
 vi.mock('@/lib/messaging/library', () => lib)
+const controls = vi.hoisted(() => ({ getBusinessValues: vi.fn(async () => ({ returnStandardCharge: 100 })) }))
+vi.mock('@/lib/catalog/site-controls', () => controls)
 // Controlled placement fakes to drive scenario/fits/rank branches.
 const scn = vi.hoisted(() => ({
   SCN_A: { id: 'a', label: 'A', reply: null, pickItem: false },
@@ -59,7 +61,9 @@ const orderRow = (over: Record<string, any> = {}) => ({
   address: { full_name: 'Cara', address_line1: 'L1', city: 'Pune', state: 'MH', postal_code: '411001' },
   payment_link_url: 'https://pay/1',
   payment_link_status: 'created',
-  refund: '100',
+  return_status: null,
+  return_asked: null,
+  back: '100',
   ...over,
 })
 
@@ -188,11 +192,43 @@ describe('orderMailVars', () => {
   })
 
   it('falls back to total_amount when there is no refund total', async () => {
-    vi.mocked(queryOne).mockResolvedValueOnce(orderRow({ refund: null }))
+    vi.mocked(queryOne).mockResolvedValueOnce(orderRow({ back: null }))
     vi.mocked(queryMany).mockResolvedValueOnce([])
     await orderMailVars('o1')
     const extra = vi.mocked(resolveTemplateVariables).mock.calls[0][0].extra!
     expect(extra.refund_amount).toBe('1,234.50')
+  })
+})
+
+describe('orderMailVars — the refund it names', () => {
+  const named = async (over: Record<string, any>) => {
+    vi.mocked(queryOne).mockResolvedValueOnce(orderRow(over))
+    vi.mocked(queryMany).mockResolvedValueOnce([])
+    await orderMailVars('o1')
+    return vi.mocked(resolveTemplateVariables).mock.calls.at(-1)![0].extra!.refund_amount
+  }
+
+  it("names an open return's refund after the return charge", async () => {
+    // Lines asking 1,200 back, charge 100.
+    expect(await named({ back: null, return_status: 'received', return_asked: '1200' })).toBe('1,100.00')
+    // Never more than the order cost, never below nothing.
+    expect(await named({ back: null, return_status: 'approved', return_asked: '5000' })).toBe('1,134.50')
+    expect(await named({ back: null, return_status: 'pending_approval', return_asked: '60' })).toBe('0.00')
+    // An earlier refund does not stand in for the open return's.
+    expect(await named({ back: '450', return_status: 'received', return_asked: '500' })).toBe('400.00')
+  })
+
+  it('names what went back for a finished return, and nothing when nothing went back', async () => {
+    expect(await named({ back: '200', return_status: 'completed', return_asked: '1200' })).toBe('200.00')
+    expect(await named({ back: null, return_status: 'completed', return_asked: '1200' })).toBe('0.00')
+    expect(controls.getBusinessValues).not.toHaveBeenCalled()
+  })
+
+  it('reads the last refund request, rejected ones left out, and what went back since it', async () => {
+    await named({})
+    const sql = String(vi.mocked(queryOne).mock.calls.at(-1)![0])
+    expect(sql).toMatch(/rr\.type = 'refund' AND rr\.status <> 'rejected'\s+ORDER BY rr\.created_at DESC LIMIT 1/)
+    expect(sql).toMatch(/mb\.at >= COALESCE\(ret\.created_at/)
   })
 })
 
