@@ -48,10 +48,13 @@ describe.skipIf(!API_DB_ENABLED)('money in (real DB)', () => {
     expect(days(c.series as never, 'cash_in')).toEqual(days(t.series as never, 'inflow'))
     expect(days(o.series as never, 'cash_in')).toEqual(days(t.series as never, 'inflow'))
     expect(c.monthly.reduce((sum, m) => sum + m.cash_in, 0)).toBe(inflow)
+    const ways = Object.fromEntries(t.by_method.filter(m => m.inflow).map(m => [m.method, m.inflow]))
+    expect(Object.fromEntries(o.by_method.map(m => [m.key, m.amount]))).toEqual(ways)
     return {
       inflow,
       days: days(t.series as never, 'inflow'),
-      ways: Object.fromEntries(t.by_method.filter(m => m.inflow).map(m => [m.method, m.inflow])),
+      ways,
+      sales: Object.fromEntries(o.by_method.map(m => [m.key, m.count])),
       revenue: o.current.revenue,
       opening: c.current.opening_balance,
     }
@@ -149,6 +152,7 @@ describe.skipIf(!API_DB_ENABLED)('money in (real DB)', () => {
     // Typed invoices: the way chosen on the form, else cash as before.
     await order({ ...due, source: 'offline', payment_status: 'paid', paid_via: 'upi', total_amount: 20 })
     await order({ ...due, source: 'offline', payment_status: 'paid', total_amount: 30 })
+    await order({ ...due, source: 'offline', payment_status: 'paid', paid_via: 'cheque', total_amount: 15 })
     // Shop orders say cash by default: their payment knows, or it was some online one.
     const link = await order({ ...due, total_amount: 40 })
     await payment(link, 'razorpay_link', 40, day)
@@ -170,11 +174,12 @@ describe.skipIf(!API_DB_ENABLED)('money in (real DB)', () => {
     await order({ ...due, payment_status: 'paid', total_amount: 0, original_order_id: link })
 
     const month = await cameIn('2019-08-01', '2019-08-31')
-    expect(month.ways).toEqual({ bank_transfer: 437.54, credit: 10, upi: 20 + 60, cash: 30 + 80, online: 40 + 50, cod: 70, card: 90 })
-    expect(month.inflow).toBe(887.54)
+    expect(month.ways).toEqual({ bank_transfer: 437.54, credit: 10, upi: 20 + 60, cash: 30 + 80, cheque: 15, online: 40 + 50, cod: 70, card: 90 })
+    expect(month.sales).toEqual({ bank_transfer: 1, credit: 1, upi: 2, cash: 2, cheque: 1, online: 2, cod: 1, card: 1 })
+    expect(month.inflow).toBe(902.54)
 
     // Money that goes back does so by the same way.
-    await payment(orders[orders.length - 9], 'manual', 100, day, { external_refund: { amount: 100, at: '2019-08-20T10:00:00Z' } }, 'refunded')
+    await payment(orders[orders.length - 10], 'manual', 100, day, { external_refund: { amount: 100, at: '2019-08-20T10:00:00Z' } }, 'refunded')
     const { getTransactionsOverview } = await import('@/lib/finance/transactions')
     expect((await getTransactionsOverview('2019-08-01', '2019-08-31')).by_method.find(m => m.method === 'bank_transfer')).toMatchObject({ inflow: 437.54, outflow: 100 })
   })
@@ -185,7 +190,7 @@ describe.skipIf(!API_DB_ENABLED)('money in (real DB)', () => {
     await set(id, `payment_status = 'paid', paid_at = '2019-12-10T10:00:00Z', invoice_date = '2019-12-11T10:00:00Z'`)
     await payment(id, 'upi_manual', 200, '2019-12-15T10:00:00Z', { purpose: 'order_adjustment' })
     await set(id, `total_amount = 1200`)
-    expect(await cameIn('2019-12-01', '2019-12-31')).toMatchObject({ inflow: 1200, days: { '2019-12-10': 1000, '2019-12-15': 200 }, ways: { online: 1000, upi: 200 }, revenue: 1200 })
+    expect(await cameIn('2019-12-01', '2019-12-31')).toMatchObject({ inflow: 1200, days: { '2019-12-10': 1000, '2019-12-15': 200 }, ways: { online: 1000, upi: 200 }, sales: { online: 1, upi: 1 }, revenue: 1200 })
   })
 
   it('is told the same way by the assistant, refunds as money out', async () => {

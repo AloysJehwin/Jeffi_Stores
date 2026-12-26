@@ -84,6 +84,9 @@ export const ORDER_CHANGE = `('order_adjustment', 'variant_change')`
 export const SOLD = (o = 'o') =>
   `(${o}.status NOT IN ('draft', 'cancel_rejected') AND ((${o}.payment_status = 'paid' AND ${o}.status NOT IN ('cancelled', 'returned')) OR (${o}.payment_status = 'refunded' AND ${o}.original_order_id IS NULL)))`
 
+/** The goods of an order nobody paid, sent out again for nothing: they cost the store, but no count of sales has them. */
+export const FREE_REPLACEMENT = (o = 'o') => `(${o}.original_order_id IS NOT NULL AND ${o}.total_amount = 0)`
+
 /** Cancelled or returned, paid (or cash on delivery collected) and not refunded yet; marketplaces refund their own. */
 export const OWED = (o = 'o') =>
   `(${o}.status IN ('cancelled', 'returned') AND ${o}.payment_status IN ('paid', 'cod_collected') AND ${o}.source NOT IN ${MARKETPLACE_SOURCES_SQL})`
