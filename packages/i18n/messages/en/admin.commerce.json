@@ -2706,10 +2706,10 @@
       "card": "Card"
     },
     "receiptModes": {
-      "cash": "Cash",
+      "cash": "cash",
       "upi": "UPI",
       "upiQr": "UPI QR",
-      "card": "Card"
+      "card": "card"
     },
     "paymentStatus": {
       "paid": "paid",

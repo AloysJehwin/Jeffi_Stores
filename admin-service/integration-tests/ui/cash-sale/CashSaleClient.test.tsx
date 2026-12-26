@@ -248,7 +248,7 @@ describe('CashSaleClient', () => {
       const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/invoices/cash-sale' && c[1]?.method === 'POST')!
       expect(JSON.parse(post[1].body)).toMatchObject({ paymentMode: 'card' })
       expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
-      expect(screen.getByText('Card')).toBeInTheDocument()
+      expect(screen.getByText('card')).toBeInTheDocument()
       expect(screen.queryByText('GST (18%)')).not.toBeInTheDocument()
       expect(screen.getAllByText('€2,360.00').length).toBeGreaterThan(0)
     })
