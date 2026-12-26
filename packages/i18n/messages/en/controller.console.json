@@ -4683,7 +4683,9 @@
         "active": "Owners can take the coupon again.",
         "paused": "The coupon is paused.",
         "ended": "The coupon has ended."
-      }
+      },
+      "pause": "Pause",
+      "resume": "Resume"
     },
     "takers": {
       "title": "Who took it",

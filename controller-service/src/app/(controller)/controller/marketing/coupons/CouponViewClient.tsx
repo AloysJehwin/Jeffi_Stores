@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { CircleStop, Pause, Pencil, Play, Trash2 } from 'lucide-react'
@@ -18,7 +17,6 @@ const REFUSALS = ['ended', 'taken', 'gone'] as const
 /** One coupon: its link to share, its rules in words and who took it. `plans`: the names of the plans by slug. */
 export default function CouponViewClient({ coupon: c, takers, link, plans }: { coupon: AdminCoupon; takers: CouponTaker[]; link: string; plans: Record<string, string> }) {
   const t = useTranslations('controller.console')
-  const tm = useTranslations('controller.marketing')
   const tk = useTranslations('admin.kit')
   const tc = useTranslations('common')
   const locale = useLocale()
@@ -46,8 +44,8 @@ export default function CouponViewClient({ coupon: c, takers, link, plans }: { c
 
   const act = (a: KitAction): KitAction => ({ ...a, scope: 'marketing:write' })
   const actions = [
-    c.status === 'active' && act({ key: 'pause', label: tm('campaigns.view.actions.pause'), icon: Pause, onClick: () => setStatus('paused') }),
-    c.status === 'paused' && act({ key: 'resume', label: tm('campaigns.view.actions.resume'), icon: Play, onClick: () => setStatus('active') }),
+    c.status === 'active' && act({ key: 'pause', label: t('coupons.view.pause'), icon: Pause, onClick: () => setStatus('paused') }),
+    c.status === 'paused' && act({ key: 'resume', label: t('coupons.view.resume'), icon: Play, onClick: () => setStatus('active') }),
     c.status !== 'ended' &&
       act({
         key: 'end',
