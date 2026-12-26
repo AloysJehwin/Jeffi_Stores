@@ -67,11 +67,13 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
   const itemsSgst = itemsCgst
 
   const subtotal = Number(qt.subtotal) || itemsTaxable
-  const cgst = Number(qt.cgst_amount) || itemsCgst
-  const sgst = Number(qt.sgst_amount) || itemsSgst
+  // An inter-state quotation's tax is all IGST.
+  const igst = Number(qt.igst_amount) || 0
+  const cgst = igst ? 0 : Number(qt.cgst_amount) || itemsCgst
+  const sgst = igst ? 0 : Number(qt.sgst_amount) || itemsSgst
   const total = Number(qt.total_amount) || itemsSubtotal
   const net = total - (tax?.lines.reduce((s, l) => s + l.amount, 0) ?? 0)
-  const hasGst = gst && (cgst > 0 || sgst > 0)
+  const hasGst = gst && (cgst > 0 || sgst > 0 || igst > 0)
 
   const totalDiscount = items.reduce((s: number, i: any) => {
     const d = Number(i.discount_pct)
@@ -217,7 +219,13 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                   <span>−{money(totalDiscount)}</span>
                 </div>
               )}
-              {hasGst && (
+              {hasGst && igst > 0 && (
+                <div className="flex justify-between px-4 py-2 text-gray-500">
+                  <span>IGST</span>
+                  <span>{money(igst)}</span>
+                </div>
+              )}
+              {hasGst && !igst && (
                 <>
                   <div className="flex justify-between px-4 py-2 text-gray-500">
                     <span>CGST</span>

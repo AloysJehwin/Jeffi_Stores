@@ -366,11 +366,13 @@ export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean, 
   }
 }
 
-/** In the quotation's currency (INR when none): outside INR the sums sit at its minor unit, as its lines do. */
-export function quotationTotals(items: { amount: number; gst_rate: number }[], currency?: string | null) {
+/** In the quotation's currency (INR when none): outside INR the sums sit at its minor unit, as its lines do. Inter-state
+ *  (quotationParties): the same tax, all of it IGST. */
+export function quotationTotals(items: { amount: number; gst_rate: number }[], currency?: string | null, inter = false) {
   const subtotal = roundStoreLine(items.reduce((s, i) => s + Number(i.amount), 0), currency)
   const cgst = roundStoreLine(items.reduce((s, i) => s + (Number(i.amount) * Number(i.gst_rate)) / 200, 0), currency)
-  return { subtotal, cgst_amount: cgst, sgst_amount: cgst, total_amount: roundStoreMoney(subtotal + 2 * cgst, currency) }
+  const half = inter ? 0 : cgst
+  return { subtotal, cgst_amount: half, sgst_amount: half, igst_amount: inter ? 2 * cgst : 0, total_amount: roundStoreMoney(subtotal + 2 * cgst, currency) }
 }
 
 /** Persist one quotation_items row on the caller's client (transaction). */

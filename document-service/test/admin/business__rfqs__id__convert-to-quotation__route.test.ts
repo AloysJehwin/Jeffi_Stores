@@ -21,6 +21,12 @@ vi.mock('@/lib/catalog/pricing', () => ({
   lineItemExGst: vi.fn(),
 }))
 
+// A store in Tamil Nadu.
+vi.mock('../../src/lib/site-controls', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../src/lib/site-controls')>()),
+  getBusinessValues: vi.fn(async () => ({ businessStateCode: '33' })),
+}))
+
 // India unless a test names another store.
 vi.mock('../../src/lib/store-region', async importOriginal => {
   const real = await importOriginal<typeof import('../../src/lib/store-region')>()
@@ -308,6 +314,28 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
     const insert = vi.mocked(queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotations'))!
     expect((insert[1] as unknown[]).slice(3, 8)).toEqual(['2 Test Street', null, 'Bengaluru', 'Karnataka', '560001'])
+  })
+
+  it("quotes a business in another state IGST, the same tax, and one in the store's state CGST and SGST", async () => {
+    const split = async (business_address: string) => {
+      vi.mocked(queryOne).mockReset()
+      vi.mocked(queryOne)
+        .mockResolvedValueOnce({ ...BASE_RFQ, business_address } as any)
+        .mockResolvedValueOnce(null as any)
+        .mockResolvedValueOnce({ max_seq: '0' } as any)
+        .mockResolvedValueOnce(QUOTATION_ROW as any)
+      vi.mocked(queryMany).mockReset()
+      vi.mocked(queryMany).mockResolvedValueOnce(BUSINESS_DISCOUNTS as any).mockResolvedValueOnce(RFQ_ITEMS as any)
+      expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+      const params = vi.mocked(queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotations'))![1] as unknown[]
+      return { cgst: params[13], sgst: params[14], total: params[15], igst: params[17] }
+    }
+    const home = await split('42 Main Rd, Chennai, Tamil Nadu, 600001')
+    const away = await split('2 Test Street, Bengaluru, Karnataka, 560001')
+    expect(Number(home.cgst)).toBeGreaterThan(0)
+    expect([home.igst, away.cgst, away.sgst]).toEqual(['0.0000', '0.0000', '0.0000'])
+    expect(Number(away.igst)).toBeCloseTo(Number(home.cgst) + Number(home.sgst), 4)
+    expect(away.total).toBe(home.total)
   })
 
   it('adds the sales tax of an American store to the quotation', async () => {

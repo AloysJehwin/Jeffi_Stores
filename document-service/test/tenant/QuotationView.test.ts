@@ -46,6 +46,17 @@ describe('QuotationView', () => {
     expect(html).not.toContain('Draft')
   })
 
+  it('an inter-state quotation shows its tax as IGST, the total the same', () => {
+    const qt = {
+      quote_number: 'Q/3', quote_date: '2026-01-01', status: 'sent', subtotal: 900, cgst_amount: 0, sgst_amount: 0, igst_amount: 162,
+      total_amount: 1062, consignee_name: 'Acme', consignee_state: 'Maharashtra',
+    }
+    const html = render(qt, [{ description: 'Service A', quantity: 2, unit: 'hr', rate: 450, amount: 900, gst_rate: 18, discount_pct: 0 }])
+    expect([...html.matchAll(/<span>(CGST|SGST|IGST|Total)<\/span><span[^>]*>([^<]+)</g)].map(m => `${m[1]} ${m[2]}`)).toEqual([
+      `IGST ₹${inr(162)}`, `Total ₹${inr(1062)}`,
+    ])
+  })
+
   it("a pack's rate is the pack's, though the piece's is stored", () => {
     const html = render({ quote_number: 'Q/9', quote_date: '2026-01-01', status: 'sent', subtotal: 9000, total_amount: 10620 },
       [{ description: 'Bolt', quantity: 2, unit: 'Box', rate: '100.0000', sold_unit_factor: '50.000000', amount: 9000, gst_rate: 18, discount_pct: 10 }])

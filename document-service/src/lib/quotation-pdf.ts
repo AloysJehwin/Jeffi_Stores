@@ -70,6 +70,8 @@ export interface QuotationData extends LocaleFields {
   subtotal?: number | string | null
   cgst_amount?: number | string | null
   sgst_amount?: number | string | null
+  /** An inter-state quotation's tax, all of it IGST (quotationParties). */
+  igst_amount?: number | string | null
   total_amount?: number | string | null
   /** ISO 4217 code of every amount; the store's currency when unset. */
   currency?: string | null
@@ -476,18 +478,20 @@ export async function generateQuotationPDF(
     const storedCgst = num(data.cgst_amount)
     const storedSgst = num(data.sgst_amount)
     const storedTotal = num(data.total_amount)
+    const igst = gst && storedTotal > 0 ? num(data.igst_amount) : 0
+    const inter = igst > 0
 
     const subtotal = storedSubtotal > 0 ? storedSubtotal : items.reduce((s, i) => s + i.amount, 0)
     const cgst = !gst ? 0 : storedTotal > 0 ? storedCgst : items.reduce((s, i) => s + (i.amount * i.gst_rate) / 200, 0)
     const sgst = !gst ? 0 : storedTotal > 0 ? storedSgst : cgst
     const added = tax?.added ?? 0
-    const rawTotal = storedTotal > 0 ? storedTotal : subtotal + cgst + sgst + added
+    const rawTotal = storedTotal > 0 ? storedTotal : subtotal + cgst + sgst + igst + added
     const total = storedTotal > 0 ? storedTotal : inr ? Math.round(rawTotal) : roundStoreMoney(rawTotal, currency)
-    const roundOff = total - (subtotal + cgst + sgst + added)
+    const roundOff = total - (subtotal + cgst + sgst + igst + added)
     const onTop = tax && !tax.included ? tax.lines : []
     const hasRound = Math.abs(roundOff) >= 0.005
 
-    const summaryH = rowH + rowH + (gst ? rowH + rowH : 0) + onTop.length * rowH + (hasRound ? rowH : 0) + 20 // +1 blank row
+    const summaryH = rowH + rowH + (gst ? (inter ? rowH : rowH + rowH) : 0) + onTop.length * rowH + (hasRound ? rowH : 0) + 20 // +1 blank row
 
     let tableTop = y
 
@@ -571,7 +575,18 @@ export async function generateQuotationPDF(
 
     const labelAreaW = amtX - (LM + slW) - 10 // extra right padding to clear the divider line
     const labelDy = local ? 2 : 4
-    if (gst) {
+    if (inter) {
+      hline(doc, LM, R, y)
+      doc
+        .font(FBI)
+        .fontSize(7.5)
+        .text('IGST', LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
+      doc
+        .font(F)
+        .fontSize(7)
+        .text(fmt2(igst), amtX + 2, y + 4, { width: amtW - 4, align: 'right' })
+      y += rowH
+    } else if (gst) {
       hline(doc, LM, R, y)
       doc
         .font(FBI)
@@ -686,15 +701,26 @@ export async function generateQuotationPDF(
         hsnMap.set(key, ex)
       }
 
-      const hDefs = [
-        { w: 130, align: 'left' as const },
-        { w: 85, align: 'right' as const },
-        { w: 35, align: 'center' as const },
-        { w: 65, align: 'right' as const },
-        { w: 35, align: 'center' as const },
-        { w: 65, align: 'right' as const },
-        { w: 65, align: 'right' as const },
-      ]
+      // HSN/SAC, taxable value, then a rate and an amount per tax (IGST alone when inter-state), then the tax.
+      const hDefs = inter
+        ? [
+            { w: 160, align: 'left' as const },
+            { w: 90, align: 'right' as const },
+            { w: 50, align: 'center' as const },
+            { w: 80, align: 'right' as const },
+            { w: 80, align: 'right' as const },
+          ]
+        : [
+            { w: 130, align: 'left' as const },
+            { w: 85, align: 'right' as const },
+            { w: 35, align: 'center' as const },
+            { w: 65, align: 'right' as const },
+            { w: 35, align: 'center' as const },
+            { w: 65, align: 'right' as const },
+            { w: 65, align: 'right' as const },
+          ]
+      const taxCols = inter ? ['IGST'] : ['CGST', 'SGST/UTGST']
+      const last = hDefs.length - 1
       const hRaw = hDefs.reduce((s, c) => s + c.w, 0)
       const hSc = pw / hRaw
       const hc = hDefs.map(c => ({ ...c, w: Math.round(c.w * hSc) }))
@@ -716,20 +742,19 @@ export async function generateQuotationPDF(
         doc.text(t('tally.taxableValue'), cx + 2, y + 2, { width: hc[1].w - 4, align: 'right' })
         cx += hc[1].w
 
-        const cgstSpan = hc[2].w + hc[3].w
-        rect(doc, cx, y, cgstSpan, hh1)
-        doc.text('CGST', cx + 2, y + 3, { width: cgstSpan - 4, align: 'center' })
+        taxCols.forEach((label, k) => {
+          const span = hc[2 + 2 * k].w + hc[3 + 2 * k].w
+          rect(doc, cx, y, span, hh1)
+          doc.text(label, cx + 2, y + 3, { width: span - 4, align: 'center' })
+          cx += span
+        })
 
-        const sgstSpan = hc[4].w + hc[5].w
-        rect(doc, cx + cgstSpan, y, sgstSpan, hh1)
-        doc.text('SGST/UTGST', cx + cgstSpan + 2, y + 3, { width: sgstSpan - 4, align: 'center' })
-
-        rect(doc, cx + cgstSpan + sgstSpan, y, hc[6].w, hh1 + hh2)
-        doc.text(t('tally.totalTaxAmount'), cx + cgstSpan + sgstSpan + 2, y + 2, { width: hc[6].w - 4, align: 'right' })
+        rect(doc, cx, y, hc[last].w, hh1 + hh2)
+        doc.text(t('tally.totalTaxAmount'), cx + 2, y + 2, { width: hc[last].w - 4, align: 'right' })
         y += hh1
 
         cx = LM + hc[0].w + hc[1].w
-        for (let i = 2; i <= 5; i++) {
+        for (let i = 2; i < last; i++) {
           rect(doc, cx, y, hc[i].w, hh2)
           doc
             .font(FB)
@@ -767,7 +792,9 @@ export async function generateQuotationPDF(
         totCgst += v.cgstAmt
         totSgst += v.sgstAmt
         let cx = LM
-        const row = [hsn, fmt2(v.taxable), `${hr}%`, fmt2(v.cgstAmt), `${hr}%`, fmt2(v.sgstAmt), fmt2(tot)]
+        const row = inter
+          ? [hsn, fmt2(v.taxable), `${v.rate}%`, fmt2(tot), fmt2(tot)]
+          : [hsn, fmt2(v.taxable), `${hr}%`, fmt2(v.cgstAmt), `${hr}%`, fmt2(v.sgstAmt), fmt2(tot)]
         for (let j = 0; j < hc.length; j++) {
           doc.text(row[j], cx + 2, y + 2, { width: hc[j].w - 4, align: hc[j].align })
           cx += hc[j].w
@@ -791,19 +818,19 @@ export async function generateQuotationPDF(
       cx += hc[0].w
       doc.text(fmt2(totTaxable), cx + 2, y + 2, { width: hc[1].w - 4, align: 'right' })
       cx += hc[1].w
-      cx += hc[2].w
-      doc.text(fmt2(totCgst), cx + 2, y + 2, { width: hc[3].w - 4, align: 'right' })
-      cx += hc[3].w
-      cx += hc[4].w
-      doc.text(fmt2(totSgst), cx + 2, y + 2, { width: hc[5].w - 4, align: 'right' })
-      cx += hc[5].w
-      doc.text(fmt2(totCgst + totSgst), cx + 2, y + 2, { width: hc[6].w - 4, align: 'right' })
+      const perTax = inter ? [totCgst + totSgst] : [totCgst, totSgst]
+      perTax.forEach((amt, k) => {
+        cx += hc[2 + 2 * k].w
+        doc.text(fmt2(amt), cx + 2, y + 2, { width: hc[3 + 2 * k].w - 4, align: 'right' })
+        cx += hc[3 + 2 * k].w
+      })
+      doc.text(fmt2(totCgst + totSgst), cx + 2, y + 2, { width: hc[last].w - 4, align: 'right' })
       y += 14
       rect(doc, LM, hsnSegTop, pw, y - hsnSegTop)
 
       if (inr) {
         const twY = y
-        const taxWordsText = `INR ${numberToWords(cgst + sgst)} Only`
+        const taxWordsText = `INR ${numberToWords(cgst + sgst + igst)} Only`
         const taxWordsLabel = `${t('tally.taxInWords')} `
         const taxWordsFullText = taxWordsLabel + taxWordsText
         const taxWordsH = Math.max(

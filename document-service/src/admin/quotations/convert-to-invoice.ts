@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
-import { isInterStateSupply, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
+import { isInterStateSupply, quotationParties, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import {
   generateInvoiceNumber,
   getNextInvoiceSequence,
@@ -97,10 +97,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { inventoryValidationEnabled } = await getFeatureFlags()
     const sellerStateCode = (await getBusinessValues()).businessStateCode
     // A buyer apart from the consignee, when one was typed: billed at an address of its own.
-    const apart =
-      !isBuyerSame && !!(quotation.buyer_name || quotation.buyer_addr1 || quotation.buyer_city || quotation.buyer_state || quotation.buyer_gstin)
-    // Indian GST by supplyStateCode; abroad the flag is worked out as before, by the buyer's state.
-    const supply = region.isIndia ? { shipTo: quotation.consignee_state, billTo: apart ? { gstin: buyerGstin } : null } : { shipTo: buyerState }
+    const parties = quotationParties(quotation)
+    const apart = !!parties.billTo
+    // Indian GST by supplyStateCode, as the quotation was; abroad the flag is worked out as before, by the buyer's state.
+    const supply = region.isIndia ? parties : { shipTo: buyerState }
     const orderIsIgst = gstEnabled ? isInterStateSupply({ ...supply, store: sellerStateCode }) : false
 
     // When buyer_same=false the invoice is billed to the buyer, so use buyer contact details

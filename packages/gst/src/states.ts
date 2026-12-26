@@ -82,3 +82,21 @@ export function supplyStateCode(p: SupplyParties): string {
 export function isInterStateSupply(p: SupplyParties): boolean {
   return !!p.store && supplyStateCode(p) !== p.store
 }
+
+export interface QuotationParties {
+  consignee_state?: string | null
+  consignee_gstin?: string | null
+  buyer_same?: boolean | null
+  buyer_name?: string | null
+  buyer_addr1?: string | null
+  buyer_city?: string | null
+  buyer_state?: string | null
+  buyer_gstin?: string | null
+}
+
+/** A quotation's parties for supplyStateCode, as the invoice made from it records them: the buyer counts when "same as
+ *  consignee" is off and anything is typed for it, with the GSTIN the invoice carries (its own, else the consignee's). */
+export function quotationParties(q: QuotationParties): Pick<SupplyParties, 'shipTo' | 'billTo'> {
+  const apart = q.buyer_same === false && !!(q.buyer_name || q.buyer_addr1 || q.buyer_city || q.buyer_state || q.buyer_gstin)
+  return { shipTo: q.consignee_state, billTo: apart ? { gstin: q.buyer_gstin || q.consignee_gstin || null } : null }
+}

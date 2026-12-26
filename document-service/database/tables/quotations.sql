@@ -121,5 +121,7 @@ CREATE TABLE public.quotations (
     currency character(3) DEFAULT 'INR'::bpchar NOT NULL,
     -- As orders.tax_lines and orders.prices_include_tax.
     tax_lines jsonb,
-    prices_include_tax boolean
+    prices_include_tax boolean,
+    -- An inter-state quotation's Indian GST (quotationParties): all of it IGST, CGST and SGST 0.
+    igst_amount numeric(12,4) DEFAULT 0
 );
