@@ -45,6 +45,8 @@ interface RefundRow {
   amount: number
   full: boolean
   left_out: boolean
+  /** No money went back: goods of an order nobody had paid for. */
+  unpaid?: boolean
   lines: RefundLine[]
 }
 interface HsnRow {
@@ -230,6 +232,8 @@ const itcCols = (t: T, fmtDate: FmtDate): DataCol<ITCRow & K>[] => [
   { key: 'itc', label: 'ITC', num: true, sort: r => parseFloat(r.tax_amount) || 0, render: r => itcTax(t, money(r.tax_amount), r.claimable) },
 ]
 
+const refundNote = (r: RefundRow, t: T) =>
+  [r.unpaid ? t(r.full ? 'gst.refunds.allUnpaid' : 'gst.refunds.partUnpaid') : r.full && t('gst.refunds.full'), r.left_out && t('gst.refunds.notInTotals')].filter(Boolean).join(' · ')
 // One row per refund; the taxable value and tax it holds, one line per rate.
 const perRate = (r: RefundRow, f: (l: RefundLine) => React.ReactNode) => (
   <div className="space-y-0.5">{r.lines.map((l, i) => <div key={i}>{f(l)}</div>)}</div>
@@ -242,9 +246,7 @@ const refundCols = (t: T, fmtDate: FmtDate): DataCol<RefundRow & K>[] => [
     render: r => (
       <div className="space-y-0.5">
         <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span>
-        {(r.full || r.left_out) && (
-          <div className="text-xs text-foreground-muted">{[r.full && t('gst.refunds.full'), r.left_out && t('gst.refunds.notInTotals')].filter(Boolean).join(' · ')}</div>
-        )}
+        {refundNote(r, t) && <div className="text-xs text-foreground-muted">{refundNote(r, t)}</div>}
       </div>
     ),
   },

@@ -96,7 +96,7 @@ const REFUND_COLS: ExportColumn[] = [
   { key: 'invoice_number', label: 'Invoice No', id: true, width: 1.3 },
   { key: 'invoice_date', label: 'Invoice Date', type: 'date', id: true },
   { key: 'refunded_at', label: 'Refunded on', type: 'date' },
-  money('amount', 'Amount refunded'),
+  money('amount', 'Amount'),
   { key: 'gstRate', label: 'GST Rate', type: 'percent' },
   money('taxable', 'Taxable Value'),
   money('cgst', 'CGST'),
@@ -108,7 +108,8 @@ const REFUND_COLS: ExportColumn[] = [
 // One row per refund and rate; the amount and the note sit on its first row, so the amount column adds up.
 const refundRows = (refunds: GstRefund[]) =>
   refunds.flatMap(r => {
-    const note = [r.full && 'Refunded in full', r.left_out && 'Invoice not in the totals'].filter(Boolean).join('; ')
+    const back = r.unpaid ? `${r.full ? 'All' : 'Some'} goods came back unpaid` : r.full && 'Refunded in full'
+    const note = [back, r.left_out && 'Invoice not in the totals'].filter(Boolean).join('; ')
     return (r.lines.length ? r.lines : [null]).map((l, i) => ({
       invoice_number: r.invoice_number,
       invoice_date: r.invoice_date,

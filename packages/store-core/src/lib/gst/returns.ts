@@ -293,10 +293,12 @@ export interface GstRefund {
   refunded_at: string | Date
   amount: number
   source: string
-  /** All of the invoice's money went back. */
+  /** All of the invoice's money went back; of an unpaid one, all of its goods. */
   full: boolean
-  /** The invoice is not in the totals: cancelled, or refunded in full within its month. */
+  /** The invoice is not in the totals: cancelled, or refunded in full (or all back unpaid) within its month. */
   left_out: boolean
+  /** Goods that came back on an order nobody had paid for: no money went back, `amount` is what was charged for them. */
+  unpaid: boolean
   /** The taxable value and tax the refund holds, by rate. */
   lines: RefundLine[]
 }
@@ -313,7 +315,7 @@ export function splitRefund(amount: number, total: number, lines: Partial<Refund
   }))
 }
 
-/** Money that went back in the period on numbered invoices: the accountant enters a credit note for each. */
+/** Money that went back in the period on numbered invoices, and goods that came back unpaid: the accountant enters a credit note for each. */
 export async function loadGstRefunds(from: string, to: string): Promise<GstRefund[]> {
   const rows = await queryMany<any>(refundsInPeriod('$1', '$2'), [from, to])
   return rows.map(r => ({
@@ -324,7 +326,9 @@ export async function loadGstRefunds(from: string, to: string): Promise<GstRefun
     source: r.source ?? 'online',
     full: !!r.full,
     left_out: !!r.left_out,
-    lines: splitRefund(num(r.amount), num(r.total_amount), r.lines),
+    unpaid: !!r.unpaid,
+    // Returned goods bring their own lines; a refund holds its share of the invoice's.
+    lines: r.unpaid ? splitRefund(1, 1, r.lines) : splitRefund(num(r.amount), num(r.total_amount), r.lines),
   }))
 }
 
@@ -337,7 +341,7 @@ export interface Gstr1Report {
   b2b: GstInvoice[]
   b2c: GstInvoice[]
   hsnSummary: HsnRow[]
-  /** Refunded in this period, not taken off above. */
+  /** Refunded (or come back unpaid) in this period, not taken off above. */
   refunds: GstRefund[]
 }
 

@@ -155,6 +155,31 @@ describe('the GST page', () => {
     expect(figure('Invoices')).toHaveTextContent('1')
   })
 
+  it('says of each refund whether money or goods of an unpaid order came back, and all or some of them', async () => {
+    const refund = (no: string, r: { full?: boolean; left_out?: boolean; unpaid?: boolean }) => ({
+      invoice_number: no, invoice_date: '2026-12-05', refunded_at: '2026-12-20T10:00:00Z', amount: 300, full: false, left_out: false, unpaid: false,
+      lines: [{ rate: 18, taxable: 254.24, cgst: 22.88, sgst: 22.88, igst: 0 }], ...r,
+    })
+    const refunds = [
+      refund('TS/1', {}),
+      refund('TS/2', { full: true, left_out: true }),
+      refund('TS/3', { unpaid: true }),
+      refund('TS/4', { unpaid: true, full: true }),
+      refund('TS/5', { unpaid: true, full: true, left_out: true }),
+    ]
+    fetchMock.mockImplementation((url: string) => answer(url.includes('/gst/gstr1') ? { ...gstr1(url), refunds } : GSTR3B))
+    await open()
+    expect(screen.getByText('Refunded in this period (5)')).toBeInTheDocument()
+    const said = (no: string) => screen.getAllByText(no)[0].closest('td, [data-cell], li, div')!.textContent
+    expect(refunds.map(r => said(r.invoice_number))).toEqual([
+      'TS/1',
+      'TS/2Refunded in full · The invoice is not in the totals',
+      'TS/3Some goods came back unpaid',
+      'TS/4All goods came back unpaid',
+      'TS/5All goods came back unpaid · The invoice is not in the totals',
+    ])
+  })
+
   it('shows no ledger of the month before when the one asked for fails', async () => {
     nav.tab = 'itc'
     render(asAdmin(<GSTPage />))

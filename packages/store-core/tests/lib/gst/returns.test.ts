@@ -204,6 +204,26 @@ describe('every numbered invoice of the period, refunds beside it', () => {
     expect(csv).toContain('Not paid yet (they count: GST is due with the invoice),1')
   })
 
+  it('the list says which goods came back unpaid, all or some, with the value and tax of those goods', async () => {
+    const lines = [{ rate: 18, taxable: 254.238, cgst: 22.881, sgst: 22.881, igst: 0 }]
+    const back = { invoice_date: '2026-11-05', source: 'offline', total_amount: '1000', unpaid: true, lines }
+    serveInvoices(INVOICES, [
+      { ...back, invoice_number: 'JS/3', refunded_at: '2026-11-22T09:30:00Z', amount: '300', full: false, left_out: false },
+      { ...back, invoice_number: 'JS/4', refunded_at: '2026-11-23T09:30:00Z', amount: '1000', full: true, left_out: true },
+    ])
+    const r = await getGstr1('2026-11-01', '2026-11-30')
+    expect(r.refunds.map(x => [x.invoice_number, x.unpaid, x.amount, x.lines])).toEqual([
+      ['JS/3', true, 300, [{ rate: 18, taxable: 254.24, cgst: 22.88, sgst: 22.88, igst: 0 }]],
+      ['JS/4', true, 1000, [{ rate: 18, taxable: 254.24, cgst: 22.88, sgst: 22.88, igst: 0 }]],
+    ])
+    const out = await runExport(GSTR1_EXPORT, admin, {
+      options: { format: 'csv', scope: 'filtered', columns: ['invoice_number', 'total_amount'], filters: {}, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
+    })
+    const csv = Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
+    expect(csv).toContain('JS/3,2026-11-05,2026-11-22,300.00,18,254.24,22.88,22.88,0.00,Some goods came back unpaid')
+    expect(csv).toContain('JS/4,2026-11-05,2026-11-23,1000.00,18,254.24,22.88,22.88,0.00,All goods came back unpaid; Invoice not in the totals')
+  })
+
   it('e-Invoice: only an invoice to a buyer with a GSTIN waits for an IRN', async () => {
     serveInvoices()
     const out = await runExport(IRN_EXPORT, admin, {

@@ -6320,6 +6320,8 @@
       "title": "Refunded in this period ({count})",
       "note": "Refunds are not taken off above. Your accountant enters a credit note for each.",
       "full": "Refunded in full",
+      "allUnpaid": "All goods came back unpaid",
+      "partUnpaid": "Some goods came back unpaid",
       "notInTotals": "The invoice is not in the totals"
     }
   },
