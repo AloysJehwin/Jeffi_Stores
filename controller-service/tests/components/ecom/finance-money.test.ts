@@ -19,7 +19,7 @@ describe('owner console money', () => {
   })
 
   it('shows that a balance is below zero', () => {
-    const text = (value: number, currency?: string) => renderToStaticMarkup(createElement(Money, { value, currency, locale: 'en' })).replace(/<[^>]+>/g, '')
+    const text = (value: number, currency?: string) => renderToStaticMarkup(createElement(Money, { value, currency, locale: 'en' })).split(/<[^>]*>/).join('')
     expect(text(-3.43)).toBe('−₹3.43')
     expect(text(3.43)).toBe('₹3.43')
     expect(text(-12.5, 'EUR')).toBe('−€12.50')

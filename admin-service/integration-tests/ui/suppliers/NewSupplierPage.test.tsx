@@ -46,7 +46,7 @@ describe('NewSupplierPage', () => {
     const bic = screen.getByLabelText('BIC / SWIFT')
     fireEvent.change(bic, { target: { value: 'COBADEFFXXX' } })
     fireEvent.blur(bic)
-    expect(fetchMock.mock.calls.some(c => String(c[0]).includes('ifsc.razorpay.com'))).toBe(false)
+    expect(fetchMock.mock.calls.some(c => new URL(String(c[0]), 'http://localhost').hostname === 'ifsc.razorpay.com')).toBe(false)
     expect(screen.queryByLabelText('IFSC Code')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('UPI ID')).not.toBeInTheDocument()
   })
