@@ -18,6 +18,7 @@ import ProductDetailModal from '@/components/admin/product-preview/ProductPrevie
 import ProductLabelModal from './_components/ProductLabelModal'
 import ProductsMobileList from './_components/ProductsMobileList'
 import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
+import type { Picked } from '@/components/admin/channels/ChannelChoice'
 import PickedBar, { pickedCls } from '@/components/admin/channels/PickedBar'
 import SalesChannelsDialog, { useMyChannels } from '@/components/admin/channels/SalesChannelsDialog'
 import HoverCard from '@/components/ui/HoverCard'
@@ -171,12 +172,18 @@ export default function ProductsTableClient({
   const pickable = useMyChannels().length > 0
   const [ticked, setTicked] = useState<Set<string>>(new Set())
   const [all, setAll] = useState(false)
-  const [choosing, setChoosing] = useState(false)
+  // What the dialog was opened for: the list behind it may load anew meanwhile.
+  const [choosing, setChoosing] = useState<{ what: Picked; picked: string } | null>(null)
   const pick = (next: Set<string>) => {
     setAll(false)
     setTicked(next)
   }
   const picked = all ? total : ticked.size
+  const choose = () =>
+    setChoosing({
+      what: all ? { filter: filters } : { ids: [...ticked] },
+      picked: all ? tp('pick.all', { count: f.number(picked) }) : tk('filters.selected', { count: f.number(picked) }),
+    })
 
   async function handleToggleActive(productId: string, currentActive: boolean) {
     const next = !currentActive
@@ -333,7 +340,7 @@ export default function ProductsTableClient({
     <>
       {picked > 0 && (
         <PickedBar all={all} number={picked} total={total} onAll={() => setAll(true)} onClear={() => pick(new Set())} className="mb-3">
-          <button type="button" onClick={() => setChoosing(true)} aria-haspopup="dialog" className={pickedCls}>
+          <button type="button" onClick={choose} aria-haspopup="dialog" className={pickedCls}>
             {tn('nav.groups.salesChannels')}
           </button>
         </PickedBar>
@@ -414,11 +421,13 @@ export default function ProductsTableClient({
 
       {choosing && (
         <SalesChannelsDialog
-          what={all ? { filter: filters } : { ids: [...ticked] }}
-          picked={all ? tp('pick.all', { count: f.number(picked) }) : tk('filters.selected', { count: f.number(picked) })}
+          {...choosing}
           onClose={changed => {
-            setChoosing(false)
-            if (changed) pick(new Set())
+            setChoosing(null)
+            if (!changed) return
+            pick(new Set())
+            // The filters may ask for what was just changed.
+            router.refresh()
           }}
         />
       )}
