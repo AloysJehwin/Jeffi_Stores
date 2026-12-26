@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import Popover from '@/components/ui/Popover'
 import { ChevronDown, ShoppingCart, Zap } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, ownWayText } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useRouter } from 'next/navigation'
@@ -615,8 +615,8 @@ export default function ProductActions({
                         }`}
                       >
                         {variant.stock_status === 'Out of Stock'
-                          ? t('optionOutOfStock', { name: variant.variant_name })
-                          : variant.variant_name}
+                          ? t('optionOutOfStock', { name: ownWayText(variant.variant_name, locale) })
+                          : <bdi>{variant.variant_name}</bdi>}
                       </button>
                     ))}
                   </div>
@@ -663,8 +663,8 @@ export default function ProductActions({
                           }`}
                         >
                           {sv.stock_status === 'Out of Stock'
-                            ? t('optionOutOfStock', { name: sv.sub_variant_name })
-                            : sv.sub_variant_name}
+                            ? t('optionOutOfStock', { name: ownWayText(sv.sub_variant_name, locale) })
+                            : <bdi>{sv.sub_variant_name}</bdi>}
                         </button>
                       ))}
                     </div>

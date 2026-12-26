@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
@@ -22,6 +22,7 @@ import { startBuyNow } from '@/lib/client/buy-now'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { ownWayText } from '@jeffi/i18n'
 import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface VariantImage {
@@ -206,6 +207,7 @@ export default function QuickAddPicker({
   const router = useLocaleRouter()
   const localize = useLocalizedHref()
   const t = useTranslations('storefront')
+  const locale = useLocale()
   const prices = useShopperPrices()
   const priceText = (n: number) => prices.amount(n, amount => t('product.price.rupees', { amount }))
   const { addToCart, cartItems } = useCart()
@@ -532,8 +534,8 @@ export default function QuickAddPicker({
                   }`}
                 >
                   {v.stock_status === 'Out of Stock'
-                    ? t('product.options.nameOutOfStock', { name: v.variant_name })
-                    : v.variant_name}
+                    ? t('product.options.nameOutOfStock', { name: ownWayText(v.variant_name, locale) })
+                    : <bdi>{v.variant_name}</bdi>}
                 </button>
               ))}
             </div>
@@ -564,8 +566,8 @@ export default function QuickAddPicker({
                     }`}
                   >
                     {sv.stock_status === 'Out of Stock'
-                      ? t('product.options.nameOutOfStock', { name: sv.sub_variant_name })
-                      : sv.sub_variant_name}
+                      ? t('product.options.nameOutOfStock', { name: ownWayText(sv.sub_variant_name, locale) })
+                      : <bdi>{sv.sub_variant_name}</bdi>}
                   </button>
                 ))}
               </div>

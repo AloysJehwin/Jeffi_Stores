@@ -102,6 +102,8 @@ describe('ProductActions', () => {
     mount({ variants: [variant('a'), variant('b', { price: 2360 })] })
     expect(screen.getByText('Select Size')).toBeInTheDocument()
     expect(screen.getAllByText('Rs. 1,180.00').length).toBeGreaterThan(0)
+    // Its own direction, so "250 g" stays "250 g" on an Arabic page.
+    expect(screen.getByRole('button', { name: 'Var b' }).querySelector('bdi')).toHaveTextContent('Var b')
     fireEvent.click(screen.getByRole('button', { name: 'Var b' }))
     expect(screen.getAllByText('Rs. 2,360.00').length).toBeGreaterThan(0)
   })

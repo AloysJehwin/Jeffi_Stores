@@ -238,7 +238,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
               {row('remark', t('bankTransfer.remarkLabel'), order.number)}
             </dl>
             <p className="mt-2 text-sm text-foreground-secondary">{t('bankTransfer.remark', { number: order.number })}</p>
-            {bank.instructions && <p className="mt-2 whitespace-pre-line break-words text-sm text-foreground-secondary">{bank.instructions}</p>}
+            {bank.instructions && <p dir="auto" className="mt-2 whitespace-pre-line break-words text-sm text-foreground-secondary">{bank.instructions}</p>}
           </div>
         ) : (
           <p className="text-sm text-red-600 dark:text-red-400">{t('bankTransfer.unavailable')}</p>

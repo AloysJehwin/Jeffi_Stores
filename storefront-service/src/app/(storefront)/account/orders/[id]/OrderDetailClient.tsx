@@ -1578,7 +1578,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         <div className="min-w-0">
                           <p className="font-medium text-foreground truncate">{item.product_name}</p>
                           {item.variant_name && (
-                            <p className="text-xs text-foreground-secondary">{item.variant_name}</p>
+                            <p className="text-xs text-foreground-secondary"><bdi>{item.variant_name}</bdi></p>
                           )}
                         </div>
                         <div className="text-end flex-shrink-0 ms-4">
@@ -1684,8 +1684,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                               <p className="text-sm font-medium text-foreground truncate">{item.productName}</p>
                               {item.variantName && (
                                 <p className="text-xs text-foreground-secondary">
-                                  {item.variantName}
-                                  {item.subVariantName ? ` / ${item.subVariantName}` : ''}
+                                  <bdi>{[item.variantName, item.subVariantName].filter(Boolean).join(' / ')}</bdi>
                                 </p>
                               )}
                               <p className="text-xs text-foreground-muted">
@@ -1969,12 +1968,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         )}
                         {item.variantName && (
                           <span className="ui-badge inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                            {item.variantName}
+                            <bdi>{item.variantName}</bdi>
                           </span>
                         )}
                         {item.subVariantName && (
                           <span className="ui-badge inline-flex items-center mt-1 ms-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                            {item.subVariantName}
+                            <bdi>{item.subVariantName}</bdi>
                           </span>
                         )}
                         <AddonLineList addons={addonRows(item.addons)} />

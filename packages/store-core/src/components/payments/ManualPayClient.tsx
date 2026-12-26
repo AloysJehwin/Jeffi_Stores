@@ -139,7 +139,7 @@ export function ManualMethodDetails({ method, amount, orderNumber, code }: { met
           )}
         </div>
       )}
-      {method.instructions && <p className="whitespace-pre-line break-words text-sm text-foreground-secondary">{method.instructions}</p>}
+      {method.instructions && <p dir="auto" className="whitespace-pre-line break-words text-sm text-foreground-secondary">{method.instructions}</p>}
       {notes.map(n => (
         // i18n-keys: checkout.manualPay.notes.*
         <p key={n} className="text-sm text-foreground-secondary">{t(`manualPay.notes.${n}`)}</p>

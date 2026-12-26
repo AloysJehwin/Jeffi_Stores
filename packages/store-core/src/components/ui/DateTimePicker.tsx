@@ -411,7 +411,7 @@ export default function DateTimePicker({
                     onClick={() => setMode('day')}
                     className="flex-1 py-1.5 max-md:min-h-control rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
                   >
-                    ← {tc('actions.back')}
+                    <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {tc('actions.back')}
                   </button>
                   <button
                     type="button"

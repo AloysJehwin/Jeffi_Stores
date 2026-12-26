@@ -4,7 +4,7 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import { announcesReduction, priorKey, shownPrior, type PriorPrice } from '@/lib/catalog/prior-price-shared'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { TIME_ZONE, calendarDay, formatDate, zonedToday } from '@jeffi/i18n'
+import { TIME_ZONE, calendarDay, formatDate, ownWayText, zonedToday } from '@jeffi/i18n'
 import { useLocalizedHref, useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useFlyToCart } from '@/contexts/FlyToCartContext'
@@ -734,12 +734,14 @@ function OptionChoices({
   setShowAll: (fn: (s: boolean) => boolean) => void
 }) {
   const t = useTranslations('storefront.product.options')
+  const locale = useLocale()
+  const soldOut = (name: string) => t('nameOutOfStock', { name: ownWayText(name, locale) })
   if (style === 'dropdown') {
     return (
       <select aria-label={label} value={selectedId ?? ''} onChange={e => onSelect(e.target.value)} className={`ui-input ${SELECT_CLS}`}>
         {items.map(o => (
           <option key={o.id} value={o.id}>
-            {o.inStock ? o.name : t('nameOutOfStock', { name: o.name })}
+            {o.inStock ? o.name : soldOut(o.name)}
           </option>
         ))}
       </select>
@@ -770,13 +772,13 @@ function OptionChoices({
                   {o.name.slice(0, 2)}
                 </span>
               )}
-              {o.name}
+              <bdi>{o.name}</bdi>
               {!o.inStock && <span className="sr-only">{` ${t('outOfStockTag')}`}</span>}
             </button>
           ) : (
             // phone-controls: keep (OPTION_CLS has the size)
             <button key={o.id} type="button" onClick={() => onSelect(o.id)} className={OPTION_CLS(selectedId === o.id, o.inStock)}>
-              {o.inStock ? o.name : t('nameOutOfStock', { name: o.name })}
+              {o.inStock ? <bdi>{o.name}</bdi> : soldOut(o.name)}
             </button>
           )
         )}

@@ -983,12 +983,12 @@ function CheckoutPage() {
                         <div className="flex flex-wrap gap-1 mt-1">
                           {buyNowItem.variantName && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                              {buyNowItem.variantName}
+                              <bdi>{buyNowItem.variantName}</bdi>
                             </span>
                           )}
                           {buyNowItem.subVariantName && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                              {buyNowItem.subVariantName}
+                              <bdi>{buyNowItem.subVariantName}</bdi>
                             </span>
                           )}
                         </div>
@@ -1113,12 +1113,12 @@ function CheckoutPage() {
                             <div className="flex flex-wrap gap-1 mt-1">
                               {item.variant && (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                                  {item.variant.variant_name}
+                                  <bdi>{item.variant.variant_name}</bdi>
                                 </span>
                               )}
                               {item.sub_variant && (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                                  {item.sub_variant.sub_variant_name}
+                                  <bdi>{item.sub_variant.sub_variant_name}</bdi>
                                 </span>
                               )}
                             </div>

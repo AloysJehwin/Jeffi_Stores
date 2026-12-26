@@ -926,12 +926,12 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       )}
                       {item.variantName && (
                         <span className="ui-badge inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                          {item.variantName}
+                          <bdi>{item.variantName}</bdi>
                         </span>
                       )}
                       {item.subVariantName && (
                         <span className="ui-badge inline-flex items-center mt-1 ms-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                          {item.subVariantName}
+                          <bdi>{item.subVariantName}</bdi>
                         </span>
                       )}
                       <AddonLineList

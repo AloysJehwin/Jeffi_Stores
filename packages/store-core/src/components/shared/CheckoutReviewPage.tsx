@@ -1374,12 +1374,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       <div className="flex flex-wrap gap-1 mt-1">
                         {buyNowItem.variantName && (
                           <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                            {buyNowItem.variantName}
+                            <bdi>{buyNowItem.variantName}</bdi>
                           </span>
                         )}
                         {buyNowItem.subVariantName && (
                           <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                            {buyNowItem.subVariantName}
+                            <bdi>{buyNowItem.subVariantName}</bdi>
                           </span>
                         )}
                       </div>
@@ -1526,12 +1526,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           <div className="flex flex-wrap gap-1 mt-1">
                             {item.variant && (
                               <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                                {item.variant.variant_name}
+                                <bdi>{item.variant.variant_name}</bdi>
                               </span>
                             )}
                             {item.sub_variant && (
                               <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                                {item.sub_variant.sub_variant_name}
+                                <bdi>{item.sub_variant.sub_variant_name}</bdi>
                               </span>
                             )}
                           </div>
@@ -1615,7 +1615,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   href={cartPath}
                   className="block text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
                 >
-                  ← {t('modifyCart')}
+                  <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t('modifyCart')}
                 </LocaleLink>
               )}
             </div>
@@ -2080,14 +2080,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   onClick={() => router.back()}
                   className="flex w-full min-h-11 items-center justify-center text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
                 >
-                  ← {t('goBack')}
+                  <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t('goBack')}
                 </button>
               ) : (
                 <LocaleLink
                   href={cartPath}
                   className="flex w-full min-h-11 items-center justify-center text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
                 >
-                  ← {t('backToCart')}
+                  <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t('backToCart')}
                 </LocaleLink>
               )}
 
