@@ -30,6 +30,7 @@ import { DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lo
 import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import { resnapshotPurchaseOrderSession } from './actions'
+import { linesProblem, refusal } from './problems'
 import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, readPoSuggestion, repriceLine } from '@/lib/purchasing/prefill'
 import SupplierProductsPanel, { type CataloguePick } from './_components/SupplierProductsPanel'
 import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
@@ -746,10 +747,14 @@ export default function NewPOPage() {
       setError(t('purchaseOrders.form.supplierRequired'))
       return
     }
-    setError('')
+    const problem = linesProblem(lineItems, t)
+    if (problem) {
+      setError(problem)
+      return
+    }
     setSaving(true)
-    const items = lineItems
-      .filter(it => it.product_id && parseFloat(it.quantity) > 0)
+    const sent = lineItems.filter(it => it.product_id)
+    const items = sent
       .map(it => ({
         product_id: it.product_id,
         variant_id: it.variant_id || null,
@@ -782,7 +787,8 @@ export default function NewPOPage() {
       })
       const json = await res.json()
       if (!res.ok) {
-        showToast(json.code === 'po_option_missing' ? t('purchaseOrders.form.optionMissing', { product: json.product }) : json.error || t('purchaseOrders.form.createFailed'), 'error')
+        const refused = refusal(json.fields, sent.map(it => lineItems.indexOf(it) + 1), t)
+        showToast(json.code === 'po_option_missing' ? t('purchaseOrders.form.optionMissing', { product: json.product }) : refused || json.error || t('purchaseOrders.form.createFailed'), 'error')
         setSaving(false)
         return
       }

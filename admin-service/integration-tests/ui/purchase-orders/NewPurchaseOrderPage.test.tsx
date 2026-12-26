@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { asAdmin } from '../_support'
 
 const push = vi.fn()
@@ -29,11 +29,17 @@ import { poSuggestionId } from '@/lib/purchasing/prefill'
 
 const json = (ok: boolean, body: unknown = {}) => ({ ok, status: ok ? 200 : 500, json: async () => body })
 const fetchMock = vi.fn()
+const line = (over: Record<string, unknown> = {}) => ({
+  id: 'l1', product_id: 'p1', variant_id: '', sub_variant_id: '', product_name: 'Hex bolt', sku: 'HB-1', quantity: '2', tax_rate: '18', hsn_code: '7318',
+  mrp: 0, sell_unit_label: '', sell_unit_dimension: 'count', purchase_unit: '', purchase_unit_factor: '1', line_total_incl_gst: '100', gst_inclusive: true, ...over,
+})
+const blank = { product_id: '', product_name: '', sku: '', quantity: '1', line_total_incl_gst: '' }
+let draftLines: any[]
 
 function route(url: string, init?: any) {
   const method = init?.method || 'GET'
   if (url === '/api/admin/inventory/po/draft/d1' && method === 'GET') {
-    return json(true, { draft: { supplier_id: 'sup1', order_date: '2026-03-01', expected_date: null, notes: '', status: 'draft', line_items: [] } })
+    return json(true, { draft: { supplier_id: 'sup1', order_date: '2026-03-01', expected_date: null, notes: '', status: 'draft', line_items: draftLines } })
   }
   if (url.startsWith('/api/admin/inventory/suppliers')) return json(true, { suppliers: [{ id: 'sup1', name: 'Acme Tools' }] })
   if (url === '/api/categories') return json(true, { categories: [] })
@@ -44,6 +50,7 @@ function route(url: string, init?: any) {
 describe('new purchase order page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    draftLines = []
     Object.assign(lockState, {
       lock: null, loaded: true, isMine: true, claimable: false, readOnly: false, closed: false, viewers: [], canTakeOver: false,
       canDiscard: true, busy: false, unsaved: null, setUnsaved: vi.fn(), release: vi.fn(), claim: vi.fn(), requestAccess: vi.fn(),
@@ -57,15 +64,50 @@ describe('new purchase order page', () => {
     vi.stubGlobal('fetch', fetchMock)
   })
 
-  it('creates the PO from its draft and leaves the edit session alone: publishing closed it on the server', async () => {
+  /** Opens the draft with these lines and submits it. */
+  async function submit(...lines: any[]) {
+    draftLines = lines
     render(asAdmin(<NewPOPage />, ['inventory:read', 'inventory:write']))
     const create = await screen.findByRole('button', { name: 'Create PO' })
     await waitFor(() => expect(create).toBeEnabled())
-    // Submitted, not clicked: the draft's empty line would fail the browser's own check of required fields.
     fireEvent.submit(create.closest('form')!)
+  }
+  const posted = () => fetchMock.mock.calls.filter(c => c[0] === '/api/admin/inventory/po' && c[1]?.method === 'POST')
+
+  it('names the item and what it lacks, and sends nothing', async () => {
+    await submit(line(), line({ id: 'l2', product_name: 'Washer', quantity: '' }))
+    await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Item 2: Quantity must be greater than 0', 'error'))
+    expect(posted()).toHaveLength(0)
+  })
+
+  it('asks for an item when none is picked, and for one whose product is gone to be picked again', async () => {
+    await submit(line(blank))
+    await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Add at least one line item', 'error'))
+    cleanup()
+    await submit(line({ product_id: null }))
+    await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Item 1: Pick the product again', 'error'))
+    expect(posted()).toHaveLength(0)
+  })
+
+  it("puts the server's refusal in words, by the items' numbers on the page", async () => {
+    const answers = [
+      { 'items.0.sub_variant_id': 'Invalid UUID', 'items.0.variant_id': 'Invalid UUID', 'items.1.line_total_incl_gst': 'Too small' },
+      { supplier_id: 'Invalid UUID' },
+    ]
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/admin/inventory/po' && init?.method === 'POST' ? { ok: false, status: 400, json: async () => ({ error: 'Validation failed', fields: answers.shift() }) } : route(url, init)
+    )
+    // The untouched first item is left out, so what the server calls 0 is item 2 here.
+    await submit(line(blank), line({ id: 'l2' }), line({ id: 'l3', product_id: 'p2' }))
+    await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Item 2: Pick the product again; Item 3 Line total: Too small', 'error'))
+    fireEvent.submit(screen.getByRole('button', { name: 'Create PO' }).closest('form')!)
+    await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Please select a supplier', 'error'))
+  })
+
+  it('creates the PO from its draft and leaves the edit session alone: publishing closed it on the server', async () => {
+    await submit(line())
     await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringContaining('/purchase-orders?tab=orders')))
-    const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/inventory/po' && c[1]?.method === 'POST')!
-    expect(JSON.parse(post[1].body)).toMatchObject({ supplier_id: 'sup1', draft_id: 'd1' })
+    expect(JSON.parse(posted()[0][1].body)).toMatchObject({ supplier_id: 'sup1', draft_id: 'd1', items: [{ product_id: 'p1', quantity: 2 }] })
     expect(editSession.save).not.toHaveBeenCalled()
   })
 

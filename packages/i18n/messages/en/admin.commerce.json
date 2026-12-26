@@ -4882,7 +4882,8 @@
       "price": "Price",
       "supplierCode": "Supplier code: {code}",
       "expectedFromLead": "From the supplier's lead time ({days, plural, one {{days} day} other {{days} days}})",
-      "optionMissing": "{product} has variants. Pick the one you are ordering."
+      "optionMissing": "{product} has variants. Pick the one you are ordering.",
+      "pickAgain": "Pick the product again"
     },
     "supplierProducts": {
       "title": "Products from {supplier}",
