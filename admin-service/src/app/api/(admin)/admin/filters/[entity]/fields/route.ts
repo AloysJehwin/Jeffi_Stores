@@ -3,7 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getAllBrands, getAllCategories } from '@/lib/queries/catalog'
 import { getSpecFilterFields } from '@/lib/catalog/product-attribute-filters'
-import { productChannel } from '@/lib/channels/product-channels'
+import { PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
 import { channelOfList, channelProductFields } from '@/lib/filters/fields/channel-products'
 import { productFields } from '@/lib/filters/fields/products'
 import { regionFields } from '@/lib/filters/region'
@@ -16,7 +16,7 @@ const PRODUCT_SCOPES = ['products:read', 'quotations:read', 'invoices:read', 'or
 
 // The product list's filter fields, built from the store's categories, brands and spec keys. Pickers list
 // active products only, so Status is left out. Prices carry the store's sign; abroad the GST rate and cash on delivery are left out.
-// A sales channel's products (`amazon.products`) have all of them, led by the channel's own two.
+// A sales channel's products (`amazon.products`) have all of them, led by the channel's own two, and on / not on the others.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ entity: string }> }) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -37,7 +37,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         ...cats.filter(c => c.parent_category_id === cat.id).map(sub => ({ value: sub.id, label: `— ${sub.name}` })),
       ])
     const brandOptions = ((brands || []) as { id: string; name: string }[]).map(b => ({ value: b.id, label: b.name }))
-    const all = productFields(categoryOptions, brandOptions, specFields, region.isIndia)
+    const others = channel ? PRODUCT_CHANNELS.filter(c => c !== channel && has(productChannel(c).readScope)) : []
+    const all = productFields(categoryOptions, brandOptions, specFields, region.isIndia, others)
     const fields = channel ? [...channelProductFields(channel), ...all] : all.filter(f => f.name !== 'is_active')
     // A store abroad with Ship24 connected keeps the way-back statuses its parcels can report.
     const shown = region.isIndia ? region : await import('@/lib/shipping/aggregators/ship24-account').then(m => m.withReturnLegs(region)).catch(() => region)

@@ -18,6 +18,8 @@ interface Entry {
   inactive?: boolean
   /** It doesn't tell the store what became of a product there. */
   silent?: boolean
+  /** The tab of its console with these products, where it isn't "products". */
+  tab?: string
 }
 
 const ENTRIES = {
@@ -25,7 +27,7 @@ const ENTRIES = {
   flipkart: { name: 'Flipkart', writeScope: 'flipkart:write', subOptions: true, off: 'inactive' },
   myntra: { name: 'Myntra', writeScope: 'myntra:write', subOptions: true, off: 'stock' },
   ajio: { name: 'AJIO', writeScope: 'ajio:write', subOptions: true, off: 'file' },
-  gmc: { name: 'Google', writeScope: 'merchant_sync:write', subOptions: false, off: 'feed', auto: true, inactive: true },
+  gmc: { name: 'Google', writeScope: 'merchant_sync:write', subOptions: false, off: 'feed', auto: true, inactive: true, tab: 'choice' },
   meta_ads: { name: 'Meta', writeScope: 'meta_ads:write', subOptions: false, off: 'feed', auto: true, silent: true },
 } as const satisfies Partial<Record<Channel, Entry>>
 
@@ -40,6 +42,12 @@ export const productChannel = (channel: ProductChannel): Entry & { path: string;
   path: CHANNEL_INFO[channel].path,
   readScope: CHANNEL_INFO[channel].readScope,
 })
+
+/** The channel's products in its console, with one of them searched for. */
+export function productsPath(channel: ProductChannel, search?: string | null): string {
+  const { path, tab = 'products' } = productChannel(channel)
+  return `${path}?${new URLSearchParams({ tab, ...(search ? { search } : {}) })}`
+}
 
 /** Where something the store lists on a channel stands there: `not_sent` is on its way, `blocked` can't go yet. */
 export const PRODUCT_STATES = ['live', 'sent', 'problem', 'not_sent', 'blocked'] as const

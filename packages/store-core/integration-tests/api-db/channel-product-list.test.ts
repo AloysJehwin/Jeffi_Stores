@@ -94,6 +94,26 @@ describe.skipIf(!API_DB_ENABLED)('the products of a sales channel (real DB)', ()
     expect([total, products.map((p: any) => p.id)]).toEqual([5, [ids.drill, ids.saw]])
   })
 
+  it('the Products page filters by any channel, in its rows, its counts and its export alike', async () => {
+    const { getFilteredProducts, getProductsSummary } = await import('@/lib/queries/catalog')
+    const { PRODUCTS_ENTITY } = await import('@/lib/filters/entities/products')
+    const page = async (on: Record<string, string>) => {
+      const q = filters.normalizeQuery(PRODUCTS_ENTITY, new URLSearchParams({ search: tag, ...on }))
+      const { products, total } = await getFilteredProducts({ search: tag, attributes: on, sort: 'name', dir: 'asc' })
+      expect([total, (await getProductsSummary(q)).total]).toEqual([products.length, products.length])
+      return products.map((p: any) => p.name.split(' ')[0])
+    }
+    await choice.setListed('amazon', { productIds: [ids.saw, ids.off] }, false, actor)
+    await choice.setListed('amazon', { units: [{ productId: ids.gloves, variantId: ids.l }] }, false, actor)
+    await choice.setListed('gmc', { productIds: [ids.drill, ids.off] }, false, actor)
+    expect(await page({ on_amazon: 'true' })).toEqual(['drill', 'gloves'])
+    // A digital product can't be sold there.
+    expect(await page({ on_amazon: 'false' })).toEqual(['ebook', 'off', 'saw'])
+    expect(await page({ on_amazon: 'false', on_gmc: 'true' })).toEqual(['saw'])
+    // The same in the list of another channel: what is on Google and not on Amazon yet.
+    expect(await shown('flipkart', { on_amazon: 'false', on_gmc: 'true' })).toEqual(['saw'])
+  })
+
   it('tells how many options are listed, and lists the products that are left out', async () => {
     await choice.setListed('flipkart', { productIds: [ids.saw] }, false, actor)
     await choice.setListed('flipkart', { units: [{ productId: ids.gloves, variantId: ids.l }] }, false, actor)

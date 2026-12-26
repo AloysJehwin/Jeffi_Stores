@@ -2,7 +2,7 @@ import { buildWhere, type FilterQuery } from '@jeffi/list-filters'
 import { queryOne, queryMany, queryCount, entityOrderBy, PRIOR_PRICE_SQL, OPTION_ORDER_SQL, SUB_OPTION_ORDER_SQL } from './shared'
 import { buildSearchClause, buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, type FilterParams } from '@/lib/catalog/product-attribute-filters'
-import { PRODUCTS_ENTITY, productQuickClauses } from '@/lib/filters/entities/products'
+import { PRODUCTS_ENTITY, onChannelConditions, productQuickClauses } from '@/lib/filters/entities/products'
 
 export async function getAllProducts() {
   const products = await queryMany(`
@@ -265,7 +265,7 @@ export async function getFilteredProducts(filters: {
   params.push(...quick.params)
   i = quick.nextIdx
   const attr = buildAttributeFilterClauses({ ...filters, ...filters.attributes }, i)
-  conditions.push(...attr.conditions)
+  conditions.push(...attr.conditions, ...onChannelConditions(filters.attributes ?? {}))
   params.push(...attr.params)
   i = attr.nextIdx
   if (filters.search) {

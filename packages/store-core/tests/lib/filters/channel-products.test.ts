@@ -7,6 +7,7 @@ import { buildWhere, normalizeQuery } from '@jeffi/list-filters'
 import { PRODUCT_CHANNELS } from '@/lib/channels/product-channels'
 import { getExport } from '@/lib/export/registry'
 import { channelOfList, channelProductFields } from '@/lib/filters/fields/channel-products'
+import { productFields } from '@/lib/filters/fields/products'
 import { getEntity } from '@/lib/filters/registry'
 import { filterContext } from '@/lib/filters/run'
 
@@ -16,6 +17,29 @@ const where = (channel: string, params: Record<string, string>, ctx?: Record<str
 
 beforeEach(() => {
   ready.waiting.mockClear()
+})
+
+describe('the sales channels as filters of the product list', () => {
+  it('are on or not on, one for each channel the viewer may see', () => {
+    const names = (channels: Parameters<typeof productFields>[4]) => productFields([], [], [], true, channels).filter(f => f.section === 'Sales channels')
+    expect(names([])).toEqual([])
+    expect(names(['amazon', 'gmc']).map(f => [f.name, f.label, f.options?.map(o => o.label)])).toEqual([
+      ['on_amazon', 'On Amazon', ['Listed', 'Not listed']],
+      ['on_gmc', 'On Google', ['Listed', 'Not listed']],
+    ])
+  })
+
+  it('work in every list made of the products, together with the others', () => {
+    for (const key of ['products', 'amazon.products']) {
+      const entity = getEntity(key)!
+      const q = normalizeQuery(entity, new URLSearchParams({ on_flipkart: 'true', on_gmc: 'false', on_myntra: 'maybe', on_ebay: 'true', stock: 'low' }))
+      expect(q).toEqual({ on_flipkart: 'true', on_gmc: 'false', stock: 'low' })
+      const own = buildWhere(entity, q, 1).conditions.filter(c => /channel_products/.test(c))
+      expect(own).toHaveLength(2)
+      expect(own[0]).toMatch(/^\([^]* AND EXISTS[^]*'flipkart'/)
+      expect(own[1]).toMatch(/^NOT \([^]* AND EXISTS[^]*'gmc'/)
+    }
+  })
 })
 
 describe('the products of a sales channel as a list', () => {
