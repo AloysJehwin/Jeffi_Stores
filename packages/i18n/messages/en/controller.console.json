@@ -4652,6 +4652,62 @@
       "ended": "This coupon has ended.",
       "taken": "An owner took it, so it cannot be deleted. End it instead.",
       "gone": "This coupon is no longer there."
+    },
+    "view": {
+      "link": "Link to share",
+      "hints": {
+        "active": "Send it to store owners: it opens the portal with this coupon.",
+        "notStarted": "Owners can take the coupon from {date}.",
+        "paused": "Nobody new can take the coupon while it is paused. Owners who took it keep it.",
+        "allTaken": "The limit of owners is reached. Raise it to let more of them take the coupon.",
+        "runOut": "Its last day is over. Set a later one to let more owners take it.",
+        "ended": "The coupon has ended for good. Owners who took it keep it."
+      },
+      "rules": "Rules",
+      "onlyPlans": "only {plans}",
+      "anyNumber": "Any number",
+      "atOnce": "At once",
+      "noLastDay": "No last day",
+      "noLimit": "No limit",
+      "days": "{count, plural, one {{count} day} other {{count} days}}",
+      "offered": "In the portal",
+      "offeredYes": "Offered by itself",
+      "offeredNo": "Only with the code",
+      "end": "End",
+      "endTitle": "End {code}?",
+      "endMessage": "Nobody new can take it from then on, and it cannot go on again. Owners who took it keep it.",
+      "deleteTitle": "Delete {code}?",
+      "deleteMessage": "Nobody took it yet. It cannot be brought back.",
+      "deleted": "Coupon {code} is deleted.",
+      "done": {
+        "active": "Owners can take the coupon again.",
+        "paused": "The coupon is paused.",
+        "ended": "The coupon has ended."
+      }
+    },
+    "takers": {
+      "title": "Who took it",
+      "empty": "Nobody took it yet.",
+      "noun": "owners",
+      "newest": "The newest {shown} of {total}.",
+      "owner": "Owner",
+      "uses": "What became of it",
+      "saved": "Discount",
+      "daysLeft": "Days left"
+    },
+    "sources": {
+      "link": "By the link",
+      "your_site": "In Your site",
+      "plan": "On the plan page",
+      "billing": "In Billing",
+      "offer": "Offered in the portal",
+      "staff": "By staff"
+    },
+    "uses": {
+      "open": "Open",
+      "held": "Held by a payment",
+      "used": "Used",
+      "over": "Not used in time"
     }
   },
   "support": {
