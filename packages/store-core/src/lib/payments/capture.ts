@@ -131,6 +131,10 @@ async function notifyOrderPaid(userId: string | null, orderId: string, announced
 /** A paid order linked to a WhatsApp chat gets its invoice and receipt there (never throws, never awaited). */
 const notifyChatPaid = (orderId: string) => void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(orderId)).catch(() => {})
 
+/** Money that came in before now (`p`; NULL = now, by order_paid_day()): never before its order. */
+const paidAtSql = (p: string) =>
+  `paid_at = CASE WHEN ${p}::timestamptz IS NULL THEN paid_at ELSE LEAST(GREATEST(${p}::timestamptz, created_at), NOW()) END`
+
 /** Clears the paid-for cart, as checkout does. */
 const CLEAR_CART = 'DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE'
 const ORDER_CURRENCY = orderCurrencySql('$1')
@@ -198,6 +202,8 @@ export async function markOrderPaid(opts: {
   insertIfMissing?: boolean
   /** Confirmed to the customer when it was placed (bank transfer): only the payment mail, and their cart stays. */
   announced?: boolean
+  /** When the money came in, for one that is confirmed later; now without it. */
+  paidAt?: Date | null
 }): Promise<'paid'> {
   const { record, paymentId } = opts
   const gateway = opts.gw?.gateway ?? 'razorpay'
@@ -211,9 +217,9 @@ export async function markOrderPaid(opts: {
     const upd = await client.query(
       `UPDATE orders SET payment_status = 'paid',
         status = CASE WHEN status = 'pending' THEN (CASE WHEN source = 'online' THEN $2 ELSE 'confirmed' END) ELSE status END,
-        updated_at = NOW()
+        ${paidAtSql('$3')}, updated_at = NOW()
        WHERE id = $1 AND payment_status != 'paid'`,
-      [orderId, placed]
+      [orderId, placed, opts.paidAt ?? null]
     )
     flipped = (upd.rowCount ?? 0) > 0
     const pu = await client.query(
@@ -257,8 +263,8 @@ export async function markOrderPaid(opts: {
   return 'paid'
 }
 
-/** Applies a captured payment to the store this runs in. 'unmatched': nothing here was waiting for it. */
-export async function applyCapturedPayment(payment: any, store: Store): Promise<CaptureOutcome> {
+/** Applies a captured payment to the store this runs in, `paidAt` when it is found late. 'unmatched': nothing here was waiting for it. */
+export async function applyCapturedPayment(payment: any, store: Store, paidAt?: Date | null): Promise<CaptureOutcome> {
   const rzpOrderId = payment.order_id
   const paymentId = payment.id
   const amountPaise = Number(payment.amount) || 0
@@ -322,11 +328,12 @@ export async function applyCapturedPayment(payment: any, store: Store): Promise<
     store,
     // Its order was confirmed to the customer when they chose bank transfer.
     announced: transfer || record.payment_method === 'bank_transfer',
+    paidAt,
   })
 }
 
 /** A payment-link payment: the order the link was made for is paid. */
-export async function applyLinkPayment(link: any, payment: any, store: Store): Promise<CaptureOutcome> {
+export async function applyLinkPayment(link: any, payment: any, store: Store, paidAt?: Date | null): Promise<CaptureOutcome> {
   const linkId = link?.id
   if (!linkId) return 'unmatched'
   const order = await queryOne(
@@ -349,9 +356,9 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
         payment_status = 'paid',
         status = CASE WHEN status = 'pending' THEN (CASE WHEN source = 'online' THEN $2 ELSE 'confirmed' END) ELSE status END,
         payment_link_status = 'paid',
-        updated_at = NOW()
+        ${paidAtSql('$3')}, updated_at = NOW()
        WHERE id = $1 AND payment_status != 'paid'`,
-      [order.id, placed]
+      [order.id, placed, paidAt ?? null]
     )
     flipped = (upd.rowCount ?? 0) > 0
     await client.query(
@@ -390,7 +397,7 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
 }
 
 /** A UPI QR payment (invoice QR): the order the QR was made for is paid. */
-export async function applyQrPayment(qr: any, payment: any, store: Store): Promise<CaptureOutcome> {
+export async function applyQrPayment(qr: any, payment: any, store: Store, paidAt?: Date | null): Promise<CaptureOutcome> {
   const qrId = qr?.id
   if (!qrId) return 'unmatched'
   const order = await queryOne<{
@@ -410,7 +417,7 @@ export async function applyQrPayment(qr: any, payment: any, store: Store): Promi
   if (!order) return 'unmatched'
   if (order.payment_status === 'paid') return 'already_paid'
 
-  const upd = await query(`UPDATE orders SET payment_status = 'paid', updated_at = NOW() WHERE razorpay_qr_id = $1 AND payment_status != 'paid'`, [qrId])
+  const upd = await query(`UPDATE orders SET payment_status = 'paid', ${paidAtSql('$2')}, updated_at = NOW() WHERE razorpay_qr_id = $1 AND payment_status != 'paid'`, [qrId, paidAt ?? null])
   const flipped = (upd.rowCount ?? 0) > 0
   // The QR entity has no payment list; the event's payment entity names the payment.
   const paymentId = payment?.id || qr.payments?.[0]?.razorpay_payment_id || null

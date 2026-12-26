@@ -13,11 +13,12 @@ import type { FinanceOverviewContract } from './overview-contract'
 import { aiTotals } from './ai-costs'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { LIVE_PAYOUT, OWED, RETURNED_COST, SALES_REFUNDS, SOLD, counterCost } from './money-back'
+import { moneyIn } from './money-in'
 import { gstTotals } from '@/lib/gst/invoice-set'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
-// Finance overview in SQL. Revenue, refunds and COGS follow getPLReport; cash in/out follow
-// getCashflow; receivables and payables follow getReceivablesAging / getPayables, with failed,
+// Finance overview in SQL. Revenue, refunds and COGS follow getPLReport, on the invoice's day; cash in/out follow
+// getCashflow, on the day the money came or went; receivables and payables follow getReceivablesAging / getPayables, with failed,
 // reversed or cancelled supplier payouts not counted as paid. Days are the store's business days, in its own zone.
 // A sale stays a sale when money goes back on it: the refund comes off on the day it went back (money-back.ts).
 
@@ -55,6 +56,10 @@ const salesCte = (a: number, b: number) => `
     FROM cash_sales cs
     WHERE cs.payment_status = 'paid' AND ${inIst('cs.created_at', a, b)}
   )`
+
+// Money that came in on sales, on the day it came in.
+const receivedCte = (a: number, b: number) => `
+  received AS (SELECT m.amount, ${istDay('m.at')} AS d FROM (${moneyIn()}) m WHERE ${inIst('m.at', a, b)})`
 
 // Money that went back on sales, on the day it went back; the cost of returned lines, on the day they came back.
 const backCte = (a: number, b: number) => `
@@ -97,9 +102,10 @@ const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTotals> {
   const row = await queryOne<Record<string, string | number | null>>(
-    `WITH ${salesCte(1, 2)}, ${backCte(1, 2)}, ${COST}
+    `WITH ${salesCte(1, 2)}, ${receivedCte(1, 2)}, ${backCte(1, 2)}, ${COST}
      SELECT
        (SELECT COALESCE(SUM(amount), 0) FROM sales) AS revenue,
+       (SELECT COALESCE(SUM(amount), 0) FROM received) AS inflow,
        (SELECT COUNT(*) FROM sales) AS orders,
        (SELECT COALESCE(SUM(amount), 0) FROM cost) - (SELECT COALESCE(SUM(amount), 0) FROM restocked) AS cogs,
        (SELECT COALESCE(SUM(amount), 0) FROM back) AS refunds,
@@ -113,6 +119,7 @@ export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTo
     [r.from, r.to, withGst]
   )
   const revenue = n(row?.revenue)
+  const inflow = n(row?.inflow)
   const refunds = n(row?.refunds)
   const netSales = revenue - refunds
   const cogs = n(row?.cogs)
@@ -130,11 +137,11 @@ export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTo
     cogs,
     gross_profit: netSales - cogs,
     gross_margin: cogs > 0 && netSales > 0 ? (netSales - cogs) / netSales : null,
-    inflow: revenue,
+    inflow,
     supplier_payments: supplier,
     refunds_out: refundsOut,
     outflow,
-    net_cash: revenue - outflow,
+    net_cash: inflow - outflow,
     refunds_issued: refunds,
     refunds_issued_count: n(row?.refunds_count),
     gst_output: gstOut,
@@ -143,12 +150,14 @@ export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTo
   }
 }
 
-export const SERIES_KEYS = ['revenue', 'cogs', 'supplier_payments', 'refunds_out'] as const
+export const SERIES_KEYS = ['revenue', 'cash_in', 'cogs', 'supplier_payments', 'refunds_out'] as const
 
 async function series(r: Range, b: Bucket) {
   const rows = await queryMany<{ b: string; k: string; v: string }>(
-    `WITH ${salesCte(1, 2)}, ${backCte(1, 2)}, ${COST}
+    `WITH ${salesCte(1, 2)}, ${receivedCte(1, 2)}, ${backCte(1, 2)}, ${COST}
      SELECT date_trunc($3::text, d)::date::text AS b, 'revenue' AS k, SUM(amount) AS v FROM sales GROUP BY 1
+     UNION ALL
+     SELECT date_trunc($3::text, d)::date::text, 'cash_in', SUM(amount) FROM received GROUP BY 1
      UNION ALL
      SELECT date_trunc($3::text, d)::date::text, 'cogs', SUM(amount) FROM cost GROUP BY 1
      UNION ALL
@@ -162,9 +171,8 @@ async function series(r: Range, b: Bucket) {
   )
   return fillSeries(r, b, SERIES_KEYS, rows).map(p => ({
     ...p,
-    cash_in: p.revenue,
     cash_out: p.supplier_payments + p.refunds_out,
-    net: p.revenue - p.supplier_payments - p.refunds_out,
+    net: p.cash_in - p.supplier_payments - p.refunds_out,
   }))
 }
 

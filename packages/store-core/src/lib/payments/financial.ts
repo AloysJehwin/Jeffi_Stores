@@ -3,6 +3,7 @@ import { buildSearchClause, buildVectorSearchClause } from '@/lib/catalog/search
 import { round2 } from '@/lib/catalog/gst'
 import { isMarketplaceSource } from '@/lib/marketplace/sources'
 import { LIVE_PAYOUT, RETURNED_COST, SALES_REFUNDS, SOLD, counterCost } from '@/lib/finance/money-back'
+import { moneyIn } from '@/lib/finance/money-in'
 import { inStoreDays, storeMonth } from '@/lib/finance/store-days'
 import { gstInvoices } from '@/lib/gst/invoice-set'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
@@ -314,20 +315,20 @@ export interface PLOptions {
 }
 
 // Sales in the store's days [$1, $2], by its month: orders that count as sales (lib/finance/money-back.ts) and paid counter
-// sales. A sale stays one when money goes back on it: the refund comes off in the month it went back. `cost` adds each
-// sale's cost of goods: a paid order's lines carry it, a refunded one's when its stock ledger shows what it took.
-const salesByMonth = (cost: boolean) => `
+// sales. A sale stays one when money goes back on it: the refund comes off in the month it went back. With each sale's
+// cost of goods: a paid order's lines carry it, a refunded one's when its stock ledger shows what it took.
+const SALES_BY_MONTH = `
   SELECT ${storeMonth('COALESCE(o.invoice_date, o.created_at)')} AS month, o.source, o.total_amount AS amount,
-    CASE WHEN o.payment_status = 'paid' THEN o.tax_amount ELSE 0 END AS tax${cost ? `,
+    CASE WHEN o.payment_status = 'paid' THEN o.tax_amount ELSE 0 END AS tax,
     CASE WHEN o.payment_status = 'paid' OR EXISTS (SELECT 1 FROM inventory_transactions t
         WHERE t.reference_type = 'order' AND t.reference_id = o.id AND t.transaction_type = 'sale')
       THEN (SELECT COALESCE(SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)), 0) FROM order_items oi
               JOIN products p ON p.id = oi.product_id LEFT JOIN product_variants pv ON pv.id = oi.variant_id WHERE oi.order_id = o.id)
-      ELSE 0 END AS cogs` : ''}
+      ELSE 0 END AS cogs
   FROM orders o
   WHERE ${SOLD('o')} AND ${inStoreDays('COALESCE(o.invoice_date, o.created_at)', '$1', '$2')}
   UNION ALL
-  SELECT ${storeMonth('cs.created_at')}, 'cash_sale', cs.total_amount, cs.tax_amount${cost ? `, ${counterCost('cs.id')}` : ''}
+  SELECT ${storeMonth('cs.created_at')}, 'cash_sale', cs.total_amount, cs.tax_amount, ${counterCost('cs.id')}
   FROM cash_sales cs
   WHERE cs.payment_status = 'paid' AND ${inStoreDays('cs.created_at', '$1', '$2')}`
 
@@ -344,7 +345,7 @@ export async function getPLReport(from: string, to: string, opts: PLOptions = {}
     queryMany<any>(
       `SELECT s.month, s.source, COALESCE(SUM(s.amount), 0) AS revenue, COALESCE(SUM(s.tax), 0) AS tax_collected,
          COUNT(*)::int AS order_count, COALESCE(SUM(s.cogs), 0) AS cogs
-       FROM (${salesByMonth(true)}) s GROUP BY 1, 2`,
+       FROM (${SALES_BY_MONTH}) s GROUP BY 1, 2`,
       [from, to]
     ),
 
@@ -490,8 +491,12 @@ export async function getPLReport(from: string, to: string, opts: PLOptions = {}
 
 export async function getCashflow(from: string, to: string): Promise<{ monthly: CashflowMonth[] }> {
   const [inRows, poRows, refundRows] = await Promise.all([
-    // Cash in: sales, by source
-    queryMany<any>(`SELECT s.month, s.source, COALESCE(SUM(s.amount), 0) AS amount FROM (${salesByMonth(false)}) s GROUP BY 1, 2`, [from, to]),
+    // Cash in: what came in on sales, in the month it came in, by source
+    queryMany<any>(
+      `SELECT ${storeMonth('m.at')} AS month, m.source, COALESCE(SUM(m.amount), 0) AS amount
+       FROM (${moneyIn()}) m WHERE ${inStoreDays('m.at', '$1', '$2')} GROUP BY 1, 2`,
+      [from, to]
+    ),
 
     // Cash out: PO / supplier bill payments
     queryMany<any>(

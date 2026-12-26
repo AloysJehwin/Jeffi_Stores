@@ -252,6 +252,20 @@ describe('POST /api/admin/invoices/drafts', () => {
     expect(orderInsertCall![1]).toContain('unpaid')
   })
 
+  it('keeps how a paid invoice was paid; credit says no way', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const kept = async (paymentMode: string) => {
+      const query = vi.fn(async (sql: string, _params?: unknown[]) => ({ rows: sql.includes('INSERT INTO orders') ? [{ id: 'ord-4', order_number: 'DFT-4' }] : [{ id: 'addr-1' }] }))
+      mockWithTx.mockImplementation(async (fn: any) => fn({ query }))
+      expect((await POST(makePostReq({ customerName: 'Jane', paymentMode, items: [] }))).status).toBe(200)
+      const [sql, params] = query.mock.calls.find(c => c[0].includes('INSERT INTO orders'))!
+      expect(sql).toMatch(/paid_via\s*\) VALUES/)
+      return params!.at(-1)
+    }
+    expect([await kept('upi'), await kept('credit')]).toEqual(['upi', null])
+  })
+
   it("names the address's country and stamps the store's currency, in India and in a German store", async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)

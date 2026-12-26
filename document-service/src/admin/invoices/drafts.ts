@@ -165,13 +165,13 @@ export async function POST(request: NextRequest) {
           subtotal, tax_amount, total_amount, discount_amount, shipping_amount,
           taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
           buyer_gstin, payment_status, status, source,
-          shipping_address_id, billing_address_id, notes, currency
+          shipping_address_id, billing_address_id, notes, currency, paid_via
         ) VALUES (
           $1, $2, $3, $4,
           $5, $6, $7, 0, 0,
           $8, $9, $10, $11, $12,
           $13, $14, 'draft', 'offline',
-          $15, $15, $16, (SELECT public.store_currency())
+          $15, $15, $16, (SELECT public.store_currency()), $17
         ) RETURNING id, order_number`,
         [
           orderNumber,
@@ -190,6 +190,7 @@ export async function POST(request: NextRequest) {
           paymentMode === 'credit' ? 'unpaid' : 'paid',
           addressId,
           notes || null,
+          paymentMode === 'credit' ? null : paymentMode,
         ]
       )
       const orderId = orderResult.rows[0].id

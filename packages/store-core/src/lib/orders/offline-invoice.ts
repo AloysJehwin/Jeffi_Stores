@@ -174,14 +174,14 @@ export async function createOfflineInvoice(
           taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
           buyer_gstin, payment_status, status, source,
           shipping_address_id, billing_address_id,
-          notes, currency
+          notes, currency, paid_via
         ) VALUES (
           $1, $2, $3, $4,
           $5, $6, $7, 0, 0,
           $8, $9, $10, $11, $12,
           $13, $14, $15, 'offline',
           $16, $16,
-          $17, public.store_currency()
+          $17, public.store_currency(), $18
         ) RETURNING id, order_number`,
         [
           orderNumber,
@@ -201,6 +201,7 @@ export async function createOfflineInvoice(
           saveAsDraft ? 'draft' : 'delivered',
           addressId,
           notes || null,
+          paymentMode === 'credit' ? null : paymentMode,
         ]
       )
       const orderId = orderResult.rows[0].id
@@ -314,7 +315,7 @@ export async function createOfflineInvoice(
 
 /** The paid-by-QR marks on an order, and its completed payment row (its transaction_id makes it once-only). */
 export async function recordQrPayment(client: { query: (sql: string, params?: any[]) => Promise<any> }, orderId: string, qr: QrPaymentRecord) {
-  await client.query(`UPDATE orders SET payment_status = 'paid', payment_mode = 'upi_qr', razorpay_qr_id = COALESCE($2, razorpay_qr_id), updated_at = NOW() WHERE id = $1`, [
+  await client.query(`UPDATE orders SET payment_status = 'paid', payment_mode = 'upi_qr', paid_at = NOW(), razorpay_qr_id = COALESCE($2, razorpay_qr_id), updated_at = NOW() WHERE id = $1`, [
     orderId,
     qr.razorpayQrId,
   ])

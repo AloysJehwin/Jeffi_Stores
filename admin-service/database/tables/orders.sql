@@ -150,6 +150,10 @@ CREATE TABLE public.orders (
     prices_include_tax boolean,
     -- A refund of this order is being sent since then: another waits (let go at its end, stale after five minutes).
     refund_started_at timestamp with time zone,
+    -- When the money came in, set by order_paid_day(); NULL = on the invoice's day (a typed invoice, a marketplace order).
+    paid_at timestamp with time zone,
+    -- How it was paid, where that differs from the order's terms (payment_mode); NULL = its payment says, or the terms.
+    paid_via character varying(50),
     CONSTRAINT orders_shipment_status_check CHECK (((shipment_status IS NULL) OR (shipment_status = ANY (ARRAY['created'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'delivery_attempted'::text, 'delivered'::text, 'rto_initiated'::text, 'rto_in_transit'::text, 'rto_out_for_return'::text, 'rto_delivered'::text]))))
 );
 

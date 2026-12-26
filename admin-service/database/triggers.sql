@@ -21,6 +21,14 @@ CREATE TRIGGER normalize_products_specifications BEFORE INSERT OR UPDATE OF spec
 
 
 --
+-- Name: orders orders_paid_day; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER orders_paid_day BEFORE INSERT OR UPDATE OF payment_status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.order_paid_day();
+
+
+
+--
 -- Name: orders orders_search_vector_trig; Type: TRIGGER; Schema: public; Owner: -
 --
 

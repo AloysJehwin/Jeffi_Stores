@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { useActionToast, SplitRow } from '@/components/admin/kit'
+import { SplitRow } from '@/components/admin/kit'
 import {
   Banner,
   Kpi,
@@ -27,6 +27,7 @@ import {
   useFinancePeriod,
   type FinanceOverviewContract,
 } from './finance'
+import { MarkPaidDialog, type UnpaidInvoice } from './MarkPaidDialog'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -34,7 +35,7 @@ import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-forma
 import Ltr from '@/components/ui/Ltr'
 
 // Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
-// each row deep-links into orders/customers and the mark-paid button hits the existing write route.
+// each row deep-links into orders/customers and the mark-paid button asks how and when it was paid.
 
 type Totals = { outstanding: number; invoice_count: number; overdue: number; avg_days: number }
 type AgingKey = 'd0_30' | 'd31_60' | 'd60_plus'
@@ -99,26 +100,10 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
   const india = useStoreIsIndia()
   const agingLabel = agingLabels(t)
   const canWrite = useCanWrite('financial:write')
-  const toast = useActionToast()
-  const [paying, setPaying] = useState<string | null>(null)
+  const [paying, setPaying] = useState<UnpaidInvoice | null>(null)
   const c = d.current
   const p = d.previous
   const agingTotal = d.by_aging.reduce((s, r) => s + r.amount, 0)
-
-  const markPaid = async (orderId: string) => {
-    setPaying(orderId)
-    try {
-      const r = await fetch(`/api/admin/orders/${orderId}/payment-status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ payment_status: 'paid' }),
-      })
-      toast.result({ ok: r.ok }, { success: t('financial.receivables.markedPaid'), error: t('financial.receivables.markPaidFailed') })
-      if (r.ok) onChanged()
-    } finally {
-      setPaying(null)
-    }
-  }
 
   const customerHref = (r: { user_id: string | null; order_id: string }) =>
     r.user_id ? ap(`/admin/customers/${r.user_id}/view`) : ap(`/admin/orders/${r.order_id}/view`)
@@ -177,13 +162,8 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       render: r =>
         canWrite ? (
           <div className="text-end">
-            <button
-              type="button"
-              className={btnGhost}
-              disabled={paying === r.order_id}
-              onClick={() => markPaid(r.order_id)}
-            >
-              {paying === r.order_id ? '…' : t('financial.receivables.markPaid')}
+            <button type="button" className={btnGhost} onClick={() => setPaying(r)}>
+              {t('financial.receivables.markPaid')}
             </button>
           </div>
         ) : null,
@@ -192,6 +172,16 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
 
   return (
     <div className="space-y-5 max-md:space-y-4">
+      {paying && (
+        <MarkPaidDialog
+          invoice={paying}
+          onClose={() => setPaying(null)}
+          onPaid={() => {
+            setPaying(null)
+            onChanged()
+          }}
+        />
+      )}
       <WidgetArea area="financial.receivables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}
