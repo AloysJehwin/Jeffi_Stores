@@ -114,7 +114,7 @@ async function listedOf(channel: ProductChannel, ids: string[]): Promise<string[
 /** What of these products is on sale there although the store doesn't list it; `theirs` of it can't be changed from here. */
 async function leftThere(channel: ProductChannel, ids: string[]): Promise<{ still: number; theirs: number }> {
   const row = await queryOne<{ still: number; theirs: number }>(
-    `SELECT COALESCE(sum(s.still), 0)::int AS still, COALESCE(sum(LEAST(s.still, s.theirs)), 0)::int AS theirs
+    `SELECT COALESCE(sum(s.still), 0)::int AS still, COALESCE(sum(s.kept), 0)::int AS theirs
        FROM products p CROSS JOIN LATERAL ${standingSql(channel)} s WHERE p.id = ANY($1::uuid[])`,
     [ids]
   )

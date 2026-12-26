@@ -23,7 +23,7 @@ const issueText = (list: string, worst: string, field: string) =>
 const byStatus = `(CASE m.status WHEN 'approved' THEN 'live' WHEN 'disapproved' THEN 'problem' WHEN 'pending' THEN 'sent' WHEN 'unknown' THEN 'sent' END)`
 
 function mirror(channel: ProductChannel, unit: ReturnType<typeof unitsSql>): Mirror {
-  const { silent, byFile } = productChannel(channel)
+  const { silent, off } = productChannel(channel)
   if (silent) return { join: '', state: 'NULL::text', reason: 'NULL::text', onSale: 'false', theirs: 'false' }
   if (channel === 'amazon')
     return {
@@ -46,7 +46,7 @@ function mirror(channel: ProductChannel, unit: ReturnType<typeof unitsSql>): Mir
   const stock = (condition: string) =>
     `EXISTS (SELECT 1 FROM marketplace_inventory_state i WHERE i.channel = m.channel AND i.marketplace_sku = m.marketplace_sku AND ${condition})`
   // A SKU matched with a listing is there once the marketplace took stock for it, or by the file it was sent with.
-  const matched = byFile ? `'live'` : `CASE WHEN ${stock('i.pushed_at IS NOT NULL AND i.push_error IS NULL')} THEN 'live' ELSE 'sent' END`
+  const matched = off === 'file' ? `'live'` : `CASE WHEN ${stock('i.pushed_at IS NOT NULL AND i.push_error IS NULL')} THEN 'live' ELSE 'sent' END`
   return {
     join: `LEFT JOIN marketplace_listings m ON m.channel = '${channel}' AND m.product_id = p.id
       AND m.variant_id IS NOT DISTINCT FROM ${unit.variantId} AND m.sub_variant_id IS NOT DISTINCT FROM ${unit.subVariantId}`,
@@ -83,6 +83,8 @@ export interface Standing {
   still: number
   /** The channel stores and ships it. */
   theirs: number
+  /** Of `still`: what it stores and ships, so that it stays on sale. */
+  kept: number
   /** The channel's words about a problem. */
   reason: string | null
 }
@@ -95,6 +97,7 @@ export function standingSql(channel: ProductChannel): string {
       ${count(`x.listed AND x.state = 'live'`)} AS live, ${count(`x.listed AND x.state = 'sent'`)} AS sent,
       ${count(`x.listed AND x.state = 'problem'`)} AS problem, ${count('x.listed AND x.state IS NULL')} AS missing,
       ${count('NOT x.listed AND (x.on_sale OR x.theirs)')} AS still, ${count('x.theirs')} AS theirs,
+      ${count('NOT x.listed AND x.theirs')} AS kept,
       min(x.reason) FILTER (WHERE x.listed AND x.state = 'problem') AS reason
     FROM (SELECT ${u.listed} AS listed, ${u.state} AS state, ${u.reason} AS reason, ${u.onSale} AS on_sale, ${u.theirs} AS theirs FROM ${u.from}) x)`
 }

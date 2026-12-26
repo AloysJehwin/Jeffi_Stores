@@ -106,7 +106,7 @@ describe('the products of a sales channel', () => {
       { action: 'choose', listed: true },
       { action: 'choose', listed: true, ids: [] },
       { action: 'choose', listed: true, ids: ['x'] },
-      { action: 'choose', listed: true, ids: Array(501).fill(P1) },
+      { action: 'choose', listed: true, ids: Array(5001).fill(P1) },
       { action: 'choose', listed: true, ids: [P1], filter: '' },
       { action: 'choose', ids: [P1] },
       { action: 'choose', listed: false, preview: true, units: [{ productId: P1, variantId: P2 }] },

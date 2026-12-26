@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Plug } from 'lucide-react'
 import ConnectionsGear, { type ConnectionState } from '@/components/admin/ConnectionsGear'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
+import ChannelProducts from '@/components/admin/channels/ChannelProducts'
 import ConversionsPanel from '@/components/admin/channels/ConversionsPanel'
 import { FieldMapButton } from '@/components/admin/channels/FieldMapDialog'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
@@ -15,7 +16,7 @@ import { PageHeader } from '@/components/admin/kit/layout'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
@@ -30,15 +31,16 @@ import SettlementsPanel from './SettlementsPanel'
 import { MarketplaceBodyLoading } from './skeletons'
 
 type Channel = MarketplaceConnectionStatus['channel']
-type Tab = 'overview' | 'import' | 'orders' | 'returns' | 'listings' | 'conversions' | 'brands' | 'inventory' | 'settlements' | 'alerts' | 'changes' | 'runs'
+type Tab = 'overview' | 'products' | 'import' | 'orders' | 'returns' | 'listings' | 'conversions' | 'brands' | 'inventory' | 'settlements' | 'alerts' | 'changes' | 'runs'
 
-const TABS: Tab[] = ['overview', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
+const TABS: Tab[] = ['overview', 'products', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
 
-// Template fill, photo packs, conversions and brand approvals need no seller credentials, so they work before connecting.
-const OPEN_TABS: Tab[] = ['listings', 'conversions', 'brands']
+// Choosing products, template fill, photo packs, conversions and brand approvals need no seller credentials, so they
+// work before connecting.
+const OPEN_TABS: Tab[] = ['products', 'listings', 'conversions', 'brands']
 
 // AJIO has no seller API, so its reports are imported here.
-const tabsFor = (channel: Channel): Tab[] => (channel === 'ajio' ? ['overview', 'import', ...TABS.slice(1)] : TABS)
+const tabsFor = (channel: Channel): Tab[] => (channel === 'ajio' ? ['overview', 'products', 'import', ...TABS.slice(2)] : TABS)
 
 const TITLE: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
 
@@ -48,7 +50,8 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
   const sp = useSearchParams()
   const t = useTranslations('admin.marketing')
   const title = TITLE[channel]
-  const tabs = tabsFor(channel)
+  const seesProducts = useHasScope('products:read')
+  const tabs = tabsFor(channel).filter(id => id !== 'products' || seesProducts)
   const tabParam = sp.get('tab') as Tab | null
   const [tab, setTabState] = useState<Tab>(tabParam && tabs.includes(tabParam) ? tabParam : 'overview')
   const [status, setStatus] = useState<MarketplaceConnectionStatus | null>(null)
@@ -104,7 +107,8 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
 
   function setTab(next: Tab) {
     setTabState(next)
-    const params = new URLSearchParams(sp.toString())
+    // The product list's filters are in the address too; to another tab they say something else.
+    const params = new URLSearchParams(tab === 'products' || next === 'products' ? '' : sp.toString())
     params.set('tab', next)
     router.push(`${ap(`/admin/${channel}`)}?${params.toString()}`, { scroll: false })
   }
@@ -177,6 +181,7 @@ function Body({
       />
     )
   }
+  if (tab === 'products') return <ChannelProducts channel={channel} tab="products" />
   if (tab === 'import') return <AjioReportImport />
   if (tab === 'alerts') return <ChannelAlerts channel={channel} />
   if (tab === 'changes') return <ChangeHistory channel={channel} />

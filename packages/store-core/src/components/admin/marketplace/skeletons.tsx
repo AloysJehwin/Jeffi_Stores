@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable, LoadingToolbar, LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
-import { ChannelPanelLoading, RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { ChannelPanelLoading, ChannelProductsLoading, RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
 
 // Loading shapes for the Myntra / AJIO consoles and their ads consoles. Server-safe (no client
 // imports), so the routes' loading.tsx and the client panels share them.
@@ -15,6 +15,7 @@ export const MARKETPLACE_INFO: Record<Channel, { title: string; description: str
 }
 export const MARKETPLACE_TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'products', label: 'Products' },
   { id: 'orders', label: 'Orders' },
   { id: 'returns', label: 'Returns' },
   { id: 'listings', label: 'Listings' },
@@ -130,6 +131,8 @@ export function MarketplaceTabLoading({ tab, channel }: { tab: string; channel?:
   const order = t('marketplace.columns.order')
   const status = t('marketplace.columns.status')
   switch (tab) {
+    case 'products':
+      return <ChannelProductsLoading channel={channel ?? 'flipkart'} />
     case 'import':
       return <LoadingSection title={t('marketplace.ajioReports.title')} lines={3} />
     case 'orders':
@@ -179,7 +182,7 @@ export function MarketplaceTabLoading({ tab, channel }: { tab: string; channel?:
 export function MarketplaceBodyLoading({ tab = 'overview', channel }: { tab?: string; channel?: Channel }) {
   const t = useTranslations('admin.marketing')
   const ids = MARKETPLACE_TABS.map(x => x.id)
-  if (channel === 'ajio') ids.splice(1, 0, 'import')
+  if (channel === 'ajio') ids.splice(2, 0, 'import')
   return (
     <>
       {/* i18n-keys: admin.marketing.marketplace.tabs.* */}

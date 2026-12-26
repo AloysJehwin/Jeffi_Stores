@@ -8,6 +8,8 @@ import type { AdminPageTab } from './types'
 const overview = (): AdminPageTab => ({ id: 'overview', label: 'Overview', keywords: ['summary', 'kpi'] })
 const drafts = (label = 'Drafts'): AdminPageTab => ({ id: 'drafts', label, keywords: ['unsaved', 'pending'] })
 const list = (label: string): AdminPageTab => ({ id: 'list', label })
+// The products a sales channel lists (ChannelProducts).
+const chosenProducts = (id = 'products'): AdminPageTab => ({ id, label: 'Products', keywords: ['choose', 'list', 'take off', 'catalogue'] })
 
 // Overview / list (/ drafts) pages that share the same tab strip.
 const overviewList = (listLabel: string): AdminPageTab[] => [overview(), list(listLabel)]
@@ -20,6 +22,7 @@ const overviewListDrafts = (listLabel: string, draftsLabel?: string): AdminPageT
 // Myntra / AJIO / Flipkart console (MarketplaceConsole).
 const marketplaceTabs = (): AdminPageTab[] => [
   overview(),
+  chosenProducts(),
   { id: 'orders', label: 'Orders' },
   { id: 'returns', label: 'Returns' },
   { id: 'listings', label: 'Listings', keywords: ['mapping', 'catalogue'] },
@@ -101,6 +104,7 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
 
   '/admin/amazon': [
     overview(),
+    chosenProducts(),
     { id: 'sales', label: 'Sales & payouts', keywords: ['revenue', 'settlements'] },
     { id: 'orders', label: 'Orders & stock' },
     { id: 'listings', label: 'Listings & push', keywords: ['catalogue', 'sync'] },

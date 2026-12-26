@@ -9,19 +9,24 @@ interface Entry {
   writeScope: string
   /** It sells sub-options one by one; for the others a choice ends at the option. */
   subOptions: boolean
-  /** Files are carried to it by hand: what is matched with a listing there is live, and nothing is sent from here. */
-  byFile?: boolean
+  /** What taking something off does there: its stock goes to 0 (and its listing is switched off), the next stock file
+   *  says 0 because files are carried there by hand, or it leaves the feed. */
+  off: 'stock' | 'inactive' | 'file' | 'feed'
+  /** What is chosen goes there with the next push; for the others somebody sends or exports it. */
+  auto?: boolean
+  /** It takes products that are switched off in the store, as out of stock. */
+  inactive?: boolean
   /** It doesn't tell the store what became of a product there. */
   silent?: boolean
 }
 
 const ENTRIES = {
-  amazon: { name: 'Amazon', writeScope: 'amazon:write', subOptions: true },
-  flipkart: { name: 'Flipkart', writeScope: 'flipkart:write', subOptions: true },
-  myntra: { name: 'Myntra', writeScope: 'myntra:write', subOptions: true },
-  ajio: { name: 'AJIO', writeScope: 'ajio:write', subOptions: true, byFile: true },
-  gmc: { name: 'Google', writeScope: 'merchant_sync:write', subOptions: false },
-  meta_ads: { name: 'Meta', writeScope: 'meta_ads:write', subOptions: false, silent: true },
+  amazon: { name: 'Amazon', writeScope: 'amazon:write', subOptions: true, off: 'stock', auto: true },
+  flipkart: { name: 'Flipkart', writeScope: 'flipkart:write', subOptions: true, off: 'inactive' },
+  myntra: { name: 'Myntra', writeScope: 'myntra:write', subOptions: true, off: 'stock' },
+  ajio: { name: 'AJIO', writeScope: 'ajio:write', subOptions: true, off: 'file' },
+  gmc: { name: 'Google', writeScope: 'merchant_sync:write', subOptions: false, off: 'feed', auto: true, inactive: true },
+  meta_ads: { name: 'Meta', writeScope: 'meta_ads:write', subOptions: false, off: 'feed', auto: true, silent: true },
 } as const satisfies Partial<Record<Channel, Entry>>
 
 export type ProductChannel = keyof typeof ENTRIES

@@ -6,11 +6,12 @@ import { useTranslations } from 'next-intl'
 import { Calculator, FileBarChart, RefreshCw, Trophy } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { ap } from '@/lib/shared/admin-path'
-import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { Banner, Tabs, api } from '@/components/admin/channels/ui'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
+import ChannelProducts from '@/components/admin/channels/ChannelProducts'
 import MarketplaceReturns from '@/components/admin/marketplace/MarketplaceReturns'
 import ConversionsPanel from '@/components/admin/channels/ConversionsPanel'
 import { FieldMapButton } from '@/components/admin/channels/FieldMapDialog'
@@ -20,9 +21,9 @@ import AmazonMerchantPanel from './AmazonMerchantPanel'
 import { AmazonTabLoading } from './skeletons'
 import { BuyboxView, FeesView, OrdersStockView, OverviewView, RepricerView, SalesView, SuppressedView } from './AmazonTabs'
 
-type Tab = 'overview' | 'sales' | 'orders' | 'returns' | 'listings' | 'conversions' | 'suppressed' | 'buybox' | 'fees' | 'repricer' | 'alerts' | 'changes' | 'runs'
+type Tab = 'overview' | 'products' | 'sales' | 'orders' | 'returns' | 'listings' | 'conversions' | 'suppressed' | 'buybox' | 'fees' | 'repricer' | 'alerts' | 'changes' | 'runs'
 
-const TABS: Tab[] = ['overview', 'sales', 'orders', 'returns', 'listings', 'conversions', 'suppressed', 'buybox', 'fees', 'repricer', 'alerts', 'changes', 'runs']
+const TABS: Tab[] = ['overview', 'products', 'sales', 'orders', 'returns', 'listings', 'conversions', 'suppressed', 'buybox', 'fees', 'repricer', 'alerts', 'changes', 'runs']
 const DATA_TABS = new Set<Tab>(['overview', 'sales', 'suppressed', 'buybox', 'fees', 'repricer'])
 const ALERT_PARAMS = ['minOffers', 'minMarginPct', 'hours', 'units']
 const RUN_KINDS = ['pricing', 'fees', 'orders', 'stock', 'reports']
@@ -32,7 +33,9 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab') as Tab | null
-  const [tab, setTabState] = useState<Tab>(tabParam && TABS.includes(tabParam) ? tabParam : 'overview')
+  const seesProducts = useHasScope('products:read')
+  const tabs = TABS.filter(id => id !== 'products' || seesProducts)
+  const [tab, setTabState] = useState<Tab>(tabParam && tabs.includes(tabParam) ? tabParam : 'overview')
   const [loaded, setLoaded] = useState<{ tab: string; data: any } | null>(null)
   const data = loaded?.tab === tab ? loaded.data : null
   const [error, setError] = useState<string | null>(null)
@@ -55,7 +58,8 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
 
   function setTab(next: Tab) {
     setTabState(next)
-    const params = new URLSearchParams(searchParams.toString())
+    // The product list's filters are in the address too; to another tab they say something else.
+    const params = new URLSearchParams(tab === 'products' || next === 'products' ? '' : searchParams.toString())
     params.set('tab', next)
     router.push(`${ap('/admin/amazon')}?${params.toString()}`, { scroll: false })
   }
@@ -74,14 +78,19 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
   }
 
   if (!connected) {
-    return <Banner ok={false}>{t('amazon.console.notConnected')}</Banner>
+    return (
+      <div className="space-y-4">
+        <Banner ok={false}>{t('amazon.console.notConnected')}</Banner>
+        {seesProducts && <ChannelProducts channel="amazon" tab="products" />}
+      </div>
+    )
   }
 
   return (
     <div className="space-y-4">
       <div data-tour="amazon.tabs">
       <Tabs
-        tabs={TABS.map(id => ({ id, label: t(`amazon.tabs.${id}`) }))}
+        tabs={tabs.map(id => ({ id, label: t(`amazon.tabs.${id}`) }))}
         value={tab}
         onChange={setTab}
         actions={
@@ -120,6 +129,8 @@ function Body({ tab, data, onChanged, reloadKey }: { tab: Tab; data: any; onChan
   switch (tab) {
     case 'overview':
       return <OverviewView d={data} />
+    case 'products':
+      return <ChannelProducts channel="amazon" tab="products" />
     case 'sales':
       return (
         <div className="space-y-5 max-md:space-y-4">

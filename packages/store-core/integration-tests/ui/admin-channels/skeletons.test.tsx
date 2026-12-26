@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { RangeLoading, TableSectionLoading, ChannelPanelLoading, CHANGE_COLUMNS, RUN_COLUMNS } from '@/components/admin/channels/skeletons'
+import { RangeLoading, TableSectionLoading, ChannelPanelLoading, ChannelProductsLoading, CHANGE_COLUMNS, RUN_COLUMNS } from '@/components/admin/channels/skeletons'
 
 describe('channel skeletons', () => {
   it('RangeLoading shows the preset labels', () => {
@@ -27,5 +27,12 @@ describe('channel skeletons', () => {
     rerender(<ChannelPanelLoading tab="runs" />)
     expect(screen.getByText('Job runs')).toBeInTheDocument()
     for (const c of RUN_COLUMNS) expect(screen.getByText(c)).toBeInTheDocument()
+  })
+
+  it('ChannelProductsLoading has the cards, and no state for a channel that tells none', () => {
+    const { rerender } = render(<ChannelProductsLoading channel="amazon" />)
+    for (const c of ['Chosen', 'Live', 'Problems', 'Waiting to be sent', 'State', 'On Amazon']) expect(screen.getAllByText(c).length, c).toBeGreaterThan(0)
+    rerender(<ChannelProductsLoading channel="meta_ads" />)
+    expect(screen.queryByText('State')).toBeNull()
   })
 })

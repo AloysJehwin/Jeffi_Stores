@@ -28,7 +28,7 @@ const WRITE_SCOPE: Record<ProductChannel, string> = {
 
 /** More products than this are sent after the answer. */
 const WAIT_FOR = 50
-const MAX_PICKED = 500
+const MAX_PICKED = 5_000
 const PROBLEMS_SHOWN = 50
 
 type Ctx = { params: Promise<{ channel: string }> }

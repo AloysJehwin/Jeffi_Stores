@@ -158,8 +158,15 @@ describe.skipIf(!API_DB_ENABLED)('the products of a sales channel (real DB)', ()
     expect(await shown('amazon', { listed: 'true' })).toEqual([])
     // Its stock there can't be set to 0, so it stays on sale.
     await db.query(`INSERT INTO amazon_inventory_state (sku, pushed_qty) VALUES ($1, 0), ($2, 0)`, [sku('s'), sku('m')])
-    expect((await list.channelProduct('amazon', ids.drill))!.product).toMatchObject({ still: 1, theirs: 1 })
-    expect((await list.channelProduct('amazon', ids.gloves))!.product).toMatchObject({ still: 0, theirs: 0 })
+    expect((await list.channelProduct('amazon', ids.drill))!.product).toMatchObject({ still: 1, theirs: 1, kept: 1 })
+    expect((await list.channelProduct('amazon', ids.gloves))!.product).toMatchObject({ still: 0, theirs: 0, kept: 0 })
+
+    // One option is Amazon's to ship and listed; the other one is off, and its stock is ours to set.
+    await db.query(`UPDATE amazon_listing_status SET summaries = '[{"fulfillmentChannel": "AMAZON"}]' WHERE sku = $1`, [sku('m')])
+    await db.query(`DELETE FROM amazon_inventory_state WHERE sku = $1`, [sku('s')])
+    await choice.setListed('amazon', { units: [{ productId: ids.gloves, variantId: ids.m }] }, true, actor)
+    expect((await list.channelProduct('amazon', ids.gloves))!.product).toMatchObject({ still: 1, theirs: 1, kept: 0 })
+    expect(await list.onSaleThere('amazon', { productIds: [ids.gloves, ids.drill] })).toEqual({ products: 2, there: 1, theirs: 1 })
   })
 
   it('Google: what can go and what cannot, each its own filter, and the numbers of the cards', async () => {

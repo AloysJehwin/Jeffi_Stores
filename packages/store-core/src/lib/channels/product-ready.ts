@@ -66,8 +66,7 @@ export async function heldBack(channel: ProductChannel, productIds: string[]): P
   return channel === 'gmc' ? googleHeld(productIds) : standardHeld(channel, productIds)
 }
 
-/** Google shows a product that is switched off in the store as out of stock; the others don't take it. */
-export const takesInactive = (channel: ProductChannel) => channel === 'gmc'
+export const takesInactive = (channel: ProductChannel) => !!productChannel(channel).inactive
 
 export interface Waiting {
   /** Something of it is listed, isn't there yet and can go. */

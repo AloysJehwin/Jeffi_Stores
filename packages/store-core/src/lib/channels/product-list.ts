@@ -53,6 +53,8 @@ export interface ChannelProduct {
   reason: string | null
   still: number
   theirs: number
+  /** Of `still`: what the channel stores and ships, so that it stays on sale. */
+  kept: number
 }
 
 interface ProductRow {
@@ -123,6 +125,7 @@ async function loadProducts(channel: ProductChannel, ids: string[]): Promise<{ p
         reason: (units.find(x => x.state === 'problem' && x.reason) ?? units.find(x => x.reason))?.reason ?? null,
         still: count(x => x.still),
         theirs: count(x => x.theirs),
+        kept: count(x => x.still && x.theirs),
       },
     }
   })
@@ -204,7 +207,7 @@ export async function onSaleThere(channel: ProductChannel, target: Exclude<Choic
   const picked = 'query' in target ? target.query : { sql: 'SELECT unnest($1::uuid[])', params: [target.productIds] }
   const row = await queryOne<{ products: number; there: number; theirs: number }>(
     `SELECT count(*)::int AS products, count(*) FILTER (WHERE s.live + s.sent > 0)::int AS there,
-            count(*) FILTER (WHERE s.listed > 0 AND s.theirs > 0)::int AS theirs
+            count(*) FILTER (WHERE s.theirs > s.kept)::int AS theirs
        FROM products p CROSS JOIN LATERAL ${standingSql(channel)} s
       WHERE p.id IN (${picked.sql})`,
     picked.params
