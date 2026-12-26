@@ -11,6 +11,7 @@ vi.mock('next/link', () => ({
 vi.mock('@/contexts/AdminHostContext', () => ({ useAdminHost: () => null }))
 
 import ProductPreviewDialog from '@/components/admin/product-preview/ProductPreviewDialog'
+import { readerLocale } from '../../../tests/helpers/next-intl'
 
 let region: Record<string, unknown> | undefined
 vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
@@ -54,6 +55,30 @@ describe('ProductPreviewDialog', () => {
     render(<ProductPreviewDialog product={{ id: 'p2', name: 'Coffee' }} onClose={() => {}} />)
     expect(await screen.findByText('From €10.90')).toBeInTheDocument()
     expect(screen.getByText('Base Price').nextElementSibling).toHaveTextContent('—')
+  })
+
+  it("writes an option's price as every other price: two decimals, abroad the reader's way", async () => {
+    const sub = { id: 's1', sub_variant_name: 'Ground', price: '11.5', inventory_quantity: 1, is_active: true }
+    const options = { has_variants: true, base_price: '0.00', variant_min_price: '10.90', product_variants: [
+      { id: 'v1', variant_name: '250 g', price: '10.90', inventory_quantity: 4, is_active: true, sub_variants: [] },
+      { id: 'v2', variant_name: '1 kg', price: '32.90', sub_variant_min_price: '11.5', inventory_quantity: 1, is_active: true, sub_variants: [sub] },
+    ] }
+    const prices = () => ['250 g', '1 kg', 'Ground'].map(name => screen.getByTitle(name).closest('tr')!.cells[2].textContent)
+    const open = async () => {
+      extra = options
+      const { unmount } = render(<ProductPreviewDialog product={{ id: 'p1', name: 'Mug' }} onClose={() => {}} />)
+      await screen.findByTitle('250 g')
+      return unmount
+    }
+    const unmount = await open()
+    expect(prices()).toEqual(['Rs. 10.90', 'From Rs. 11.50', 'Rs. 11.50'])
+    expect(screen.getByText('From Rs. 10.90')).toBeInTheDocument()
+    unmount()
+    region = GERMANY
+    readerLocale('de')
+    await open()
+    expect(prices().map(p => p!.replace(/\u00a0/g, ' '))).toEqual(['10,90 €', 'From 11,50 €', '11,50 €'])
+    readerLocale()
   })
 
   it('says when the product could not be loaded', async () => {

@@ -4,7 +4,6 @@ import React, { useEffect, useCallback, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { signOf } from '@/components/admin/kit/format'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Maximize2, Package, Star } from 'lucide-react'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
@@ -84,11 +83,12 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
   const tk = useTranslations('admin.kit')
   const tu = useTranslations('ui')
   const region = useStoreConfig().region
-  // India's preview has always read "Rs. 1,234.00"; a store abroad gets its currency's sign.
+  // India's preview has always read "Rs. 1,234.00"; a store abroad writes its own currency.
   const abroad = region?.isIndia === false
-  const rs = region && !region.isIndia ? signOf(region.currency) : 'Rs. '
-  const fromPrice = (price: string) =>
-    abroad ? tk('abroad.fromPrice', { price: `${rs}${price}` }) : t('shared.productPreview.fromPrice', { price })
+  const figure = (n: unknown) => f.number(Number(n || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const price = (n: unknown) => (abroad ? f.money(Number(n || 0)) : `Rs. ${figure(n)}`)
+  const fromPrice = (n: unknown) =>
+    abroad ? tk('abroad.fromPrice', { price: price(n) }) : t('shared.productPreview.fromPrice', { price: figure(n) })
   const host = useAdminHost()
   const [detail, setDetail] = useState<any>(null)
   const [failed, setFailed] = useState(false)
@@ -242,24 +242,16 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                   <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('shared.productPreview.price')}</p>
                   {p.has_variants ? (
                     <p className="text-xl font-bold text-foreground">
-                      {fromPrice(f.number(Number(p.variant_min_price || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+                      {fromPrice(p.variant_min_price)}
                     </p>
                   ) : (
                     <div className="flex items-baseline gap-3">
                       <p className="text-xl font-bold text-foreground">
-                        {rs}
-                        {f.number(Number(p.base_price || 0), {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        {price(p.base_price)}
                       </p>
                       {p.mrp && Number(p.mrp) > Number(p.base_price) && (
                         <p className="text-sm text-foreground-muted line-through">
-                          {rs}
-                          {f.number(Number(p.mrp), {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                          {price(p.mrp)}
                         </p>
                       )}
                     </div>
@@ -309,7 +301,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                     <p className="text-xs text-foreground-muted">{t('shared.productPreview.basePrice')}</p>
                     <p className="text-foreground font-medium">
                       {p.base_price && !p.has_variants
-                        ? `${rs}${f.number(Number(p.base_price), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        ? price(p.base_price)
                         : '—'}
                     </p>
                   </div>
@@ -488,9 +480,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                 </span>
                               </td>
                               <td className="px-3 py-2 text-end tabular-nums text-foreground">
-                                {hasSubs
-                                  ? fromPrice(f.number(vMinPrice))
-                                  : `${rs}${f.number(Number(v.price || 0))}`}
+                                {hasSubs ? fromPrice(vMinPrice) : price(v.price)}
                                 <InUnit>{perRow && words.packPrice(oneSet?.units[0], vMinPrice, pricesDiffer(subs))}</InUnit>
                               </td>
                               <td className="px-3 py-2 text-end tabular-nums text-foreground font-medium">
@@ -526,7 +516,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                     </span>
                                   </td>
                                   <td className="px-3 py-1.5 text-end tabular-nums text-foreground">
-                                    {sv.price ? `${rs}${f.number(Number(sv.price))}` : '—'}
+                                    {sv.price ? price(sv.price) : '—'}
                                     <InUnit>{perRow && words.packPrice(subUnits(sv.id)?.units[0], sv.price)}</InUnit>
                                   </td>
                                   <td className="px-3 py-1.5 text-end tabular-nums text-foreground font-medium">
