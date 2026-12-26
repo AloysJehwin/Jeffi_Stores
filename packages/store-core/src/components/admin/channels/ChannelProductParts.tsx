@@ -115,8 +115,8 @@ function Head({ p, children }: { p: ChannelProduct; children: ReactNode }) {
     <div className="flex min-w-0 items-center gap-3">
       <AdminImage src={p.image} alt="" wrapperClassName="relative h-10 w-10 shrink-0 overflow-hidden rounded-md" className="h-full w-full object-cover" />
       <div className="min-w-0 flex-1">
-        <Link href={ap(`/admin/products/${p.id}`)} title={p.name} className="block text-sm font-medium text-foreground hover:text-accent-500 max-md:line-clamp-2 md:max-w-[16rem] md:truncate lg:max-w-[20rem]">
-          {p.name}
+        <Link href={ap(`/admin/products/${p.id}`)} title={p.name} className="block text-sm font-medium text-foreground hover:text-accent-500 max-md:relative max-md:hit-44 md:max-w-[16rem] md:truncate lg:max-w-[20rem]">
+          <span className="max-md:line-clamp-2">{p.name}</span>
         </Link>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           <Sku sku={p.sku} />
@@ -296,7 +296,7 @@ export function ProductCard({
   const { silent } = productChannel(channel)
   const { p } = row
   return (
-    <div data-list-card="" className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-3">
+    <div data-list-card="" className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-3 max-md:p-4">
       <div className="flex items-start gap-3">
         {onPick && (
           <label className="relative hit-44 mt-3 inline-flex shrink-0">

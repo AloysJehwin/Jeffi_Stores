@@ -299,7 +299,7 @@ export default function AnalyticsDashboardClient({
 
       {ops}
 
-      <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+      <div className={`space-y-6 max-md:space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         <div className="space-y-3">
           <WidgetArea area="dashboard.kpis" tour="dashboard.kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <KpiCard label={t('dashboard.kpi.orders')} value={numStr(k.orders)} pct={k.ordersPct} spark={data.spark.orders} vsLabel={vsLabel} href={ap('/admin/orders', host)} />

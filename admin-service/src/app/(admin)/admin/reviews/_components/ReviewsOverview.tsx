@@ -428,7 +428,7 @@ export default function ReviewsOverview() {
                 </div>
                 <Link
                   href={a.href}
-                  className="shrink-0 text-xs font-medium text-accent-500 hover:underline whitespace-nowrap"
+                  className="shrink-0 text-xs font-medium text-accent-500 hover:underline whitespace-nowrap max-md:relative max-md:hit-44"
                 >
                   {a.action}
                 </Link>

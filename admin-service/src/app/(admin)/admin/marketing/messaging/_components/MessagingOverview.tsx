@@ -225,9 +225,9 @@ export default function MessagingOverview() {
                       <Link
                         href={ap(`/admin/marketing/messaging/${r.id}/view`)}
                         title={r.title}
-                        className="text-accent-500 hover:underline line-clamp-1"
+                        className="block text-accent-500 hover:underline max-md:relative max-md:hit-44"
                       >
-                        {r.title}
+                        <span className="line-clamp-1">{r.title}</span>
                       </Link>
                     ),
                   },

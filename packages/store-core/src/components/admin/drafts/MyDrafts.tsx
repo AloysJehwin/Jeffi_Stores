@@ -28,7 +28,7 @@ async function load(box: 'received' | 'sent', state: 'pending' | 'all'): Promise
 
 function Panel({ icon, title, count, children, tour }: { icon: ReactNode; title: string; count?: number; children: ReactNode; tour?: string }) {
   return (
-    <section data-tour={tour} className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+    <section data-tour={tour} data-card="" className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <div className="flex items-center gap-2">
         {icon}
         <span className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</span>

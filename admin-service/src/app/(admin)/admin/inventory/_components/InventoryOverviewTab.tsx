@@ -300,7 +300,7 @@ function AttentionList({ items }: { items: AttentionItem[] }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <p className="text-sm font-medium text-foreground">{it.title}</p>
-                  {it.external ? <a href={it.href}>{cta}</a> : <Link href={it.href}>{cta}</Link>}
+                  {it.external ? <a href={it.href} className="max-md:relative max-md:hit-44">{cta}</a> : <Link href={it.href} className="max-md:relative max-md:hit-44">{cta}</Link>}
                 </div>
                 {it.detail && <p className="text-xs text-foreground-secondary mt-0.5">{it.detail}</p>}
                 {it.items && it.items.length > 0 && (

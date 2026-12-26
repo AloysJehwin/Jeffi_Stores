@@ -32,7 +32,7 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
     <ChartCard
       title={t('products.analytics.traffic')}
       action={
-        <div role="group" aria-label={t('products.analytics.traffic')} className="inline-flex h-control items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5 max-md:p-1">
+        <div role="group" aria-label={t('products.analytics.traffic')} className="inline-flex h-control items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5 max-md:p-[3px]">
           {GRANULARITIES.map(g => (
             <button
               key={g}
@@ -91,7 +91,7 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
           ))}
         </div>
         {hasZeros && (
-          <button onClick={() => setShowZeros(v => !v)} className="font-medium text-accent-500 transition-colors hover:text-accent-600">
+          <button onClick={() => setShowZeros(v => !v)} className="font-medium text-accent-500 transition-colors hover:text-accent-600 max-md:relative max-md:hit-44">
             {showZeros ? t('products.analytics.hideZeroDays') : showAll}
           </button>
         )}

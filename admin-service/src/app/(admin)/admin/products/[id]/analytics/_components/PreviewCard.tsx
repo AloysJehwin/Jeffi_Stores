@@ -28,7 +28,7 @@ export function PreviewCard<T>({
   const [open, setOpen] = useState(false)
   const hasMore = rows.length > PREVIEW
   const more = hasMore && (
-    <button onClick={() => setOpen(true)} className={`w-full text-center text-xs text-foreground-muted transition-colors hover:text-foreground ${moreClassName}`}>
+    <button onClick={() => setOpen(true)} className={`w-full text-center text-xs text-foreground-muted transition-colors hover:text-foreground max-md:relative max-md:hit-44 ${moreClassName}`}>
       {t('products.analytics.more', { count: rows.length - PREVIEW })}
     </button>
   )
@@ -37,7 +37,7 @@ export function PreviewCard<T>({
       title={title}
       action={
         hasMore && (
-          <button onClick={() => setOpen(true)} className="text-xs font-medium text-accent-500 hover:text-accent-600">
+          <button onClick={() => setOpen(true)} className="text-xs font-medium text-accent-500 hover:text-accent-600 max-md:relative max-md:hit-44">
             {t('products.analytics.viewAll', { count: rows.length })}
           </button>
         )

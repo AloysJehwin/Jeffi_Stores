@@ -319,7 +319,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                           target="_blank"
                           rel="noopener noreferrer"
                           title={review.products.name}
-                          className="inline-flex min-w-0 items-center gap-1 text-xs text-accent-500 hover:underline font-medium max-w-[160px] sm:max-w-xs md:max-w-md"
+                          className="inline-flex min-w-0 items-center gap-1 text-xs text-accent-500 hover:underline font-medium max-w-[160px] sm:max-w-xs md:max-w-md max-md:relative max-md:hit-44"
                         >
                           <ExternalLink className="h-3 w-3 shrink-0" />
                           <span className="truncate">{review.products.name}</span>
