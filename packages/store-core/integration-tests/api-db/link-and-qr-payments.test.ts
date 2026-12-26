@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
-// DB-backed (jeffi_test): a payment link, or the QR on an invoice, that is paid pays its order and is recorded as its
-// payment. The store is the platform's own, so nothing is booked with Razorpay; what follows a paid order is left out.
+// DB-backed (jeffi_test): a payment link, the QR on an invoice, or a payment window (opened more than once, too) that is
+// paid pays its order and is recorded as its payment. The store is the platform's own, so nothing is booked with Razorpay; what follows a paid order is left out.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
@@ -60,5 +60,27 @@ describe.skipIf(!API_DB_ENABLED)('payment links and invoice QRs (real DB)', () =
       expect(await db.queryOne(`SELECT amount::float AS amount, status FROM payments WHERE order_id = $1`, [id])).toEqual({ amount: 590, status: 'completed' })
       expect(await externalRefundCeiling(id)).toBe(590)
     }
+  })
+
+  it.each([1, 2])('pays an order whose payment window was opened twice, by the payment of window %s', async paidIn => {
+    const { applyCapturedPayment } = await import('@/lib/payments/capture')
+    const ref = `twice_${paidIn}_${tag}`
+    const { id } = (await db.queryOne<{ id: string }>(
+      `INSERT INTO orders (order_number, status, payment_status, source, subtotal, total_amount) VALUES ($1, 'confirmed', 'unpaid', 'online', 590, 590) RETURNING id`,
+      [ref]
+    ))!
+    orders.push(id)
+    for (const n of [1, 2])
+      await db.query(
+        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, created_at)
+         VALUES ($1, 'razorpay', 'razorpay', $2, 590, 'pending', $3, NOW() - make_interval(hours => $4))`,
+        [id, `order_${ref}_${n}`, JSON.stringify({ razorpay_order_id: `order_${ref}_${n}` }), 3 - n]
+      )
+    expect(await applyCapturedPayment({ id: `pay_${ref}`, order_id: `order_${ref}_${paidIn}`, amount: 59000, status: 'captured' }, null)).toBe('paid')
+    expect(await db.queryOne(`SELECT payment_status FROM orders WHERE id = $1`, [id])).toEqual({ payment_status: 'paid' })
+    expect(await db.queryMany(`SELECT transaction_id, status FROM payments WHERE order_id = $1 ORDER BY status`, [id])).toEqual([
+      { transaction_id: `pay_${ref}`, status: 'completed' },
+      { transaction_id: `order_${ref}_${3 - paidIn}`, status: 'pending' },
+    ])
   })
 })

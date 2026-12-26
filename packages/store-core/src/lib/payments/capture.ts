@@ -211,6 +211,7 @@ export async function markOrderPaid(opts: {
   const { record, paymentId } = opts
   const gateway = opts.gw?.gateway ?? 'razorpay'
   const orderId = record.order_id
+  const session = opts.gatewayResponse.razorpay_order_id ?? opts.gatewayResponse.merchant_order_id ?? null
   // A storefront order starts where Site Controls says (pending, or confirmed and then processing).
   const placed = await placedOrderStatus()
   let flipped = false
@@ -225,12 +226,14 @@ export async function markOrderPaid(opts: {
       [orderId, placed, opts.paidAt ?? null]
     )
     flipped = (upd.rowCount ?? 0) > 0
+    // One row, that of the session that was paid: a payment window opened twice leaves one waiting each time.
     const pu = await client.query(
       `UPDATE payments
        SET transaction_id = $1, status = 'completed', amount = COALESCE($6::numeric, amount),
            gateway_response = $2, vpa = COALESCE($5, vpa), updated_at = NOW()
-       WHERE order_id = $3 AND payment_gateway = $4 AND status = 'pending'`,
-      [paymentId, JSON.stringify(opts.gatewayResponse), orderId, gateway, opts.gw?.vpa ?? null, opts.amount ?? null]
+       WHERE id = (SELECT id FROM payments WHERE order_id = $3 AND payment_gateway = $4 AND status = 'pending'
+                    ORDER BY transaction_id = $7::text DESC NULLS LAST, created_at DESC LIMIT 1)`,
+      [paymentId, JSON.stringify(opts.gatewayResponse), orderId, gateway, opts.gw?.vpa ?? null, opts.amount ?? null, session]
     )
     if (opts.insertIfMissing && !pu.rowCount) {
       await client.query(
