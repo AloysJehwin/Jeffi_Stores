@@ -229,7 +229,7 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
         cols={cols}
         rowKey={p => p.id}
         selectable={canWrite}
-        selection={{ selected, onChange: pick }}
+        selection={{ selected, all, onChange: pick }}
         exportKey={entity}
         noun={t('channelProducts.noun')}
         empty={t('channelProducts.empty')}

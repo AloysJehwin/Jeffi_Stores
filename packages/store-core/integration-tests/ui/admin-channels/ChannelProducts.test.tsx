@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 import ChannelProducts from '@/components/admin/channels/ChannelProducts'
+import { useExportRowsSnapshot } from '@/components/admin/export/export-rows'
 
 const product = (over: Record<string, unknown>) => ({
   id: 'p1', name: 'Drill', sku: 'DR-1', brand: 'Bosch', category: 'Tools', image: null, active: true, price: 1200, price_to: null, stock: 4, stock_status: 'In Stock',
@@ -176,6 +177,17 @@ describe('ChannelProducts', () => {
     ])
     await waitFor(() => expect(screen.queryByText(/that match the filters are selected/)).not.toBeInTheDocument())
     expect(toast()).toMatchObject({ text: '1 product is taken off Amazon.', action: { label: 'Send now' } })
+  })
+
+  it('gives the export the ticked rows, and with "all that match" everything', async () => {
+    const Exported = () => <output>{useExportRowsSnapshot('amazon.products').selected?.join() ?? 'everything'}</output>
+    api()
+    render(<><ChannelProducts channel="amazon" tab="products" /><Exported /></>)
+    await screen.findByText('Drill')
+    fireEvent.click(within(screen.getByText('Drill').closest('tr')!).getByRole('checkbox'))
+    expect(screen.getByRole('status')).toHaveTextContent('p1')
+    fireEvent.click(button('Select all 1,240 that match the filters'))
+    expect(screen.getByRole('status')).toHaveTextContent('everything')
   })
 
   it('sends the ticked ones, and says what was refused', async () => {
