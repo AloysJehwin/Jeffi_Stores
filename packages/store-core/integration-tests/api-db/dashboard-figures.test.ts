@@ -77,6 +77,7 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
     c = await db.getClient()
     await c.query('BEGIN')
     await c.query('TRUNCATE orders CASCADE')
+    await c.query('TRUNCATE expenses CASCADE')
     tx.client = c
   })
   afterEach(async () => {
@@ -183,6 +184,18 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
         await delivered('delivered', 'rejected')
         const f = (await q.getDashboardAnalytics('7d')).insights.fulfilment
         expect([f.returnRate, f.returnsInRange]).toEqual([66.7, 3])
+      })
+
+      it("counts the expenses of the range's store days only, though the database runs on UTC", async () => {
+        const spend = (back: number, amount: number) =>
+          sql(
+            `INSERT INTO expenses (expense_number, supplier_name, amount, total_amount, expense_date)
+             VALUES ($1, 'Dash supplier', $2, $2, (NOW() AT TIME ZONE ${TZ})::date - $3::int)`,
+            [`DASH-EXP-${tag}-${++seq}`, amount, back]
+          )
+        await spend(6, 40)
+        await spend(7, 1000)
+        expect((await q.getDashboardAnalytics('7d')).insights.cash.expenses).toBe(40)
       })
     })
   }

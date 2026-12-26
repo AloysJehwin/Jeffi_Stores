@@ -1,5 +1,5 @@
 import { BUSINESS_ORDER_SQL, queryOne, queryMany, queryCount, type AnalyticsRange } from './shared'
-import { getDashboardInsights, rangeDays, type DashboardInsights } from '@/lib/shared/dashboard-insights'
+import { getDashboardInsights, type DashboardInsights } from '@/lib/shared/dashboard-insights'
 import { DashboardStats } from '@/types'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { fulfilledSql } from '@/lib/orders/fulfilled-status'
@@ -501,7 +501,7 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         COUNT(*) FILTER (WHERE shipment_status = 'rto_delivered') AS rto_delivered
       FROM orders WHERE created_at >= ${startExpr} AND ${NOT_DRAFT}
     `),
-      getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr, days: rangeDays(range) }, paidRevenue),
+      getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr }, paidRevenue),
       // Previous-period trend, shifted forward by one period so each row lands on the current bucket it compares to.
       queryMany<Record<string, string>>(`
       SELECT ${name(`date_trunc('${bucket}', ${cut('created_at')} + INTERVAL '${interval}')`)} AS bucket,

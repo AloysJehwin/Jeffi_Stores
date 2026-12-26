@@ -12,7 +12,6 @@ vi.mock('@/lib/orders/fulfilled-status', () => ({
 }))
 vi.mock('@/lib/shared/dashboard-insights', () => ({
   getDashboardInsights: vi.fn().mockResolvedValue({}),
-  rangeDays: () => 30,
 }))
 
 import { getDashboardAnalytics, dashboardWindow } from '@/lib/queries/dashboard'

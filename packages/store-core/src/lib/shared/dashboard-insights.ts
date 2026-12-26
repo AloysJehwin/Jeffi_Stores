@@ -3,13 +3,11 @@ import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { STORE_TODAY, storeDay } from '@/lib/finance/store-days'
 import { gstTotals } from '@/lib/gst/invoice-set'
 import { fulfilledSql } from '@/lib/orders/fulfilled-status'
-import type { AnalyticsRange } from '@/lib/queries'
 
 export interface RangeWindow {
   startExpr: string
   prevStartExpr: string
   prevEndExpr: string
-  days: number
 }
 
 export interface DashboardInsights {
@@ -147,22 +145,6 @@ const ratio = (a: number, b: number, digits = 1): number | null =>
 const round1 = (v: number | null) => (v == null ? null : Math.round(v * 10) / 10)
 const round2 = (v: number | null) => (v == null ? null : Math.round(v * 100) / 100)
 
-export function rangeDays(range: AnalyticsRange): number {
-  switch (range) {
-    case 'today':
-      return 1
-    case '7d':
-      return 7
-    case '90d':
-      return 90
-    case 'month':
-      return Math.max(1, new Date().getDate())
-    case 'year':
-      return 365
-    default:
-      return 30
-  }
-}
 
 type PaidRevenue = { revenue: number; revenuePrev: number }
 
@@ -182,7 +164,8 @@ export async function getDashboardInsights(
   paid: PaidRevenue | Promise<PaidRevenue>
 ): Promise<DashboardInsights> {
   const { startExpr, prevStartExpr, prevEndExpr } = w
-  const days = Math.max(1, Math.floor(w.days))
+  // The store days the range holds, today included: the base of a daily rate.
+  const days = `GREATEST(1, ${STORE_TODAY} - ${storeDay(`(${startExpr})`)} + 1)`
   const prevWindow = `created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr}`
 
   const [
@@ -241,7 +224,7 @@ export async function getDashboardInsights(
         AVG(EXTRACT(EPOCH FROM (shipped_at - created_at)) / 3600) FILTER (WHERE shipped_at > created_at AND COALESCE(source, 'online') = 'online' AND ${prevWindow}) AS ship_hours_prev,
         AVG(EXTRACT(EPOCH FROM (delivered_at - shipped_at)) / 86400) FILTER (WHERE delivered_at > shipped_at AND COALESCE(source, 'online') = 'online' AND created_at >= ${startExpr}) AS deliver_days,
         COUNT(*) FILTER (WHERE delivered_at IS NOT NULL AND estimated_delivery_date IS NOT NULL AND created_at >= ${startExpr}) AS eta_total,
-        COUNT(*) FILTER (WHERE delivered_at IS NOT NULL AND estimated_delivery_date IS NOT NULL AND delivered_at::date <= estimated_delivery_date AND created_at >= ${startExpr}) AS eta_on_time,
+        COUNT(*) FILTER (WHERE delivered_at IS NOT NULL AND estimated_delivery_date IS NOT NULL AND ${storeDay('delivered_at')} <= estimated_delivery_date AND created_at >= ${startExpr}) AS eta_on_time,
         COUNT(*) FILTER (WHERE created_at >= ${startExpr}) AS orders_cur,
         COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND status = 'cancelled') AS cancelled_cur,
         COUNT(*) FILTER (WHERE ${prevWindow}) AS orders_prev,
@@ -314,7 +297,7 @@ export async function getDashboardInsights(
         (SELECT COUNT(*) FROM support_ai_actions WHERE kind = 'reply' AND status = 'pending' AND awaiting = 'admin') AS reply_approvals,
         (SELECT COUNT(*) FROM support_sessions WHERE created_at >= ${startExpr}) AS support_in_range,
         (SELECT AVG(EXTRACT(EPOCH FROM (closed_at - created_at)) / 3600) FROM support_sessions WHERE closed_at IS NOT NULL AND created_at >= ${startExpr}) AS support_hours,
-        (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress') AND due_date < CURRENT_DATE) AS overdue_tasks,
+        (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress') AND due_date < ${STORE_TODAY}) AS overdue_tasks,
         (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress')) AS open_tasks,
         (SELECT COUNT(*) FROM business_rfqs WHERE status = 'pending') AS pending_rfqs,
         (SELECT COUNT(*) FROM users WHERE created_at >= ${startExpr} AND COALESCE(is_guest, false) = false) AS signups,
@@ -355,11 +338,11 @@ export async function getDashboardInsights(
         COUNT(*) FILTER (WHERE s.units IS NULL AND st.qty > 0) AS slow_movers,
         COALESCE(SUM(st.value) FILTER (WHERE s.units IS NULL AND st.qty > 0), 0) AS slow_mover_value,
         COUNT(*) FILTER (WHERE s.units > 0) AS products_sold,
-        COUNT(*) FILTER (WHERE s.units > 0 AND st.qty > 0 AND st.qty / (s.units / ${days}.0) < 7) AS restock_soon,
+        COUNT(*) FILTER (WHERE s.units > 0 AND st.qty > 0 AND st.qty / (s.units / ${days}::numeric) < 7) AS restock_soon,
         COUNT(*) FILTER (WHERE s.units > 0 AND st.qty <= 0) AS selling_but_out,
-        (SELECT COUNT(*) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 30) AS expiring_batches,
-        (SELECT COALESCE(SUM(quantity_remaining), 0) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 30) AS expiring_qty,
-        (SELECT COUNT(*) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date < CURRENT_DATE) AS expired_batches
+        (SELECT COUNT(*) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date BETWEEN ${STORE_TODAY} AND ${STORE_TODAY} + 30) AS expiring_batches,
+        (SELECT COALESCE(SUM(quantity_remaining), 0) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date BETWEEN ${STORE_TODAY} AND ${STORE_TODAY} + 30) AS expiring_qty,
+        (SELECT COUNT(*) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date < ${STORE_TODAY}) AS expired_batches
       FROM stock st LEFT JOIN sold s ON s.product_id = st.id
     `),
     queryMany<Record<string, string>>(`
@@ -413,9 +396,9 @@ export async function getDashboardInsights(
       SELECT
         (SELECT COUNT(*) FROM cash_sales WHERE created_at >= ${startExpr} AND COALESCE(status, '') <> 'cancelled') AS cash_sales,
         (SELECT COALESCE(SUM(total_amount), 0) FROM cash_sales WHERE created_at >= ${startExpr} AND COALESCE(status, '') <> 'cancelled') AS cash_sales_value,
-        (SELECT COALESCE(SUM(total_amount), 0) FROM expenses WHERE expense_date >= (${startExpr})::date AND COALESCE(status, '') <> 'cancelled') AS expenses,
-        (SELECT COUNT(*) FROM expenses WHERE due_date < CURRENT_DATE AND COALESCE(status, '') NOT IN ('paid', 'cancelled')) AS overdue_bills,
-        (SELECT COALESCE(SUM(total_amount), 0) FROM expenses WHERE due_date < CURRENT_DATE AND COALESCE(status, '') NOT IN ('paid', 'cancelled')) AS overdue_bills_amt,
+        (SELECT COALESCE(SUM(total_amount), 0) FROM expenses WHERE expense_date >= ${storeDay(`(${startExpr})`)} AND COALESCE(status, '') <> 'cancelled') AS expenses,
+        (SELECT COUNT(*) FROM expenses WHERE due_date < ${STORE_TODAY} AND COALESCE(status, '') NOT IN ('paid', 'cancelled')) AS overdue_bills,
+        (SELECT COALESCE(SUM(total_amount), 0) FROM expenses WHERE due_date < ${STORE_TODAY} AND COALESCE(status, '') NOT IN ('paid', 'cancelled')) AS overdue_bills_amt,
         (SELECT COUNT(*) FROM quotations WHERE converted_order_id IS NULL AND COALESCE(status, '') NOT IN ('rejected', 'expired', 'cancelled', 'converted')) AS open_quotes,
         (SELECT COALESCE(SUM(total_amount), 0) FROM quotations WHERE converted_order_id IS NULL AND COALESCE(status, '') NOT IN ('rejected', 'expired', 'cancelled', 'converted')) AS open_quotes_value,
         (SELECT COUNT(*) FROM purchase_orders WHERE COALESCE(status, '') NOT IN ('received', 'cancelled', 'closed', 'completed')) AS open_pos,
