@@ -6,6 +6,8 @@ import {
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
+  OPTION_ORDER_SQL,
+  SUB_OPTION_ORDER_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
@@ -40,11 +42,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                  '[]'::json
                ),
                'sub_variants', COALESCE(
-                 (SELECT json_agg(sv ORDER BY sv.sub_variant_name)
+                 (SELECT json_agg(sv ORDER BY ${SUB_OPTION_ORDER_SQL})
                   FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true),
                  '[]'::json
                )
-             ) ORDER BY pv.variant_name
+             ) ORDER BY ${OPTION_ORDER_SQL}
            )
            FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true),
           '[]'::json

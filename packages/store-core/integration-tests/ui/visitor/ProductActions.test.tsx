@@ -133,6 +133,14 @@ describe('ProductActions', () => {
     expect(screen.getAllByText('Rs. 3,000.00').length).toBeGreaterThan(0)
   })
 
+  it('preselects the first option that can be bought, with that option\'s sub-option', () => {
+    const subs = [{ id: 's1', sub_variant_name: 'White', sku: 'S-W', price: 1300, mrp: null, price_ex_gst: null, stock_status: 'In Stock', is_active: true }]
+    mount({ variants: [variant('a', { price: 900, stock_status: 'Out of Stock' }), variant('b', { price: 2360, sub_variant_type: 'Colour', sub_variants: subs })] })
+    expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeEnabled()
+    expect(screen.getByText('Select Colour')).toBeInTheDocument()
+    expect(screen.getAllByText('Rs. 1,300.00').length).toBeGreaterThan(0)
+  })
+
   it('an out-of-stock selection disables both buy buttons', () => {
     mount({ variants: [variant('a', { stock_status: 'Out of Stock' })] })
     expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeDisabled()

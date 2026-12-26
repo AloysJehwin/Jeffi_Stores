@@ -216,3 +216,39 @@ describe('publishProductDraft — sub-variant UPDATE-by-id', () => {
     expect(sqls.some(s => s.includes('UPDATE product_sub_variants SET') && s.includes('sub_variant_name'))).toBe(true)
   })
 })
+
+describe('publishProductDraft — the order options were entered in', () => {
+  it('stamps new options and sub-options a microsecond apart, in the order of the list', async () => {
+    const draft = {
+      product_id: 'prod-1',
+      fields: baseFields(),
+      variants: [
+        { sku: 'SKU-M', variant_name: 'M', use_own_images: false, sub_variant_type_on: true },
+        { sku: 'SKU-S', variant_name: 'S', use_own_images: false, sub_variant_type_on: false },
+      ],
+      images: [],
+      sub_variants: [
+        { id: 'draft-sv-1', variant_id: V_ID, sku: 'SV-R', sub_variant_name: 'Rot', price: '10', is_active: true },
+        { id: 'draft-sv-2', variant_id: V_ID, sku: 'SV-B', sub_variant_name: 'Blau', price: '10', is_active: true },
+      ],
+      units: [],
+      variant_images: [],
+    }
+    mockQueryOne.mockResolvedValueOnce(draft as any)
+    mockClientQuery.mockImplementation((sql: string) => {
+      if (typeof sql === 'string' && sql.includes('is_active = true') && sql.includes('SELECT id FROM product_variants')) {
+        return Promise.resolve({ rows: [{ id: V_ID }] })
+      }
+      return Promise.resolve({ rows: [], rowCount: 0 })
+    })
+
+    await publishProductDraft('prod-1')
+
+    const calls = mockClientQuery.mock.calls.map((c: any[]) => ({ sql: String(c[0]), params: c[1] as unknown[] }))
+    const options = calls.find(c => c.sql.includes('INSERT INTO product_variants'))!
+    expect(options.sql).toMatch(/WITH ORDINALITY/)
+    expect(options.sql).toMatch(/NOW\(\) \+ [^,]*microsecond/)
+    const subs = calls.filter(c => c.sql.includes('INSERT INTO product_sub_variants'))
+    expect(subs.map(c => c.params.at(-1))).toEqual([0, 1])
+  })
+})

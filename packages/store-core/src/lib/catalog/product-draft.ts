@@ -711,8 +711,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          COALESCE(NULLIF(v->>'stock_decimal_precision','')::integer, 0), NULLIF(v->>'sell_unit_id','')::uuid,
          COALESCE(NULLIF(v->>'stock_status',''), 'In Stock'), NULLIF(v->>'subscription_price','')::numeric,
          COALESCE(v->'subscription_prices', '{}'::jsonb),
-         NULLIF(v->>'extra_delivery_days','')::integer, NULLIF(v->>'extra_delivery_charge','')::numeric, NOW(), NOW()
-       FROM jsonb_array_elements($2::jsonb) AS v
+         NULLIF(v->>'extra_delivery_days','')::integer, NULLIF(v->>'extra_delivery_charge','')::numeric, NOW() + n * interval '1 microsecond', NOW()
+       FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS e(v, n)
        ON CONFLICT (sku) DO UPDATE SET
          variant_name = EXCLUDED.variant_name, price = EXCLUDED.price,
          attributes = EXCLUDED.attributes, is_active = EXCLUDED.is_active,
@@ -990,7 +990,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
           [vid, keepIds]
         )
 
-        for (const sv of svsForVariant) {
+        for (const [at, sv] of svsForVariant.entries()) {
           let targetId: string | null = isNewSubVariant(sv) ? null : sv.id
           if (!targetId && sv.sku) {
             // A re-added name regenerates the SKU of its retired row: revive that row
@@ -1013,7 +1013,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                  price_ex_gst, mrp_ex_gst, attributes, is_active, inventory_quantity, discount_pct, stock_status,
                  weight_grams, length_cm, breadth_cm, height_cm, package_type, subscription_price,
                  subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23::varchar IS NOT NULL THEN NOW() END, $24, $25, NOW(), NOW())`,
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23::varchar IS NOT NULL THEN NOW() END, $24, $25, NOW() + $26::int * interval '1 microsecond', NOW())`,
               [
                 vid,
                 productId,
@@ -1040,6 +1040,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 trimOrNull(sv.gtin) ? 'manual' : null,
                 optionDeliveryColumns(sv)?.days ?? null,
                 optionDeliveryColumns(sv)?.charge ?? null,
+                at,
               ]
             )
           } else {

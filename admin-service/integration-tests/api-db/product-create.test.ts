@@ -81,4 +81,18 @@ describe.skipIf(!API_DB_ENABLED)('add a product (real DB)', () => {
       { gtin: null, gtin_source: null, dated: false },
     ])
   })
+
+  it('keeps the options in the order they were entered', async () => {
+    const option = { price: '118', mrp: '150', price_ex_gst: '100', weight_grams: '500', package_type: 'flat_poly_m' }
+    const id = await save({
+      has_variants: 'true',
+      variant_type: 'Size',
+      variants_json: JSON.stringify(['M', 'S', 'XL', 'L'].map(variant_name => ({ ...option, variant_name }))),
+    })
+    const rows = await db.queryMany<{ variant_name: string }>(
+      'SELECT variant_name FROM product_variants WHERE product_id = $1 ORDER BY created_at, variant_name',
+      [id]
+    )
+    expect(rows.map(r => r.variant_name)).toEqual(['M', 'S', 'XL', 'L'])
+  })
 })

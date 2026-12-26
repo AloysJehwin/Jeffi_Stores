@@ -98,6 +98,13 @@ describe('business ProductActions', () => {
     expect(screen.getByText('12% off')).toBeInTheDocument()
   })
 
+  it('opens on the first option that can be bought', () => {
+    const options = [variant({ price: 1760, stock_status: 'Out of Stock' }), variant({ id: 'v2', variant_name: 'White', sku: 'H-WHT', price: 1500 })]
+    render(<ProductActions {...base({ variants: options })} />)
+    expect(screen.getByText(/₹1,500\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Buy Now' })).toBeEnabled()
+  })
+
   it('drops the tax note and uses the ex-GST price when GST is off', () => {
     flags.gstEnabled = false
     render(<ProductActions {...base({ basePriceExGst: 847.46 })} />)
