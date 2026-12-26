@@ -192,7 +192,8 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
         if (input.action === 'approve') await a.approveReturn(input.externalReturnId, input.note)
         else if (input.action === 'reject') await a.declineReturn(input.externalReturnId, input.note ?? '')
         else if (input.action === 'receive') await a.returnReceived(input.externalReturnId)
-        else return { ok: false, message: 'eBay has no such step for a return.' }
+        // eBay has no check step: the check is recorded here only.
+        else if (input.action !== 'qc_pass' && input.action !== 'qc_fail') return { ok: false, message: 'eBay has no such step for a return.' }
         return { ok: true }
       } catch (e) {
         return { ok: false, message: e instanceof Error ? e.message : 'eBay refused this.' }

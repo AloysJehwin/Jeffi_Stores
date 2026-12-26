@@ -87,6 +87,13 @@ describe('eBay returns', () => {
     expect(await a.returnAction!({ externalReturnId: '5000012345', action: 'approve' })).toEqual({ ok: true })
     expect((await a.returnAction!({ externalReturnId: '5000012345', action: 'reject' })).message).toMatch(/Say why the return is refused/)
     expect(await a.returnAction!({ externalReturnId: '5000012345', action: 'reject', note: 'Worn, tags removed' })).toEqual({ ok: true })
+    // eBay has no check step: the check is recorded here and the stock follows.
+    expect(await a.returnAction!({ externalReturnId: '5000012345', action: 'qc_pass' })).toEqual({ ok: true })
+    expect(await a.returnAction!({ externalReturnId: '5000012345', action: 'qc_fail' })).toEqual({ ok: true })
+    const { actionSpecs } = await import('@/lib/marketplace/order-actions')
+    const offered = (status: any) => actionSpecs({ channel: 'ebay', status, logistics: 'self' }).map(x => x.action)
+    expect(offered('created')).toEqual([])
+    expect(offered('accepted')).toEqual(['ship'])
     expect(await a.returnAction!({ externalReturnId: '5000012345', action: 'receive' })).toEqual({ ok: true })
     expect(fake.callsTo('POST', '/graphql').map(c => c.body.variables.input)).toEqual([{ returnId: '5000012345' }, { returnId: '5000012345', declinationNote: 'Worn, tags removed' }, { returnId: '5000012345' }])
   })
