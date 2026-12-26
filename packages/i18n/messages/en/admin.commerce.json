@@ -3496,7 +3496,10 @@
       "markRefunded": "Mark as refunded {amount}",
       "abroad": {
         "manualNote": "Refund the customer directly, the way they paid, and record it here."
-      }
+      },
+      "busy": "A refund of this order is being sent. Wait a moment, then reload the page to see what went back.",
+      "alreadyRefunded": "This order was refunded meanwhile. Reload the page to see what went back.",
+      "partSent": "{sent} went back to the customer and {owed} is still owed. Record the rest on this order once it has gone back another way."
     },
     "mailLogs": {
       "sent": "Sent",
@@ -3994,7 +3997,11 @@
         "refundNext": "Return closed. Now refund the customer directly, the way they paid, and record it on this order.",
         "closeHint": "Close the return, then refund the customer directly, the way they paid, and record it on this order.",
         "close": "Close the return"
-      }
+      },
+      "unpaidPart": "This order isn't paid yet. When the customer has paid, mark the order paid and finish the return here, then record {amount} for what came back as refunded.",
+      "nothingPaid": "Return closed. Nothing was paid for this order, so nothing is owed.",
+      "partRefund": "Return closed. {sent} went back to the customer and {owed} is still owed. Record the rest on this order once it has gone back another way.",
+      "alreadyProcessed": "This return was processed meanwhile. Reload the page to see it."
     },
     "view": {
       "recordStatus": {

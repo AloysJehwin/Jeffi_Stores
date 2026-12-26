@@ -7,17 +7,19 @@ import type { Order, RefundBreakdown, ReturnRequest } from './shared'
 
 const sum = (n: number | string) => money(parseFloat(String(n)), 'loose2')
 
-/** The cancellation and return status notes for the order's current status. `refundSent` false: a refund still owed. */
+/** The cancellation and return status notes for the order's current status. `refundSent` false: a refund still owed; `nothingPaid`: nothing is. */
 export function StatusNotices({
   order,
   returnRequest,
   refundBreakdown,
   refundSent,
+  nothingPaid,
 }: {
   order: Order
   returnRequest: ReturnRequest | null
   refundBreakdown: RefundBreakdown
   refundSent?: boolean | null
+  nothingPaid?: boolean
 }) {
   const router = useRouter()
   const tr = useTranslations('mobile.returns')
@@ -65,6 +67,8 @@ export function StatusNotices({
                 ),
               })}
             </Text>
+          ) : nothingPaid ? (
+            tr('status.nothingOwed')
           ) : refundBreakdown && refundBreakdown.netRefund <= 0 && refundBreakdown.charge > 0 ? (
             tr('status.chargeOnly', { charge: sum(refundBreakdown.charge), gross: sum(refundBreakdown.grossRefund) })
           ) : refundSent === false ? (

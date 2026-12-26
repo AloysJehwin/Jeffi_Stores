@@ -299,6 +299,7 @@ describe('POST /api/orders/[id]/refund', () => {
     vi.mocked(claimRefund).mockResolvedValueOnce({ status: 'cancelled', payment_status: 'refunded' })
     const res = await POST(makeRequest() as any, PARAMS)
     expect(res.status).toBe(409)
+    expect((await res.json()).code).toBe('already_refunded')
     expect(releaseRefund).toHaveBeenCalledWith('order-123')
   })
 

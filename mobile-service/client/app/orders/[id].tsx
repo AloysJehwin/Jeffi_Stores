@@ -70,6 +70,7 @@ export default function OrderDetailScreen() {
   const monthlyLimitReached = !!returnQ.data?.monthlyLimitReached
   const refundBreakdown = returnQ.data?.refundBreakdown ?? null
   const refundSent = returnQ.data?.refundSent ?? null
+  const nothingPaid = !!returnQ.data?.nothingPaid
 
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
@@ -334,7 +335,7 @@ export default function OrderDetailScreen() {
 
               {showCancelConfirm && <CancelConfirm unpaidPending={unpaidPending} busy={isCancelling} onConfirm={handleCancelOrder} onKeep={() => setShowCancelConfirm(false)} />}
 
-              <StatusNotices order={order} returnRequest={returnRequest} refundBreakdown={refundBreakdown} refundSent={refundSent} />
+              <StatusNotices order={order} returnRequest={returnRequest} refundBreakdown={refundBreakdown} refundSent={refundSent} nothingPaid={nothingPaid} />
 
               {a && (
                 <AdjustmentNotice

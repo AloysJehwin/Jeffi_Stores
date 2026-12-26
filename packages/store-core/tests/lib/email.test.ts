@@ -964,6 +964,13 @@ describe('email.ts', () => {
       expect(html).toContain('ORD-099')
     })
 
+    it('closes a return on an order nothing was paid for saying nothing is owed', async () => {
+      await sendReturnStatusEmail('cust@example.com', 'Alice', 'ORD-010', 'id-10', 'closed_unpaid')
+      const { html, subject } = mockSendAuditedMail.mock.calls[0][0]
+      expect(subject).toBe('Your Return Is Complete — Order #ORD-010')
+      expect(html).toContain('Nothing was paid for this order, so nothing is owed.')
+    })
+
     it('omits replacement order number paragraph when absent', async () => {
       await sendReturnStatusEmail('cust@example.com', 'Alice', 'ORD-010', 'id-10', 'replacement_created')
       const { html } = mockSendAuditedMail.mock.calls[0][0]

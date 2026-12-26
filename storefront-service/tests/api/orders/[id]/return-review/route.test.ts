@@ -1130,6 +1130,7 @@ describe('POST /api/orders/[id]/return-review — money still owed, unpaid order
     rows([], [{ id: 'pmt-1', transaction_id: 'pay_abc', amount: '500', gateway_response: '{}' }])
     const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
     expect(res.status).toBe(409)
+    expect((await res.json()).code).toBe('already_processed')
     expect(refund).not.toHaveBeenCalled()
     expect(releaseRefund).toHaveBeenCalledWith('order-123')
   })
@@ -1161,7 +1162,17 @@ describe('POST /api/orders/[id]/return-review — money still owed, unpaid order
     expect(await res.json()).toMatchObject({ newStatus: 'returned', nothingPaid: true, refunded: false })
     expect(refund).not.toHaveBeenCalled()
     expect(claimRefund).not.toHaveBeenCalled()
+    expect(email.sendReturnStatusEmail).toHaveBeenCalledWith('test@example.com', 'Test User', 'ORD-001', 'order-123', 'closed_unpaid')
     expect(orderStock.restoreOrderStock).toHaveBeenCalledWith('order-123', undefined, [{ orderItemId: 'oi-1', quantity: 1 }])
+  })
+
+  it('a paid return closed by hand sends no nothing-owed mail', async () => {
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(false as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(RECEIVED).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    rows([line()])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(await res.json()).not.toHaveProperty('nothingPaid')
+    expect(email.sendReturnStatusEmail).not.toHaveBeenCalled()
   })
 
   it('a replacement on an unpaid order goes out for nothing and the order goes back to delivered', async () => {

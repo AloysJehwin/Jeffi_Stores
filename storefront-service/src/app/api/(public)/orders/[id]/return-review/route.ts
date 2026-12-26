@@ -263,7 +263,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           if (!now) return NextResponse.json({ error: REFUND_BUSY, code: 'refund_busy' }, { status: 409 })
           try {
             if (now.status !== 'return_received') {
-              return NextResponse.json({ error: 'This return was processed meanwhile. Reload the page to see it.' }, { status: 409 })
+              return NextResponse.json({ error: 'This return was processed meanwhile. Reload the page to see it.', code: 'already_processed' }, { status: 409 })
             }
             // Refund EVERY completed Razorpay payment on the order — the initial charge AND any
             // later top-ups (e.g. a variant-change collection) — spreading netRefundAmount across
@@ -435,6 +435,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await queueAdsConversion(orderId, order)
 
         const stockWarnings = await putBack()
+
+        if (unpaid && userEmail && userName) sendReturnStatusEmail(userEmail, userName, order.order_number, orderId, 'closed_unpaid').catch(() => {})
 
         completeAutoTask('inspect_refund', orderId, { actorAdminId: admin.adminId }).catch(() => {})
 

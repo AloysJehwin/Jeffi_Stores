@@ -20,6 +20,7 @@ const RETURN_KEYS: Record<ReturnEmailEvent, string> = {
   rejected: 'rejected',
   received: 'received',
   replacement_created: 'replacement',
+  closed_unpaid: 'closedUnpaid',
 }
 
 export async function sendReturnStatusEmail(
@@ -98,6 +99,11 @@ export async function sendReturnStatusEmail(
       <p class="muted" style="text-align:center;"><a href="${orderLink}">${t('replacement.originalLink')}</a></p>`
           : `<a href="${orderLink}" class="button">${t('replacement.viewOriginal')}</a></div>`
       }
+    `,
+      closed_unpaid: `
+      <p>${intro('closedUnpaid')}</p>
+      <p>${t('closedUnpaid.nothingOwed')}</p>
+      ${viewOrder}
     `,
     }
 

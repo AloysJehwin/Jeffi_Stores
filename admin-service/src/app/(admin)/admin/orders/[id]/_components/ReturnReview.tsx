@@ -52,6 +52,10 @@ interface ReturnReviewProps {
   currency?: string | null
   /** A request stored before its discount counted can ask for more: the total shown stops at it. */
   orderTotal?: number
+  /** Part of an order that isn't paid comes back for a refund: it waits for the payment, then gives back this. */
+  unpaidPart?: { amount: number } | null
+  /** The refund return closed on an order nothing was paid for. */
+  nothingPaid?: boolean
 }
 
 // English: goes into the AI prompt. The screen shows the translated labels.
@@ -63,7 +67,7 @@ const REASON_LABELS: Record<string, string> = {
   other: 'Other',
 }
 
-export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency, orderTotal = Infinity }: ReturnReviewProps) {
+export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency, orderTotal = Infinity, unpaidPart, nothingPaid }: ReturnReviewProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
@@ -219,6 +223,9 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           setError(t('orders.returnReview.variantGone'))
           return
         }
+        if (data.code === 'unpaid_part') throw new Error(t('orders.returnReview.unpaidPart', { amount: whole(Number(data.amount) || 0) }))
+        if (data.code === 'refund_busy') throw new Error(t('orders.refund.busy'))
+        if (data.code === 'already_processed') throw new Error(t('orders.returnReview.alreadyProcessed'))
         throw new Error(data.error || t('orders.returnReview.failed'))
       }
 
@@ -241,6 +248,10 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
       } else if (action === 'process') {
         if (data.replacementOrderNumber) {
           toast.success(t('orders.returnReview.replacementCreated', { number: String(data.replacementOrderNumber) }))
+        } else if (data.nothingPaid) {
+          toast.success(t('orders.returnReview.nothingPaid'))
+        } else if (Number(data.stillOwed) > 0) {
+          toast.warning(t('orders.returnReview.partRefund', { sent: whole(Number(data.refundedAmount) || 0), owed: whole(Number(data.stillOwed)) }))
         } else if (typeof data.netRefund === 'number' && data.netRefund <= 0 && Number(data.charge) > 0) {
           toast.success(
             t('orders.returnReview.chargeCovers', { charge: whole(Number(data.charge)), amount: whole(Number(data.grossRefund)) })
@@ -334,6 +345,8 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
         />
         <Field label={t('orders.returnReview.status')} value={<span className="font-medium capitalize">{statusLabels[status] ?? status.replace(/_/g, ' ')}</span>} />
       </Fields>
+      {unpaidPart && <p className="text-sm text-foreground-muted">{t('orders.returnReview.unpaidPart', { amount: whole(unpaidPart.amount) })}</p>}
+      {nothingPaid && <p className="text-sm text-foreground-muted">{t('orders.returnReview.nothingPaid')}</p>}
 
       {returnRequest.items && returnRequest.items.length > 0 && (
         <div>

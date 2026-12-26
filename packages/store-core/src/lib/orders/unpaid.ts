@@ -17,6 +17,14 @@ export async function payingStatus(o: { payment_status?: string | null; original
   return String(paying?.payment_status ?? '')
 }
 
+/** A refund return closed on an order nothing was paid for: nothing is owed. */
+export async function closedUnpaid(
+  order: { payment_status?: string | null; original_order_id?: string | null },
+  request: { type: string; status: string } | null
+): Promise<boolean> {
+  return request?.type === 'refund' && request.status === 'completed' && !isPaid(await payingStatus(order))
+}
+
 /** This refund request, with the refund returns completed before it, brings back every line of the order in full. */
 export async function everythingBack(orderId: string, requestId: string): Promise<boolean> {
   const { queryOne } = await import('@/lib/shared/db')
@@ -30,4 +38,18 @@ export async function everythingBack(orderId: string, requestId: string): Promis
     [orderId, requestId]
   )
   return !!r?.all_back
+}
+
+/** A refund return of part of an order that isn't paid waits for the payment: what it gives back then (after the return charge), else null. */
+export async function unpaidPart(
+  order: { id: string; total_amount: string | number; payment_status?: string | null; original_order_id?: string | null },
+  request: { id: string; type: string; status: string; items?: { refund_amount: string | number }[] | null } | null
+): Promise<{ amount: number } | null> {
+  if (!request || request.type !== 'refund' || request.status === 'completed' || request.status === 'rejected' || !request.items?.length) return null
+  if (isPaid(await payingStatus(order)) || (await everythingBack(order.id, request.id))) return null
+  const total = Number(order.total_amount)
+  const asked = Math.min(request.items.reduce((sum, i) => sum + (Number(i.refund_amount) || 0), 0), Number.isFinite(total) ? total : Infinity)
+  const { getBusinessValues } = await import('@/lib/catalog/site-controls')
+  const charge = (await getBusinessValues()).returnStandardCharge
+  return { amount: Math.max(0, Math.round((asked - charge) * 100) / 100) }
 }

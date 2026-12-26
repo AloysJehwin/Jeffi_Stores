@@ -328,6 +328,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   } | null>(null)
   // False while a refund is still owed: no gateway took it and the store has not recorded sending it.
   const [refundSent, setRefundSent] = useState<boolean | null>(null)
+  const [nothingPaid, setNothingPaid] = useState(false)
   const [showReturnForm, setShowReturnForm] = useState(false)
   const [returnType, setReturnType] = useState<'refund' | 'replacement'>('refund')
   const [returnReason, setReturnReason] = useState('')
@@ -395,6 +396,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         setMonthlyLimitReached(!!retData.monthlyLimitReached)
         setRefundBreakdown(retData.refundBreakdown ?? null)
         setRefundSent(retData.refundSent ?? null)
+        setNothingPaid(!!retData.nothingPaid)
         setReturnableLines(retData.returnableLines ?? null)
         setReturnCharge(Number(retData.returnCharge) || 0)
       }
@@ -1510,6 +1512,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       ),
                     })}
                   </p>
+                ) : nothingPaid ? (
+                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">{t('orderDetail.returnStatus.nothingOwed')}</p>
                 ) : refundBreakdown && refundBreakdown.netRefund <= 0 && refundBreakdown.charge > 0 ? (
                   <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
                     {t('orderDetail.returnStatus.noRefund', {

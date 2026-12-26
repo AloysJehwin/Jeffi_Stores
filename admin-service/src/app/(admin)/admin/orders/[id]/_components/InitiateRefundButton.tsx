@@ -53,9 +53,11 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
       })
       const data = await response.json()
       if (!response.ok) {
-        throw new Error(data.error || t('orders.refund.failed'))
+        throw new Error(data.code === 'refund_busy' ? t('orders.refund.busy') : data.code === 'already_refunded' ? t('orders.refund.alreadyRefunded') : data.error || t('orders.refund.failed'))
       }
-      showToast(t('orders.refund.initiated', { amount: india ? `₹${f.number(amount)}` : f.money(amount), order: orderNumber }), 'success')
+      // The gateway held less than was owed, or refused a later payment: what went back stands, the rest is still owed.
+      if (Number(data.stillOwed) > 0) showToast(t('orders.refund.partSent', { sent: amountText(Number(data.totalRefunded) || 0), owed: amountText(Number(data.stillOwed)) }), 'warning')
+      else showToast(t('orders.refund.initiated', { amount: india ? `₹${f.number(amount)}` : f.money(amount), order: orderNumber }), 'success')
       router.refresh()
     } catch (err: any) {
       showToast(err.message || t('orders.refund.failedRetry'), 'error')

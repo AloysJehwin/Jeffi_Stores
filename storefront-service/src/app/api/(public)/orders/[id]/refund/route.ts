@@ -67,7 +67,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!now) return NextResponse.json({ error: REFUND_BUSY, code: 'refund_busy' }, { status: 409 })
     claimed = paying
     if (now.payment_status !== 'paid') {
-      return NextResponse.json({ error: 'This order was refunded meanwhile. Reload the page to see what went back.' }, { status: 409 })
+      return NextResponse.json({ error: 'This order was refunded meanwhile. Reload the page to see what went back.', code: 'already_refunded' }, { status: 409 })
     }
 
     // A card on the store's own Stripe account refunds through its API (refundAcrossPayments), not Razorpay.

@@ -76,4 +76,44 @@ describe('ReturnReview', () => {
     render(<ReturnReview orderId="o1" returnRequest={valued} />)
     expect(screen.getByRole('button', { name: 'Process Refund' })).toBeInTheDocument()
   })
+
+  /** Process the valued return; the review answers `answer` with `status`. */
+  const processWith = async (answer: object, status = 200, props: object = {}) => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST' ? { ok: status < 400, status, json: async () => answer } : { ok: true, json: async () => ({ locations: [] }) }
+    )
+    render(<ReturnReview orderId="o1" returnRequest={valued} {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Process Refund' }))
+  }
+  const UNPAID = "This order isn't paid yet. When the customer has paid, mark the order paid and finish the return here, then record ₹900 for what came back as refunded."
+
+  it('says from the start that part of an unpaid order waits for the payment, and again at the last click', async () => {
+    await processWith({ error: 'not paid', code: 'unpaid_part', amount: 900 }, 409, { unpaidPart: { amount: 900 } })
+    expect(screen.getByText(UNPAID)).toBeInTheDocument()
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(UNPAID))
+  })
+
+  it('closes a return on an unpaid order saying nothing is owed', async () => {
+    await processWith({ success: true, newStatus: 'returned', refundFailed: false, refunded: false, nothingPaid: true, grossRefund: 19, charge: 0, netRefund: 19 })
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Return closed. Nothing was paid for this order, so nothing is owed.'))
+    expect(toast.success).not.toHaveBeenCalledWith(expect.stringContaining('Now refund the customer'))
+  })
+
+  it('a closed return on an unpaid order keeps saying nothing is owed', () => {
+    render(<ReturnReview orderId="o1" returnRequest={{ ...valued, status: 'completed' }} nothingPaid />)
+    expect(screen.getByText('Return closed. Nothing was paid for this order, so nothing is owed.')).toBeInTheDocument()
+  })
+
+  it('says what went back and what is still owed when the gateway held less', async () => {
+    await processWith({ success: true, newStatus: 'returned', refundFailed: false, refundedAmount: 200, stillOwed: 900, grossRefund: 1200, charge: 100, netRefund: 1100 })
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith('Return closed. ₹200 went back to the customer and ₹900 is still owed. Record the rest on this order once it has gone back another way.')
+    )
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('a second click while a refund is being sent says so in plain words', async () => {
+    await processWith({ error: 'busy', code: 'refund_busy' }, 409)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('A refund of this order is being sent. Wait a moment, then reload the page to see what went back.'))
+  })
 })
