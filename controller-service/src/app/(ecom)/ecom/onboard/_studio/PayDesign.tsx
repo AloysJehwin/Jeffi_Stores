@@ -47,7 +47,7 @@ export default function PayDesign({
     setBusy(true)
     setError(null)
     try {
-      const v = await payForDesign('ai', { pay: quote.pay, description: t('studio.pay.checkoutAi') })
+      const v = await payForDesign('ai', { pay: quote.pay, total: quote.ai.totalInr, description: t('studio.pay.checkoutAi') })
       if (v) onPaid(v)
     } catch (e) {
       const code = e instanceof StudioError ? e.code : undefined

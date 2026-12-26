@@ -218,8 +218,8 @@ export async function addDesignOrder(id: string, order: DesignPayment, q: Pick<P
  * Marks a design order paid: the session's design is paid for (an AI one covers a theme too). Null when that order is
  * not the session's or was already marked, so a callback and the webhook racing mark it once.
  */
-export async function markDesignPaid(id: string, order: string, payment: string): Promise<StudioSession | null> {
-  const r = await pool().query<StudioSession>(
+export async function markDesignPaid(id: string, order: string, payment: string, q: Pick<PoolClient, 'query'> = pool()): Promise<StudioSession | null> {
+  const r = await q.query<StudioSession>(
     `UPDATE site_studio_sessions
         SET design_paid_at = COALESCE(design_paid_at, now()),
             design_kind = CASE WHEN design_kind = 'ai' OR o.e->>'kind' = 'ai' THEN 'ai' ELSE 'theme' END,
@@ -255,7 +255,7 @@ export async function studiosWithOpenPayments(): Promise<StudioSession[]> {
       WHERE product = 'store' AND design_payments <> '[]'::jsonb AND EXISTS (
         SELECT 1 FROM jsonb_array_elements(design_payments) AS p(e)
          WHERE (p.e->>'payment' IS NULL AND (p.e->>'at')::timestamptz > now() - interval '7 days')
-            OR (p.e->>'payment' IS NOT NULL AND NOT EXISTS (SELECT 1 FROM platform_invoices i
+            OR (p.e->>'payment' IS NOT NULL AND (p.e->>'inr')::numeric > 0 AND NOT EXISTS (SELECT 1 FROM platform_invoices i
                   WHERE i.kind = 'site_design' AND i.external_ref = p.e->>'payment' AND i.sent_at IS NOT NULL)))
       ORDER BY updated_at DESC LIMIT 200`
   )

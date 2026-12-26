@@ -247,7 +247,7 @@ export default function ThemeGallery({
       if (!(await sessionId())) return
       setBusy(id)
       try {
-        const paid = await payForDesign('theme', { pay: view.quote.pay, description: t('studio.pay.checkoutTheme'), theme: id })
+        const paid = await payForDesign('theme', { pay: view.quote.pay, total: view.quote.theme.totalInr, description: t('studio.pay.checkoutTheme'), theme: id })
         if (!paid) return
         onView(paid)
       } catch (e) {

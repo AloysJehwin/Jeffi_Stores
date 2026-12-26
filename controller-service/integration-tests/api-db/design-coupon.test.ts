@@ -57,7 +57,7 @@ describe.skipIf(!API_DB_ENABLED)('a coupon on a site design (real DB)', () => {
     const n = owners.push(id)
     await cp.query(`INSERT INTO owners (id, email, name) VALUES ($1, $2, 'Design Owner')`, [id, `design-coupon-${n}-${tag.toLowerCase()}@jeffi.test`])
     const s = await studio.startStudioSession(id)
-    await studio.updateStudioSession(s.id, { status: 'direction', direction: { id: 'd-1', name: 'Ink' } })
+    await studio.updateStudioSession(s.id, { status: 'direction', direction: { id: 'd-1', name: 'Ink' } as any })
     if (benefits.length) {
       const code = `D${n}-${tag}`
       await cp.query(`INSERT INTO platform_coupons (code, name, benefits) VALUES ($1, $1, $2::jsonb)`, [code, JSON.stringify(benefits)])
@@ -69,8 +69,8 @@ describe.skipIf(!API_DB_ENABLED)('a coupon on a site design (real DB)', () => {
   const order = async (owner: string, kind: 'ai' | 'theme' = 'ai') => pay.createDesignOrder(owner, await session(owner), kind, kind === 'theme' ? 'minimalist.ocean' : undefined)
   const orderId = async (owner: string, kind: 'ai' | 'theme' = 'ai') => {
     const r = await order(owner, kind)
-    if (!r.ok) throw new Error(r.code)
-    return r.orderId
+    if ('orderId' in r) return r.orderId
+    throw new Error('code' in r ? r.code : 'no order')
   }
   /** Checkout's callback for a paid order. */
   const confirm = async (owner: string, id: string, payment = `pay_${id.slice(6)}`) => {
@@ -136,7 +136,7 @@ describe.skipIf(!API_DB_ENABLED)('a coupon on a site design (real DB)', () => {
     const s = await session(o)
     const both = await Promise.all([pay.createDesignOrder(o, s, 'ai'), pay.createDesignOrder(o, s, 'ai')])
     expect(both.every(r => r.ok)).toBe(true)
-    const ids = both.map(r => r.ok && r.orderId)
+    const ids = both.map(r => 'orderId' in r && r.orderId)
     expect(ids[0]).toBe(ids[1])
     expect((await session(o)).design_payments.map(p => p.order)).toEqual([ids[0]])
     expect(await uses(o)).toMatchObject([{ state: 'held', ref: ids[0] }])
@@ -205,6 +205,52 @@ describe.skipIf(!API_DB_ENABLED)('a coupon on a site design (real DB)', () => {
     expect(await pay.sweepDesignPayments()).toBeGreaterThanOrEqual(1)
     expect(await uses(o)).toMatchObject([{ state: 'used', ref: id }])
     expect((await session(o)).design_kind).toBe('ai')
+  })
+
+  it('free with a coupon: two clicks at once use it once and start one build, without Razorpay and without a payment to count', async () => {
+    const o = await start(off(100))
+    const s = await session(o)
+    expect((await pay.designQuote(o, s)).ai).toMatchObject({ couponInr: 1000, gstInr: 0, totalInr: 0 })
+    const both = await Promise.all([pay.createDesignOrder(o, s, 'ai', undefined, 0), pay.createDesignOrder(o, s, 'ai', undefined, 0)])
+    expect(both.map(r => ('session' in r ? r.session.status : 'code' in r && r.code)).sort()).toEqual(['building', 'paid'])
+    const ref = `coupon:${(await claims.ownerCoupons(o))[0].claimId}:0`
+    expect(await uses(o)).toEqual([{ state: 'used', ref, list: 1000, off: 1000 }])
+    const after = await session(o)
+    expect(after).toMatchObject({ design_kind: 'ai', status: 'building', design_payments: [{ order: ref, payment: ref, inr: 0, gst: 0, spent: 0, paidAt: expect.any(String) }] })
+    expect(m.build).toHaveBeenCalledTimes(1)
+    for (const none of [m.rzp.orders.create, m.invoice, m.notify]) expect(none).not.toHaveBeenCalled()
+    // The next click, and a page loaded again.
+    expect(await pay.createDesignOrder(o, after, 'ai', undefined, 0)).toMatchObject({ ok: false, code: 'paid' })
+    expect((await pay.designQuote(o, after)).ai.couponInr).toBeNull()
+
+    // No invoice is waited for, and the console counts no payment.
+    expect((await studio.studiosWithOpenPayments()).map(x => x.owner_id)).not.toContain(o)
+    const { PAID_DESIGNS_SQL } = await import('@controller/lib/site-studio/paid-designs')
+    expect((await cp.query(`SELECT 1 FROM (${PAID_DESIGNS_SQL}) d WHERE d.owner_id = $1`, [o])).rows).toEqual([])
+  })
+
+  it('a free theme is applied at once, and the AI’s design after it costs its whole price', async () => {
+    const o = await start(off(100, 'any'))
+    expect(await pay.createDesignOrder(o, await session(o), 'theme', 'minimalist.ocean', 0)).toMatchObject({ ok: true, session: { design_kind: 'theme' } })
+    expect(m.theme).toHaveBeenCalledTimes(1)
+    expect(m.theme).toHaveBeenCalledWith(expect.objectContaining({ owner_id: o }), 'minimalist.ocean')
+    expect((await pay.designQuote(o, await session(o))).ai).toMatchObject({ creditInr: 0, couponInr: null, totalInr: 1000 })
+  })
+
+  it('takes the coupon over from an open order, whose late payment goes back in full', async () => {
+    const o = await start(off(50))
+    const id = await orderId(o)
+    // The theme paid for meanwhile: what is left of the AI's design is what the coupon takes off.
+    await confirm(o, await orderId(o, 'theme'))
+    expect((await pay.designQuote(o, await session(o))).ai).toMatchObject({ creditInr: 500, couponInr: 500, totalInr: 0 })
+    expect(await pay.createDesignOrder(o, await session(o), 'ai', undefined, 0)).toMatchObject({ ok: true, session: { design_kind: 'ai' } })
+    expect(await uses(o)).toMatchObject([{ state: 'used', ref: expect.stringMatching(/^coupon:/), list: 500, off: 500 }])
+    expect(m.build).toHaveBeenCalledTimes(1)
+    expect(m.notify).not.toHaveBeenCalled()
+    await confirm(o, id)
+    expect(await uses(o)).toHaveLength(1)
+    expect(m.build).toHaveBeenCalledTimes(1)
+    expect(m.notify).toHaveBeenCalledWith(expect.objectContaining({ entityId: `pay_${id.slice(6)}`, title: expect.stringContaining('₹500') }))
   })
 
   it('without a coupon an order is what it was', async () => {

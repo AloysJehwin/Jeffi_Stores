@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { holdBenefit, markBenefitsUsed, ownerCoupons, type FittingBenefit } from '@controller/lib/platform-coupons/claims'
 import { designPaid } from './allowance'
-import { addDesignOrder, lockDesignPayments, type DesignPayment, type StudioSession } from './sessions'
+import { addDesignOrder, lockDesignPayments, markDesignPaid, type DesignPayment, type StudioSession } from './sessions'
 
 // A coupon on a store's site design (./design-payment.ts): the newest order that wants its benefit holds it, the one that
 // is paid uses it. An owner has one store studio, so every hold on a design's benefit is one of its orders'; the
@@ -62,6 +62,24 @@ export function holdForOrder(sessionId: string, order: DesignPayment, fit: Fitti
     if (!(await hold(s.design_payments, ref, fit, { paid: order.inr, off: fit.offInr }, q))) return null
     if (!known) await addDesignOrder(sessionId, order, q)
     return ref
+  })
+}
+
+/** The order and the payment of a design that was free with a coupon. */
+export const couponPayment = (f: Pick<FittingBenefit, 'claimId' | 'index'>) => `coupon:${f.claimId}:${f.index}`
+
+/**
+ * The coupon covers all that is due: in one step its benefit is used and the design is paid for, with an entry of ₹0
+ * (`order`: couponPayment). Null when the coupon went elsewhere or the design is paid for by now.
+ */
+export function payByCoupon(sessionId: string, entry: DesignPayment, fit: FittingBenefit): Promise<StudioSession | null> {
+  return inTurn(async q => {
+    const s = await lockDesignPayments(sessionId, q)
+    const paid = designPaid(s)
+    if (!s || paid === 'ai' || paid === entry.kind) return null
+    if (!(await hold(s.design_payments, entry.order, fit, { paid: 0, off: fit.offInr }, q)) || !(await markBenefitsUsed(entry.order, q))) return null
+    await addDesignOrder(sessionId, entry, q)
+    return markDesignPaid(sessionId, entry.order, entry.order, q)
   })
 }
 

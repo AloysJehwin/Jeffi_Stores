@@ -30,6 +30,7 @@ const m = vi.hoisted(() => ({
   hold: vi.fn(),
   couponUsed: vi.fn(),
   resting: vi.fn(),
+  free: vi.fn(),
   used: vi.fn(),
   release: vi.fn(),
 }))
@@ -52,7 +53,7 @@ vi.mock('@controller/lib/site-studio/setup', () => ({ startSavedDesign: m.start 
 vi.mock('@controller/lib/site-studio/themes', () => ({ applyTheme: m.apply }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: m.notify }))
 vi.mock('@controller/lib/platform-coupons/claims', () => ({ benefitFor: m.fit, markBenefitsUsed: m.used, releaseBenefits: m.release }))
-vi.mock('@controller/lib/site-studio/design-coupon', async orig => ({ ...(await orig<object>()), holdForOrder: m.hold, markCouponUsed: m.couponUsed, restingHolds: m.resting }))
+vi.mock('@controller/lib/site-studio/design-coupon', async orig => ({ ...(await orig<object>()), holdForOrder: m.hold, markCouponUsed: m.couponUsed, payByCoupon: m.free, restingHolds: m.resting }))
 
 import {
   confirmDesignPayment,
@@ -204,6 +205,7 @@ describe('createDesignOrder', () => {
 
   it('never hands out an order the coupon could not be held for, and gives the one another tab opened meanwhile', async () => {
     owns({ code: 'START50', benefit: off(50) })
+    m.byId.mockResolvedValue(session())
     m.hold.mockResolvedValue(null)
     expect(await createDesignOrder('o-1', session(), 'ai')).toMatchObject({ ok: false, status: 409, code: 'price_changed' })
     m.hold.mockResolvedValue('order_tab2')
@@ -212,6 +214,7 @@ describe('createDesignOrder', () => {
 
   it('an open order is paid again only at the price and with the coupon of now', async () => {
     m.fetch.mockResolvedValue({ status: 'created' })
+    m.byId.mockResolvedValue(session())
     owns({ code: 'START50', benefit: off(50), ref: 'order_open' })
     const held = openAi({ inr: 500, coupon: start50 })
     expect(await createDesignOrder('o-1', session({ design_payments: [held] }), 'ai')).toMatchObject({ ok: true, orderId: 'order_open', amount: 50000 })
@@ -229,6 +232,40 @@ describe('createDesignOrder', () => {
     owns({ code: 'OTHER50', benefit: off(50) })
     await createDesignOrder('o-1', session({ design_payments: [held] }), 'ai')
     expect(m.create.mock.calls.map(c => c[0].amount)).toEqual([50000, 100000, 50000])
+  })
+
+  it('free with a coupon, the design is paid for without Razorpay and its build starts, with no invoice', async () => {
+    owns({ code: 'FREE', benefit: off(100, 'any') })
+    m.store.mockResolvedValue('t-1')
+    m.free.mockImplementation(async (_id: string, entry: { order: string; kind: string }) =>
+      session({ design_paid_at: 'now', design_kind: entry.kind, design_payments: [{ ...entry, payment: entry.order, paidAt: 'now', spent: 0 }] })
+    )
+    m.byId.mockResolvedValue(session({ status: 'building' }))
+    expect(await createDesignOrder('o-1', session(), 'ai', undefined, 0)).toMatchObject({ ok: true, session: { status: 'building' } })
+    expect(m.free).toHaveBeenCalledWith(
+      'sess-1',
+      expect.objectContaining({ order: 'coupon:claim-FREE:0', kind: 'ai', inr: 0, gst: 0, coupon: { claimId: 'claim-FREE', index: 0, code: 'FREE', inr: 1000 } }),
+      expect.objectContaining({ offInr: 1000 })
+    )
+    expect(m.start).toHaveBeenCalledTimes(1)
+    m.apply.mockImplementation(async (s: object) => ({ ok: true, session: { ...s, pages: { 'store:home': {} } } }))
+    expect(await createDesignOrder('o-1', session(), 'theme', 'minimalist.ocean', 0)).toMatchObject({ ok: true, session: { design_kind: 'theme', pages: { 'store:home': {} } } })
+    expect(m.apply).toHaveBeenCalledWith(expect.objectContaining({ id: 'sess-1' }), 'minimalist.ocean')
+    for (const none of [m.create, m.addOrder, m.hold, m.mark, m.invoice, m.notify]) expect(none).not.toHaveBeenCalled()
+  })
+
+  it('a second click on the free design finds it paid for; a coupon gone elsewhere is a changed price', async () => {
+    owns({ code: 'FREE', benefit: off(100) })
+    m.free.mockResolvedValue(null)
+    m.byId.mockResolvedValue(session({ design_paid_at: 'now', design_kind: 'ai' }))
+    expect(await createDesignOrder('o-1', session(), 'ai', undefined, 0)).toMatchObject({ ok: false, code: 'paid' })
+    m.byId.mockResolvedValue(session())
+    expect(await createDesignOrder('o-1', session(), 'ai', undefined, 0)).toMatchObject({ ok: false, code: 'price_changed' })
+    expect(m.start).not.toHaveBeenCalled()
+    // A page from before coupons names no total: it asks again before a coupon is used up.
+    m.free.mockClear()
+    expect(await createDesignOrder('o-1', session(), 'ai')).toMatchObject({ ok: false, code: 'price_changed' })
+    expect(m.free).not.toHaveBeenCalled()
   })
 
   it('orders only the total the owner was shown', async () => {
@@ -340,6 +377,8 @@ describe('confirmDesignPayment', () => {
     expect(await settle(themePaid, ai('order_1', 'pay_1', 300, 200))).toBeUndefined()
     // The same design paid for in two tabs, both with the coupon: this payment goes back.
     expect(await settle(ai('order_0', 'pay_0', 500, 500), ai('order_1', 'pay_1', 500, 500))).toMatchObject({ entityId: 'pay_1', title: expect.stringContaining('₹500'), message: expect.stringContaining('START50') })
+    // Free with a coupon, and the full price paid in a tab left open: all of it goes back.
+    expect(await settle(ai('coupon:c-1:0', 'coupon:c-1:0', 0, 1000), ai('order_1', 'pay_1', 1000))).toMatchObject({ entityId: 'pay_1', title: expect.stringContaining('₹1,000') })
     // An order at the full price paid before the coupon's: the full one goes back.
     expect(await settle(ai('order_0', 'pay_0', 1000), ai('order_1', 'pay_1', 500, 500))).toMatchObject({ entityId: 'pay_0', link: expect.stringContaining('pay_0'), title: expect.stringContaining('₹1,000') })
   })

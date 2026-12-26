@@ -52,6 +52,15 @@ describe('POST /api/ecom/onboard/studio/pay', () => {
     expect(m.order).toHaveBeenLastCalledWith('o-1', SESSION, 'ai', undefined, undefined)
   })
 
+  it('answers the session view when a coupon makes the design free', async () => {
+    m.order.mockResolvedValue({ ok: true, session: { ...SESSION, status: 'building' } })
+    const body = await (await post({ action: 'order', kind: 'ai', total: 0 })).json()
+    expect(m.order).toHaveBeenLastCalledWith('o-1', SESSION, 'ai', undefined, 0)
+    // The view (hasCatalog), not the stored session.
+    expect(body.session).toMatchObject({ id: 'sess-1', status: 'building', hasCatalog: false })
+    expect(body).not.toHaveProperty('orderId')
+  })
+
   it('passes a refusal through with its code, and a failed order as a 502', async () => {
     m.order.mockResolvedValue({ ok: false, error: 'Not open yet.', status: 409, code: 'pay_offline' })
     const res = await post({ action: 'order', kind: 'ai' })
