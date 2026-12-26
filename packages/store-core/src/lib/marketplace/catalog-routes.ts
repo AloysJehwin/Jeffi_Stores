@@ -8,10 +8,10 @@ import { resolveMarketplaceCreds } from '@/lib/integrations/resolve'
 import { fillTemplate, readTemplate, savedTemplateMappings, saveTemplateMapping, suggestTemplateColumns, TEMPLATE_FIELDS, validMapping, type TemplateMapping } from './catalog-export'
 import { loadSellableUnits, parseUnitKey, type SellableUnit, type UnitListing } from './catalog-load'
 import { gapMessage, templateGaps, templateRowsFor } from '@/lib/channel-standard/field-maps/template'
-import { buildImagePack, IMAGE_SPECS, MAX_PACK_IMAGES } from './images'
+import { buildImagePack, imageSpec, MAX_PACK_IMAGES } from './images'
 import { mappingProblems, matchSkuReport, recentListingTasks, saveListingMappings, submitUnits, suggestSkuColumns, type ListingTaskRow, type SkuReportField } from './listings'
 import { getAdapter } from './registry'
-import { importSettlementLines, loadChannelSettlements, mappingErrors, normalizeSettlementRows, fileRef, groupPayouts, saveSettlementMapping, savedSettlementMapping, suggestSettlementColumns, SETTLEMENT_FIELDS, type SettlementMapping } from './settlements'
+import { importSettlementLines, pullSettlements, loadChannelSettlements, mappingErrors, normalizeSettlementRows, fileRef, groupPayouts, saveSettlementMapping, savedSettlementMapping, suggestSettlementColumns, SETTLEMENT_FIELDS, type SettlementMapping } from './settlements'
 import { cellText, readSheet } from './sheet'
 import { loadInventory, pushMarketplaceStock, saveStockBuffer, stockSettings } from './stock'
 import { CHANNEL_LABEL, type MarketplaceChannel } from './types'
@@ -117,7 +117,7 @@ export async function listingsGet(channel: MarketplaceChannel): Promise<NextResp
       ...support,
       categories: Object.keys(saved).sort(),
       attributeKeys: [...new Set(units.flatMap(u => Object.keys(u.attributes)))].sort().slice(0, 200),
-      imageSpec: { maxImages: IMAGE_SPECS[channel].maxImages, publicUrls: IMAGE_SPECS[channel].publicUrls, maxPerPack: MAX_PACK_IMAGES },
+      imageSpec: { maxImages: imageSpec(channel).maxImages, publicUrls: imageSpec(channel).publicUrls, maxPerPack: MAX_PACK_IMAGES },
     }
     return NextResponse.json(payload)
   } catch (e) {
@@ -474,6 +474,32 @@ export async function settlementsImport(request: NextRequest, channel: Marketpla
     )
     if (!outcome.ok) return refused(outcome.problems)
     return NextResponse.json({ ok: true, ...outcome.result, errors: errors.length })
+  } catch (e) {
+    return channelError(e)
+  }
+}
+
+/** POST: the last 45 days of payouts from a channel with a payments API, now (the sync cron pulls them daily). */
+export async function settlementsPull(channel: MarketplaceChannel, admin: AdminJWTPayload): Promise<NextResponse> {
+  try {
+    const creds = await resolveMarketplaceCreds(channel)
+    if (!creds) return bad(`Connect ${CHANNEL_LABEL[channel]} first.`, 409)
+    const adapter = getAdapter(channel, creds)
+    if (!adapter.settlements) return bad(`${CHANNEL_LABEL[channel]} sends no payouts by API; import its settlement report.`)
+    const range = daysBack(45)
+    const outcome = await runChange(
+      {
+        channel,
+        action: 'settlements.pull',
+        entityType: 'settlement',
+        summary: `Pulled ${CHANNEL_LABEL[channel]} payouts from ${range.from} to ${range.to}`,
+        apply: async () => (await pullSettlements(channel, adapter, range)) ?? { settlements: 0, lines: 0, matched: 0 },
+      },
+      actorOf(admin),
+      false
+    )
+    if (!outcome.ok) return refused(outcome.problems)
+    return NextResponse.json({ ok: true, ...outcome.result })
   } catch (e) {
     return channelError(e)
   }

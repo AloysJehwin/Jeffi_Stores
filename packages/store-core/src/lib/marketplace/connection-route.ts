@@ -11,6 +11,7 @@ import { storePublicBaseUrl } from '@/lib/merchant/store-url'
 import { IntegrationNotConnectedError, deleteMarketplaceCreds, resolveMarketplaceCreds, saveMarketplaceCreds, type MarketplaceCreds } from '@/lib/integrations/resolve'
 import { resolveOAuthApp } from '@/lib/integrations/own-apps'
 import { credentialOwnerId } from '@/lib/integrations/owner'
+import { channelWebhookPath, salesChannel } from './channels'
 import { MARKETPLACE_FIELDS, getAdapter, sendMockTestOrder } from './registry'
 import type { MarketplaceChannel, MarketplaceMode } from './types'
 
@@ -64,7 +65,8 @@ async function readCreds(channel: MarketplaceChannel): Promise<MarketplaceCreds 
 export async function marketplacePushUrl(channel: MarketplaceChannel): Promise<string> {
   const tenant = await resolveTenant().catch(() => null)
   const base = tenant?.slug ? `https://${tenant.slug}.${process.env.PLATFORM_DOMAIN || 'jeffistores.in'}` : await storePublicBaseUrl()
-  return `${base}/api/webhooks/${channel}`
+  const spec = salesChannel(channel)
+  return `${base}${spec ? channelWebhookPath(spec) : `/api/webhooks/${channel}`}`
 }
 
 async function lastEventAt(channel: MarketplaceChannel): Promise<string | null> {
