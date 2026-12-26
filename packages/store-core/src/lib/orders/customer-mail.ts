@@ -43,6 +43,10 @@ type OrderRow = {
   /** The order's last refund request, rejected ones left out: its status and what its lines ask for. */
   return_status: string | null
   return_asked: string | null
+  return_id: string | null
+  return_at: string | null
+  original_order_id: string | null
+  currency: string | null
   /** What went back (order changes left out): since the last refund request, else since a replacement was made. */
   back: string | null
 }
@@ -54,13 +58,14 @@ const loadOrder = (id: string) =>
             o.tracking_url, o.awb_number, o.tracking_number, o.delhivery_shipment_id::text, o.courier_name, o.shipping_provider,
             COALESCE(o.courier_edd, o.estimated_delivery_date)::text AS edd, ${orderAddressSql('o')} AS address,
             o.payment_link_url, o.payment_link_status, ret.status AS return_status, ret.asked::text AS return_asked,
+            ret.id::text AS return_id, ret.created_at AS return_at, o.original_order_id::text, o.currency,
             -- A replacement's money sits on the order it replaced.
             (SELECT SUM(mb.amount) FROM (${moneyBack('COALESCE(o.original_order_id, o.id)')}) mb
               WHERE mb.purpose NOT IN ${ORDER_CHANGE}
                 AND mb.at >= COALESCE(ret.created_at, CASE WHEN o.original_order_id IS NOT NULL THEN o.created_at END, '-infinity'))::text AS back
        FROM orders o LEFT JOIN users u ON u.id = o.user_id
        LEFT JOIN LATERAL (
-         SELECT rr.status, rr.created_at, (SELECT SUM(ri.refund_amount) FROM return_request_items ri WHERE ri.return_request_id = rr.id) AS asked
+         SELECT rr.id, rr.status, rr.created_at, (SELECT SUM(ri.refund_amount) FROM return_request_items ri WHERE ri.return_request_id = rr.id) AS asked
            FROM return_requests rr
           WHERE rr.order_id = o.id AND rr.type = 'refund' AND rr.status <> 'rejected'
           ORDER BY rr.created_at DESC LIMIT 1) ret ON true
@@ -93,12 +98,16 @@ async function mailFormats() {
   }
 }
 /**
- * The refund a mail names: an open return's, what it gives back after the return charge; a finished one's, what went back
- * for it (nothing, when nothing did); without a return, what went back on the order, else its total (a cancellation).
+ * The refund a mail names: an open return's, what it gives back after the return charge (after a withdrawal from the whole
+ * order, everything paid less what went back before); a finished one's, what went back for it (nothing, when nothing
+ * did); without a return, what went back on the order, else its total (a cancellation).
  */
 async function refundNamed(o: OrderRow): Promise<number | string> {
   const total = Number(o.total_amount)
   if (o.return_status && o.return_status !== 'completed') {
+    const { wholeWithdrawal } = await import('@/lib/payments/refund')
+    const whole = await wholeWithdrawal(o, { id: o.return_id, created_at: o.return_at }).catch(() => null)
+    if (whole) return whole.amount
     const { returnChargeFor } = await import('@/lib/orders/return-charge')
     const charge = await returnChargeFor(o.id).catch(() => 0)
     const asked = Math.min(o.return_asked == null ? total : Number(o.return_asked), total)

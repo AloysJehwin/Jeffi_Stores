@@ -564,7 +564,7 @@ describe('the finance exports of a store abroad', () => {
 
   it("counts the receivables of the store's own last 30 days, on its own clock", async () => {
     const { RECEIVABLES_EXPORT } = await load()
-    reports.receivables.mockResolvedValue({ overdue: [], top_debtors: [], by_aging: [], current: { outstanding: 0, invoice_count: 0, avg_days: 0 } })
+    reports.receivables.mockResolvedValue({ open_invoices: [], top_debtors: [], by_aging: [], current: { outstanding: 0, invoice_count: 0, avg_days: 0 } })
     const filters = { aging: ['d0_30', 'd31_60', 'd60_plus'], status: ['unpaid', 'partial'] }
     store.region = GERMANY
     await file(RECEIVABLES_EXPORT, ['invoice_number', 'total_amount'], filters)

@@ -101,6 +101,14 @@ async function settle(orderId: string, before: Latest | null): Promise<string | 
     `UPDATE orders SET shipment_status = $2, updated_at = NOW() WHERE id = $1 AND shipping_provider = $3 AND shipment_status IS DISTINCT FROM $2`,
     [orderId, after?.status ?? 'created', MANUAL_PROVIDER_ID]
   )
+  // A delivered order's delivery date, and so its days to return, follows its latest "Delivered" entry when that is
+  // corrected, or deleted and written anew; nobody is told again.
+  await query(
+    `UPDATE orders o SET delivered_at = d.happened_at, updated_at = NOW()
+       FROM (SELECT happened_at FROM order_tracking_updates WHERE order_id = $1 AND status = 'delivered' ORDER BY happened_at DESC, created_at DESC LIMIT 1) d
+      WHERE o.id = $1 AND o.status = 'delivered' AND o.delivered_at IS DISTINCT FROM d.happened_at`,
+    [orderId]
+  )
   return orderStatus
 }
 

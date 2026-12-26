@@ -70,6 +70,13 @@ describe('AdminReturnsClient', () => {
     expect(screen.getByText('Arrived cracked')).toBeInTheDocument()
   })
 
+  it('names a withdrawal asked on the order page', async () => {
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ reason: 'withdrawal' })], total: 1 }))
+    render(asAdmin(<AdminReturnsClient />))
+    expect(await screen.findByText('Withdrawal, no reason given')).toBeInTheDocument()
+    expect(screen.queryByText('withdrawal')).not.toBeInTheDocument()
+  })
+
   it('switching tabs updates the URL, and History reveals the outcome filter', async () => {
     render(asAdmin(<AdminReturnsClient />))
     await screen.findByRole('link', { name: '#ORD-9' })

@@ -7,7 +7,7 @@ import { checkReturnEligibility } from '@/lib/catalog/return-policy'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { isEuropeanStore } from '@/lib/legals/europe'
+import { isEuropeanStore, minReturnDays } from '@/lib/legals/europe'
 import { LINE_BUSINESS_PCT, lineDiscounts } from '@/lib/orders/discount-share'
 import { soldUnitPrice } from '@/lib/orders/unit-price'
 
@@ -16,6 +16,8 @@ import { soldUnitPrice } from '@/lib/orders/unit-price'
 // request per order, monthly limit.
 
 export const RETURN_REASONS = ['defective', 'wrong_item', 'not_as_described', 'damaged', 'other']
+/** Money back within a store in Europe's 14 days with no reason given: a withdrawal (§ 355 BGB), a consumer's only. */
+export const WITHDRAWAL_REASON = 'withdrawal'
 
 export type ReturnResult = { ok: true; returnRequest: any } | { ok: false; status: number; error: string }
 
@@ -24,6 +26,21 @@ const fail = (status: number, error: string): ReturnResult => ({ ok: false, stat
 /** The monthly cap is India's rule: a store in Europe can't limit the 14-day right of withdrawal. Read only once reached. */
 export async function monthlyLimitApplies(): Promise<boolean> {
   return !isEuropeanStore((await getStoreRegion()).country)
+}
+
+/** Until when a consumer may still withdraw from this delivered order in a store in Europe (its 14 days), else null. */
+export async function withdrawalUntil(orderId: string): Promise<string | null> {
+  const country = (await getStoreRegion()).country
+  if (!isEuropeanStore(country)) return null
+  // Counted as the return window counts them.
+  const row = await queryOne<{ until: string | Date }>(
+    `SELECT COALESCE(o.delivered_at, o.updated_at) + make_interval(days => $2::int) AS until
+       FROM orders o LEFT JOIN users u ON u.id = o.user_id
+      WHERE o.id = $1 AND o.status = 'delivered' AND u.user_type IS DISTINCT FROM 'business'
+        AND COALESCE(o.delivered_at, o.updated_at) + make_interval(days => $2::int) > NOW()`,
+    [orderId, minReturnDays(country)]
+  )
+  return row ? new Date(row.until).toISOString() : null
 }
 
 export async function createReturnRequest(
@@ -36,7 +53,7 @@ export async function createReturnRequest(
   if (!['refund', 'replacement'].includes(type)) {
     return fail(400, 'Invalid type. Must be refund or replacement.')
   }
-  if (!RETURN_REASONS.includes(reason)) {
+  if (!RETURN_REASONS.includes(reason) && !(reason === WITHDRAWAL_REASON && type === 'refund')) {
     return fail(400, 'Invalid reason.')
   }
   if (!Array.isArray(items) || items.length === 0) {
@@ -57,6 +74,9 @@ export async function createReturnRequest(
 
   if (order.status !== 'delivered') {
     return fail(400, 'Only delivered orders can be returned.')
+  }
+  if (reason === WITHDRAWAL_REASON && !(await withdrawalUntil(orderId))) {
+    return fail(400, 'Invalid reason.')
   }
 
   // Validate submitted items first so we can scope eligibility check to selected products

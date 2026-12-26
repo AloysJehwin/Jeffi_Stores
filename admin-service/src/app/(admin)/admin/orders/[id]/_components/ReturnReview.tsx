@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -18,6 +18,7 @@ import { NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Field, Fields } from '@/components/admin/kit/layout'
 import Ltr from '@/components/ui/Ltr'
+import type { RefundPlan } from '@/lib/orders/unpaid'
 
 interface ReturnRequest {
   id: string
@@ -56,6 +57,10 @@ interface ReturnReviewProps {
   unpaidPart?: { amount: number } | null
   /** The refund return closed on an order nothing was paid for. */
   nothingPaid?: boolean
+  /** What "Process Refund" does to this order now (lib/orders/unpaid refundPlan). */
+  plan?: RefundPlan | null
+  /** A withdrawal from the whole order (wholeWithdrawal): what goes back, everything paid, and the delivery costs in it. */
+  withdrawal?: { amount: number; delivery: number } | null
 }
 
 // English: goes into the AI prompt. The screen shows the translated labels.
@@ -65,9 +70,13 @@ const REASON_LABELS: Record<string, string> = {
   not_as_described: 'Not as described',
   damaged: 'Damaged in transit',
   other: 'Other',
+  withdrawal: 'Withdrawal, no reason given',
 }
 
-export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency, orderTotal = Infinity, unpaidPart, nothingPaid }: ReturnReviewProps) {
+// Where an unpaid order is marked paid: the unpaid invoices on Finance → Receivables.
+const RECEIVABLES = '/admin/financial?tab=receivables#c=section-overdue-invoices'
+
+export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency, orderTotal = Infinity, unpaidPart, nothingPaid, plan, withdrawal }: ReturnReviewProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
@@ -75,14 +84,20 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
   const india = useStoreIsIndia()
   const storeCurrency = useStoreConfig().region?.currency
   const currency = orderCurrency || storeCurrency
-  // Whole rupees as before; other currencies at their minor unit.
-  const whole = (n: number) => moneyText(n, currency, n.toFixed(0))
+  // With paise, as everywhere; other currencies at their minor unit.
+  const money = (n: number) => moneyText(n, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const toReceivables = (chunks: ReactNode) => (
+    <Link href={ap(RECEIVABLES)} className="font-medium text-accent-500 hover:underline">
+      {chunks}
+    </Link>
+  )
   const reasonLabels: Record<string, string> = {
     defective: t('orders.returnReview.reasons.defective'),
     wrong_item: t('orders.returnReview.reasons.wrongItem'),
     not_as_described: t('orders.returnReview.reasons.notAsDescribed'),
     damaged: t('orders.returnReview.reasons.damaged'),
     other: t('orders.returnReview.reasons.other'),
+    withdrawal: t('orders.returnReview.reasons.withdrawal'),
   }
   const typeLabels: Record<string, string> = {
     refund: t('orders.returnReview.types.refund'),
@@ -223,7 +238,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           setError(t('orders.returnReview.variantGone'))
           return
         }
-        if (data.code === 'unpaid_part') throw new Error(t('orders.returnReview.unpaidPart', { amount: whole(Number(data.amount) || 0) }))
+        if (data.code === 'unpaid_part') throw new Error(t('orders.returnReview.unpaidPart', { amount: money(Number(data.amount) || 0) }))
         if (data.code === 'refund_busy') throw new Error(t('orders.refund.busy'))
         if (data.code === 'already_processed') throw new Error(t('orders.returnReview.alreadyProcessed'))
         throw new Error(data.error || t('orders.returnReview.failed'))
@@ -251,10 +266,10 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
         } else if (data.nothingPaid) {
           toast.success(t('orders.returnReview.nothingPaid'))
         } else if (Number(data.stillOwed) > 0) {
-          toast.warning(t('orders.returnReview.partRefund', { sent: whole(Number(data.refundedAmount) || 0), owed: whole(Number(data.stillOwed)) }))
+          toast.warning(t('orders.returnReview.partRefund', { sent: money(Number(data.refundedAmount) || 0), owed: money(Number(data.stillOwed)) }))
         } else if (typeof data.netRefund === 'number' && data.netRefund <= 0 && Number(data.charge) > 0) {
           toast.success(
-            t('orders.returnReview.chargeCovers', { charge: whole(Number(data.charge)), amount: whole(Number(data.grossRefund)) })
+            t('orders.returnReview.chargeCovers', { charge: money(Number(data.charge)), amount: money(Number(data.grossRefund)) })
           )
         } else if (!india || data.refunded === false) {
           // No gateway abroad, or none took this payment (a transfer, UPI, cash): the money goes back by hand, after the return is closed.
@@ -262,9 +277,9 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
         } else if (typeof data.netRefund === 'number' && Number(data.charge) > 0) {
           toast.success(
             t('orders.returnReview.netRefund', {
-              net: whole(Number(data.netRefund)),
-              gross: whole(Number(data.grossRefund)),
-              charge: whole(Number(data.charge)),
+              net: money(Number(data.netRefund)),
+              gross: money(Number(data.grossRefund)),
+              charge: money(Number(data.charge)),
             })
           )
         } else {
@@ -281,6 +296,32 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
   }
 
   const { status, type, reason, description, admin_notes, return_tracking_number } = returnRequest
+  // The step that finishes the return shows: its sentence says what pressing it does.
+  const finishing = status === 'received' && returnRequest.valuation_status === 'approved'
+
+  function nextStep(): ReactNode {
+    if (type !== 'refund') return t('orders.returnReview.issueReplacement')
+    switch (plan?.kind) {
+      case 'unpaid_part':
+        return t.rich('orders.returnReview.unpaidPartLinked', { amount: money(plan.amount), link: toReceivables })
+      case 'nothing_paid':
+        return t('orders.returnReview.next.nothingPaid')
+      case 'charge_covers':
+        return t('orders.returnReview.next.chargeCovers', { charge: money(plan.charge), amount: money(plan.gross) })
+      case 'recorded':
+        return t('orders.returnReview.next.recorded')
+      case 'gateway':
+      case 'by_hand': {
+        const sums = { net: money(plan.net), gross: money(plan.gross), charge: money(plan.charge) }
+        if (plan.kind === 'gateway') {
+          return plan.charge > 0 ? t('orders.returnReview.next.gatewayCharge', sums) : t('orders.returnReview.next.gateway', { amount: sums.net })
+        }
+        return plan.charge > 0 ? t('orders.returnReview.next.byHandCharge', sums) : t('orders.returnReview.next.byHand', { amount: sums.net })
+      }
+      default:
+        return india ? t('orders.returnReview.issueRefund') : t('orders.returnReview.abroad.closeHint')
+    }
+  }
 
   // Build the replacementVariants map from picker selections and resubmit process.
   function confirmVariantPick() {
@@ -345,7 +386,9 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
         />
         <Field label={t('orders.returnReview.status')} value={<span className="font-medium capitalize">{statusLabels[status] ?? status.replace(/_/g, ' ')}</span>} />
       </Fields>
-      {unpaidPart && <p className="text-sm text-foreground-muted">{t('orders.returnReview.unpaidPart', { amount: whole(unpaidPart.amount) })}</p>}
+      {unpaidPart && !(finishing && plan?.kind === 'unpaid_part') && (
+        <p className="text-sm text-foreground-muted">{t.rich('orders.returnReview.unpaidPartLinked', { amount: money(unpaidPart.amount), link: toReceivables })}</p>
+      )}
       {nothingPaid && <p className="text-sm text-foreground-muted">{t('orders.returnReview.nothingPaid')}</p>}
 
       {returnRequest.items && returnRequest.items.length > 0 && (
@@ -353,9 +396,14 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           <p className="text-sm text-foreground-secondary mb-2">
             {t('orders.returnReview.itemsReturned')} ·{' '}
             <span className="font-medium text-foreground">
-              {t('orders.returnReview.refundTotal', { amount: whole(Math.min(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), orderTotal)) })}
+              {t('orders.returnReview.refundTotal', {
+                amount: money(withdrawal ? withdrawal.amount : Math.min(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), orderTotal)),
+              })}
             </span>
           </p>
+          {withdrawal && withdrawal.delivery > 0 && (
+            <p className="text-sm text-foreground-muted mb-2">{t('orders.returnReview.wholeWithdrawal', { delivery: money(withdrawal.delivery) })}</p>
+          )}
           <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
             {returnRequest.items.map(item => (
               <div key={item.id} className="flex items-center justify-between px-3 py-2 bg-surface text-sm">
@@ -365,9 +413,9 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                 </div>
                 <div className="text-end tabular-nums flex-shrink-0 ms-4">
                   <p className="text-xs text-foreground-secondary">
-                    {t('orders.returnReview.qtyPrice', { qty: String(fmtQty(item.quantity)), price: whole(parseFloat(String(item.unit_price))) })}
+                    {t('orders.returnReview.qtyPrice', { qty: String(fmtQty(item.quantity)), price: money(parseFloat(String(item.unit_price))) })}
                   </p>
-                  <p className="font-medium text-foreground">{whole(parseFloat(String(item.refund_amount)))}</p>
+                  <p className="font-medium text-foreground">{money(parseFloat(String(item.refund_amount)))}</p>
                 </div>
               </div>
             ))}
@@ -549,9 +597,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
                 </span>
               </div>
               <div>
-                <p className="text-sm text-foreground-secondary mb-3">
-                  {type !== 'refund' ? t('orders.returnReview.issueReplacement') : india ? t('orders.returnReview.issueRefund') : t('orders.returnReview.abroad.closeHint')}
-                </p>
+                <p className="text-sm text-foreground-secondary mb-3">{nextStep()}</p>
                 {canWrite && (
                   <button
                     type="button"

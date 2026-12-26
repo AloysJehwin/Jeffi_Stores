@@ -15,6 +15,7 @@ interface RefundOrderLike {
 }
 
 interface ReturnRequestLike {
+  id?: string | null
   type?: string | null
   items?: Array<{ refund_amount: number | string }> | null
   created_at?: string | Date | null
@@ -66,6 +67,62 @@ export async function releaseRefund(orderId: string): Promise<void> {
   await query(`UPDATE orders SET refund_started_at = NULL WHERE id = $1`, [orderId]).catch(() => {})
 }
 
+/**
+ * A withdrawal from the whole order in a store in Europe (§ 357 (1), (2) BGB): a withdrawal on record and every line back,
+ * by this refund request with the refund returns completed before it (`request` null: every line is coming back now).
+ * Then everything paid goes back, the delivery included, less what went back before. Null otherwise, and for a
+ * replacement, whose money sits on the order it replaced. `delivery`: the delivery costs in that sum.
+ */
+export async function wholeWithdrawal(
+  order: { id?: string | null; original_order_id?: string | null; total_amount: number | string; currency?: string | null },
+  request: { id?: string | null; created_at?: string | Date | null } | null,
+  // The withdrawal comes with this request (the return form's in the 14 days): none on record yet.
+  declared = false
+): Promise<{ amount: number; delivery: number } | null> {
+  if (!order.id || order.original_order_id) return null
+  const { getStoreRegion } = await import('@/lib/region/store-region-server')
+  const { isEuropeanStore } = await import('@/lib/legals/europe')
+  if (!isEuropeanStore((await getStoreRegion()).country)) return null
+  const { queryOne } = await import('@/lib/shared/db')
+  const row = await queryOne<{ back: string | null; delivery: string | null }>(
+    `SELECT (SELECT SUM(mb.amount) FROM (${moneyBack('o.id')}) mb
+              WHERE mb.purpose NOT IN ${ORDER_CHANGE} AND ($3::timestamptz IS NULL OR mb.at < $3::timestamptz)) AS back,
+            o.shipping_amount AS delivery
+       FROM orders o
+      WHERE o.id = $1
+        AND ($4::boolean OR EXISTS (SELECT 1 FROM withdrawal_requests w WHERE w.order_id = o.id))
+        AND ($2::uuid IS NULL OR NOT EXISTS (
+          SELECT 1 FROM order_items oi
+           WHERE oi.order_id = o.id
+             AND COALESCE((SELECT SUM(ri.quantity) FROM return_request_items ri JOIN return_requests rr ON rr.id = ri.return_request_id
+                            WHERE ri.order_item_id = oi.id AND rr.type = 'refund' AND (rr.id = $2 OR rr.status = 'completed')), 0) < oi.quantity - 0.0001))`,
+    [order.id, request?.id ?? null, request?.created_at ? new Date(request.created_at).toISOString() : null, declared]
+  )
+  if (!row) return null
+  const total = parseFloat(String(order.total_amount)) || 0
+  return { amount: Math.max(0, roundStoreCents(total - (Number(row.back) || 0), order.currency)), delivery: Number(row.delivery) || 0 }
+}
+
+/**
+ * What a refund return gives back once processed: its lines' refund (never more than the order cost; the whole order for a
+ * request without lines) less the return charge, which takes no more than that. After a withdrawal from the whole order
+ * (wholeWithdrawal, given the request) everything paid, the delivery included, less what went back before.
+ */
+export async function returnRefundSums(
+  order: { id?: string | null; original_order_id?: string | null; total_amount: number | string; currency?: string | null },
+  items: Array<{ refund_amount: number | string }> | null | undefined,
+  request: { id?: string | null; created_at?: string | Date | null } | null = null
+): Promise<{ gross: number; charge: number; net: number; delivery: number }> {
+  const whole = request ? await wholeWithdrawal(order, request) : null
+  if (whole) return { gross: whole.amount, charge: 0, net: whole.amount, delivery: whole.delivery }
+  const cost = parseFloat(String(order.total_amount))
+  const gross = items?.length
+    ? Math.min(items.reduce((sum, i) => sum + (parseFloat(String(i.refund_amount)) || 0), 0), Number.isFinite(cost) ? cost : Infinity)
+    : cost || 0
+  const charge = await returnChargeFor(order.id)
+  return { gross, charge: Math.min(charge, gross), net: Math.max(0, roundStoreCents(gross - charge, order.currency)), delivery: 0 }
+}
+
 async function askedRefund(order: RefundOrderLike, returnRequest: ReturnRequestLike | null): Promise<number> {
   const total = parseFloat(String(order.total_amount)) || 0
   const isReturn = order.status === 'returned'
@@ -73,6 +130,8 @@ async function askedRefund(order: RefundOrderLike, returnRequest: ReturnRequestL
   if (!isReturn) {
     return Math.max(0, roundStoreCents(total, order.currency))
   }
+  const whole = returnRequest?.id ? await wholeWithdrawal(order, returnRequest) : null
+  if (whole) return whole.amount
 
   const charge = await returnChargeFor(order.id)
   const items = Array.isArray(returnRequest?.items) ? returnRequest!.items! : []

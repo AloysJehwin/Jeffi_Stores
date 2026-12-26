@@ -194,7 +194,8 @@ describe('OrderDetailClient', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
     expect(screen.getByText('Select items to return')).toBeInTheDocument()
     expect(screen.getByTestId('select')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Submit Request' })).toBeDisabled()
+    // Grey until a photo is added, and it says so.
+    expect(screen.getByRole('button', { name: 'Add a photo of the item to send' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByText('Select items to return')).not.toBeInTheDocument()
   })
