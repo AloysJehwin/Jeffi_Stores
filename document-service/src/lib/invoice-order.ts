@@ -1,3 +1,4 @@
+import { getStateCode, stateFromCode, supplyStateCode } from '@jeffi/gst'
 import type { InvoiceBuyerAddress, InvoiceOrder, InvoiceOrderItem } from './invoice-pdf'
 import { separateBilling } from './billing-address'
 import { correctedAt, isRegistered } from './invoice-correction'
@@ -5,6 +6,15 @@ import { correctedAt, isRegistered } from './invoice-correction'
 const num = (v: any) => parseFloat(v || '0')
 
 // What an invoice prints of an order's rows, the same whether it is made, drawn again or downloaded by its buyer.
+
+/** With a buyer billed apart, the paper's one place of supply (supplyStateCode, by the order's own GSTIN), named as an
+ *  address in that state types it; '' otherwise, each block keeping its own state. */
+export function placeOfSupplyOf(o: any): string {
+  const bill = separateBilling(o)
+  const code = bill ? supplyStateCode({ shipTo: o.state, billTo: { gstin: o.buyer_gstin } }) : ''
+  if (!code) return ''
+  return [o.state, bill!.state].find(s => s && getStateCode(s) === code) || stateFromCode(code).replace(/ And /g, ' and ')
+}
 
 /** The order's row, its delivery address joined as columns. */
 export const invoiceOrderOf = (o: any): InvoiceOrder => ({
@@ -26,6 +36,7 @@ export const invoiceOrderOf = (o: any): InvoiceOrder => ({
   igst_amount: num(o.igst_amount),
   is_igst: o.is_igst || false,
   buyer_gstin: o.buyer_gstin || null,
+  place_of_supply: placeOfSupplyOf(o),
   order_date: o.created_at,
   shipped_at: o.shipped_at || '',
   estimated_delivery_date: o.estimated_delivery_date || null,

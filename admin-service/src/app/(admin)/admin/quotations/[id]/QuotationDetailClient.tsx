@@ -107,6 +107,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
   const subtotal = storedSubtotal > 0 ? storedSubtotal : computedSubtotal
   const cgstAmount = storedSubtotal > 0 ? parseFloat(q.cgst_amount || '0') : computedCgst
   const sgstAmount = storedSubtotal > 0 ? parseFloat(q.sgst_amount || '0') : computedSgst
+  const igstAmount = storedSubtotal > 0 ? parseFloat(q.igst_amount || '0') : 0
   const totalAmount =
     storedSubtotal > 0 ? parseFloat(q.total_amount || '0') : computedSubtotal + computedCgst + computedSgst
 
@@ -220,6 +221,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                 {totalsRow(t('quotations.subtotal'), f.money(subtotal))}
                 {cgstAmount > 0 && totalsRow('CGST', f.money(cgstAmount))}
                 {sgstAmount > 0 && totalsRow('SGST', f.money(sgstAmount))}
+                {igstAmount > 0 && totalsRow('IGST', f.money(igstAmount))}
                 <TaxRows tax={orderTax(q.tax_lines, q.prices_include_tax)} place="above" />
                 <div className="flex justify-between gap-8 border-t border-border-default pt-1.5">
                   <span className="font-semibold text-foreground">{t('quotations.cols.total')}</span>

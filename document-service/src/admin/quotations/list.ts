@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
-import { taxPaperRows } from '@jeffi/gst'
+import { isInterStateSupply, quotationParties, taxPaperRows } from '@jeffi/gst'
 import { QUOTATIONS_ENTITY, QUOTE_SUBTOTAL_SQL, QUOTE_TOTAL_SQL, buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
 import { z } from 'zod'
 import { parseBody, zNonEmpty, zEmail } from '../../lib/validate'
@@ -12,7 +12,7 @@ import {
   quotationTotals,
   insertQuotationItem,
 } from '../../lib/invoice-line-items'
-import { getFeatureFlags } from '../../lib/site-controls'
+import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { lockBadges, lockNewDraft } from '../../lib/draft-locks'
 import { getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
 import { zonedToday } from '@jeffi/i18n'
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
               q.buyer_gstin,
               ${QUOTE_SUBTOTAL_SQL} AS subtotal,
               ${QUOTE_TOTAL_SQL} AS total_amount,
-              q.cgst_amount, q.sgst_amount, q.converted_order_id,
+              q.cgst_amount, q.sgst_amount, q.igst_amount, q.converted_order_id,
               q.view_token, q.created_at,
               EXISTS(SELECT 1 FROM business_rfqs WHERE converted_quotation_id = q.id) AS from_rfq
        FROM quotations q ${where} ${orderBy} LIMIT $${i} OFFSET $${i + 1}`,
@@ -94,7 +94,6 @@ export async function POST(request: NextRequest) {
     const region = await getStoreRegion()
     // Server computes amounts (rate is per base piece; count units scale by factor).
     const rows = items.map(item => quotationLineRow(item, gstEnabled, region.currency))
-    const totals = quotationTotals(rows, region.currency)
     const now = new Date()
     const prefix = quoteNumberPrefix(now, region)
 
@@ -108,6 +107,10 @@ export async function POST(request: NextRequest) {
     const { storeOrigin } = await import('../../lib/brand')
     // An Indian customer without a state is taken to be in the store's own; abroad the line stays empty.
     const storeState = region.isIndia ? (await storeOrigin()).state : ''
+    // Indian GST by supplyStateCode: IGST when the quotation's parties put the sale in another state.
+    const parties = quotationParties({ ...fields, consignee_state: fields.consignee_state || storeState })
+    const inter = region.isIndia && gstEnabled && isInterStateSupply({ ...parties, store: (await getBusinessValues()).businessStateCode })
+    const totals = quotationTotals(rows, region.currency, inter)
 
     const { qt, savedItems } = await withTransaction(async client => {
       const qt = (
@@ -118,8 +121,8 @@ export async function POST(request: NextRequest) {
         consignee_phone, consignee_pincode, consignee_email,
         buyer_same, buyer_name, buyer_addr1, buyer_addr2, buyer_city, buyer_state, buyer_gstin,
         buyer_phone, buyer_pincode, buyer_email,
-        notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by, currency
-      ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,
+        notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by, igst_amount, currency
+      ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,
         (SELECT public.store_currency()))
       RETURNING *`,
           [
@@ -150,6 +153,7 @@ export async function POST(request: NextRequest) {
             totals.sgst_amount,
             totals.total_amount,
             admin.adminId,
+            totals.igst_amount,
           ]
         )
       ).rows[0]

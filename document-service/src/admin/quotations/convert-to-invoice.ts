@@ -3,9 +3,8 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
-import { taxOrderRows } from '@jeffi/gst'
+import { isInterStateSupply, quotationParties, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import {
-  isInterState,
   generateInvoiceNumber,
   getNextInvoiceSequence,
 } from '../../lib/gst'
@@ -97,8 +96,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // stock validation + deduction so the conversion is never blocked by unmanaged stock.
     const { inventoryValidationEnabled } = await getFeatureFlags()
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
-    const orderIsIgst = gstEnabled ? isInterState(buyerState || '', sellerStateCode) : false
+    // A buyer apart from the consignee, when one was typed: billed at an address of its own.
+    const parties = quotationParties(quotation)
+    const apart = !!parties.billTo
+    // Indian GST by supplyStateCode, as the quotation was; abroad the flag is worked out as before, by the buyer's state.
+    const supply = region.isIndia ? parties : { shipTo: buyerState }
+    const orderIsIgst = gstEnabled ? isInterStateSupply({ ...supply, store: sellerStateCode }) : false
 
     // When buyer_same=false the invoice is billed to the buyer, so use buyer contact details
     const customerName = isBuyerSame
@@ -306,6 +309,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         ]
       )
       const newOrder = orderResult.rows[0]
+      if (apart)
+        await writeOrderBilling(client, newOrder.id, {
+          name: customerName, phone: quotation.buyer_phone || '', line1: quotation.buyer_addr1, line2: quotation.buyer_addr2,
+          city: quotation.buyer_city, state: quotation.buyer_state, postalCode: quotation.buyer_pincode,
+        })
 
       let invoiceNumber: string | null = null
       if (!saveAsDraft) {

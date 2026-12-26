@@ -1,5 +1,6 @@
 import 'server-only'
-import { DATE_FORMAT, formatDate } from '@jeffi/i18n'
+import { paperTax } from '@jeffi/gst'
+import { DATE_FORMAT, formatDate, taxLineName } from '@jeffi/i18n'
 import { queryMany } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { INDIA_REGION } from '@/lib/region/store-region'
@@ -82,6 +83,9 @@ export interface PackingSlipOrder extends LocaleFields {
   is_igst?: boolean
   /** ISO 4217 code of every amount; the store's currency when unset. */
   currency?: string | null
+  /** The order's own columns: the tax of a store abroad that charges one. */
+  tax_lines?: unknown
+  prices_include_tax?: boolean | null
 }
 
 export interface StoreSettings {
@@ -363,12 +367,16 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   const hasBizDiscount = (order.business_discount_amount || 0) > 0
   const hasShipping = (order.shipping_amount || 0) > 0
   const hasCodFee = (order.cod_fee_amount || 0) > 0
+  // A tax on top of the prices (US, Canada) stands above the total, line by line, as on the invoice.
+  const tax = gst ? null : paperTax(order)
+  const taxOnTop = tax && !tax.included ? tax.lines : []
   const summaryRowH = 14
   let summaryRowCount = hasTax ? (isIgst ? 2 : 3) : 1 // taxable + igst OR cgst+sgst
   if (hasOrderDiscount) summaryRowCount++
   if (hasBizDiscount) summaryRowCount++
   if (hasShipping) summaryRowCount++
   if (hasCodFee) summaryRowCount++
+  summaryRowCount += taxOnTop.length
   const SUMMARY_H = summaryRowCount * summaryRowH + TOTAL_BAR_H
 
   // Bottom limit for flowing content: leave room for the seller/footer/barcode zones.
@@ -621,6 +629,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   if (hasBizDiscount) summaryRow(t('packingSlip.businessDiscount'), `-${rs(order.business_discount_amount!)}`, false, '#166534')
   if (hasShipping) summaryRow(t('packingSlip.delivery'), rs(order.shipping_amount!))
   if (hasCodFee) summaryRow(t('page.codFee'), rs(order.cod_fee_amount!))
+  for (const l of taxOnTop) summaryRow(taxLineName(l, text.locale), rs(l.amount))
 
   // Total bar (flows right after the summary rows)
   const totalBarY = iy
@@ -705,8 +714,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
 
 // The slip goes in the parcel: its words and line names are in the buyer's language, or in English where that
 // language's font is not installed (readable, where the script would print blank).
-async function prepare(row: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ order: PackingSlipOrder; text: DocText }> {
-  const order = await withSlipExtras(row)
+async function prepare(order: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ order: PackingSlipOrder; text: DocText }> {
   const locale = drawableLocale(documentLocale(order), fonts)
   const [text, names] = await Promise.all([docText(locale), nameTranslations(order.items.map(i => i.product_name), locale)])
   if (!names.size) return { order, text }
@@ -717,7 +725,9 @@ async function prepare(row: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ or
 const fontsFor = (orders: PackingSlipOrder[], store: StoreSettings) =>
   scriptFonts([...new Set(orders.flatMap(o => scriptsIn(documentLocale(o), [o, store])))])
 
-export async function generatePackingSlipPDF(order: PackingSlipOrder, store: StoreSettings): Promise<Buffer> {
+// The fonts are chosen from the slip as printed: a paid service's name can be the only text in its script.
+export async function generatePackingSlipPDF(row: PackingSlipOrder, store: StoreSettings): Promise<Buffer> {
+  const order = await withSlipExtras(row)
   const fonts = await fontsFor([order], store)
   const page = await prepare(order, fonts)
   return new Promise((resolve, reject) => {
@@ -733,7 +743,9 @@ export async function generatePackingSlipPDF(order: PackingSlipOrder, store: Sto
   })
 }
 
-export async function generateBulkPackingSlipPDF(orders: PackingSlipOrder[], store: StoreSettings): Promise<Buffer> {
+export async function generateBulkPackingSlipPDF(rows: PackingSlipOrder[], store: StoreSettings): Promise<Buffer> {
+  const orders: PackingSlipOrder[] = []
+  for (const row of rows) orders.push(await withSlipExtras(row))
   const fonts = await fontsFor(orders, store)
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false })

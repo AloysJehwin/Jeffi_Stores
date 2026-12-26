@@ -1,8 +1,9 @@
 import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION, taxLineName } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import { numberToWords } from './format'
 import { countryName, localityLine } from './address-lines'
-import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, documentDay, tallyDate, withCountry, type DocumentRegion } from './doc-region'
+import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, documentDay, fittedSize, numberLocale, paperMoney, paperUnit, quantityFormat, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
@@ -106,6 +107,8 @@ export interface InvoiceOrder extends LocaleFields {
   igst_amount: number
   is_igst: boolean
   buyer_gstin: string | null
+  /** One place of supply for both blocks (placeOfSupplyOf); unset, each prints its own state. */
+  place_of_supply?: string
   order_date?: string
   payment_mode?: string
   /** India: the documents key naming how it was paid or is to be paid (invoiceDispatch), printed over payment_mode. */
@@ -214,7 +217,8 @@ function renderAddressBlock(
   pw: number,
   startY: number,
   gst = true,
-  home: string = INDIA_REGION.country
+  home: string = INDIA_REGION.country,
+  place = ''
 ): number {
   let y = startY
   doc
@@ -271,7 +275,7 @@ function renderAddressBlock(
     doc.text(field(text, text.t('tally.phone'), '            ', addr.phone), LM + 3, y, { width: pw * 0.55 - 6 })
     y += text.local ? 11 : 9
   }
-  doc.text(field(text, text.both('tally.placeOfSupply'), '  ', addr.state), LM + 3, y, { width: pw * 0.55 - 6 })
+  doc.text(field(text, text.both('tally.placeOfSupply'), '  ', place || addr.state), LM + 3, y, { width: pw * 0.55 - 6 })
   y += text.local ? 13 : 11
   drawRect(doc, LM, startY, pw, y - startY)
   return y
@@ -315,8 +319,12 @@ export async function generateInvoicePDF(
   const tax = gst ? null : paperTax(order)
   const currency = order.currency || region.currency
   const inr = currency === INDIA_REGION.currency
-  const fmt = amountFormat(currency)
+  const numbers = numberLocale(text.locale, region.country)
+  const fmt = amountFormat(currency, numbers)
+  // Quantities keep their form on English and Indian papers; in another language they take its decimal mark (1,500 kg).
+  const qtyIn = numbers === 'en' ? null : quantityFormat(currency, numbers)
   const india = region.country === INDIA_REGION.country
+  const units = !india && local ? await getTranslator(text.locale, 'ui.units') : null
   // Indian scripts stand taller than Latin: rows that stack lines get more room.
   const line = local ? 11 : 9
   // "Made with Jeffi Commerce": null when the store hides it or the lookup fails or is slow.
@@ -508,11 +516,11 @@ export async function generateInvoicePDF(
 
     // An all-digital order is never shipped, so it has no consignee — only the bill-to party.
     if (!allDigital) {
-      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y, gst, region.country)
+      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y, gst, region.country, order.place_of_supply)
     }
 
     const billAddr = billingAddress || buyerAddress
-    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y, gst, region.country)
+    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y, gst, region.country, order.place_of_supply)
 
     const pageH = 841.89
     const bottomMargin = 28
@@ -528,7 +536,8 @@ export async function generateInvoicePDF(
       { label: t('tally.col.description'), w: gst ? 192 : 280, align: 'left' as const },
       ...(gst ? gstCols : []),
       { label: t('tally.col.quantity'), w: 52, align: 'center' as const },
-      { label: gst ? t('tally.col.rateInclTax') : t('tally.rate'), w: 62, align: 'right' as const },
+      // tally.rate also heads India's tax-rate columns: elsewhere the price column takes the unit-price word.
+      { label: gst ? t('tally.col.rateInclTax') : t(india ? 'tally.rate' : 'page.rate'), w: 62, align: 'right' as const },
       { label: t('tally.col.per'), w: 30, align: 'center' as const },
       { label: t('tally.col.discPct'), w: 38, align: 'center' as const },
       { label: t('tally.col.amount'), w: 62, align: 'right' as const },
@@ -597,10 +606,10 @@ export async function generateInvoicePDF(
       const item = items[i]
       const isMeasured = item.buy_mode === 'weight' || item.buy_mode === 'length'
       // A line with no unit of its own (a paid service): India's NOS, elsewhere the word goods carry.
-      const unitLabel = item.buy_unit ? item.buy_unit.toUpperCase() : india ? 'NOS' : 'UNIT'
+      const unitLabel = paperUnit(item.buy_unit, india, units)
       const qtyLabel = isMeasured
-        ? `${Number(item.quantity).toFixed(3)} ${unitLabel}`
-        : `${parseFloat(String(item.quantity))} ${unitLabel}`
+        ? `${qtyIn ? qtyIn(Number(item.quantity), 3) : Number(item.quantity).toFixed(3)} ${unitLabel}`
+        : `${qtyIn ? qtyIn(Number(item.quantity)) : parseFloat(String(item.quantity))} ${unitLabel}`
       const perLabel = unitLabel
 
       // Prorate order-level business discount to this line by its share of subtotal
@@ -811,16 +820,23 @@ export async function generateInvoicePDF(
     const totalRowY = y
     drawHLine(doc, LM, R, y)
     y += 3
-    doc
-      .font(FB)
-      .fontSize(7)
-      .text(t('tally.total'), LM + itemCols[0].w + 2, y + 3, { width: 40, align: 'right' })
+    // A longer word than Total ("Gesamtsumme") takes the description column's room rather than breaking.
+    doc.font(FB).fontSize(7)
+    const totalLabelW = Math.max(40, Math.min(doc.widthOfString(t('tally.total')), itemCols[1].w - 4))
+    doc.text(t('tally.total'), LM + itemCols[0].w + 2, y + 3, { width: totalLabelW, align: 'right' })
     const totalStr = fmt(order.total_amount)
     // Check if "Rs. X" fits on one line; if not, draw Rs. + amount stacked. Other currencies go by their code.
     doc.font(FB).fontSize(9)
     const mark = inr ? 'Rs.' : currency
     const combinedW = doc.widthOfString(`${mark} ${totalStr}`)
-    if (combinedW <= amountColW - 6) {
+    if (numbers !== 'en' && !inr) {
+      // In the paper's language the figure carries its sign (12.345.678,90 €): one line, a little smaller when long.
+      const shown = paperMoney(currency, mark, numbers)(order.total_amount)
+      doc
+        .fontSize(fittedSize(doc, shown, amountColW - 6, 9))
+        .text(shown, amountColX + 2, y + 2, { width: amountColW - 4, align: 'right', lineBreak: false })
+      y += 22
+    } else if (combinedW <= amountColW - 6) {
       doc.text(`${mark} ${totalStr}`, amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
       y += 22
     } else {

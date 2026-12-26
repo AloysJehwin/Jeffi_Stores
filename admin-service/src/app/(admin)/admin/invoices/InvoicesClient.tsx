@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY, formatNumber } from '@jeffi/i18n'
 import { isRegistered } from '@jeffi/gst/src/e-invoice'
+import { separateBilling } from '@jeffi/gst/src/order-address'
 import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save, X } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
@@ -282,6 +283,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const [buyerGstinBill, setBuyerGstinBill] = useState('')
   // An invoice carries one GSTIN: the bill-to party's when billed separately.
   const invoiceGstin = buyerSame ? buyerGstin : buyerGstinBill || buyerGstin
+  // The "Buyer (Bill to)" every save sends, null while it is the consignee.
+  const billTo = buyerSame
+    ? null
+    : {
+        name: buyerName.trim() || customerName, phone: buyerPhone, email: buyerEmail, addressLine1: buyerAddr1,
+        addressLine2: buyerAddr2, city: buyerCity, state: buyerStateVal, postalCode: buyerPostalCode,
+      }
 
   const [custSearch, setCustSearch] = useState('')
   const [custResults, setCustResults] = useState<any[]>([])
@@ -432,6 +440,15 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     state,
     postalCode,
     invoiceGstin,
+    buyerSame,
+    buyerName,
+    buyerPhone,
+    buyerEmail,
+    buyerAddr1,
+    buyerAddr2,
+    buyerCity,
+    buyerStateVal,
+    buyerPostalCode,
     paymentMode,
     notes,
     items,
@@ -664,15 +681,17 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       setPostalCode(addr.postal_code || '')
 
       const billAddr = order.billing_address || {}
-      const hasSeparateBilling = !!(
-        billAddr.address_line1 &&
-        (billAddr.address_line1 !== addr.address_line1 || billAddr.city !== addr.city)
-      )
+      const hasSeparateBilling = !!separateBilling({ ...addr, address_phone: addr.phone, billing_address: order.billing_address })
       setBuyerSame(!hasSeparateBilling)
       if (hasSeparateBilling) {
+        // The buyer is the order's customer; the consignee is who the delivery address names.
+        setCustomerName(addr.full_name || order.customer_name || '')
+        setCustomerPhone(loadedPhone(addr.phone || ''))
+        setCustomerEmail('')
+        setBuyerGstin('')
         setBuyerName(billAddr.full_name || order.customer_name || '')
-        setBuyerPhone('')
-        setBuyerEmail('')
+        setBuyerPhone(loadedPhone(billAddr.phone || order.customer_phone || ''))
+        setBuyerEmail(order.customer_email || '')
         setBuyerAddr1(billAddr.address_line1 || '')
         setBuyerAddr2(billAddr.address_line2 || '')
         setBuyerCity(billAddr.city || '')
@@ -779,6 +798,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       state,
       postalCode,
       buyerGstin: invoiceGstin,
+      billTo,
       paymentMode,
       invoiceDate,
       notes,
@@ -980,6 +1000,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
         state,
         postalCode,
         buyerGstin: invoiceGstin,
+        billTo,
         paymentMode,
         notes,
         items: items.filter(it => !isBlankLine(it)).map(lineItemPayload),
@@ -1080,6 +1101,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           state,
           postalCode,
           buyerGstin: invoiceGstin,
+          billTo,
           paymentMode,
           invoiceDate,
           notes,
@@ -1245,6 +1267,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           state,
           postalCode,
           buyerGstin: invoiceGstin,
+          billTo,
           paymentMode,
           invoiceDate,
           notes,
@@ -1770,6 +1793,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                 writeScope="invoices:write"
                 taxState={state}
                 storeStateCode={storeStateCode}
+                billTo={billTo && { gstin: invoiceGstin }}
                 items={items}
                 extras={isEdit ? extras : undefined}
                 onChange={setItems}

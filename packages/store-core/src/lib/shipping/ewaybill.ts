@@ -19,6 +19,9 @@ export interface EWayBillPayload {
   toPlace: string
   toPincode: number
   toStateCode: number
+  /** Bill to - ship to (2): the buyer's GSTIN, name and state in to*, the consignee's address and actToStateCode. */
+  transactionType?: 1 | 2
+  actToStateCode?: number
   totalValue: number
   cgstValue: number
   sgstValue: number
@@ -126,7 +129,8 @@ export async function generateEWayBill(payload: EWayBillPayload): Promise<EWayBi
       toPlace: payload.toPlace,
       toPincode: payload.toPincode,
       toStateCode: payload.toStateCode,
-      transactionType: 1,
+      ...(payload.actToStateCode ? { actToStateCode: payload.actToStateCode } : {}),
+      transactionType: payload.transactionType ?? 1,
       otherValue: 0,
       totalValue: payload.totalValue,
       cgstValue: payload.cgstValue,

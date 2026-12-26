@@ -5,6 +5,7 @@ import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import { quotationParties } from '@jeffi/gst/src/states'
 import { AlertCircle, Check, CheckCircle2, Download, Eye, FileCheck, FilePen, Plus, ScanBarcode } from 'lucide-react'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE, useStoreDay } from '@/components/admin/kit'
@@ -95,6 +96,7 @@ export interface Quotation {
   subtotal: number
   cgst_amount: number
   sgst_amount: number
+  igst_amount?: number
   total_amount: number
   converted_order_id: string | null
   view_token: string | null
@@ -122,7 +124,8 @@ function fmtDate(d: string, locale: string, day: (d: string) => string) {
 }
 
 // originState: the store's own state a new quotation starts in (empty abroad, or when none is saved).
-export default function QuotationsClient({ canWrite = false, section = 'list', originState = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; originState?: string }) {
+// storeStateCode: the store's GST state code (Indian stores), so the live sums split the tax as the saved quotation does.
+export default function QuotationsClient({ canWrite = false, section = 'list', originState = '', storeStateCode = '' }: { canWrite?: boolean; section?: 'list' | 'drafts'; originState?: string; storeStateCode?: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const ta = useTranslations('account')
@@ -1919,7 +1922,19 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       </LockedFieldset>
 
       <LockedFieldset readOnly={lock.readOnly} className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-        <LineItemsSection writeScope="quotations:write" taxState={cState} items={isFinal ? items : items} onChange={isFinal ? () => {} : setItems} />
+        <LineItemsSection
+          writeScope="quotations:write"
+          taxState={cState}
+          storeStateCode={storeStateCode}
+          billTo={
+            quotationParties({
+              consignee_state: cState, consignee_gstin: cGstin, buyer_same: buyerSame, buyer_name: bName, buyer_addr1: bAddr1,
+              buyer_city: bCity, buyer_state: bState, buyer_gstin: bGstin,
+            }).billTo
+          }
+          items={isFinal ? items : items}
+          onChange={isFinal ? () => {} : setItems}
+        />
       </LockedFieldset>
 
       <FormFooter
@@ -2488,11 +2503,13 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
             {india && (
               <div>
                 {/* i18n-ignore */}
-                <p className="text-xs text-foreground-muted">CGST + SGST</p>
+                <p className="text-xs text-foreground-muted">{Number(q.igst_amount) > 0 ? 'IGST' : 'CGST + SGST'}</p>
                 <p className="text-sm font-semibold text-foreground">
-                  {Number(q.cgst_amount) > 0 || Number(q.sgst_amount) > 0
-                    ? `${cur(q.cgst_amount)} + ${cur(q.sgst_amount)}`
-                    : '—'}
+                  {Number(q.igst_amount) > 0
+                    ? cur(q.igst_amount!)
+                    : Number(q.cgst_amount) > 0 || Number(q.sgst_amount) > 0
+                      ? `${cur(q.cgst_amount)} + ${cur(q.sgst_amount)}`
+                      : '—'}
                 </p>
               </div>
             )}

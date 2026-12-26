@@ -81,6 +81,7 @@ export const QUOTATIONS_ENTITY: FilterEntity<QuotationKey> = {
       { key: 'subtotal', label: 'Subtotal ₹', sql: QUOTE_SUBTOTAL_SQL },
       { key: 'cgst', label: 'CGST ₹', sql: 'q.cgst_amount' },
       { key: 'sgst', label: 'SGST ₹', sql: 'q.sgst_amount' },
+      { key: 'igst', label: 'IGST ₹', sql: 'q.igst_amount' },
       { key: 'total', label: 'Total ₹', sql: QUOTE_TOTAL_SQL },
       {
         key: 'converted_order',

@@ -3,7 +3,7 @@
 // DB-backed (jeffi_test): whatever speaks about an order shows the address it was placed with, also after the shopper
 // edited or deleted that address in their account. An order without a copy of its own has only the row.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { orderAddressJoinSql, orderAddressSql, writeOrderAddress } from '@jeffi/gst'
+import { orderAddressJoinSql, orderAddressSql, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
 import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../db/harness'
 import { cleanupRows, endPool } from '../db/helpers'
 
@@ -160,6 +160,75 @@ describe.skipIf(!API_DB_ENABLED)('the address an order was placed with (real DB)
       await write(id)
       expect(await row(typed)).toMatchObject({ ...OLD, ...WRITTEN })
       expect(await db.queryOne(`SELECT shipping_address_snapshot AS copy FROM orders WHERE id = $1`, [id])).toEqual({ copy: null })
+    })
+
+    it('takes the phone when one is typed, on the row and on the copy', async () => {
+      const typed = await address(OLD)
+      const offline = await order({ shipping_address_id: typed, billing_address_id: typed, source: 'offline' })
+      const copied = await order({ shipping_address_snapshot: OLD, billing_address_snapshot: OLD })
+      for (const id of [offline, copied]) {
+        await db.withTransaction(client => writeOrderAddress(client, id, { ...TYPED, phone: '9000000099' }))
+        expect((await read(id)).columns).toEqual({ ...OLD, ...WRITTEN, phone: '9000000099' })
+        expect((await read(id, 'billing')).columns).toEqual({ ...OLD, ...WRITTEN, phone: '9000000099' })
+      }
+    })
+
+    describe('the buyer apart from the consignee', () => {
+      const BUYER = { name: 'Asha Traders', phone: '9000000002', line1: '4 Mount Road', city: 'Chennai', state: 'Tamil Nadu', postalCode: '600002' }
+      const BILLED = { full_name: 'Asha Traders', phone: '9000000002', address_line1: '4 Mount Road', address_line2: null, city: 'Chennai', state: 'Tamil Nadu', postal_code: '600002' }
+      const bill = (id: string, b: typeof BUYER | null) => db.withTransaction(client => writeOrderBilling(client, id, b))
+      const links = async (id: string) =>
+        (await db.queryOne<{ ship: string; bill: string | null }>(`SELECT shipping_address_id AS ship, billing_address_id AS bill FROM orders WHERE id = $1`, [id]))!
+
+      it('gets a row of its own on an offline invoice, written again in place, and goes with it when there is none', async () => {
+        const typed = await address(OLD)
+        const id = await order({ shipping_address_id: typed, billing_address_id: typed, source: 'offline' })
+        await bill(id, BUYER)
+        const first = await links(id)
+        expect(first.ship).toBe(typed)
+        expect(first.bill).not.toBe(typed)
+        made.addresses.push(first.bill!)
+        expect(await row(first.bill!)).toMatchObject({ ...BILLED, user_id: null, address_type: 'billing', country: 'India', country_code: 'IN' })
+        expect((await read(id)).columns).toEqual(OLD)
+        expect((await read(id, 'billing')).columns).toEqual({ ...OLD, ...BILLED, address_line2: null, landmark: null })
+
+        await bill(id, { ...BUYER, line1: '5 Mount Road', phone: undefined as any })
+        expect(await links(id)).toEqual(first)
+        expect(await row(first.bill!)).toMatchObject({ ...BILLED, address_line1: '5 Mount Road' })
+
+        await bill(id, null)
+        expect(await links(id)).toEqual({ ship: typed, bill: typed })
+        expect(await db.queryOne(`SELECT 1 FROM addresses WHERE id = $1`, [first.bill])).toBeFalsy()
+        expect(await row(typed)).toMatchObject(OLD)
+      })
+
+      it('is made for a converted quotation, which had no billing link', async () => {
+        const typed = await address(OLD)
+        const id = await order({ shipping_address_id: typed, source: 'offline' })
+        await bill(id, BUYER)
+        const { bill: own } = await links(id)
+        made.addresses.push(own!)
+        expect(await row(own!)).toMatchObject(BILLED)
+        await bill(id, null)
+        expect(await links(id)).toEqual({ ship: typed, bill: typed })
+      })
+
+      it("goes into the billing copy where the order keeps copies, never into a shopper's row", async () => {
+        const own = await insert('addresses', { ...OLD, user_id: FIXTURES.customerId })
+        const copied = await order({ shipping_address_snapshot: OLD, billing_address_snapshot: OLD })
+        const shoppers = await order({ shipping_address_id: own, billing_address_id: own })
+        for (const id of [copied, shoppers]) {
+          await bill(id, BUYER)
+          expect((await read(id)).columns).toEqual(OLD)
+          expect((await read(id, 'billing')).columns).toEqual({ ...NONE, ...BILLED, country: 'India', country_code: 'IN' })
+          await bill(id, { ...BUYER, city: 'Madurai' })
+          expect((await read(id, 'billing')).columns).toEqual({ ...NONE, ...BILLED, city: 'Madurai', country: 'India', country_code: 'IN' })
+          await bill(id, null)
+          expect((await read(id, 'billing')).columns).toEqual(OLD)
+        }
+        expect(await row(own)).toMatchObject(OLD)
+        expect(await links(shoppers)).toEqual({ ship: own, bill: own })
+      })
     })
   })
 

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from '../../next'
 import { requireAdminScope } from '../../auth'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
-import { taxPaperRows } from '@jeffi/gst'
+import { isInterStateSupply, taxPaperRows } from '@jeffi/gst'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { lockNewDraft } from '../../lib/draft-locks'
+import { getBusinessValues } from '../../lib/site-controls'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 import { chargesGst, getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
 import { splitAddress } from '../../lib/address-lines'
@@ -245,6 +246,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   // As on a typed quotation: the net and its unrounded tax, rounded once.
   const total = roundStoreMoney(subtotal + cgst + sgst, region.currency)
+  // Indian GST by supplyStateCode: a business in another state bears the same tax as IGST.
+  const igst = taxed && isInterStateSupply({ shipTo: addr.state, store: (await getBusinessValues()).businessStateCode }) ? cgst + sgst : 0
+  if (igst) cgst = sgst = 0
 
   const qt = await queryOne<any>(
     `INSERT INTO quotations (
@@ -253,8 +257,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       consignee_pincode, consignee_gstin, consignee_email, consignee_phone,
       buyer_same,
       buyer_name, buyer_addr1, buyer_addr2, buyer_city, buyer_state, buyer_pincode, buyer_gstin, buyer_email, buyer_phone,
-      notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by, currency
-    ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,true,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,$12,$13,$14,$15,$16,$17,
+      notes, subtotal, cgst_amount, sgst_amount, total_amount, created_by, igst_amount, currency
+    ) VALUES ($1,$2,'draft',$3,$4,$5,$6,$7,$8,$9,$10,$11,true,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,$12,$13,$14,$15,$16,$17,$18,
       (SELECT public.store_currency()))
     RETURNING *`,
     [
@@ -276,6 +280,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       sgst.toFixed(4),
       total.toFixed(4),
       admin.adminId,
+      igst.toFixed(4),
     ]
   )
 

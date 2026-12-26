@@ -165,6 +165,9 @@ describe('every numbered invoice of the period, refunds beside it', () => {
     expect(placeOfSupply({ buyer_state: '', buyer_postal_code: '600 001' })).toBe('33-Tamil Nadu')
     expect(placeOfSupply({ buyer_state: 'Chhattisgarh', store_state_code: '22' })).toBe('22-Chhattisgarh')
     expect(placeOfSupply({ buyer_state: 'Atlantis' })).toBe('Atlantis')
+    // A buyer billed apart: its GSTIN's state, else where the goods go.
+    expect(placeOfSupply({ buyer_state: 'Karnataka', bill_to: { gstin: '33AAAPS1234S1ZH' } })).toBe('33-Tamil Nadu')
+    expect(placeOfSupply({ buyer_state: 'Karnataka', bill_to: { gstin: null } })).toBe('29-Karnataka')
     mockMany.mockResolvedValue([{ invoice_number: 'INV-1', buyer_state: 'Kerala', buyer_postal_code: null, store_state_code: null }] as any)
     expect((await loadGstInvoices('2026-11-01', '2026-11-30'))[0].place_of_supply).toBe('32-Kerala')
     expect(mockMany.mock.calls[0][0]).toContain('a.postal_code AS buyer_postal_code')

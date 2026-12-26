@@ -2,13 +2,12 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
-import { orderAddressJoinSql, taxOrderRows, writeOrderAddress } from '@jeffi/gst'
-import { isInterState } from '../../lib/gst'
+import { isInterStateSupply, orderAddressJoinSql, taxOrderRows, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
 import { ORDER_EXTRAS, orderTotal } from '../../lib/order-total'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
-import { draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
+import { billingOf, customerOf, draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
 import { canDiscard, closeLock, draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
 import { getStoreRegion } from '../../lib/store-region'
 
@@ -68,23 +67,23 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const {
       customerName,
       customerPhone,
-      customerEmail,
       addressLine1,
       addressLine2,
       city,
       state,
       postalCode,
       buyerGstin,
+      billTo,
       paymentMode,
       notes,
       items,
     } = parsed.data
+    const buyer = customerOf(parsed.data)
 
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
-    const orderIsIgst = isInterState(state || '', sellerStateCode)
     const { gstEnabled } = await getFeatureFlags()
     const region = await getStoreRegion()
+    const orderIsIgst = isInterStateSupply({ shipTo: state, billTo: billTo && region.isIndia ? { gstin: buyerGstin } : null, store: sellerStateCode })
     // Same pricing as create: keeps the selling unit / factor / discount on save, in the draft's own currency.
     const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: order.currency })
     const processedItems = priced.lines
@@ -103,9 +102,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           updated_at = NOW()
         WHERE id = $15`,
         [
-          customerName,
-          customerPhone || null,
-          customerEmail || null,
+          buyer.name,
+          buyer.phone || null,
+          buyer.email || null,
           buyerGstin || null,
           orderIsIgst,
           subtotal,
@@ -121,7 +120,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         ]
       )
 
-      await writeOrderAddress(client, id, { name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode })
+      await writeOrderAddress(client, id, {
+        name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode, phone: customerPhone || '',
+      })
+      if (billTo !== undefined) await writeOrderBilling(client, id, billTo ? billingOf(billTo) : null)
 
       await client.query(`DELETE FROM order_items WHERE order_id = $1`, [id])
 

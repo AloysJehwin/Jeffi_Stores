@@ -51,7 +51,7 @@ const invoice: KindImpl = {
     const data = await parseInvoice(payload)
     const r = await createOfflineInvoice(data, assignmentsOf(payload), { actor, dryRun: true }).catch(invoiceError)
     if (r.saveAsDraft) throw shortStock(r.insufficientItems)
-    return { amountPaise: toPaise(r.totalAmount), payload: { ...payload, paymentMode: 'upi_qr' }, label: `Invoice for ${data.customerName}` }
+    return { amountPaise: toPaise(r.totalAmount), payload: { ...payload, paymentMode: 'upi_qr' }, label: `Invoice for ${data.billTo?.name || data.customerName}` }
   },
   async finalise(row, qr) {
     const data = await parseInvoice(row.payload)
