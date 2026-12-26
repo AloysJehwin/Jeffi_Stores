@@ -92,7 +92,10 @@
     "updated": "புதுப்பிக்கப்பட்டது:",
     "viewOrderDetails": "ஆர்டர் விவரங்களைக் காண்க",
     "support": "ஆதரவு",
-    "openChat": "அரட்டையைத் திறக்கவும்"
+    "openChat": "அரட்டையைத் திறக்கவும்",
+    "addonsTotal": "சேவைகள் & வாரண்டி",
+    "warrantyMonths": "{months, plural, one {{months} மாத} other {{months} மாத}} வாரண்டி",
+    "guaranteeMonths": "{months, plural, one {{months} மாத} other {{months} மாத}} உத்தரவாதம்"
   },
   "orderConfirmation": {
     "subject": "ஆர்டர் பெறப்பட்டது - {number}",

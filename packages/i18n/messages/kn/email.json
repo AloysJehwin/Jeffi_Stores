@@ -92,7 +92,10 @@
     "updated": "ನವೀಕರಿಸಲಾಗಿದೆ:",
     "viewOrderDetails": "ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ನೋಡಿ",
     "support": "ಬೆಂಬಲ",
-    "openChat": "ಚಾಟ್ ತೆರೆಯಿರಿ"
+    "openChat": "ಚಾಟ್ ತೆರೆಯಿರಿ",
+    "addonsTotal": "ಸೇವೆಗಳು ಮತ್ತು ವಾರಂಟಿ",
+    "warrantyMonths": "{months, plural, one {{months} ತಿಂಗಳ} other {{months} ತಿಂಗಳ}} ವಾರಂಟಿ",
+    "guaranteeMonths": "{months, plural, one {{months} ತಿಂಗಳ} other {{months} ತಿಂಗಳ}} ಗ್ಯಾರಂಟಿ"
   },
   "orderConfirmation": {
     "subject": "ಆರ್ಡರ್ ಸ್ವೀಕರಿಸಲಾಗಿದೆ - {number}",

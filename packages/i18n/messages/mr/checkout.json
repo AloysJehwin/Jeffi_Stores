@@ -15,6 +15,13 @@
       "unavailable": "कार्ड पेमेंट सध्या उपलब्ध नाही. पेमेंटचा दुसरा पर्याय निवडा."
     }
   },
+  "addons": {
+    "title": "सेवा आणि वॉरंटी",
+    "lineTotal": "या वस्तूवरील सेवा आणि संरक्षण: {amount}",
+    "summary": "सेवा आणि वॉरंटी",
+    "coverYears": "{count, plural, one {{count} वर्ष} other {{count} वर्षे}}",
+    "coverMonths": "{count, plural, one {{count} महिना} other {{count} महिने}}"
+  },
   "couponTerms": {
     "percent": "{percent}% सूट",
     "percentCapped": "{percent}% सूट (कमाल {max})",

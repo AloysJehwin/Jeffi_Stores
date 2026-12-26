@@ -309,6 +309,17 @@
     "quantity": {
       "label": "পরিমাণ"
     },
+    "addons": {
+      "services": "একটি সার্ভিস যোগ করুন",
+      "warranty": "এটি সুরক্ষিত করুন",
+      "warrantyFor": "· ওয়ারেন্টি: {cover}",
+      "guaranteeFor": "· গ্যারান্টি: {cover}",
+      "perUnit": "প্রতিটি",
+      "perOrderLine": "একবার",
+      "addedTotal": "যোগ করা সার্ভিস ও সুরক্ষা: {amount}",
+      "coverYears": "{count, plural, one {{count} বছর} other {{count} বছর}}",
+      "coverMonths": "{count, plural, one {{count} মাস} other {{count} মাস}}"
+    },
     "notices": {
       "comingSoon": "শীঘ্রই আসছে — {date} থেকে পাওয়া যাবে",
       "discontinued": "এই পণ্যটি বন্ধ করে দেওয়া হয়েছে"
@@ -572,6 +583,8 @@
       "check": "যাচাই করুন",
       "size": "সাইজ",
       "colour": "রং",
+      "addonService": "ইনস্টলেশন",
+      "addonWarranty": "বর্ধিত ওয়ারেন্টি",
       "policy": {
         "delivery": "ডেলিভারি",
         "returns": "রিটার্ন",

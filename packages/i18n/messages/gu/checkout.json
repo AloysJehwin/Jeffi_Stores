@@ -15,6 +15,13 @@
       "unavailable": "કાર્ડ ચુકવણી હમણાં ઉપલબ્ધ નથી. ચુકવણીની બીજી રીત પસંદ કરો."
     }
   },
+  "addons": {
+    "title": "સર્વિસ અને વોરંટી",
+    "lineTotal": "આ વસ્તુ પર સર્વિસ અને સુરક્ષા: {amount}",
+    "summary": "સર્વિસ અને વોરંટી",
+    "coverYears": "{count, plural, one {{count} વર્ષ} other {{count} વર્ષ}}",
+    "coverMonths": "{count, plural, one {{count} મહિનો} other {{count} મહિના}}"
+  },
   "couponTerms": {
     "percent": "{percent}% છૂટ",
     "percentCapped": "{percent}% છૂટ (વધુમાં વધુ {max})",

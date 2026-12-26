@@ -15,6 +15,13 @@
       "unavailable": "कार्ड भुगतान अभी उपलब्ध नहीं है। भुगतान का दूसरा तरीका चुनें।"
     }
   },
+  "addons": {
+    "title": "सर्विस और वारंटी",
+    "lineTotal": "इस आइटम पर सर्विस और सुरक्षा: {amount}",
+    "summary": "सर्विस और वारंटी",
+    "coverYears": "{count, plural, one {{count} साल} other {{count} साल}}",
+    "coverMonths": "{count, plural, one {{count} महीना} other {{count} महीने}}"
+  },
   "couponTerms": {
     "percent": "{percent}% की छूट",
     "percentCapped": "{percent}% की छूट (अधिकतम {max})",

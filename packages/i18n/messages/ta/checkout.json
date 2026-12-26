@@ -15,6 +15,13 @@
       "unavailable": "கார்டு பேமெண்ட் தற்போது கிடைக்கவில்லை. செலுத்த வேறு வழியைத் தேர்ந்தெடுக்கவும்."
     }
   },
+  "addons": {
+    "title": "சேவைகள் & வாரண்டி",
+    "lineTotal": "இந்தப் பொருளுக்கான சேவைகளும் பாதுகாப்பும்: {amount}",
+    "summary": "சேவைகள் & வாரண்டி",
+    "coverYears": "{count, plural, one {{count} ஆண்டு} other {{count} ஆண்டுகள்}}",
+    "coverMonths": "{count, plural, one {{count} மாதம்} other {{count} மாதங்கள்}}"
+  },
   "couponTerms": {
     "percent": "{percent}% தள்ளுபடி",
     "percentCapped": "{percent}% தள்ளுபடி (அதிகபட்சம் {max})",

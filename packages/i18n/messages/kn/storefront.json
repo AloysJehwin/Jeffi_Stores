@@ -309,6 +309,17 @@
     "quantity": {
       "label": "ಪ್ರಮಾಣ"
     },
+    "addons": {
+      "services": "ಸೇವೆಯನ್ನು ಸೇರಿಸಿ",
+      "warranty": "ಇದನ್ನು ರಕ್ಷಿಸಿ",
+      "warrantyFor": "· ವಾರಂಟಿ: {cover}",
+      "guaranteeFor": "· ಗ್ಯಾರಂಟಿ: {cover}",
+      "perUnit": "ಪ್ರತಿಯೊಂದಕ್ಕೂ",
+      "perOrderLine": "ಒಂದು ಬಾರಿ",
+      "addedTotal": "ಸೇರಿಸಿದ ಸೇವೆಗಳು ಮತ್ತು ರಕ್ಷಣೆ: {amount}",
+      "coverYears": "{count, plural, one {{count} ವರ್ಷ} other {{count} ವರ್ಷಗಳು}}",
+      "coverMonths": "{count, plural, one {{count} ತಿಂಗಳು} other {{count} ತಿಂಗಳುಗಳು}}"
+    },
     "notices": {
       "comingSoon": "ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ — {date} ರಿಂದ ಲಭ್ಯ",
       "discontinued": "ಈ ಉತ್ಪನ್ನವನ್ನು ಸ್ಥಗಿತಗೊಳಿಸಲಾಗಿದೆ"
@@ -572,6 +583,8 @@
       "check": "ಪರಿಶೀಲಿಸಿ",
       "size": "ಗಾತ್ರ",
       "colour": "ಬಣ್ಣ",
+      "addonService": "ಅಳವಡಿಕೆ",
+      "addonWarranty": "ವಿಸ್ತರಿತ ವಾರಂಟಿ",
       "policy": {
         "delivery": "ಡೆಲಿವರಿ",
         "returns": "ರಿಟರ್ನ್ಸ್",

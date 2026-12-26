@@ -309,6 +309,17 @@
     "quantity": {
       "label": "എണ്ണം"
     },
+    "addons": {
+      "services": "ഒരു സേവനം ചേർക്കുക",
+      "warranty": "ഇത് സംരക്ഷിക്കുക",
+      "warrantyFor": "· വാറന്റി: {cover}",
+      "guaranteeFor": "· ഗ്യാരന്റി: {cover}",
+      "perUnit": "ഓരോന്നിനും",
+      "perOrderLine": "ഒരു തവണ",
+      "addedTotal": "ചേർത്ത സേവനങ്ങളും പരിരക്ഷയും: {amount}",
+      "coverYears": "{count, plural, one {{count} വർഷം} other {{count} വർഷം}}",
+      "coverMonths": "{count, plural, one {{count} മാസം} other {{count} മാസം}}"
+    },
     "notices": {
       "comingSoon": "ഉടൻ വരുന്നു — {date} മുതൽ ലഭ്യമാകും",
       "discontinued": "ഈ ഉൽപ്പന്നം നിർത്തലാക്കി"
@@ -572,6 +583,8 @@
       "check": "പരിശോധിക്കുക",
       "size": "വലുപ്പം",
       "colour": "നിറം",
+      "addonService": "ഇൻസ്റ്റലേഷൻ",
+      "addonWarranty": "വിപുലീകരിച്ച വാറന്റി",
       "policy": {
         "delivery": "ഡെലിവറി",
         "returns": "റിട്ടേൺസ്",

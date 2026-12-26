@@ -309,6 +309,17 @@
     "quantity": {
       "label": "मात्रा"
     },
+    "addons": {
+      "services": "सर्विस जोड़ें",
+      "warranty": "इसे सुरक्षित करें",
+      "warrantyFor": "· वारंटी: {cover}",
+      "guaranteeFor": "· गारंटी: {cover}",
+      "perUnit": "प्रति पीस",
+      "perOrderLine": "एक बार",
+      "addedTotal": "जोड़ी गई सर्विस और सुरक्षा: {amount}",
+      "coverYears": "{count, plural, one {{count} साल} other {{count} साल}}",
+      "coverMonths": "{count, plural, one {{count} महीना} other {{count} महीने}}"
+    },
     "notices": {
       "comingSoon": "जल्द आ रहा है — {date} से उपलब्ध",
       "discontinued": "यह प्रोडक्ट बंद कर दिया गया है"
@@ -572,6 +583,8 @@
       "check": "जाँचें",
       "size": "साइज़",
       "colour": "रंग",
+      "addonService": "इंस्टॉलेशन",
+      "addonWarranty": "एक्सटेंडेड वारंटी",
       "policy": {
         "delivery": "डिलीवरी",
         "returns": "रिटर्न",

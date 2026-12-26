@@ -309,6 +309,17 @@
     "quantity": {
       "label": "அளவு"
     },
+    "addons": {
+      "services": "ஒரு சேவையைச் சேர்க்கவும்",
+      "warranty": "இதைப் பாதுகாக்கவும்",
+      "warrantyFor": "· வாரண்டி: {cover}",
+      "guaranteeFor": "· உத்தரவாதம்: {cover}",
+      "perUnit": "ஒவ்வொன்றுக்கும்",
+      "perOrderLine": "ஒரு முறை",
+      "addedTotal": "சேர்க்கப்பட்ட சேவைகளும் பாதுகாப்பும்: {amount}",
+      "coverYears": "{count, plural, one {{count} ஆண்டு} other {{count} ஆண்டுகள்}}",
+      "coverMonths": "{count, plural, one {{count} மாதம்} other {{count} மாதங்கள்}}"
+    },
     "notices": {
       "comingSoon": "விரைவில் வருகிறது — {date} முதல் கிடைக்கும்",
       "discontinued": "இந்தத் தயாரிப்பு நிறுத்தப்பட்டுவிட்டது"
@@ -572,6 +583,8 @@
       "check": "சரிபார்",
       "size": "அளவு",
       "colour": "நிறம்",
+      "addonService": "நிறுவுதல்",
+      "addonWarranty": "நீட்டிக்கப்பட்ட வாரண்டி",
       "policy": {
         "delivery": "டெலிவரி",
         "returns": "திருப்பி அனுப்புதல்",

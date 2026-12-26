@@ -15,6 +15,13 @@
       "unavailable": "ಕಾರ್ಡ್ ಪಾವತಿ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಪಾವತಿಸಲು ಬೇರೆ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ."
     }
   },
+  "addons": {
+    "title": "ಸೇವೆಗಳು ಮತ್ತು ವಾರಂಟಿ",
+    "lineTotal": "ಈ ವಸ್ತುವಿನ ಸೇವೆಗಳು ಮತ್ತು ರಕ್ಷಣೆ: {amount}",
+    "summary": "ಸೇವೆಗಳು ಮತ್ತು ವಾರಂಟಿ",
+    "coverYears": "{count, plural, one {{count} ವರ್ಷ} other {{count} ವರ್ಷಗಳು}}",
+    "coverMonths": "{count, plural, one {{count} ತಿಂಗಳು} other {{count} ತಿಂಗಳುಗಳು}}"
+  },
   "couponTerms": {
     "percent": "{percent}% ರಿಯಾಯಿತಿ",
     "percentCapped": "{percent}% ರಿಯಾಯಿತಿ (ಗರಿಷ್ಠ {max})",

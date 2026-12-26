@@ -92,7 +92,10 @@
     "updated": "అప్‌డేట్ అయింది:",
     "viewOrderDetails": "ఆర్డర్ వివరాలు చూడండి",
     "support": "సపోర్ట్",
-    "openChat": "చాట్ తెరవండి"
+    "openChat": "చాట్ తెరవండి",
+    "addonsTotal": "సర్వీసులు & వారంటీ",
+    "warrantyMonths": "{months, plural, one {{months} నెల} other {{months} నెలల}} వారంటీ",
+    "guaranteeMonths": "{months, plural, one {{months} నెల} other {{months} నెలల}} గ్యారంటీ"
   },
   "orderConfirmation": {
     "subject": "ఆర్డర్ అందింది - {number}",

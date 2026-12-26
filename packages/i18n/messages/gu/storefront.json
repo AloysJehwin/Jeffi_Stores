@@ -309,6 +309,17 @@
     "quantity": {
       "label": "જથ્થો"
     },
+    "addons": {
+      "services": "સર્વિસ ઉમેરો",
+      "warranty": "તેને સુરક્ષિત કરો",
+      "warrantyFor": "· વોરંટી: {cover}",
+      "guaranteeFor": "· ગેરંટી: {cover}",
+      "perUnit": "પ્રતિ નંગ",
+      "perOrderLine": "એક વાર",
+      "addedTotal": "ઉમેરેલી સર્વિસ અને સુરક્ષા: {amount}",
+      "coverYears": "{count, plural, one {{count} વર્ષ} other {{count} વર્ષ}}",
+      "coverMonths": "{count, plural, one {{count} મહિનો} other {{count} મહિના}}"
+    },
     "notices": {
       "comingSoon": "ટૂંક સમયમાં આવે છે — {date} થી ઉપલબ્ધ",
       "discontinued": "આ પ્રોડક્ટ બંધ કરવામાં આવી છે"
@@ -572,6 +583,8 @@
       "check": "તપાસો",
       "size": "સાઇઝ",
       "colour": "રંગ",
+      "addonService": "ઇન્સ્ટોલેશન",
+      "addonWarranty": "વિસ્તૃત વોરંટી",
       "policy": {
         "delivery": "ડિલિવરી",
         "returns": "રિટર્ન",

@@ -309,6 +309,17 @@
     "quantity": {
       "label": "పరిమాణం"
     },
+    "addons": {
+      "services": "సర్వీస్ జోడించండి",
+      "warranty": "దీన్ని రక్షించుకోండి",
+      "warrantyFor": "· వారంటీ: {cover}",
+      "guaranteeFor": "· గ్యారంటీ: {cover}",
+      "perUnit": "ఒక్కొక్కటికి",
+      "perOrderLine": "ఒకసారి",
+      "addedTotal": "జోడించిన సర్వీసులు, రక్షణ: {amount}",
+      "coverYears": "{count, plural, one {{count} సంవత్సరం} other {{count} సంవత్సరాలు}}",
+      "coverMonths": "{count, plural, one {{count} నెల} other {{count} నెలలు}}"
+    },
     "notices": {
       "comingSoon": "త్వరలో వస్తోంది — {date} నుండి అందుబాటులో",
       "discontinued": "ఈ ఉత్పత్తి నిలిపివేయబడింది"
@@ -572,6 +583,8 @@
       "check": "తనిఖీ చేయండి",
       "size": "సైజు",
       "colour": "రంగు",
+      "addonService": "ఇన్‌స్టాలేషన్",
+      "addonWarranty": "పొడిగించిన వారంటీ",
       "policy": {
         "delivery": "డెలివరీ",
         "returns": "రిటర్న్స్",

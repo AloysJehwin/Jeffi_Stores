@@ -15,6 +15,13 @@
       "unavailable": "കാർഡ് പേയ്‌മെന്റ് ഇപ്പോൾ ലഭ്യമല്ല. പണമടയ്ക്കാൻ മറ്റൊരു മാർഗം തിരഞ്ഞെടുക്കുക."
     }
   },
+  "addons": {
+    "title": "സേവനങ്ങളും വാറന്റിയും",
+    "lineTotal": "ഈ ഉൽപ്പന്നത്തിന്റെ സേവനങ്ങളും പരിരക്ഷയും: {amount}",
+    "summary": "സേവനങ്ങളും വാറന്റിയും",
+    "coverYears": "{count, plural, one {{count} വർഷം} other {{count} വർഷം}}",
+    "coverMonths": "{count, plural, one {{count} മാസം} other {{count} മാസം}}"
+  },
   "couponTerms": {
     "percent": "{percent}% കിഴിവ്",
     "percentCapped": "{percent}% കിഴിവ് (പരമാവധി {max})",

@@ -92,7 +92,10 @@
     "updated": "আপডেট হয়েছে:",
     "viewOrderDetails": "অর্ডারের বিবরণ দেখুন",
     "support": "সহায়তা",
-    "openChat": "চ্যাট খুলুন"
+    "openChat": "চ্যাট খুলুন",
+    "addonsTotal": "সার্ভিস ও ওয়ারেন্টি",
+    "warrantyMonths": "{months, plural, one {{months} মাসের} other {{months} মাসের}} ওয়ারেন্টি",
+    "guaranteeMonths": "{months, plural, one {{months} মাসের} other {{months} মাসের}} গ্যারান্টি"
   },
   "orderConfirmation": {
     "subject": "অর্ডার পাওয়া গেছে - {number}",

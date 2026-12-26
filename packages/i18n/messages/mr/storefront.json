@@ -309,6 +309,17 @@
     "quantity": {
       "label": "प्रमाण"
     },
+    "addons": {
+      "services": "सेवा जोडा",
+      "warranty": "याला संरक्षण द्या",
+      "warrantyFor": "· वॉरंटी: {cover}",
+      "guaranteeFor": "· हमी: {cover}",
+      "perUnit": "प्रति नग",
+      "perOrderLine": "एकदाच",
+      "addedTotal": "जोडलेल्या सेवा आणि संरक्षण: {amount}",
+      "coverYears": "{count, plural, one {{count} वर्ष} other {{count} वर्षे}}",
+      "coverMonths": "{count, plural, one {{count} महिना} other {{count} महिने}}"
+    },
     "notices": {
       "comingSoon": "लवकरच येत आहे — {date} पासून उपलब्ध",
       "discontinued": "हे उत्पादन बंद करण्यात आले आहे"
@@ -572,6 +583,8 @@
       "check": "तपासा",
       "size": "साइज",
       "colour": "रंग",
+      "addonService": "इन्स्टॉलेशन",
+      "addonWarranty": "विस्तारित वॉरंटी",
       "policy": {
         "delivery": "डिलिव्हरी",
         "returns": "परतावा",

@@ -92,7 +92,10 @@
     "updated": "അപ്‌ഡേറ്റ് ചെയ്തത്:",
     "viewOrderDetails": "ഓർഡർ വിവരങ്ങൾ കാണുക",
     "support": "പിന്തുണ",
-    "openChat": "ചാറ്റ് തുറക്കുക"
+    "openChat": "ചാറ്റ് തുറക്കുക",
+    "addonsTotal": "സേവനങ്ങളും വാറന്റിയും",
+    "warrantyMonths": "{months, plural, one {{months} മാസ} other {{months} മാസ}} വാറന്റി",
+    "guaranteeMonths": "{months, plural, one {{months} മാസ} other {{months} മാസ}} ഗ്യാരന്റി"
   },
   "orderConfirmation": {
     "subject": "ഓർഡർ ലഭിച്ചു - {number}",

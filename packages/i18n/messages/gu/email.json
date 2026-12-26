@@ -92,7 +92,10 @@
     "updated": "અપડેટ થયું:",
     "viewOrderDetails": "ઑર્ડરની વિગતો જુઓ",
     "support": "સહાય",
-    "openChat": "ચૅટ ખોલો"
+    "openChat": "ચૅટ ખોલો",
+    "addonsTotal": "સર્વિસ અને વોરંટી",
+    "warrantyMonths": "{months, plural, one {{months} મહિનાની} other {{months} મહિનાની}} વોરંટી",
+    "guaranteeMonths": "{months, plural, one {{months} મહિનાની} other {{months} મહિનાની}} ગેરંટી"
   },
   "orderConfirmation": {
     "subject": "ઑર્ડર મળ્યો - {number}",
