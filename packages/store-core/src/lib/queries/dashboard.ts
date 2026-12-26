@@ -15,6 +15,8 @@ const localNow = (back: string) => `(((NOW() AT TIME ZONE ${TZ}) - INTERVAL '${b
 // Drafts are not orders (a NULL status still counts); what was sold leaves cancelled orders out as well.
 const NOT_DRAFT = `status IS DISTINCT FROM 'draft'`
 const SOLD = `COALESCE(o.status, '') NOT IN ('draft', 'cancelled')`
+// Paid in the shop or the portal; a counter sale, a typed invoice or a marketplace's order was not paid online.
+const PAID_ONLINE = `COALESCE(source, 'online') IN ('online', 'business')`
 
 export async function getDashboardStats(): Promise<DashboardStats> {
   try {
@@ -408,9 +410,9 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
       // Payment split + COD outstanding
       queryOne<Record<string, string>>(`
       SELECT
-        COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND payment_mode NOT ILIKE '%cod%'), 0) AS online,
+        COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND payment_mode NOT ILIKE '%cod%' AND ${PAID_ONLINE}), 0) AS online,
         COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND payment_mode ILIKE '%cod%'), 0) AS cod,
-        COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND payment_mode IS NULL), 0) AS other,
+        COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND (payment_mode IS NULL OR (payment_mode NOT ILIKE '%cod%' AND NOT ${PAID_ONLINE}))), 0) AS other,
         COALESCE(SUM(total_amount) FILTER (WHERE payment_mode ILIKE '%cod%' AND payment_status <> 'paid' AND status NOT IN ('cancelled','returned')), 0) AS cod_outstanding,
         COUNT(*) FILTER (WHERE payment_mode ILIKE '%cod%' AND payment_status <> 'paid' AND status NOT IN ('cancelled','returned')) AS cod_outstanding_count
       FROM orders

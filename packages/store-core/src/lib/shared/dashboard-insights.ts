@@ -353,12 +353,14 @@ export async function getDashboardInsights(
         SELECT product_id, COUNT(*) AS views FROM product_views
          WHERE created_at >= ${startExpr} GROUP BY product_id ORDER BY views DESC LIMIT 6
       ), s AS (
-        SELECT oi.product_id, SUM(oi.quantity) AS units, SUM(oi.total_price) AS revenue
+        SELECT oi.product_id, SUM(oi.quantity) AS units, SUM(oi.total_price) AS revenue,
+               COUNT(DISTINCT o.id) FILTER (WHERE COALESCE(o.source, 'online') = 'online') AS shop_orders
           FROM order_items oi JOIN orders o ON o.id = oi.order_id
          WHERE o.created_at >= ${startExpr} AND o.status NOT IN ('cancelled', 'draft')
          GROUP BY oi.product_id
       )
-      SELECT p.id::text AS id, p.name, v.views, COALESCE(s.units, 0) AS units, COALESCE(s.revenue, 0) AS revenue
+      SELECT p.id::text AS id, p.name, v.views, COALESCE(s.units, 0) AS units, COALESCE(s.revenue, 0) AS revenue,
+             COALESCE(s.shop_orders, 0) AS shop_orders
         FROM v JOIN products p ON p.id = v.product_id LEFT JOIN s ON s.product_id = v.product_id
        ORDER BY v.views DESC
     `),
@@ -563,7 +565,8 @@ export async function getDashboardInsights(
         views,
         units: unitsSold,
         revenue: num(v.revenue),
-        conversion: ratio(unitsSold, views),
+        // Views are the shop's: orders placed in the shop out of them, not units, nor counter sales or typed invoices.
+        conversion: ratio(int(v.shop_orders), views),
       }
     }),
     marginByProduct: margins.map(m => {

@@ -197,6 +197,35 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
         await spend(7, 1000)
         expect((await q.getDashboardAnalytics('7d')).insights.cash.expenses).toBe(40)
       })
+
+      /** A paid order of `source`, paid by `mode`, placed today. */
+      const paidBy = async (source: string, mode: string | null, total: number) =>
+        (
+          await sql<{ id: string }>(
+            `INSERT INTO orders (order_number, status, payment_status, payment_mode, subtotal, total_amount, source, created_at)
+             VALUES ($1, 'confirmed', 'paid', $2, $3, $3, $4, ${storeTime(0)}) RETURNING id`,
+            [`DASH-${tag}-${++seq}`, mode, total, source]
+          )
+        )[0].id
+
+      it('splits payments: the shop and the portal paid online; a counter sale or a typed invoice is other', async () => {
+        await paidBy('online', 'razorpay', 100)
+        await paidBy('business', 'bank_transfer', 200)
+        await paidBy('online', 'cod', 50)
+        await paidBy('cash_sale', 'cash', 400)
+        await paidBy('offline', 'upi', 800)
+        const { payment } = await q.getDashboardAnalytics('7d')
+        expect([payment.online, payment.cod, payment.other]).toEqual([300, 50, 1200])
+      })
+
+      it("converts the shop's views into the shop's orders, not into units or counter sales", async () => {
+        await sql('TRUNCATE product_views')
+        const p = await item(await paidBy('online', 'razorpay', 300), 3)
+        await item(await paidBy('cash_sale', 'cash', 500), 5)
+        for (let i = 0; i < 4; i++) await sql(`INSERT INTO product_views (product_id, session_id) VALUES ($1, $2)`, [p.id, `dash-${tag}-${i}`])
+        const viewed = (await q.getDashboardAnalytics('7d')).insights.topViewed.find(v => v.id === p.id)
+        expect(viewed).toMatchObject({ views: 4, units: 8, conversion: 25 })
+      })
     })
   }
 })
