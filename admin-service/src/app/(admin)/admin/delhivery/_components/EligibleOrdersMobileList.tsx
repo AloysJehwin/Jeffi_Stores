@@ -76,7 +76,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-medium text-accent-500 text-sm truncate" title={`#${order.order_number || order.id.slice(0, 8)}`}>
+                <span className="min-w-0 font-mono font-medium text-accent-500 text-sm [overflow-wrap:anywhere]">
                   #{order.order_number || order.id.slice(0, 8)}
                 </span>
                 <span className="shrink-0 rounded bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium capitalize text-blue-700 dark:text-blue-400">

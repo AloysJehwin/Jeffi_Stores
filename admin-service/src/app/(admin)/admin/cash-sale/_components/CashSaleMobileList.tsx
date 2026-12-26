@@ -100,7 +100,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
           <div className="min-w-0 space-y-1.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="font-mono font-semibold text-sm text-foreground truncate block">
+                <span className="font-mono font-semibold text-sm text-foreground [overflow-wrap:anywhere] block">
                   {sale.invoice_number || '-'}
                 </span>
                 <span className="text-xs text-foreground-muted font-mono"><Ltr>{sale.order_number}</Ltr></span>

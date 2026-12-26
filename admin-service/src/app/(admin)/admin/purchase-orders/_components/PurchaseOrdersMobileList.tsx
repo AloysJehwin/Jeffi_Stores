@@ -123,7 +123,7 @@ export default function PurchaseOrdersMobileList({
         <MobileListCard key={po.id} ariaLabel={t('purchaseOrders.mobile.open', { number: po.po_number })} onTap={() => setActive(po)}>
           <div className="min-w-0 space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono font-medium text-foreground text-sm truncate" title={po.po_number}><Ltr>{po.po_number}</Ltr></span>
+              <span className="min-w-0 font-mono font-medium text-foreground text-sm [overflow-wrap:anywhere]"><Ltr>{po.po_number}</Ltr></span>
               <span
                 className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${statusBadge[po.status] || ''}`}
               >

@@ -57,7 +57,7 @@ export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
         <MobileListCard key={r.id} ariaLabel={t('business.openItem', { name: r.rfq_number })} onTap={() => setSelected(r)}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="font-mono text-xs font-semibold text-foreground truncate"><Ltr>{r.rfq_number}</Ltr></p>
+              <p className="font-mono text-xs font-semibold text-foreground [overflow-wrap:anywhere]"><Ltr>{r.rfq_number}</Ltr></p>
               <p className="text-sm text-foreground truncate mt-0.5">{r.company_name || '—'}</p>
             </div>
             <StatusBadge status={r.status} map={statuses} />

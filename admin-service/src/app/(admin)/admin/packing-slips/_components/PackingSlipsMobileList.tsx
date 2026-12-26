@@ -108,7 +108,7 @@ export default function PackingSlipsMobileList({
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-medium text-foreground text-sm truncate" title={`#${order.order_number}`}><Ltr>#{order.order_number}</Ltr></span>
+                <span className="min-w-0 font-mono font-medium text-foreground text-sm [overflow-wrap:anywhere]"><Ltr>#{order.order_number}</Ltr></span>
                 <span className="shrink-0 font-medium tabular-nums text-foreground text-sm">
                   {fmtAmount(order)}
                 </span>
