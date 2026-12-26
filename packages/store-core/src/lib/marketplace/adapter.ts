@@ -28,6 +28,18 @@ export interface InventoryResult {
   error?: string
 }
 
+/** A selling price in the store's currency; a channel that sells in another one converts it itself (eBay). */
+export interface PriceUpdate {
+  sku: string
+  price: number
+  /** The printed maximum price, for channels that want it with the price (JioMart). */
+  mrp?: number | null
+  currency: string
+  warehouseId?: string | null
+}
+
+export type PriceResult = InventoryResult
+
 export type OrderActionKind = 'accept' | 'reject' | 'pack' | 'ready_to_dispatch' | 'cancel'
 
 export interface OrderActionInput {
@@ -139,10 +151,12 @@ export interface MarketplaceAdapter {
   afterSync?(): Promise<{ counts?: Record<string, number>; findings?: Finding[] }>
   /** Tokens test() obtained that must be kept with the credentials. */
   session?(): Record<string, string> | null
-  /** Tells the marketplace the orders were received, where it expects that. */
+  /** Tells the marketplace the orders were received, where it expects that: called after polled orders are stored. */
   ack(externalOrderIds: string[]): Promise<void>
   /** Absolute quantities. */
   pushInventory(updates: InventoryUpdate[]): Promise<InventoryResult[]>
+  /** Prices apart from the listing, where the channel takes them so. Absent = prices travel with the listing. */
+  pushPrices?(updates: PriceUpdate[]): Promise<PriceResult[]>
   orderAction(input: OrderActionInput): Promise<OrderActionResult>
   /** Self-ship: tell the marketplace the order left with our courier's tracking. Absent = portal only. */
   shipOrder?(input: ShipOrderInput): Promise<OrderActionResult>
