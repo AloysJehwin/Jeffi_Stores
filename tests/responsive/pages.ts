@@ -9,8 +9,9 @@ export const layoutFor = (w: number): 'mobile' | 'desktop' => (w < 768 ? 'mobile
 /** Widths that keep a full-page screenshot (home page only). */
 export const SCREENSHOT_WIDTHS: readonly Width[] = [360, 768, 1280]
 
-export const MIN_TAP = 44
-export const WARN_TAP = 48
+/** The shared height of buttons and fields on phones (docs/MOBILE_UI.md). */
+export const MIN_TAP = 36
+export const WARN_TAP = 36
 /** Tap targets are checked at touch widths (phones, tablets); 1280 and up are mouse-driven. */
 export const TAP_MAX_WIDTH = 1024
 
