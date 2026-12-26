@@ -4237,7 +4237,8 @@ export default function ProductForm({
                             setMrpExGst(v)
                             const mrpInclNew = v ? exToIncl(v, gstRate) : ''
                             setMrp(mrpInclNew)
-                            const disc = parseFloat(discountPct)
+                            // No discount typed is no discount, as for an option's price.
+                            const disc = parseFloat(discountPct || '0')
                             const mrpExN = parseFloat(v)
                             if (!isNaN(mrpExN) && mrpExN > 0 && !isNaN(disc)) {
                               const newSaleEx = parseFloat((mrpExN * (1 - disc / 100)).toFixed(2)).toString()

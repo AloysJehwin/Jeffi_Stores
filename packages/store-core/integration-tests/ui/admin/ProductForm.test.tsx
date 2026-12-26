@@ -131,6 +131,12 @@ describe('ProductForm', () => {
     expect(document.querySelector('input[name="sku"]')).toHaveValue('WALK-NOTEBOOK-A5')
   })
 
+  it('prices a product from the MRP alone when no discount is typed', () => {
+    render(<ProductForm {...base} action={vi.fn()} />)
+    fireEvent.change(document.getElementById('mrp_ex_gst')!, { target: { value: '100' } })
+    expect(document.getElementById('base_price')).toHaveValue(118)
+  })
+
   it('derives MRP and selling price (incl. GST) from the ex-GST MRP', () => {
     render(<ProductForm {...base} action={vi.fn()} />)
     fireEvent.change(document.getElementById('discount_pct')!, { target: { value: '0' } })
