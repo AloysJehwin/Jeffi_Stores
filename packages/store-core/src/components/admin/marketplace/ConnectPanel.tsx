@@ -44,6 +44,9 @@ function localizedField(t: ReturnType<typeof useTranslations>, ch: Channel, f: M
   }
 }
 
+/** Konnect's webhook takes no header of ours: the token rides in the address. */
+const noticeUrl = (pushUrl: string, token: string) => `${pushUrl}${pushUrl.includes('?') ? '&' : '?'}key=${encodeURIComponent(token)}`
+
 /** Credentials, mode, push URL and token for a marketplace (for AJIO, the file steps instead of a push).
  * Field list comes from the status (MARKETPLACE_FIELDS on the server), so secret values never reach the browser. */
 export default function ConnectPanel({
@@ -63,6 +66,8 @@ export default function ConnectPanel({
   const ch = status.channel
   const name = LABEL[ch]
   const url = `${consoleApiBase(ch)}/connection`
+  // JioMart connected with files works like AJIO: no push, the portal's files instead.
+  const jioFiles = ch === 'jiomart' && (status.fields.find(f => f.key === 'connect_via')?.value ?? 'konnect') === 'files'
   const byFile = ch === 'ajio'
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
@@ -124,7 +129,10 @@ export default function ConnectPanel({
   const flipkart = ch === 'flipkart'
   const signedIn = !!status.signedIn
   const signInReady = status.signInReady !== false
-  const mainFields = flipkart ? status.fields.filter(f => f.key === 'location_id') : status.fields
+  // A field of the other way of connecting (JioMart: by API or with files) is not asked for.
+  const valueOf = (key: string) => values[key] || status.fields.find(f => f.key === key)?.options?.[0]?.value || ''
+  const shown = status.fields.filter(f => !f.showWhen || valueOf(f.showWhen.key) === f.showWhen.value)
+  const mainFields = flipkart ? shown.filter(f => f.key === 'location_id') : shown
   const keyFields = flipkart ? status.fields.filter(f => f.key !== 'location_id') : []
   const signIn = () => {
     const location = (values.location_id ?? '').trim()
@@ -262,7 +270,22 @@ export default function ConnectPanel({
         </div>
       )}
 
-      {status.connected && !byFile && (
+      {status.connected && jioFiles && (
+        <div data-card="" className="space-y-3 rounded-xl border border-border-default p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-medium text-foreground">{t('marketplace.connect.jiomart.filesTitle')}</p>
+            {modeBadge(status.mode)}
+          </div>
+          <ol className="list-decimal space-y-1 ps-5 text-xs text-foreground-secondary">
+            <li>{t('marketplace.connect.jiomart.report')}</li>
+            <li>{t('marketplace.connect.jiomart.stock')}</li>
+            <li>{t('marketplace.connect.jiomart.payouts')}</li>
+          </ol>
+          {lastEvent}
+        </div>
+      )}
+
+      {status.connected && !byFile && !jioFiles && (
         <div data-card="" className="space-y-3 rounded-xl border border-border-default p-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-foreground">{flipkart ? t('marketplace.connect.notifications') : t('marketplace.connect.orderPush')}</p>
@@ -284,6 +307,15 @@ export default function ConnectPanel({
                   <code className="min-w-0 break-all text-xs text-foreground">{token}</code>
                   <CopyValue value={token} label={t('marketplace.connect.copyPushToken')} />
                 </div>
+                {ch === 'jiomart' && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-foreground-muted">{t('marketplace.connect.jiomart.noticeAddress')}</p>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <code className="min-w-0 break-all text-xs text-foreground">{noticeUrl(status.pushUrl, token)}</code>
+                      <CopyValue value={noticeUrl(status.pushUrl, token)} label={t('marketplace.connect.jiomart.copyNoticeAddress')} />
+                    </div>
+                  </div>
+                )}
                 <p className="text-xs text-foreground-muted">{t('marketplace.connect.copyOnce')}</p>
               </div>
             ) : (
@@ -312,6 +344,8 @@ export default function ConnectPanel({
             <li>{t('marketplace.connect.steps.copy')}</li>
             {ch === 'myntra' ? (
               <li>{t.rich('marketplace.connect.steps.myntra', { code: chunks => <code>{chunks}</code> })}</li>
+            ) : ch === 'jiomart' ? (
+              <li>{t('marketplace.connect.jiomart.steps')}</li>
             ) : (
               <li>{t('marketplace.connect.steps.send', { channel: name })}</li>
             )}

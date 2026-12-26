@@ -2671,6 +2671,34 @@
             "label": "Location ID",
             "placeholder": "LOC…"
           }
+        },
+        "jiomart": {
+          "connect_via": {
+            "label": "How to connect",
+            "options": {
+              "konnect": "By itself, through Fynd Konnect",
+              "files": "With files from the JioMart seller portal"
+            }
+          },
+          "konnect_username": {
+            "label": "Konnect user name",
+            "placeholder": "Konnect extension › Settings, or the selling location › Show Token"
+          },
+          "konnect_password": {
+            "label": "Konnect password"
+          },
+          "warehouse_ids": {
+            "label": "Selling location IDs",
+            "placeholder": "Comma-separated; the first carries the stock"
+          },
+          "konnect_host": {
+            "label": "Konnect address",
+            "placeholder": "Only if Fynd gave you an address of your own"
+          },
+          "seller_id": {
+            "label": "JioMart seller ID",
+            "placeholder": "As on the seller portal; nothing is checked with JioMart"
+          }
         }
       },
       "template": {
@@ -3084,6 +3112,15 @@
         "live": "Once registered, new {channel} orders arrive here on their own.",
         "tryTest": "Send a test order to try the flow; the last event time below updates when it arrives.",
         "switchLive": "Switch the mode to Live after a successful test."
+      },
+      "jiomart": {
+        "filesTitle": "JioMart with files",
+        "report": "Download the Order & Return Report from the JioMart seller portal and read it on the Import tab: orders and returns come in.",
+        "stock": "Download the price and stock file from the portal, fill it on the Import tab and upload the copy there.",
+        "payouts": "Read the payout (disbursement) file on the Settlements tab: payments go to Finance.",
+        "noticeAddress": "Notice address for Fynd Konnect (holds the token)",
+        "copyNoticeAddress": "Copy the notice address",
+        "steps": "Paste the notice address as the webhook in Fynd Konnect. A notice only makes us read that order again; orders are also read every 10 minutes."
       }
     },
     "queue": {
@@ -3543,6 +3580,59 @@
       "brand": "Brand",
       "products": "Products",
       "set": "Set"
+    },
+    "channelFiles": {
+      "title": "Files from the seller portal",
+      "needsAccess": "Reading and filling files needs write access to this channel.",
+      "readFailed": "Could not read the file",
+      "fillFailed": "Could not fill the file",
+      "filled": "Filled {count} row(s).",
+      "unmatched": "{count} left unchanged (no mapped listing).",
+      "aboveMrp": "Price kept where it was above the MRP: {skus}.",
+      "marked": "Marked {count} listing(s) as rejected, with the reasons.",
+      "imported": "Read in: {imported} new or changed, {unchanged} already known, {failed} failed.",
+      "download": "Download filled file",
+      "read": "Read {count} record(s)",
+      "kinds": {
+        "order_report": {
+          "title": "Order & Return Report",
+          "intro": "The report from the JioMart seller portal: orders, cancellations and returns come in as if JioMart had sent them."
+        },
+        "qc_log": {
+          "title": "QC log",
+          "intro": "The QC log after a category file: each rejected product is marked with JioMart's reasons on the Listings tab."
+        },
+        "stock_file": {
+          "title": "Price and stock file",
+          "intro": "The price and stock file you downloaded from the portal, filled with our stock and prices in its own columns. Upload the copy there."
+        }
+      }
+    },
+    "listingState": {
+      "title": "On JioMart",
+      "intro": "Each mapped product as Fynd Konnect shows it, with what to do.",
+      "refresh": "Ask again",
+      "product": "Product",
+      "sku": "SKU",
+      "stateLabel": "State",
+      "todo": "What to do",
+      "empty": "No product is mapped to this channel yet.",
+      "state": {
+        "active": "Active",
+        "inactive": "Off",
+        "unmatched": "Not matched",
+        "unknown": "Unknown"
+      }
+    },
+    "returnPieces": {
+      "intro": "Count each piece that came back; the marketplace hears each one. Stock comes back only when every piece is good: otherwise add the good ones back on the product.",
+      "good": "Good",
+      "bad": "Bad",
+      "remarks": "Remarks",
+      "tooMany": "More pieces than the return holds.",
+      "saveGood": "All good: pass QC",
+      "saveBad": "Record the check",
+      "saved": "The check is recorded."
     }
   },
   "amazon": {
