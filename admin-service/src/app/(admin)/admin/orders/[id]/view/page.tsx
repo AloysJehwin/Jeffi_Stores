@@ -13,7 +13,7 @@ import { getOrder, getReturnRequest } from '@/lib/queries'
 import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
 import { resolveRequestTenant, queryMany } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { computeRefundableAmount } from '@/lib/payments/refund'
+import { computeRefundableAmount, wholeWithdrawal } from '@/lib/payments/refund'
 import { closedUnpaid, refundPlan, unpaidPart } from '@/lib/orders/unpaid'
 import { ap } from '@/lib/shared/admin-path'
 import { documentUrl } from '@/lib/shared/customer-links'
@@ -281,6 +281,8 @@ export default async function OrderDetailsPage({
   const unpaidReturn = await unpaidPart(order, returnRequest).catch(() => null)
   const nothingPaid = await closedUnpaid(order, returnRequest).catch(() => false)
   const processPlan = await refundPlan(order, returnRequest, !!razorpayEnabled).catch(() => null)
+  // A withdrawal from the whole order (stores in Europe): everything paid goes back, the delivery included.
+  const withdrawalRefund = returnRequest?.type === 'refund' ? await wholeWithdrawal(order, returnRequest).catch(() => null) : null
   const moneyIn = order.payment_status === 'paid' || order.payment_status === 'cod_collected'
   // Razorpay can only refund a captured Razorpay payment; COD, cash and hand-marked payments are recorded.
   // A replacement order's payments sit on the original, which the refund route resolves.
@@ -814,6 +816,7 @@ export default async function OrderDetailsPage({
                     unpaidPart={unpaidReturn}
                     nothingPaid={nothingPaid}
                     plan={processPlan}
+                    withdrawal={withdrawalRefund}
                   />
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyReview')}</p>
@@ -844,6 +847,7 @@ export default async function OrderDetailsPage({
                 amount={refundableAmount}
                 isReturn={order.status === 'returned'}
                 gateway={order.payment_status === 'paid' && (razorpayPaid || stripePaid)}
+                delivery={order.status === 'returned' ? withdrawalRefund?.delivery : undefined}
               />
             )}
 

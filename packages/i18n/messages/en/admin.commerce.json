@@ -4010,6 +4010,7 @@
         "nothingPaid": "Close the return. Nothing was paid for this order, so nothing is owed.",
         "recorded": "Close the return. Its refund is already recorded on this order."
       },
+      "wholeWithdrawal": "The customer withdrew from the whole order, so everything they paid goes back, the {delivery} delivery costs included.",
       "nothingPaid": "Return closed. Nothing was paid for this order, so nothing is owed.",
       "partRefund": "Return closed. {sent} went back to the customer and {owed} is still owed. Record the rest on this order once it has gone back another way.",
       "alreadyProcessed": "This return was processed meanwhile. Reload the page to see it."

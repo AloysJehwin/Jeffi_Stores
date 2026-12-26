@@ -59,6 +59,8 @@ interface ReturnReviewProps {
   nothingPaid?: boolean
   /** What "Process Refund" does to this order now (lib/orders/unpaid refundPlan). */
   plan?: RefundPlan | null
+  /** A withdrawal from the whole order (wholeWithdrawal): what goes back, everything paid, and the delivery costs in it. */
+  withdrawal?: { amount: number; delivery: number } | null
 }
 
 // English: goes into the AI prompt. The screen shows the translated labels.
@@ -73,7 +75,7 @@ const REASON_LABELS: Record<string, string> = {
 // Where an unpaid order is marked paid: the unpaid invoices on Finance → Receivables.
 const RECEIVABLES = '/admin/financial?tab=receivables#c=section-overdue-invoices'
 
-export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency, orderTotal = Infinity, unpaidPart, nothingPaid, plan }: ReturnReviewProps) {
+export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency, orderTotal = Infinity, unpaidPart, nothingPaid, plan, withdrawal }: ReturnReviewProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
@@ -392,9 +394,14 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
           <p className="text-sm text-foreground-secondary mb-2">
             {t('orders.returnReview.itemsReturned')} ·{' '}
             <span className="font-medium text-foreground">
-              {t('orders.returnReview.refundTotal', { amount: money(Math.min(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), orderTotal)) })}
+              {t('orders.returnReview.refundTotal', {
+                amount: money(withdrawal ? withdrawal.amount : Math.min(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), orderTotal)),
+              })}
             </span>
           </p>
+          {withdrawal && withdrawal.delivery > 0 && (
+            <p className="text-sm text-foreground-muted mb-2">{t('orders.returnReview.wholeWithdrawal', { delivery: money(withdrawal.delivery) })}</p>
+          )}
           <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
             {returnRequest.items.map(item => (
               <div key={item.id} className="flex items-center justify-between px-3 py-2 bg-surface text-sm">

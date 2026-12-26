@@ -345,6 +345,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const [returnableLines, setReturnableLines] = useState<Record<string, number> | null>(null)
   // Kept back from a refund once per return, when it is closed.
   const [returnCharge, setReturnCharge] = useState(0)
+  // Stores in Europe: the refund the return names (what went back, or after a withdrawal from the whole order its sum),
+  // and the form's refund when every line goes back after a withdrawal on record.
+  const [refundTotal, setRefundTotal] = useState<number | null>(null)
+  const [wholeRefund, setWholeRefund] = useState<number | null>(null)
 
   const [reviewMap, setReviewMap] = useState<
     Record<
@@ -399,6 +403,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         setNothingPaid(!!retData.nothingPaid)
         setReturnableLines(retData.returnableLines ?? null)
         setReturnCharge(Number(retData.returnCharge) || 0)
+        setRefundTotal(retData.refundTotal ?? null)
+        setWholeRefund(retData.wholeRefund ?? null)
       }
     } catch (err: any) {
       setError(err.message)
@@ -900,7 +906,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
           .filter(i => returnSelectedItems[i.id] && returnableLines[i.id] != null)
           .map(i => lineRefund(returnableLines[i.id], Number(i.quantity), returnQuantities[i.id] ?? Number(i.quantity)))
       : []
-  const formRefund = formLines.length ? returnRefund(formLines, returnCharge, order.totalAmount) : null
+  // Every line going back in full after a withdrawal: everything paid comes back, the delivery included.
+  const wholeBack =
+    wholeRefund != null &&
+    returnType === 'refund' &&
+    order.items.every(i => returnSelectedItems[i.id] && returnableLines?.[i.id] != null && (returnQuantities[i.id] ?? Number(i.quantity)) >= Number(i.quantity))
+  const formRefund = wholeBack && wholeRefund != null ? { gross: wholeRefund, charge: 0, net: wholeRefund } : formLines.length ? returnRefund(formLines, returnCharge, order.totalAmount) : null
   // Every order with an invoice shows it: a refund, in part or in full, leaves the invoice issued.
   const canViewInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken
   // The return form's − and +: a 44px square on phones, as the header's actions.
@@ -1566,7 +1577,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                               charge: rupees(refundBreakdown.charge),
                               net: rupees(refundBreakdown.netRefund),
                             })
-                          : t('orderDetail.returnedItems.refundTotal', { amount: returnedTotal })}
+                          : t('orderDetail.returnedItems.refundTotal', { amount: refundTotal != null ? rupees(refundTotal) : returnedTotal })}
                     </span>
                   </h3>
                   <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
@@ -1725,6 +1736,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           : t('orderDetail.returnForm.refundTotal', { amount: rupees(formRefund.net) })}
                       </p>
                     )}
+                    {wholeBack && <p className="mt-1 text-sm text-foreground-secondary">{t('orderDetail.returnForm.wholeWithdrawal')}</p>}
                   </div>
                   <div>
                     <label htmlFor="return-reason" className="block text-sm font-medium text-foreground-secondary mb-1">

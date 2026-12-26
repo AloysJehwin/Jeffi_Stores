@@ -3,10 +3,12 @@
 // DB-backed (jeffi_test): what the order page says "Process Refund" will do (refundPlan, lib/orders/unpaid) is what the
 // return-review route then does, order by order, to the paisa: a part of an unpaid order waits for the payment, an
 // unpaid order that all came back closes with nothing owed, a return charge that covers the amount keeps it, money that
-// came in another way than through Razorpay goes back by hand, an order already refunded just closes.
+// came in another way than through Razorpay goes back by hand, an order already refunded just closes. In a store in Europe
+// a withdrawal from the whole order gives back everything paid, the first delivery included (§ 357 BGB), the same sum on
+// the order page, in the route, in the refund still owed and on the shopper's page; outside Europe nothing changes.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { makeAdminSession, makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
 const store = vi.hoisted(() => ({ charge: 0, razorpay: false }))
 vi.mock('@/lib/catalog/site-controls', async orig => {
@@ -24,7 +26,11 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
   let db: typeof import('@/lib/shared/db')
   let review: typeof import('@storefront/app/api/(public)/orders/[id]/return-review/route')
   let refundPlan: typeof import('@/lib/orders/unpaid').refundPlan
+  let refunds: typeof import('@/lib/payments/refund')
+  let shop: typeof import('@storefront/app/api/(public)/orders/[id]/return/route')
+  let invalidateRegion: () => void
   let sid = ''
+  let shopperSid = ''
   const tag = uniqueSuffix()
   const orderIds: string[] = []
   const productIds: string[] = []
@@ -32,14 +38,34 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
 
   const insert = async (sql: string, params: unknown[]) => (await db.queryOne<{ id: string }>(`${sql} RETURNING id`, params as any[]))!.id
 
-  /** A received refund return of an order of `lines` ([quantity, price] each): `back` lines ([line, quantity]) came back. */
-  const returned = async (o: { payment: string; lines: [number, number][]; back: [number, number][]; paidBy?: 'razorpay' | 'manual' }) => {
-    const total = o.lines.reduce((s, [q, p]) => s + q * p, 0)
+  type Order = {
+    payment: string
+    lines: [number, number][]
+    back: [number, number][]
+    paidBy?: 'razorpay' | 'manual'
+    /** Delivery charged on top of the lines. */
+    shipping?: number
+    /** The shopper declared a withdrawal (the /withdrawal page's row). */
+    withdrew?: boolean
+    /** Went back on the order before its return was asked for. */
+    refundedBefore?: number
+    status?: string
+  }
+  /** An order of `lines` ([quantity, price] each), the shopper's; with `back`, a received refund return of those ([line, quantity]). */
+  const returned = async (o: Order) => {
+    const total = Math.round((o.lines.reduce((s, [q, p]) => s + q * p, 0) + (o.shipping ?? 0)) * 100) / 100
     const orderId = await insert(
-      `INSERT INTO orders (order_number, status, payment_status, source, subtotal, total_amount) VALUES ($1, 'return_received', $2, 'online', $3, $3)`,
-      [`RFD-${tag}-${++n}`, o.payment, total]
+      `INSERT INTO orders (order_number, status, payment_status, source, subtotal, shipping_amount, total_amount, user_id, delivered_at)
+       VALUES ($1, $2, $3, 'online', $4, $5, $6, $7, now() - interval '2 days')`,
+      [`RFD-${tag}-${++n}`, o.status ?? 'return_received', o.payment, total - (o.shipping ?? 0), o.shipping ?? 0, total, FIXTURES.customerId]
     )
     orderIds.push(orderId)
+    if (o.withdrew) {
+      await db.query(
+        `INSERT INTO withdrawal_requests (order_id, full_name, order_reference, email, locale) VALUES ($1, 'A. Kunde', $2, 'kunde@example.com', 'de')`,
+        [orderId, `RFD-${tag}-${n}`]
+      )
+    }
     const lineIds: string[] = []
     for (const [quantity, price] of o.lines) {
       const productId = await insert(`INSERT INTO products (sku, name, slug, base_price) VALUES ($1, $1, $1, $2)`, [`rfd-${tag}-${++n}`, price])
@@ -51,7 +77,9 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
         )
       )
     }
-    const requestId = await insert(`INSERT INTO return_requests (order_id, type, status, reason) VALUES ($1, 'refund', 'received', 'damaged')`, [orderId])
+    const requestId = o.back.length
+      ? await insert(`INSERT INTO return_requests (order_id, user_id, type, status, reason) VALUES ($1, $2, 'refund', 'received', 'damaged')`, [orderId, FIXTURES.customerId])
+      : ''
     const items: { refund_amount: number }[] = []
     for (const [line, quantity] of o.back) {
       const price = o.lines[line][1]
@@ -62,12 +90,54 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
       items.push({ refund_amount: quantity * price })
     }
     if (o.paidBy) {
+      const before = o.refundedBefore ? { partial_refunds: [{ id: `rfnd_${tag}_${n}`, amount: o.refundedBefore, purpose: 'goodwill', at: '2026-01-02T10:00:00Z' }] } : {}
       await db.query(
-        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status) VALUES ($1, 'upi', $2, $3, $4, 'completed')`,
-        [orderId, o.paidBy, o.paidBy === 'razorpay' ? `pay_${tag}_${n}` : null, total]
+        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response) VALUES ($1, 'upi', $2, $3, $4, 'completed', $5)`,
+        [orderId, o.paidBy, o.paidBy === 'razorpay' ? `pay_${tag}_${n}` : null, total, JSON.stringify(before)]
       )
     }
     return { orderId, request: { id: requestId, type: 'refund', status: 'received', items } }
+  }
+  /** Records `amount` going back on the order now, as "Refunded another way" does. */
+  const refundNow = (orderId: string, amount: number) =>
+    db.query(
+      `UPDATE payments SET gateway_response = jsonb_set(COALESCE(gateway_response, '{}'::jsonb), '{partial_refunds}',
+         COALESCE(gateway_response->'partial_refunds', '[]'::jsonb) || jsonb_build_array(jsonb_build_object('id', $2::text, 'amount', $3::numeric, 'purpose', 'return', 'at', now())))
+        WHERE order_id = $1`,
+      [orderId, `rfnd_now_${tag}_${++n}`, amount]
+    )
+  const orderRow = async (id: string) =>
+    (await db.queryOne<any>(`SELECT id, status, total_amount, currency, payment_status, original_order_id FROM orders WHERE id = $1`, [id]))!
+  /** The order's last return with its lines, as the order page loads it. */
+  const requestRow = async (orderId: string) =>
+    (await db.queryOne<any>(
+      `SELECT rr.id, rr.type, rr.status, rr.created_at,
+              (SELECT json_agg(json_build_object('refund_amount', ri.refund_amount)) FROM return_request_items ri WHERE ri.return_request_id = rr.id) AS items
+         FROM return_requests rr WHERE rr.order_id = $1 ORDER BY rr.created_at DESC LIMIT 1`,
+      [orderId]
+    ))!
+  /** What the shopper's order page reads about its return. */
+  const shopReturn = async (orderId: string) => {
+    const res = await shop.GET(await apiRequest('GET', `http://localhost/api/orders/${orderId}/return`, { sid: shopperSid }), { params: Promise.resolve({ id: orderId }) })
+    expect(res.status).toBe(200)
+    return res.json()
+  }
+  const GERMANY = { store_country: 'DE', store_currency: 'EUR', store_time_zone: 'Europe/Berlin' }
+  /** Runs `fn` in a store in Germany; the store's own settings come back after. */
+  const inGermany = async (fn: () => Promise<void>) => {
+    const keys = Object.keys(GERMANY)
+    const before = (await db.query(`SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`, [keys])).rows
+    for (const [key, value] of Object.entries(GERMANY)) {
+      await db.query(`INSERT INTO site_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [key, value])
+    }
+    invalidateRegion()
+    try {
+      await fn()
+    } finally {
+      await db.query(`DELETE FROM site_settings WHERE key = ANY($1::text[])`, [keys])
+      for (const r of before) await db.query(`INSERT INTO site_settings (key, value) VALUES ($1, $2)`, [r.key, r.value])
+      invalidateRegion()
+    }
   }
 
   /** The plan the order page shows, then what processing the return answered. */
@@ -84,8 +154,12 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     db = await import('@/lib/shared/db')
     review = await import('@storefront/app/api/(public)/orders/[id]/return-review/route')
     refundPlan = (await import('@/lib/orders/unpaid')).refundPlan
+    refunds = await import('@/lib/payments/refund')
+    shop = await import('@storefront/app/api/(public)/orders/[id]/return/route')
+    invalidateRegion = (await import('@/lib/region/store-region-server')).invalidateStoreRegionCache
     const auth = await import('@/lib/auth/auth-sessions')
     ;({ sid } = await makeAdminSession(auth, FIXTURES.adminId, ['orders:write'], 'manager'))
+    ;({ sid: shopperSid } = await makeCustomerSession(auth, FIXTURES.customerId))
   })
   beforeEach(() => {
     store.charge = 0
@@ -95,10 +169,12 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     const remove = (table: string, column: string, ids: string[]) =>
       db.query(`DELETE FROM ${table} WHERE ${column} = ANY($1::uuid[])`, [ids]).catch(() => {})
     await remove('return_requests', 'order_id', orderIds)
+    await remove('withdrawal_requests', 'order_id', orderIds)
     await remove('payments', 'order_id', orderIds)
     await remove('orders', 'id', orderIds)
     await remove('products', 'id', productIds)
     await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type = 'admin'`, [FIXTURES.adminId]).catch(() => {})
+    await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type = 'customer'`, [FIXTURES.customerId]).catch(() => {})
     await endPool()
   })
 
@@ -118,17 +194,17 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
   it('money paid another way goes back by hand, less the charge, to the paisa', async () => {
     store.charge = 100
     const { plan, status, body } = await planThenProcess(await returned({ payment: 'paid', lines: [[1, 1318.77], [1, 50]], back: [[0, 1]], paidBy: 'manual' }))
-    expect(plan).toEqual({ kind: 'by_hand', net: 1218.77, gross: 1318.77, charge: 100 })
+    expect(plan).toEqual({ kind: 'by_hand', net: 1218.77, gross: 1318.77, charge: 100, delivery: 0 })
     expect([status, body.refunded, body.grossRefund, body.charge, body.netRefund]).toEqual([200, false, 1318.77, 100, 1218.77])
   })
 
   it('cash on delivery collected goes back by hand too, and so does a paid order Razorpay never took', async () => {
     let r = await planThenProcess(await returned({ payment: 'cod_collected', lines: [[1, 640]], back: [[0, 1]] }))
-    expect(r.plan).toEqual({ kind: 'by_hand', net: 640, gross: 640, charge: 0 })
+    expect(r.plan).toEqual({ kind: 'by_hand', net: 640, gross: 640, charge: 0, delivery: 0 })
     expect([r.status, r.body.refunded, r.body.netRefund]).toEqual([200, false, 640])
     store.razorpay = true
     r = await planThenProcess(await returned({ payment: 'paid', lines: [[1, 640]], back: [[0, 1]], paidBy: 'manual' }))
-    expect(r.plan).toEqual({ kind: 'by_hand', net: 640, gross: 640, charge: 0 })
+    expect(r.plan).toEqual({ kind: 'by_hand', net: 640, gross: 640, charge: 0, delivery: 0 })
     expect([r.status, r.body.refunded, r.body.netRefund]).toEqual([200, false, 640])
   })
 
@@ -149,7 +225,81 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     const order = async (r: Awaited<ReturnType<typeof returned>>) =>
       (await db.queryOne<any>(`SELECT id, total_amount, currency, payment_status, original_order_id FROM orders WHERE id = $1`, [r.orderId]))!
     const viaRazorpay = await returned({ payment: 'paid', lines: [[1, 999.99]], back: [[0, 1]], paidBy: 'razorpay' })
-    expect(await refundPlan(await order(viaRazorpay), viaRazorpay.request, true)).toEqual({ kind: 'gateway', net: 999.99, gross: 999.99, charge: 0 })
-    expect(await refundPlan(await order(viaRazorpay), viaRazorpay.request, false)).toEqual({ kind: 'by_hand', net: 999.99, gross: 999.99, charge: 0 })
+    expect(await refundPlan(await order(viaRazorpay), viaRazorpay.request, true)).toEqual({ kind: 'gateway', net: 999.99, gross: 999.99, charge: 0, delivery: 0 })
+    expect(await refundPlan(await order(viaRazorpay), viaRazorpay.request, false)).toEqual({ kind: 'by_hand', net: 999.99, gross: 999.99, charge: 0, delivery: 0 })
+  })
+
+  const BOTH: [number, number][] = [[0, 1], [1, 1]]
+  const LAMPS: [number, number][] = [[1, 450], [1, 458.3]]
+
+  it('after a withdrawal from the whole order everything paid goes back, the first delivery included, wherever it is worked out', async () => {
+    store.charge = 10
+    await inGermany(async () => {
+      const r = await returned({ payment: 'paid', lines: LAMPS, back: BOTH, paidBy: 'manual', shipping: 4.9, withdrew: true })
+      const { plan, status, body } = await planThenProcess(r)
+      expect(plan).toEqual({ kind: 'by_hand', net: 913.2, gross: 913.2, charge: 0, delivery: 4.9 })
+      expect([status, body.refunded, body.grossRefund, body.charge, body.netRefund]).toEqual([200, false, 913.2, 0, 913.2])
+      // Returned with the refund owed: the "Refund pending" card, the card payments' refund and the shopper's page.
+      const order = await orderRow(r.orderId)
+      const request = await requestRow(r.orderId)
+      expect(order.status).toBe('returned')
+      expect(await refunds.wholeWithdrawal(order, request)).toEqual({ amount: 913.2, delivery: 4.9 })
+      expect(await refunds.computeRefundableAmount(order, request)).toBe(913.2)
+      const page = await shopReturn(r.orderId)
+      expect([page.refundBreakdown, page.refundTotal]).toEqual([{ grossRefund: 913.2, charge: 0, netRefund: 913.2 }, 913.2])
+      await refundNow(r.orderId, 913.2)
+      expect(await refunds.computeRefundableAmount(order, request)).toBe(0)
+      expect((await shopReturn(r.orderId)).refundTotal).toBe(913.2)
+    })
+  })
+
+  it('a withdrawal from a part leaves the delivery out, and once refunded the shopper page names what really went back', async () => {
+    store.charge = 10
+    await inGermany(async () => {
+      const r = await returned({ payment: 'paid', lines: LAMPS, back: [[0, 1]], paidBy: 'manual', shipping: 4.9, withdrew: true })
+      const { plan, body } = await planThenProcess(r)
+      expect(plan).toEqual({ kind: 'by_hand', net: 450, gross: 450, charge: 0, delivery: 0 })
+      expect([body.grossRefund, body.charge, body.netRefund]).toEqual([450, 0, 450])
+      expect(await refunds.computeRefundableAmount(await orderRow(r.orderId), await requestRow(r.orderId))).toBe(450)
+      expect((await shopReturn(r.orderId)).refundTotal).toBe(null)
+      await refundNow(r.orderId, 454.9)
+      expect((await shopReturn(r.orderId)).refundTotal).toBe(454.9)
+    })
+  })
+
+  it('takes off what went back before the return, and without a withdrawal keeps the delivery out and the charge back', async () => {
+    store.charge = 10
+    await inGermany(async () => {
+      const r = await returned({ payment: 'paid', lines: LAMPS, back: BOTH, paidBy: 'manual', shipping: 4.9, withdrew: true, refundedBefore: 13.2 })
+      expect((await planThenProcess(r)).plan).toEqual({ kind: 'by_hand', net: 900, gross: 900, charge: 0, delivery: 4.9 })
+      expect(await refunds.computeRefundableAmount(await orderRow(r.orderId), await requestRow(r.orderId))).toBe(900)
+      const kept = await returned({ payment: 'paid', lines: LAMPS, back: BOTH, paidBy: 'manual', shipping: 4.9 })
+      const { plan, body } = await planThenProcess(kept)
+      expect(plan).toEqual({ kind: 'by_hand', net: 898.3, gross: 908.3, charge: 10, delivery: 0 })
+      expect([body.grossRefund, body.charge, body.netRefund]).toEqual([908.3, 10, 898.3])
+    })
+  })
+
+  it('the return form offers everything paid once every line goes back after a withdrawal on record', async () => {
+    await inGermany(async () => {
+      const withdrawn = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 4.9, withdrew: true, status: 'delivered', refundedBefore: 3.2 })
+      expect((await shopReturn(withdrawn.orderId)).wholeRefund).toBe(910)
+      const not = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 4.9, status: 'delivered' })
+      expect((await shopReturn(not.orderId)).wholeRefund).toBe(null)
+    })
+  })
+
+  it('outside Europe a withdrawal on record changes nothing: the lines are refunded and the delivery stays out', async () => {
+    store.charge = 100
+    const r = await returned({ payment: 'paid', lines: LAMPS, back: BOTH, paidBy: 'manual', shipping: 49, withdrew: true })
+    const { plan, body } = await planThenProcess(r)
+    expect(plan).toEqual({ kind: 'by_hand', net: 908.3, gross: 908.3, charge: 0, delivery: 0 })
+    expect([body.grossRefund, body.charge, body.netRefund]).toEqual([908.3, 0, 908.3])
+    const order = await orderRow(r.orderId)
+    const request = await requestRow(r.orderId)
+    expect(await refunds.wholeWithdrawal(order, request)).toBe(null)
+    expect(await refunds.computeRefundableAmount(order, request)).toBe(908.3)
+    const page = await shopReturn(r.orderId)
+    expect([page.refundBreakdown, page.refundTotal, page.wholeRefund]).toEqual([{ grossRefund: 908.3, charge: 0, netRefund: 908.3 }, null, null])
   })
 })

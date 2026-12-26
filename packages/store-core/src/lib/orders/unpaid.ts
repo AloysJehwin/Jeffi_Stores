@@ -60,7 +60,8 @@ export type RefundPlan =
   | { kind: 'nothing_paid' }
   | { kind: 'charge_covers'; charge: number; gross: number }
   | { kind: 'recorded' }
-  | { kind: 'gateway' | 'by_hand'; net: number; gross: number; charge: number }
+  /** `delivery`: the delivery costs in the refund after a withdrawal from the whole order (wholeWithdrawal). */
+  | { kind: 'gateway' | 'by_hand'; net: number; gross: number; charge: number; delivery?: number }
 
 /**
  * The plan for a refund return that is not finished yet, else null. `razorpayOn`: the store's Razorpay is switched on
@@ -68,12 +69,12 @@ export type RefundPlan =
  */
 export async function refundPlan(
   order: { id: string; total_amount: string | number; currency?: string | null; payment_status?: string | null; original_order_id?: string | null },
-  request: { id: string; type: string; status: string; items?: { refund_amount: string | number }[] | null } | null,
+  request: { id: string; type: string; status: string; created_at?: string | Date | null; items?: { refund_amount: string | number }[] | null } | null,
   razorpayOn: boolean
 ): Promise<RefundPlan | null> {
   if (!request || request.type !== 'refund' || request.status === 'completed' || request.status === 'rejected') return null
   const { returnRefundSums } = await import('@/lib/payments/refund')
-  const { gross, charge, net } = await returnRefundSums(order, request.items)
+  const { gross, charge, net, delivery } = await returnRefundSums(order, request.items, request)
   const status = await payingStatus(order)
   if (!isPaid(status)) {
     return request.items?.length && !(await everythingBack(order.id, request.id)) ? { kind: 'unpaid_part', amount: net } : { kind: 'nothing_paid' }
@@ -88,5 +89,5 @@ export async function refundPlan(
       [order.original_order_id || order.id]
     ))
   }
-  return { kind: gateway ? 'gateway' : 'by_hand', net, gross, charge }
+  return { kind: gateway ? 'gateway' : 'by_hand', net, gross, charge, delivery }
 }

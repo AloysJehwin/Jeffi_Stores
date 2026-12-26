@@ -26,9 +26,11 @@ interface InitiateRefundButtonProps {
   /** Order refunds: the admin sets the amount recorded. Every refund can email the customer (a change's refund also when
    *  it goes through the gateway; an order's always mails then). */
   orderRefund?: boolean
+  /** After a withdrawal from the whole order: the delivery costs in the amount, said beside it. */
+  delivery?: number
 }
 
-export default function InitiateRefundButton({ orderId, orderNumber, amount, isReturn, endpoint, heading, description, gateway = true, orderRefund = !endpoint }: InitiateRefundButtonProps) {
+export default function InitiateRefundButton({ orderId, orderNumber, amount, isReturn, endpoint, heading, description, gateway = true, orderRefund = !endpoint, delivery }: InitiateRefundButtonProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
@@ -77,6 +79,7 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
         ) : (
           <>
             {t.rich(isReturn ? 'orders.refund.owedReturned' : 'orders.refund.owedCancelled', { amount: amountText(amount), b: bold })}{' '}
+            {!!delivery && delivery > 0 && <>{t('orders.returnReview.wholeWithdrawal', { delivery: amountText(delivery) })} </>}
             {gateway ? t('orders.refund.gatewayNote') : india ? t('orders.refund.manualNote') : t('orders.refund.abroad.manualNote')}
           </>
         )}

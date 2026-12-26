@@ -134,6 +134,30 @@ describe('ReturnReview', () => {
     )
   })
 
+  it('says that the delivery costs are in the refund after a withdrawal from the whole order', () => {
+    region = GERMANY
+    const lamp = { ...valued, items: [{ id: 'i1', product_name: 'Lamp', quantity: 1, unit_price: 908.3, refund_amount: 908.3 }] }
+    render(
+      <ReturnReview
+        orderId="o1"
+        returnRequest={lamp}
+        orderTotal={913.2}
+        plan={{ kind: 'by_hand', net: 913.2, gross: 913.2, charge: 0, delivery: 4.9 }}
+        withdrawal={{ amount: 913.2, delivery: 4.9 }}
+      />
+    )
+    expect(screen.getByText('€913.20 refund')).toBeInTheDocument()
+    expect(screen.getByText('The customer withdrew from the whole order, so everything they paid goes back, the €4.90 delivery costs included.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Close the return' }).previousElementSibling!.textContent).toBe(
+      'Close the return, then refund €913.20 to the customer directly, the way they paid, and record it on this order.'
+    )
+    cleanup()
+    // A withdrawal from a part: the lines' refund, nothing said about delivery.
+    render(<ReturnReview orderId="o1" returnRequest={lamp} orderTotal={913.2} plan={{ kind: 'by_hand', net: 908.3, gross: 908.3, charge: 0 }} />)
+    expect(screen.getByText('€908.30 refund')).toBeInTheDocument()
+    expect(screen.queryByText(/delivery costs included/)).not.toBeInTheDocument()
+  })
+
   it('closes a return on an unpaid order saying nothing is owed', async () => {
     await processWith({ success: true, newStatus: 'returned', refundFailed: false, refunded: false, nothingPaid: true, grossRefund: 19, charge: 0, netRefund: 19 })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Return closed. Nothing was paid for this order, so nothing is owed.'))

@@ -8,6 +8,11 @@ vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({
   ...(await importOriginal<object>()),
   RequireWrite: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 
@@ -25,9 +30,20 @@ const refundWith = async (answer: object, status = 200) => {
 
 describe('InitiateRefundButton', () => {
   beforeEach(() => {
+    region = undefined
     showToast.mockReset()
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
+  })
+
+  it('after a withdrawal from the whole order says the delivery costs are in the amount owed', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    const { unmount } = render(<InitiateRefundButton orderId="o1" orderNumber="ORD-1" amount={913.2} isReturn gateway={false} delivery={4.9} />)
+    expect(screen.getByText(/has not yet been refunded\. The customer withdrew from the whole order, so everything they paid goes back, the €4\.90 delivery costs included\./)).toBeInTheDocument()
+    expect(screen.getByText('€913.20')).toBeInTheDocument()
+    unmount()
+    render(<InitiateRefundButton orderId="o1" orderNumber="ORD-1" amount={908.3} isReturn gateway={false} />)
+    expect(screen.queryByText(/delivery costs included/)).not.toBeInTheDocument()
   })
 
   it('says the refund went through when all of it went back', async () => {

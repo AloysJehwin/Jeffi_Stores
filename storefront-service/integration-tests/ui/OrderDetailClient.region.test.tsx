@@ -46,11 +46,11 @@ const order = (shippingAddress: Record<string, any>) => ({
     products: { slug: 'halo-speaker', product_images: [{ thumbnail_url: '/t.png', image_url: '/i.png', is_primary: true }] },
   }],
 })
-const load = (o: any) =>
+const load = (o: any, ret: Record<string, unknown> = {}) =>
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: any) => {
     if (url === '/api/orders/o1') return { ok: true, json: async () => ({ order: o }) }
     if (url.startsWith('/api/reviews')) return { ok: true, json: async () => ({ reviews: [] }) }
-    if (url === '/api/orders/o1/return' && !init) return { ok: true, json: async () => ({ returnRequest: null, monthlyLimitReached: false }) }
+    if (url === '/api/orders/o1/return' && !init?.method) return { ok: true, json: async () => ({ returnRequest: null, monthlyLimitReached: false, ...ret }) }
     return { ok: true, json: async () => ({}) }
   }))
 const mount = () => render(<OrderDetailClient params={{ id: 'o1' } as any} />)
@@ -115,5 +115,26 @@ describe('OrderDetailClient shipping address by country', () => {
     mount()
     expect((await screen.findAllByText(/ORD-1001/)).length).toBeGreaterThan(0)
     expect(screen.queryByText('pay card')).not.toBeInTheDocument()
+  })
+
+  it('after a withdrawal the form gives back everything paid once every line goes back, and the return names what really went back', async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const sent = { ...order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', postal_code: '10115', country_code: 'DE' }), status: 'delivered', deliveredAt: new Date().toISOString(), totalAmount: 905.4, shippingAmount: 4.9 }
+    sent.items[0].unitPrice = 450.25
+    load(sent, { returnableLines: { i1: 900.5 }, returnCharge: 0, wholeRefund: 905.4 })
+    const { unmount } = mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.getByText('Refund: €905.40')).toBeInTheDocument()
+    expect(screen.getByText('You are withdrawing from the whole order, so everything you paid comes back, delivery included.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
+    expect(screen.getByText('Refund: €450.25')).toBeInTheDocument()
+    expect(screen.queryByText(/delivery included/)).not.toBeInTheDocument()
+    unmount()
+
+    const request = { id: 'rr1', type: 'refund', status: 'completed', reason: 'other', items: [{ id: 'ri1', product_name: 'Halo Speaker', quantity: 1, unit_price: 450.25, refund_amount: 450.25 }] }
+    load({ ...sent, status: 'returned' }, { returnRequest: request, returnItems: request.items, refundSent: true, refundBreakdown: { grossRefund: 450.25, charge: 0, netRefund: 450.25 }, refundTotal: 454.9 })
+    mount()
+    expect(await screen.findByText('· €454.90 refund')).toBeInTheDocument()
   })
 })

@@ -177,6 +177,7 @@
       "itemLine": "Qty: {quantity} · {price}",
       "refundTotal": "Refund: {amount}",
       "refundLessCharge": "Refund: {gross} less a return charge of {charge}: {net}",
+      "wholeWithdrawal": "You are withdrawing from the whole order, so everything you paid comes back, delivery included.",
       "reason": "Reason",
       "reasonPlaceholder": "Select a reason…",
       "reasons": {
