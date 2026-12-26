@@ -14,7 +14,7 @@ export default async function NotFound() {
         <p className="text-sm text-foreground-muted">{t('pageBody')}</p>
         <a
           href={ap('/admin/home', host)}
-          className="mt-4 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors max-md:inline-flex max-md:items-center max-md:min-h-control"
+          className="mt-4 px-4 py-2 bg-accent-500 text-white rounded-lg text-sm font-medium hover:bg-accent-600 transition-colors max-md:inline-flex max-md:items-center max-md:min-h-control"
         >
           {ta('access.backToHome')}
         </a>

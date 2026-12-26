@@ -149,7 +149,7 @@ export default function CrmBoard({ initial, initialInsights, initialSnapshot }: 
       )}
 
       <BoardSection title={t('crmBoard.sections.segments')}>
-        <WidgetArea area="crm.board.segments" kind="blocks" cols={2} tour="crm.segments" className="grid gap-3 lg:grid-cols-5">
+        <WidgetArea area="crm.board.segments" kind="blocks" cols={2} tour="crm.segments" className="grid gap-3 max-md:gap-4 lg:grid-cols-5">
           <SegmentsCard segments={snapshot.segments} tags={snapshot.topTags} className="h-full lg:col-span-3" />
           <ActivityCard snapshot={snapshot} className="h-full lg:col-span-2" />
         </WidgetArea>

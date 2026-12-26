@@ -298,7 +298,7 @@ export default async function BrandDetailPage({
                 </p>
                 <Link
                   href="/products"
-                  className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors"
+                  className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors"
                 >
                   {tl('browseAllProducts')}
                 </Link>
@@ -367,11 +367,11 @@ export default async function BrandDetailPage({
         <div className="container mx-auto px-4 py-4">
           {!ownTrail && (
           <nav className="flex items-center gap-2 text-sm mb-4">
-            <Link href="/" className="text-foreground-muted hover:text-accent-500">
+            <Link href="/" className="text-foreground-muted hover:text-accent-500 max-md:relative max-md:hit-44">
               {tl('home')}
             </Link>
             <span className="text-foreground-muted">/</span>
-            <Link href="/brands" className="text-foreground-muted hover:text-accent-500">
+            <Link href="/brands" className="text-foreground-muted hover:text-accent-500 max-md:relative max-md:hit-44">
               {t('breadcrumb')}
             </Link>
             <span className="text-foreground-muted">/</span>

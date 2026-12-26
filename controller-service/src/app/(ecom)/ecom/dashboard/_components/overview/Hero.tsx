@@ -10,7 +10,7 @@ export interface HeroAction {
   external?: boolean
 }
 
-const BTN = 'inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:[outline-color:var(--org-gold)]'
+const BTN = 'inline-flex min-h-11 max-md:min-h-control max-w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:[outline-color:var(--org-gold)]'
 const PRIMARY = `${BTN} ecom-sheen bg-[var(--org-band-text)] text-[var(--org-band)]`
 const SECONDARY = `${BTN} border border-[var(--org-gold)] text-[var(--org-band-text)] hover:bg-[var(--org-burgundy-deep)]`
 

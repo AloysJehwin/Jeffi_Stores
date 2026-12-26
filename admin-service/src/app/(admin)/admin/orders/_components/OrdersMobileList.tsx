@@ -103,15 +103,12 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
               name={`#${order.order_number || order.id.slice(0, 8)}`}
               onTap={() => setSelected(order)}
             >
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-sm font-semibold text-foreground truncate" title={`#${order.order_number || order.id.slice(0, 8)}`}>
-                    <Ltr>#{order.order_number || order.id.slice(0, 8)}</Ltr>
-                  </span>
-                  <span className="shrink-0"><Badge tone={sourceTone(order.source)}>{sourceLabel(order.source, t)}</Badge></span>
-                  <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
-                </div>
-                <span className="shrink-0">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                {/* Never shortened: it tells two orders apart. */}
+                <span className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
+                  <Ltr>#{order.order_number || order.id.slice(0, 8)}</Ltr>
+                </span>
+                <span className="flex shrink-0">
                   <StatusBadge status={order.status} map={orderStatuses} />
                 </span>
               </div>
@@ -122,8 +119,10 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                 <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">{money(order.total_amount, order.currency)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-foreground-muted">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
                   {shortDate(order.created_at)}
+                  <Badge tone={sourceTone(order.source)}>{sourceLabel(order.source, t)}</Badge>
+                  <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
                 </span>
                 <StatusBadge status={order.payment_status} map={paymentStatuses} />
               </div>

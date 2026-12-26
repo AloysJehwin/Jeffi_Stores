@@ -427,7 +427,7 @@ export default function RequestQuoteButton({
         onClick={handleOpen}
         className={
           className ||
-          'ui-btn w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors'
+          'ui-btn w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors'
         }
       >
         <FileText className="w-4 h-4 shrink-0" />
@@ -839,7 +839,7 @@ export default function RequestQuoteButton({
                         <button
                           onClick={handleSubmit}
                           disabled={loading || hasOverLimit}
-                          className="ui-btn flex-1 min-w-0 min-h-11 max-md:min-h-control flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="ui-btn flex-1 min-w-0 min-h-11 max-md:min-h-control flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {loading && (
                             <span className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -849,7 +849,7 @@ export default function RequestQuoteButton({
                         <button
                           onClick={() => setOpen(false)}
                           disabled={loading}
-                          className="ui-btn shrink-0 min-h-11 max-md:min-h-control px-4 sm:px-5 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors disabled:opacity-60"
+                          className="ui-btn shrink-0 min-h-11 max-md:min-h-control px-4 sm:px-5 py-2.5 max-md:py-1.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors disabled:opacity-60"
                         >
                           {tc('actions.cancel')}
                         </button>

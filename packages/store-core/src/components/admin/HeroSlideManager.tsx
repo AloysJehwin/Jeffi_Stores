@@ -766,7 +766,7 @@ export default function HeroSlideManager({
           type="button"
           onClick={addSlide}
           disabled={creating || !canWrite}
-          className="w-full py-2.5 max-md:min-h-control rounded-xl border-2 border-dashed border-border-default text-sm font-medium text-foreground-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400 transition-colors disabled:opacity-50"
+          className="w-full py-2.5 max-md:py-1.5 max-md:min-h-control rounded-xl border-2 border-dashed border-border-default text-sm font-medium text-foreground-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400 transition-colors disabled:opacity-50"
         >
           {creating ? t('homepage.hero.adding') : t('homepage.hero.addSlide')}
         </button>

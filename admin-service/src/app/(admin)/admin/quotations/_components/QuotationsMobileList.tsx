@@ -117,12 +117,12 @@ export default function QuotationsMobileList({
   }
 
   return (
-    <div className="md:hidden divide-y divide-border-default">
+    <div className="md:hidden space-y-3">
       {quotations.map(q => (
-        <div key={q.id} className="py-3 first:pt-0 last:pb-0">
+        <div key={q.id}>
           <MobileListCard ariaLabel={t('quotations.mobile.open', { number: q.quote_number })} href={ap(`/admin/quotations/${q.id}/view`)} name={q.quote_number} onTap={() => setSelected(q)}>
             <div className="flex items-start justify-between gap-2">
-              <div className="font-mono font-semibold text-sm text-foreground truncate"><Ltr>{q.quote_number}</Ltr></div>
+              <div className="min-w-0 font-mono font-semibold text-sm text-foreground [overflow-wrap:anywhere]"><Ltr>{q.quote_number}</Ltr></div>
               <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">{cur(q.total_amount)}</span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-2">

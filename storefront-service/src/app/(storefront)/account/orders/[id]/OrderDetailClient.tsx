@@ -878,7 +878,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               <p className="text-foreground-secondary mb-6">{error || t('orderDetail.loadFailed')}</p>
               <LocaleLink
                 href="/account/orders"
-                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('orderDetail.viewAllOrders')}
               </LocaleLink>
@@ -1104,7 +1104,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     type="button"
                     onClick={() => setShowCancelConfirm(false)}
                     disabled={isCancelling}
-                    className="ui-btn px-4 py-2 max-md:min-h-control bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
+                    className="ui-btn px-4 py-2 max-md:py-1.5 max-md:min-h-control bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
                   >
                     {t('orderDetail.cancelDialog.keep')}
                   </button>
@@ -1811,7 +1811,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       type="button"
                       onClick={handleSubmitReturn}
                       disabled={isSubmittingReturn || photoMissing}
-                      className="ui-btn flex-1 px-4 py-2.5 max-md:min-h-control bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                      className="ui-btn flex-1 px-4 py-2.5 max-md:py-2 max-md:min-h-control bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSubmittingReturn ? (
                         <>
@@ -1835,7 +1835,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         setReturnQuantities({})
                       }}
                       disabled={isSubmittingReturn}
-                      className="ui-btn px-4 py-2.5 max-md:min-h-control bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
+                      className="ui-btn px-4 py-2.5 max-md:py-1.5 max-md:min-h-control bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
                     >
                       {t('orderDetail.returnForm.cancel')}
                     </button>
@@ -2261,13 +2261,13 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
             <div className="flex flex-col sm:flex-row gap-4">
               <LocaleLink
                 href="/account/orders"
-                className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors text-center"
+                className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors text-center"
               >
                 {t('orderDetail.viewAllOrders')}
               </LocaleLink>
               <LocaleLink
                 href="/products"
-                className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
+                className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
               >
                 {t('orderDetail.continueShopping')}
               </LocaleLink>

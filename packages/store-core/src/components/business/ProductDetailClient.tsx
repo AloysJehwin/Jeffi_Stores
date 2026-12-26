@@ -460,7 +460,7 @@ export default function ProductDetailClient({
               type="button"
               onClick={handleShare}
               aria-label={t('share')}
-              className="ui-btn w-11 max-md:w-control h-11 max-md:h-control rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
+              className="ui-btn w-11 max-md:w-control h-11 max-md:h-control max-md:-mt-1 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
             >
               <Share2 className="w-5 h-5" />
             </button>
@@ -540,7 +540,7 @@ export default function ProductDetailClient({
                   businessDiscountPct: businessDiscountPct > 0 ? businessDiscountPct : undefined,
                 },
               ]}
-              className="ui-btn mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
+              className="ui-btn mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
               unitMeta={selectedUnit}
               productUnits={product.product_units ?? []}
             />

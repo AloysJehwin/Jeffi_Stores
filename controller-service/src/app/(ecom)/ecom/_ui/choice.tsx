@@ -101,7 +101,7 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
 /** Toggle chips (single or multi): ink + ✓ when on, outline + sand hover when off. */
 export function ChoiceChips<T extends string>(props: { options: Choice<T>[]; ariaLabel?: string; size?: 'sm' | 'md'; className?: string } & Selection<T>) {
   const { options, ariaLabel, size = 'sm', className = '' } = props
-  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-md:min-h-control' : 'px-4 py-2 text-sm max-md:min-h-control'
+  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-md:min-h-control' : 'px-4 py-2 max-md:py-1.5 text-sm max-md:min-h-control'
   return (
     <div role="group" aria-label={ariaLabel} className={`flex flex-wrap gap-2 ${className}`}>
       {options.map(o => {

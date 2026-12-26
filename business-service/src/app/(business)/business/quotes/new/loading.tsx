@@ -66,8 +66,8 @@ export default function Loading() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <span className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 bg-accent-500 text-white text-sm font-semibold rounded-lg">{t('quotes.new.submit')}</span>
-        <span className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 border border-border-default text-sm font-medium rounded-lg">{tc('actions.cancel')}</span>
+        <span className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 max-md:py-2 bg-accent-500 text-white text-sm font-semibold rounded-lg">{t('quotes.new.submit')}</span>
+        <span className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 max-md:py-1.5 border border-border-default text-sm font-medium rounded-lg">{tc('actions.cancel')}</span>
       </div>
     </div>
     </div>

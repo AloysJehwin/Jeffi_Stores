@@ -51,7 +51,7 @@ export default function MobileNumberCard() {
       </p>
       <p className="text-xs text-foreground-muted">{t('account.mobile.hint')}</p>
       {!editing ? (
-        <button type="button" className="text-sm font-semibold text-accent-600 hover:underline" onClick={() => setEditing(true)}>
+        <button type="button" className="text-sm font-semibold text-accent-600 hover:underline max-md:relative max-md:hit-44" onClick={() => setEditing(true)}>
           {mobile ? t('account.mobile.change') : t('account.mobile.add')}
         </button>
       ) : (

@@ -10,8 +10,8 @@ type Product = SampleCatalog['products'][number]
 
 const heading = 'ui-heading font-display text-3xl font-bold text-foreground sm:text-4xl'
 const card = 'ui-card rounded-xl border border-border-default bg-surface-elevated p-5 shadow-sm'
-const btn = 'ui-btn inline-flex items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 max-md:min-h-control text-sm font-semibold text-white'
-const ghost = 'ui-btn inline-flex items-center justify-center rounded-lg border border-border-default px-5 py-2.5 max-md:min-h-control text-sm font-semibold text-foreground'
+const btn = 'ui-btn inline-flex items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 max-md:py-2 max-md:min-h-control text-sm font-semibold text-white'
+const ghost = 'ui-btn inline-flex items-center justify-center rounded-lg border border-border-default px-5 py-2.5 max-md:py-1.5 max-md:min-h-control text-sm font-semibold text-foreground'
 const input = 'ui-input block w-full rounded-lg border border-border-secondary bg-surface px-3.5 py-2.5 max-md:h-control text-sm text-foreground'
 const badge = 'ui-badge inline-flex rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700'
 

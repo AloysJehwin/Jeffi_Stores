@@ -2081,7 +2081,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <a href={ap(`/admin/orders/${draft.id}/view`)} className="font-mono text-xs font-medium text-foreground hover:text-accent-500 hover:underline">
+                            <a href={ap(`/admin/orders/${draft.id}/view`)} className="font-mono text-xs font-medium text-foreground hover:text-accent-500 hover:underline max-md:relative max-md:hit-44">
                               {draft.order_number}
                             </a>
                             <span className={badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}>{draft.order_number?.startsWith('AMD-') ? t('invoices.badges.amendmentDraft') : t('invoices.badges.draft')}</span>

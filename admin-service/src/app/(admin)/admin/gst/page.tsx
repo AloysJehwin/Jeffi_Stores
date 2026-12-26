@@ -183,7 +183,7 @@ function invoiceCols(t: T, fmtDate: FmtDate, b2b: boolean): DataCol<InvoiceRow &
   return [
     { key: 'no', label: t('gst.col.invoiceNo'), sort: r => r.invoice_number, render: r => <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span> },
     { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.invoice_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.invoice_date)}</span> },
-    { key: 'customer', label: t('gst.col.customer'), sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[200px] truncate" title={r.customer_name}>{r.customer_name}</span> },
+    { key: 'customer', label: t('gst.col.customer'), sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[200px] truncate max-md:max-w-none max-md:whitespace-normal" title={r.customer_name}>{r.customer_name}</span> },
     ...gstin,
     ...taxCols<InvoiceRow & K>(t, invTax),
   ]

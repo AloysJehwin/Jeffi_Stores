@@ -43,12 +43,12 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels, ce
   }
 
   return (
-    <div className="divide-y divide-border-default">
+    <div className="space-y-3">
       {admins.map(admin => {
         const scopes: string[] = admin.scopes || []
         const isSuper = isPlatformOwner(admin.role)
         return (
-          <div key={admin.id} className="py-3 first:pt-0 last:pb-0">
+          <div key={admin.id}>
             <MobileListCard ariaLabel={t('team.mobile.view', { name: displayName(admin) })} onTap={() => setSelected(admin)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">

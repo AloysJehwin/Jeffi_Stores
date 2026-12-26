@@ -37,6 +37,7 @@ export default function MobileListCard({ children, accent, onTap, href, name, ar
           type="button"
           onClick={onTap}
           aria-haspopup="dialog"
+          data-list-more=""
           aria-label={name ? t('actions.moreFor', { name }) : t('actions.more')}
           className="absolute end-1 top-1 z-10 flex h-11 w-11 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
         >

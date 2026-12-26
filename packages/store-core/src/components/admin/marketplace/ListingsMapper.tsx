@@ -359,8 +359,8 @@ function UnitRow({
       <div className="flex min-w-0 items-center gap-3">
         <AdminImage src={u.image} alt="" wrapperClassName="relative h-10 w-10 shrink-0 overflow-hidden rounded-md" className="h-full w-full object-cover" />
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-foreground">{u.name}</p>
-          <p className="truncate text-xs text-foreground-muted">
+          <p className="truncate max-md:whitespace-normal text-sm font-medium text-foreground">{u.name}</p>
+          <p className="truncate max-md:whitespace-normal max-md:[overflow-wrap:anywhere] text-xs text-foreground-muted">
             {[subtitle(u), u.ourSku].filter(Boolean).join(' · ') || '-'}
             {' · '}
             {u.imageCount ? t('marketplace.listings.row.photos', { count: u.imageCount }) : t('marketplace.listings.row.noPhotos')}

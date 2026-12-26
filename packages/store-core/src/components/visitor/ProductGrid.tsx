@@ -454,7 +454,7 @@ export default function ProductGrid({
           <span className="sm:hidden">{t('group')}</span>
           <span className="hidden sm:inline">{t('groupByCategory')}</span>
         </button>
-        <div role="group" aria-label={t('viewAs')} className={`ui-btn shrink-0 flex items-center ${CHIP_H} border border-border-default rounded-lg overflow-hidden max-md:gap-0.5 max-md:p-[3px]`}>
+        <div role="group" aria-label={t('viewAs')} className={`ui-btn shrink-0 flex items-center ${CHIP_H} border border-border-default rounded-lg overflow-hidden max-md:gap-0.5 max-md:p-0.5`}>
           <button
             type="button"
             onClick={() => setViewMode('grid')}

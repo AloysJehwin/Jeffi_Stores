@@ -316,7 +316,7 @@ export const DeliveryInfo = ({
           {items[4].icon}
         </div>
         {/* The narrow column is for the Indian badges beside it; abroad, without them, the words keep one line. */}
-        <span className={`text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors leading-tight shrink-0 ${abroad ? 'whitespace-nowrap' : 'w-10'}`}>
+        <span className={`text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors leading-tight shrink-0 ${abroad ? 'whitespace-nowrap' : 'w-10 max-md:w-min max-md:break-normal'}`}>
           {t('payment.label')}
         </span>
         <div className="flex items-center gap-1 flex-wrap ms-2">
@@ -384,7 +384,7 @@ export const PincodeChecker = ({
         <button
           onClick={checkPincode}
           disabled={pincodeChecking}
-          className="ui-btn shrink-0 min-h-[44px] max-md:min-h-control xl:min-h-0 text-sm font-semibold px-4 py-2 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
+          className="ui-btn shrink-0 min-h-[44px] max-md:min-h-control xl:min-h-0 text-sm font-semibold px-4 py-2 max-md:py-1.5 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
         >
           {pincodeChecking ? t('checking') : t('check')}
         </button>

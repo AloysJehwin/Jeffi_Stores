@@ -285,7 +285,7 @@ function ReadOnlyBar({ chat, page }: { chat: AdminAgentChat; page: boolean }) {
           chat.reset()
           chat.setInput(t('agent.chat.followUp', { title: chatTitle(title, t) }))
         }}
-        className="px-2.5 py-1.5 max-md:min-h-control max-md:py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold"
+        className="px-2.5 py-1.5 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold"
       >
         {t('agent.chat.continueNew')}
       </button>
@@ -479,14 +479,14 @@ function BatchBar({
       <button
         onClick={() => run('reject')}
         disabled={!!busy}
-        className="px-2.5 py-1 max-md:min-h-control max-md:py-2.5 rounded-md border border-border-default text-foreground hover:bg-surface disabled:opacity-50"
+        className="px-2.5 py-1 max-md:min-h-control rounded-md border border-border-default text-foreground hover:bg-surface disabled:opacity-50"
       >
         {busy === 'reject' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('agent.batch.rejectAll')}
       </button>
       <button
         onClick={() => run('approve')}
         disabled={!!busy}
-        className="px-2.5 py-1 max-md:min-h-control max-md:py-2.5 rounded-md border border-transparent bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
+        className="px-2.5 py-1 max-md:min-h-control rounded-md border border-transparent bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
       >
         {busy === 'approve' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('agent.batch.approveAll', { count: pending })}
       </button>

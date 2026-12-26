@@ -122,15 +122,15 @@ export default function InvoicesMobileList({
   }
 
   return (
-    <div className="md:hidden divide-y divide-border-default">
+    <div className="md:hidden space-y-3">
       {invoices.map(inv => (
-        <div key={inv.id} className="py-3 first:pt-0 last:pb-0">
+        <div key={inv.id}>
           <MobileListCard ariaLabel={t('invoices.mobile.open', { number: inv.invoice_number })} href={viewHref(inv)} name={inv.invoice_number} onTap={() => setSelected(inv)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="font-mono font-semibold text-sm text-foreground truncate"><Ltr>{inv.invoice_number}</Ltr></div>
+                <div className="font-mono font-semibold text-sm text-foreground [overflow-wrap:anywhere]"><Ltr>{inv.invoice_number}</Ltr></div>
                 {inv.order_number && (
-                  <div className="text-xs text-foreground-muted mt-0.5 font-mono truncate"><Ltr>{inv.order_number}</Ltr></div>
+                  <div className="text-xs text-foreground-muted mt-0.5 font-mono [overflow-wrap:anywhere]"><Ltr>{inv.order_number}</Ltr></div>
                 )}
                 {inv.ajio_invoice && <div className="text-xs text-foreground-muted mt-0.5">{t('invoices.badges.ajioInvoice')}</div>}
               </div>

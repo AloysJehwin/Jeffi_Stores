@@ -118,7 +118,7 @@ export default function BusinessLanding({ host, authState, isIndia = true }: { h
                 </Link>
                 <Link
                   href={bp('/business/signin', host)}
-                  className="inline-flex items-center gap-2 min-h-11 max-md:min-h-control bg-white/10 hover:bg-white/20 text-white font-bold text-sm px-5 py-2.5 rounded-xl border border-white/15 transition-all"
+                  className="inline-flex items-center gap-2 min-h-11 max-md:min-h-control bg-white/10 hover:bg-white/20 text-white font-bold text-sm px-5 py-2.5 max-md:py-1.5 rounded-xl border border-white/15 transition-all"
                 >
                   {t('signIn')}
                 </Link>

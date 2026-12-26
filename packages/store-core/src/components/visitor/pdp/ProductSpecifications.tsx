@@ -60,7 +60,7 @@ function SpecCard({ handling, groups }: { handling: HandlingFlag[]; groups: Spec
   if (groups.length === 0 && handling.length === 0) return null
 
   return (
-    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 max-md:p-4 sm:p-8 mb-8 max-md:mb-4">
       <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('title')}</h2>
 
       <div className="space-y-6">

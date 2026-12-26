@@ -29,8 +29,8 @@ export default function CouponsClient({ coupons, totals, filtered }: { coupons: 
   const coupon = (c: CouponRow) => (
     <span className="flex min-w-0 flex-col md:max-w-[16rem]">
       <span className="flex min-w-0 items-center gap-1.5">
-        <Link href={view(c)} onClick={e => e.stopPropagation()} className="truncate font-mono font-semibold text-foreground hover:text-accent-600">
-          <bdi>{c.code}</bdi>
+        <Link href={view(c)} onClick={e => e.stopPropagation()} className="min-w-0 max-md:relative max-md:hit-44 font-mono font-semibold text-foreground hover:text-accent-600">
+          <bdi className="block truncate">{c.code}</bdi>
         </Link>
         <CopyValue value={c.code} />
       </span>

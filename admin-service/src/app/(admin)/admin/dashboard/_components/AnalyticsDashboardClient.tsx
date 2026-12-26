@@ -282,8 +282,8 @@ export default function AnalyticsDashboardClient({
       <header className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-1.5 gap-y-3 md:flex md:flex-wrap md:items-end md:justify-between md:gap-3">
         <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 max-md:me-1.5">
           <CurrentPageIcon />
-          {/* Phones: 8px under the title, as in the kit header, so Share and Export (bottom-aligned) centre on its line. */}
-          <div className="min-w-0 max-md:pb-2">
+          {/* Phones: 4px under the title, as in the kit header, so Share and Export (bottom-aligned) centre on its line. */}
+          <div className="min-w-0 max-md:pb-1">
             <p className="text-xs text-foreground-muted">{t('dashboard.welcome', { name: username })}</p>
             <h1 className="mt-0.5 break-words text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground max-md:text-xl max-md:leading-7">{t('dashboard.title')}</h1>
             <p className="mt-1 text-sm text-foreground-muted max-md:hidden">{t('dashboard.subtitle', { range: rangeName.toLowerCase() })}</p>
@@ -299,7 +299,7 @@ export default function AnalyticsDashboardClient({
 
       {ops}
 
-      <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+      <div className={`space-y-6 max-md:space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         <div className="space-y-3">
           <WidgetArea area="dashboard.kpis" tour="dashboard.kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <KpiCard label={t('dashboard.kpi.orders')} value={numStr(k.orders)} pct={k.ordersPct} spark={data.spark.orders} vsLabel={vsLabel} href={ap('/admin/orders', host)} />

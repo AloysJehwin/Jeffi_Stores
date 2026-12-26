@@ -1211,7 +1211,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-6 max-md:space-y-4">
             {/* AI cart recap (silent until the store AI answers) */}
             <CheckoutRecapSummary items={recapItems} total={cartSubtotal} />
             {/* Delivery Address */}
@@ -1256,7 +1256,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <p className="text-foreground-secondary mb-4">{t('noAddresses')}</p>
                   <button
                     onClick={() => setShowAddressModal(true)}
-                    className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 max-md:min-h-control rounded-lg font-medium"
+                    className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 max-md:py-1.5 max-md:min-h-control rounded-lg font-medium"
                   >
                     {t('addDeliveryAddress')}
                   </button>
@@ -1615,7 +1615,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               {!isBuyNow && (
                 <LocaleLink
                   href={cartPath}
-                  className="block text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
+                  className="block max-md:relative max-md:hit-44 text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
                 >
                   <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t('modifyCart')}
                 </LocaleLink>
@@ -2020,7 +2020,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       isSubmitting ||
                       (paymentMethod === 'razorpay' && isRazorpayEnabled && !razorpayLoaded)
                     }
-                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                   >
                     {isSubmitting ? (
                       <>

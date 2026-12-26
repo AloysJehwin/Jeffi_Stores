@@ -328,7 +328,7 @@ export default function CartPage() {
                         <div className="flex-1 min-w-0">
                           <Link
                             href={bp(`/business/products/${item.products.slug}`)}
-                            className="block text-base sm:text-lg font-semibold text-foreground hover:text-accent-600 transition-colors [overflow-wrap:anywhere]"
+                            className="block text-base sm:text-lg font-semibold text-foreground hover:text-accent-600 transition-colors [overflow-wrap:anywhere] max-md:relative max-md:hit-44"
                           >
                             {item.products.name}
                           </Link>
@@ -761,7 +761,7 @@ export default function CartPage() {
                     type="button"
                     onClick={proceedToCheckout}
                     disabled={proceedingToCheckout || cartCount === 0}
-                    className="w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors flex items-center justify-center"
+                    className="w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors flex items-center justify-center"
                   >
                     {proceedingToCheckout ? t('summary.starting') : t('summary.proceed')}
                     <ChevronRight className="w-5 h-5 ms-2" />
@@ -771,7 +771,7 @@ export default function CartPage() {
                     <Link
                       id={SUMMARY_CTA_ID}
                       href={bp('/business/signin?redirect=/checkout')}
-                      className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors flex items-center justify-center"
+                      className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors flex items-center justify-center"
                     >
                       {t('summary.login')}
                       <ChevronRight className="w-5 h-5 ms-2" />
@@ -846,7 +846,7 @@ export default function CartPage() {
                     }
                   })}
                   label={t('summary.requestQuote')}
-                  className="mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
+                  className="mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
                 />
               </div>
             </div>

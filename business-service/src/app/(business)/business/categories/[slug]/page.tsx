@@ -185,11 +185,11 @@ export default async function BusinessCategoryDetailPage({
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4">
           <nav className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm mb-3 sm:mb-4">
-            <Link href={bp('/business', host)} className="text-foreground-muted hover:text-accent-500">
+            <Link href={bp('/business', host)} className="text-foreground-muted hover:text-accent-500 max-md:relative max-md:hit-44">
               {tn('home')}
             </Link>
             <span className="text-foreground-muted">/</span>
-            <Link href={bp('/business/categories', host)} className="text-foreground-muted hover:text-accent-500">
+            <Link href={bp('/business/categories', host)} className="text-foreground-muted hover:text-accent-500 max-md:relative max-md:hit-44">
               {tn('categories')}
             </Link>
             <span className="text-foreground-muted">/</span>
@@ -266,7 +266,7 @@ export default async function BusinessCategoryDetailPage({
               </p>
               <Link
                 href={bp('/business/products', host)}
-                className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors"
+                className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors"
               >
                 {t('browseAll')}
               </Link>

@@ -999,7 +999,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             <button
                               onClick={() => handleRespond('accept')}
                               disabled={respondingAction != null}
-                              className="flex-1 min-h-11 max-md:min-h-control flex items-center justify-center gap-1.5 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60"
+                              className="flex-1 min-h-11 max-md:min-h-control flex items-center justify-center gap-1.5 px-4 py-2.5 max-md:py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60"
                             >
                               {respondingAction === 'accept' ? (
                                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -1026,7 +1026,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 setShowCounterInput(true)
                               }}
                               disabled={respondingAction != null}
-                              className="flex-1 min-h-11 max-md:min-h-control flex items-center justify-center gap-1.5 px-4 py-2.5 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+                              className="flex-1 min-h-11 max-md:min-h-control flex items-center justify-center gap-1.5 px-4 py-2.5 max-md:py-1.5 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
                             >
                               <svg
                                 className="w-4 h-4"
@@ -1260,7 +1260,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             <button
               onClick={cancelEdit}
               disabled={saving}
-              className="shrink-0 min-h-11 max-md:min-h-control px-4 py-2 rounded-lg border border-border-secondary text-foreground-secondary text-sm font-medium hover:bg-surface-secondary transition-colors disabled:opacity-50"
+              className="shrink-0 min-h-11 max-md:min-h-control px-4 py-2 max-md:py-1.5 rounded-lg border border-border-secondary text-foreground-secondary text-sm font-medium hover:bg-surface-secondary transition-colors disabled:opacity-50"
             >
               {tc('actions.cancel')}
             </button>

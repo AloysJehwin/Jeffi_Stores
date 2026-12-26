@@ -576,7 +576,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   max={new Date().toISOString().slice(0, 10)}
                   showFormat
                   className="w-full"
-                  triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-2.5 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
@@ -697,7 +697,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   max={new Date().toISOString().slice(0, 10)}
                   showFormat
                   className="w-full"
-                  triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-2.5 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>

@@ -401,7 +401,7 @@ export function TrustStrip() {
   const t = useTranslations('checkout')
   const europe = isEuropeanStore(useStoreConfig().region?.country)
   return (
-    <div className="ui-card mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
+    <div className="ui-card mt-8 max-md:mt-4 bg-surface-elevated rounded-lg border border-border-default p-4">
       <div className="grid gap-3" style={badgeColumns(2)}>
         <div className="flex items-center gap-3">
           <svg

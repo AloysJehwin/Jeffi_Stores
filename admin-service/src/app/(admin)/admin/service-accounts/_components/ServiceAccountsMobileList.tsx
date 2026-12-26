@@ -96,11 +96,11 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
   }
 
   return (
-    <div className="divide-y divide-border-default">
+    <div className="space-y-3">
       {accounts.map(sa => {
         const saScopes = sa.allowed_scopes || []
         return (
-          <div key={sa.id} className="py-3 first:pt-0 last:pb-0">
+          <div key={sa.id}>
             <MobileListCard accent={sa.is_revoked} ariaLabel={t('serviceAccounts.mobile.open', { name: sa.name })} onTap={() => setSelected(sa)}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">

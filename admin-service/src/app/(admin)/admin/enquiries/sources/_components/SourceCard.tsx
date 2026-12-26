@@ -95,7 +95,7 @@ export default function SourceCard({ s, canWrite, onChange }: { s: EnquirySource
           )}
 
           {s.connected && (
-            <details open={state !== 'on'} className="rounded-lg border border-border-default px-4">
+            <details data-card="" open={state !== 'on'} className="rounded-lg border border-border-default px-4">
               <summary className="flex min-h-control cursor-pointer items-center py-2 text-sm font-medium text-foreground">{t('enquiries.setup.how', { source })}</summary>
               <div className="space-y-3 pb-4">
                 {steps}

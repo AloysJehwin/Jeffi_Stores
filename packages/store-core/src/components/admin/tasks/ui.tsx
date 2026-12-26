@@ -99,7 +99,7 @@ export function IssueKey({ issueKey, done, onOpen, className = '' }: { issueKey:
         e.preventDefault()
         onOpen()
       }}
-      className={`font-mono text-xs text-foreground-muted hover:text-accent-600 hover:underline ${done ? 'line-through' : ''} ${className}`}
+      className={`font-mono text-xs text-foreground-muted hover:text-accent-600 hover:underline max-md:relative max-md:hit-44 ${done ? 'line-through' : ''} ${className}`}
     >
       {issueKey}
     </Link>

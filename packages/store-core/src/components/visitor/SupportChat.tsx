@@ -235,7 +235,7 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
               <button type="button" onClick={endChat} className="ui-btn flex-1 py-2 min-h-11 max-md:min-h-control bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-semibold">
                 {t('endChat')}
               </button>
-              <button type="button" onClick={() => setConfirmEnd(false)} className="ui-btn flex-1 py-2 min-h-11 max-md:min-h-control border border-border-default text-foreground-secondary rounded-xl text-sm font-semibold hover:bg-surface-secondary">
+              <button type="button" onClick={() => setConfirmEnd(false)} className="ui-btn flex-1 py-2 max-md:py-1.5 min-h-11 max-md:min-h-control border border-border-default text-foreground-secondary rounded-xl text-sm font-semibold hover:bg-surface-secondary">
                 {t('keepChatting')}
               </button>
             </div>

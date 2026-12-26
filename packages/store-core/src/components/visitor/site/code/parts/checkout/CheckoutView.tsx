@@ -82,23 +82,23 @@ function BuiltInCheckout() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
             <div className="lg:col-span-2">
               {/* Order Items Summary */}
-              <div className={`${CARD} mb-8`}>
+              <div className={`${CARD} mb-8 max-md:mb-4`}>
                 <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('checkoutScreen.orderItems')}</h2>
                 <OrderItemsList c={c} />
               </div>
 
               {/* Delivery Address */}
-              <div className={`${CARD} mb-8`}>
+              <div className={`${CARD} mb-8 max-md:mb-4`}>
                 <DeliveryAddress c={c} />
               </div>
 
               {/* Order Notes */}
-              <div className={`${CARD} mb-8`}>
+              <div className={`${CARD} mb-8 max-md:mb-4`}>
                 <OrderNotes c={c} />
               </div>
 
               {/* Payment Method */}
-              <div className={`${CARD} mb-8`}>
+              <div className={`${CARD} mb-8 max-md:mb-4`}>
                 <PaymentMethod c={c} />
               </div>
 

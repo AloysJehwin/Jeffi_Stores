@@ -85,7 +85,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
             </div>
           </div>
         </div>
-        <div className={`${CARD} p-6 sm:p-8 mb-8`}>
+        <div className={`${CARD} p-6 max-md:p-4 sm:p-8 mb-8 max-md:mb-4`}>
           <h2 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('product.description.title')}</h2>
           <div className="space-y-2.5">
             {['w-full', 'w-11/12', 'w-full', 'w-4/5', 'w-2/3'].map((w, i) => (

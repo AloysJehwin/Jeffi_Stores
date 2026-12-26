@@ -77,7 +77,7 @@ export default function ProductStockMovements({ productId }: { productId: string
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-surface hover:bg-surface-secondary transition-colors text-sm font-semibold text-foreground"
+        className="w-full flex items-center justify-between px-4 py-3 max-md:h-control max-md:py-0 bg-surface hover:bg-surface-secondary transition-colors text-sm font-semibold text-foreground"
       >
         <span>{t('stockMovements.title')}</span>
         <span className="text-foreground-muted">{open ? '▲' : '▼'}</span>

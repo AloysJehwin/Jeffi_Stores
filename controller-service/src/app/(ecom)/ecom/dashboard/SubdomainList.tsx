@@ -80,6 +80,7 @@ export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; 
         {subdomains.map((s, i) => (
           <StaggerItem
             as="li"
+            listCard
             key={s.url}
             className={`flex flex-col gap-1.5 px-4 py-2.5 rounded-xl border text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${s.available ? 'border-border-default bg-surface' : 'org-frame border-border-default/60'}`}
           >
