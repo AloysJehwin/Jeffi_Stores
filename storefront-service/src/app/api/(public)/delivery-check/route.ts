@@ -4,21 +4,36 @@ import https from 'https'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { zoneServiceability } from '@/lib/shipping/zone-check'
+import { checkoutServiceability } from '@/lib/shipping/serviceability'
+import { enabledProviders } from '@/lib/shipping/providers'
 
 export const dynamic = 'force-dynamic'
 
 function httpsGet(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
     https
-      .get(url, res => {
+      .get(url, { signal: AbortSignal.timeout(5000) }, res => {
         let data = ''
         res.on('data', chunk => {
           data += chunk
         })
         res.on('end', () => resolve(data))
+        res.on('error', reject)
       })
       .on('error', reject)
   })
+}
+
+/** What India Post calls the PIN: '' when there is none like it, null when it can't be asked. */
+async function placeOf(pincode: string): Promise<string | null> {
+  try {
+    const entry = JSON.parse(await httpsGet(`https://api.postalpincode.in/pincode/${pincode}`))?.[0]
+    if (!entry || entry.Status !== 'Success' || !entry.PostOffice?.length) return ''
+    const { Name, District, State } = entry.PostOffice[0]
+    return [...new Set([Name, District, State].map(s => String(s ?? '').trim()).filter(Boolean))].join(', ')
+  } catch {
+    return null
+  }
 }
 
 export async function GET(req: NextRequest) {
@@ -38,22 +53,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ serviceable: false, message: t('errors.shipping.enterPin') })
   }
 
-  try {
-    const raw = await httpsGet(`https://api.postalpincode.in/pincode/${pincode}`)
-    const data = JSON.parse(raw)
-    const entry = data?.[0]
-
-    if (!entry || entry.Status !== 'Success' || !entry.PostOffice?.length) {
-      return NextResponse.json({ serviceable: false, message: t('errors.shipping.pinNotFound') })
-    }
-
-    const first = entry.PostOffice[0]
-    const location = `${first.Name}, ${first.District}, ${first.State}`
-    return NextResponse.json({
-      serviceable: true,
-      message: t('errors.shipping.deliveryAvailable', { location }),
-    })
-  } catch {
-    return NextResponse.json({ serviceable: false, message: t('errors.shipping.checkFailed') })
-  }
+  // The store's courier decides, as at the checkout; India Post only names the place.
+  const [place, service] = await Promise.all([placeOf(pincode), checkoutServiceability(pincode).catch(() => null)])
+  const no = (message: string) => NextResponse.json({ serviceable: false, message })
+  if (place === '') return no(t('errors.shipping.pinNotFound'))
+  if (service?.serviceable)
+    return NextResponse.json({ serviceable: true, message: t('errors.shipping.deliveryAvailable', { location: place ?? pincode }) })
+  if ((await enabledProviders().catch(() => null))?.length === 0) return no(t('checkoutScreen.noCourier'))
+  return no(!service || service.error ? t('errors.shipping.checkFailed') : t('checkoutScreen.notServiceable'))
 }
