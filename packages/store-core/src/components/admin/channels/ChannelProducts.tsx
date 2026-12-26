@@ -21,7 +21,7 @@ import type { Reach } from '@/lib/channels/product-send'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { channelProductsKey } from '@/lib/filters/fields/channel-products'
 import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
-import { NewProductsDialog, useChannelChoice, type Picked } from './ChannelChoice'
+import { NewProductsDialog, standingOf, useChannelChoice, type Picked } from './ChannelChoice'
 import { OptionList, Price, ProductCard, ProductCell, StateCell, Stock, type UnitSwitch } from './ChannelProductParts'
 import { ChannelProductsLoading } from './skeletons'
 
@@ -112,8 +112,7 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
   act.current = {
     choose: (p, listed) =>
       void hold(p.id, async () => {
-        const there = (p.states.live ?? 0) + (p.states.sent ?? 0)
-        const ok = await choice.choose({ ids: [p.id] }, listed, { name: p.name, there, theirs: Math.min(there, p.theirs - p.kept) })
+        const ok = await choice.choose({ ids: [p.id] }, listed, standingOf(p))
         if (ok) setRows(all => all.map(r => (r.id === p.id ? { ...r, listed: listed ? Math.max(r.options, 1) : 0 } : r)))
       }),
     send: p => void hold(`send ${p.id}`, () => choice.send({ ids: [p.id] })),

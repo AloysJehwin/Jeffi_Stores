@@ -4696,6 +4696,7 @@
     "noun": "products",
     "empty": "No products match these filters",
     "notConnected": "You can choose the products already. They go to {channel} once the account is connected.",
+    "atOnce": "A switch works at once, without saving the product.",
     "on": "On {channel}",
     "onChannel": "{product} on {channel}",
     "options": "{listed} of {all} options",

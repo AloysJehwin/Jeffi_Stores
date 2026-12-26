@@ -10,6 +10,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { productChannel, type ProductChannel } from '@/lib/channels/product-channels'
 import type { ChoiceResult, UnitRef } from '@/lib/channels/product-choice'
+import type { ChannelProduct } from '@/lib/channels/product-list'
 import type { Reach, SendOutcome } from '@/lib/channels/product-send'
 
 // Putting products on a sales channel and taking them off it: the question before something that is there goes, what
@@ -24,6 +25,11 @@ export interface Standing {
   there: number
   /** Stored and shipped by the channel. */
   theirs: number
+}
+
+export function standingOf(p: ChannelProduct): Standing {
+  const there = (p.states.live ?? 0) + (p.states.sent ?? 0)
+  return { name: p.name, there, theirs: Math.min(there, p.theirs - p.kept) }
 }
 
 type Sent = { products: number; started?: boolean; failed?: number } & Partial<SendOutcome>
