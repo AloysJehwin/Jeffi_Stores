@@ -133,6 +133,12 @@ export async function getSavedCart(): Promise<CartResponse> {
   return api('/api/cart?saved=1')
 }
 
+/** What went into the cart: the server takes the pack of a product sold only in packs, and at least its least quantity. */
+export interface AddedToCart {
+  added?: number
+  unit?: { unit: string; display_label: string | null } | null
+}
+
 export async function addToCart(payload: {
   product_id: string
   variant_id?: string | null
@@ -140,8 +146,8 @@ export async function addToCart(payload: {
   quantity: number
   buy_mode?: string
   buy_unit?: string | null
-}): Promise<void> {
-  await api<unknown>('/api/cart', {
+}): Promise<AddedToCart> {
+  return api<AddedToCart>('/api/cart', {
     method: 'POST',
     body: JSON.stringify({
       productId: payload.product_id,

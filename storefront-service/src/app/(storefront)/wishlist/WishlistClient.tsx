@@ -21,6 +21,7 @@ import { AccountSearchProvider } from '@/contexts/AccountSearchContext'
 import FeaturedProducts from '@/components/visitor/FeaturedProducts'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { wishlistBadges } from '@/components/visitor/account/wishlist-badges'
+import { useAddedAmount } from '@/components/visitor/useAddedAmount'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { WishlistSkeleton } from '@/components/visitor/skeletons/account'
 import type { CardNodes } from '@/components/visitor/site/code/parts/utility/cards'
@@ -82,6 +83,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   // Abroad we don't know whether a store's prices include tax, so no tax note there.
   const india = useStoreConfig().region?.isIndia !== false
   const f = useStoreFormatters()
+  const addedAmount = useAddedAmount()
   const [addingToCart, setAddingToCart] = useState<Set<string>>(new Set())
   const [filterStock, setFilterStock] = useState<'all' | 'in' | 'out'>('all')
   // An AI-designed wishlist shows the products as the site's product cards, drawn on the server by product id.
@@ -201,13 +203,14 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   const handleAddToCart = async (productId: string) => {
     setAddingToCart(prev => new Set(prev).add(productId))
     try {
-      await addToCart(productId, 1)
+      const amount = addedAmount(await addToCart(productId, 1))
+      const packs = amount && t('card.quickAdd.addedAmount', { amount })
       // Moving it to the cart takes it off the wishlist, the way a "move to cart" should.
       if (await removeFromWishlist(productId)) {
         setWishlistItems(prev => prev.filter(item => item.product_id !== productId))
-        showToast(t('wishlist.movedToCart'), 'success')
+        showToast(packs || t('wishlist.movedToCart'), 'success')
       } else {
-        showToast(t('product.actions.added'), 'success')
+        showToast(packs || t('product.actions.added'), 'success')
       }
     } catch (error: any) {
       showToast(error.message || t('product.actions.addFailed'), 'error')

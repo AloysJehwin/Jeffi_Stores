@@ -8,7 +8,7 @@ import { useStoreIsIndia } from '../../src/stores/regionStore'
 import { Heart, ImageIcon, ShoppingCart, X } from 'lucide-react-native'
 import WarningBadges from '../../src/components/cart/WarningBadges'
 import FeaturedProducts from '../../src/components/account/FeaturedProducts'
-import { money, pickUnitPrice } from '../../src/components/cart/lines'
+import { money, pickUnitPrice, unitText } from '../../src/components/cart/lines'
 import { getWishlist, removeFromWishlist } from '../../src/api/wishlist'
 import { addToCart, createBuyNowIntent } from '../../src/api/cart'
 import { useAuthStore } from '../../src/stores/authStore'
@@ -310,15 +310,16 @@ export default function WishlistScreen() {
   const handleAddToCart = useCallback(async (productId: string) => {
     mark(productId, true)
     try {
-      await addToCart({ product_id: productId, quantity: 1 })
+      const { added, unit } = await addToCart({ product_id: productId, quantity: 1 })
+      const amount = unit ? `${added} ${unitText(unit.display_label ?? unit.unit)}` : null
       qc.invalidateQueries({ queryKey: ['cart'] })
       // Moving it to the cart takes it off the wishlist.
       try {
         await removeFromWishlist(productId)
         await qc.invalidateQueries({ queryKey: ['wishlist'] })
-        toast.success(tr('movedToCart'))
+        toast.success(amount ? tr('addedAmount', { amount }) : tr('movedToCart'))
       } catch {
-        toast.success(tr('addedToCart'))
+        toast.success(amount ? tr('addedAmount', { amount }) : tr('addedToCart'))
       }
     } catch (e) {
       toast.error(e instanceof Error && e.message ? e.message : tr('addFailed'))

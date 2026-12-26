@@ -367,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} item added to cart!} other {{count} items added to cart!}}",
       "partlyAdded": "Added {added} of {total} items. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "could not be added"
     },
     "features": {
@@ -496,6 +497,7 @@
       "preview": "This is a preview: the cart works once your store is live.",
       "added": "Added to cart!",
       "addedCount": "{count, plural, one {{count} added to cart!} other {{count} added to cart!}}",
+      "addedAmount": "{amount} added to cart!",
       "addFailed": "Could not add to cart",
       "chooseOptionsFor": "Choose options for {name}",
       "buyName": "Buy {name}",

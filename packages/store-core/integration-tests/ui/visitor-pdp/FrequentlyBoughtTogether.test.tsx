@@ -100,6 +100,18 @@ describe('FrequentlyBoughtTogether (render + branches)', () => {
     await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('2 items added to cart!', 'success'))
   })
 
+  it('says which product went in by the pack, and how many', async () => {
+    mockFetch([addon])
+    addToCart.mockImplementation(async (id: string) => (id === 'add1' ? { quantity: 5, unit: { unit: 'pack', display_label: 'Pack of 4', dimension: 'count' } } : { quantity: 1, unit: null }))
+    render(<FrequentlyBoughtTogether current={current} />)
+    await screen.findByText('Addon One')
+    fireEvent.click(screen.getByRole('button', { name: 'Add selected to cart' }))
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('2 items added to cart! Addon One: 5 Pack of 4', 'success'))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include Main Widget' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add selected to cart' }))
+    await vi.waitFor(() => expect(showToast).toHaveBeenLastCalledWith('5 Pack of 4 added to cart!', 'success'))
+  })
+
   it('links a variant addon to its options instead of a checkbox', async () => {
     const variantAddon = { ...addon, id: 'v1', name: 'Variant Addon', slug: 'variant-addon', hasVariants: true }
     mockFetch([variantAddon])

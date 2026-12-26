@@ -315,6 +315,9 @@ async function post(request: NextRequest) {
     return NextResponse.json({
       message: wasInserted ? t('errors.cart.added') : t('errors.cart.updated'),
       quantity: newQuantity,
+      // What went in: more than was asked for when the server took the pack.
+      added: quantity,
+      unit: sellingUnit && { unit: sellingUnit.unit, display_label: sellingUnit.display_label, dimension: sellingUnit.dimension },
     })
   } catch (err) {
     console.error('[cart] POST failed:', err)

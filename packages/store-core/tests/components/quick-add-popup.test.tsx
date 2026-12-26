@@ -5,6 +5,7 @@ const push = vi.fn()
 const addToCart = vi.fn()
 const toggle = vi.fn(async () => 'added')
 const showConfirm = vi.fn()
+const showToast = vi.fn()
 let wished = false
 let user: any = { id: 'u1' }
 let cartItems: any[] = []
@@ -16,7 +17,7 @@ vi.mock('motion/react', () => ({
 }))
 vi.mock('@/contexts/CartContext', () => ({ useCart: () => ({ addToCart, cartItems }), useCartOptional: () => ({ addToCart, cartItems }) }))
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user }) }))
-vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(), showConfirm }) }))
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast, showConfirm }) }))
 vi.mock('@/contexts/WishlistContext', () => ({ useWishlist: () => ({ has: () => wished, toggle }) }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled: true } }) }))
 
@@ -40,6 +41,7 @@ beforeEach(() => {
   addToCart.mockReset()
   toggle.mockClear()
   showConfirm.mockReset()
+  showToast.mockReset()
   wished = false
   user = { id: 'u1' }
   cartItems = []
@@ -66,6 +68,23 @@ describe('quick-add popup — digital products', () => {
     open()
     expect(screen.getByRole('button', { name: 'Add to cart' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Buy Now' })).toBeNull()
+  })
+})
+
+describe('quick add — what it says went in', () => {
+  const pack = { unit: 'pack', display_label: 'Pack of 4', dimension: 'count' }
+  it('names the pack and how many the server put in', async () => {
+    addToCart.mockResolvedValue({ quantity: 5, unit: pack })
+    render(<QuickAddButton {...base} quick />)
+    open()
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('5 Pack of 4 added to cart!', 'success'))
+  })
+
+  it('a plain product says what it always did', async () => {
+    addToCart.mockResolvedValue({ quantity: 1, unit: null })
+    render(<QuickAddButton {...base} quick />)
+    open()
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Added to cart!', 'success'))
   })
 })
 

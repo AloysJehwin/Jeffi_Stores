@@ -11,6 +11,7 @@ import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCartOptional } from '@/contexts/CartContext'
 import { useFlyToCart } from '@/contexts/FlyToCartContext'
 import { useToast } from '@/contexts/ToastContext'
+import { useAddedAmount } from '@/components/visitor/useAddedAmount'
 import QuickAddPicker, { QuickAddHeaderActions } from '@/components/visitor/QuickAddPicker'
 import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { startBuyNow } from '@/lib/client/buy-now'
@@ -79,6 +80,7 @@ export default function QuickAddButton({
   const t = useTranslations('storefront')
   const productHref = portal === 'business' ? bp(`/business/products/${slug}`) : `/products/${slug}`
   const { showToast } = useToast()
+  const addedAmount = useAddedAmount()
   const prefersReduced = useReducedMotion()
 
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -101,9 +103,10 @@ export default function QuickAddButton({
       if (!addToCart) return showToast(t('card.quickAdd.preview'), 'info')
       setAdding(true)
       try {
-        await addToCart(productId, quantity)
+        const amount = addedAmount(await addToCart(productId, quantity))
         fly?.flyToCart(triggerRef.current)
-        showToast(quantity === 1 ? t('card.quickAdd.added') : t('card.quickAdd.addedCount', { count: quantity }), 'success')
+        const said = quantity === 1 ? t('card.quickAdd.added') : t('card.quickAdd.addedCount', { count: quantity })
+        showToast(amount ? t('card.quickAdd.addedAmount', { amount }) : said, 'success')
         setOpen(false)
         setQty(1)
       } catch (err) {
@@ -112,7 +115,7 @@ export default function QuickAddButton({
         setAdding(false)
       }
     },
-    [adding, addToCart, fly, productId, showToast, t]
+    [adding, addToCart, addedAmount, fly, productId, showToast, t]
   )
 
   const buySimple = useCallback(async () => {

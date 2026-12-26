@@ -196,8 +196,9 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
   })
 
   it('puts in at least the least quantity, by whole steps, when nobody named the pack', async () => {
-    await add({ productId: FIVES })
+    expect(await add({ productId: FIVES })).toMatchObject({ status: 200, body: { quantity: '5.000', added: 5, unit: { unit: 'pack', display_label: null, dimension: 'count' } } })
     expect(await rows(FIVES)).toEqual([[5, 94.4, 'pack', 'pack']])
+    expect((await add({ productId: PLAIN })).body).toMatchObject({ added: 1, unit: null })
     await add({ productId: FIVES, quantity: 2 })
     expect(await rows(FIVES)).toEqual([[10, 94.4, 'pack', 'pack']])
     // The product page says the least quantity: what it asks for is refused, never raised.

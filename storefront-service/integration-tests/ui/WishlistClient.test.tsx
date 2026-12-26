@@ -116,6 +116,15 @@ describe('WishlistClient', () => {
     expect(screen.queryByText('Product 1')).not.toBeInTheDocument()
   })
 
+  it('says so when the server put a pack into the cart', async () => {
+    load([item(1)])
+    addToCart.mockResolvedValue({ quantity: 1, unit: { unit: 'box', display_label: null, dimension: 'count' } })
+    wl.remove.mockResolvedValue(true)
+    render(<WishlistClient />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to Cart' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('1 box added to cart!', 'success'))
+  })
+
   it('when it could not leave the wishlist it just says the item was added', async () => {
     load([item(1)])
     addToCart.mockResolvedValue(undefined)
