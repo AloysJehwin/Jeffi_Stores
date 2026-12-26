@@ -1211,7 +1211,7 @@ export default function ProductActions({
           <button
             onClick={handleBuyNow}
             disabled={!is_active || effectiveStock === 0 || isBuyingNow}
-            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
+            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
           >
             {isBuyingNow ? (
               <>
@@ -1230,7 +1230,7 @@ export default function ProductActions({
             <button
               onClick={handleAddToCart}
               disabled={!is_active || effectiveStock === 0 || isAddingToCart || addBlocked}
-              className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
+              className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
             >
               {isAddingToCart ? (
                 <>

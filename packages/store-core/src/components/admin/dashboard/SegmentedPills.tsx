@@ -38,7 +38,7 @@ export function SegmentedPills<T extends string = string>({ options, value, onCh
   }
   const pad = size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={`inline-flex items-center gap-0.5 rounded-full bg-surface-secondary p-0.5 max-md:h-control max-md:p-[3px] ${className}`}>
+    <div role="radiogroup" aria-label={ariaLabel} className={`inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-surface-secondary p-0.5 [scrollbar-width:none] max-md:h-control max-md:p-[3px] [&::-webkit-scrollbar]:hidden ${className}`}>
       {options.map((o, i) => {
         const on = o.value === value
         // phone-controls: keep (an option inside the bar)
@@ -54,7 +54,7 @@ export function SegmentedPills<T extends string = string>({ options, value, onCh
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={e => onKey(e, i)}
-            className={`rounded-full font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${pad} max-md:inline-flex max-md:h-segment max-md:items-center max-md:py-0 ${
+            className={`shrink-0 whitespace-nowrap rounded-full font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${pad} max-md:inline-flex max-md:h-segment max-md:items-center max-md:py-0 ${
               on ? 'bg-surface-elevated text-foreground shadow-[0_1px_2px_rgba(0,0,0,.12),0_0_0_1px_rgba(0,0,0,.04)] dark:shadow-[0_0_0_1px_rgba(255,255,255,.12)]' : 'text-foreground-muted hover:text-foreground'
             }`}
           >

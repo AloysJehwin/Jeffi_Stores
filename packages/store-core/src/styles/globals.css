@@ -207,6 +207,9 @@
   :is(a, button, summary, [role='button'], [role='tab'], [role='radio']):is(.min-h-control, .max-md\:min-h-control):not(.flex-col, .items-start) {
     padding-block: calc((var(--control-h) - max(1lh, 1.25rem)) / 2 - 1px) !important;
   }
+  :is(a, button, summary, [role='button'], [role='tab'], [role='radio']):is(.min-h-control, .max-md\:min-h-control).border-2:not(.flex-col, .items-start) {
+    padding-block: calc((var(--control-h) - max(1lh, 1.25rem)) / 2 - 2px) !important;
+  }
   /* A field centres its text itself; padding would only cut into it. */
   :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select)[class*='h-control'] {
     padding-block: 0 !important;

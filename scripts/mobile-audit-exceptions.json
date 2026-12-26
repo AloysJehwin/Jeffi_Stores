@@ -237,6 +237,12 @@
       "path": "^/products/",
       "text": "^Secure Payment ",
       "reason": "a row of two lines, the promise and the ways to pay under it, that opens the explanation"
+    },
+    {
+      "rule": "height",
+      "path": "^/(dashboard/business|onboard)",
+      "text": "^(Order, booking and payment updates|Replies to customers who wrote to you|Offers and promotions to people)",
+      "reason": "choices that are whole sentences: on a phone they take a second line instead of being cut"
     }
   ],
   "limits": {}

@@ -251,7 +251,7 @@ export default function SubscribeOption({
             type="button"
             onClick={subscribe}
             disabled={disabled || !interval || !!needsChoice || !!quoteError}
-            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
           >
             {t('subscribeOption.subscribe')}
           </button>
