@@ -1,5 +1,6 @@
 // Shared Next config for every app (controller, storefront, admin, business). Each app's next.config.js
 // calls baseConfig with its name and adds what only its routes need (tracing includes, redirects, headers).
+const os = require('os')
 const path = require('path')
 const { cacheHeaders } = require('./next.cache-headers')
 
@@ -141,6 +142,8 @@ function baseConfig({ app, headers = [] }) {
       // webpack() is set (ours keeps nothing between them), and equal strings are held once.
       webpackBuildWorker: true,
       webpackMemoryOptimizations: true,
+      // The step after it loads every page in a process per core, 300 MB each: 9 GB on the test store's box.
+      cpus: Math.min(8, Math.max(1, os.cpus().length - 1)),
     },
     env: { JEFFI_APP: app },
     // /_next/ is the storefront's on every host; the other apps load their build output under /_<app>, which
