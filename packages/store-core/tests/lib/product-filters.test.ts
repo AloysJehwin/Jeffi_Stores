@@ -78,6 +78,10 @@ describe('buildProductFilterClauses', () => {
     expect(res.conditions).toEqual([])
   })
 
+  it("adds the onSale clause for 'true', as older theme links and push messages wrote it", () => {
+    expect(buildProductFilterClauses({ onSale: 'true' }, 1).conditions).toEqual(buildProductFilterClauses({ onSale: '1' }, 1).conditions)
+  })
+
   it('adds brand clause for a single brand', () => {
     const res = buildProductFilterClauses({ brand: 'acme' }, 1)
     expect(res.conditions[0]).toContain('p.brand_id IN')

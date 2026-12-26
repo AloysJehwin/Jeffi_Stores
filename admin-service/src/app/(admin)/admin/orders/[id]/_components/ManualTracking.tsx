@@ -16,8 +16,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { fromZonedWall, zonedWall } from '@admin/app/(admin)/admin/coupons/_lib/store-clock'
 import {
-  MANUAL_CARRIERS, MAX_CARRIER_NAME, MAX_LOCATION, MAX_NOTE, MAX_TRACKING_NUMBER, carrierById, carrierByName, isAutoTrackingLink, isTrackingUrl,
-  trackingLink,
+  MAX_CARRIER_NAME, MAX_LOCATION, MAX_NOTE, MAX_TRACKING_NUMBER, carrierById, carrierByName, carriersFor, isAutoTrackingLink, isTrackingUrl, trackingLink,
 } from '@/lib/shipping/manual-carriers'
 import { SHIPMENT_STATUSES, SHIPMENT_STATUS_LABELS, type ShipmentStatus } from '@/lib/shipping/shipment-status'
 
@@ -118,9 +117,9 @@ export function TrackingDialog({ orderId, shipment, onClose, onSaved }: { orderI
   const badLink = !!link.trim() && !isTrackingUrl(link.trim())
   const ready = !!carrierName && !!number.trim() && !badLink && (!!shipment || !!shippedAt)
 
-  // The carriers without a link are India's own.
+  // The store's home carriers first. Those without a link are India's own.
   const india = useStoreIsIndia()
-  const options = [...MANUAL_CARRIERS.filter(c => india || c.url || c === known).map(c => ({ value: c.id, label: c.name })), { value: OTHER, label: t('orders.tracking.otherCarrier') }]
+  const options = [...carriersFor(country).filter(c => india || c.url || c === known).map(c => ({ value: c.id, label: c.name })), { value: OTHER, label: t('orders.tracking.otherCarrier') }]
 
   function save(e: React.FormEvent) {
     e.preventDefault()

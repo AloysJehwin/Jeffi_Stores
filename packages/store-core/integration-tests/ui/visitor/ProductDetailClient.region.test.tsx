@@ -120,14 +120,37 @@ describe('visitor product page payments by store region', () => {
     expect(bullets(GERMANY)).toEqual([true, false, false, false])
   })
 
-  it('leaves the free-delivery tile out abroad when no threshold applies, where India keeps it', () => {
+  it('leaves the free-delivery tile out when no threshold applies, in India too ("On orders above ₹0")', () => {
     const { unmount } = render(<DeliveryInfo {...policy} freeShippingThreshold={0} />)
-    expect(screen.getByText('Free Delivery')).toBeInTheDocument()
+    expect(screen.queryByText('Free Delivery')).not.toBeInTheDocument()
+    expect(screen.queryByText('On orders above ₹0')).not.toBeInTheDocument()
     unmount()
     store.region = GERMANY
     render(<DeliveryInfo {...policy} freeShippingThreshold={0} />)
     expect(screen.queryByText('Free Delivery')).not.toBeInTheDocument()
     expect(screen.getByText('Easy Returns')).toBeInTheDocument()
     expect(screen.getByText('100% Genuine').closest('button')).toHaveClass('col-span-2')
+  })
+
+  it('says "Prepaid orders only" in India alone, where cash on delivery sets other products apart', () => {
+    const { unmount } = render(<DeliveryInfo {...policy} />)
+    fireEvent.click(screen.getByText('Secure Payment'))
+    expect(screen.getByText('Prepaid orders only for this product')).toBeInTheDocument()
+    unmount()
+    store.region = GERMANY
+    render(<DeliveryInfo {...policy} />)
+    fireEvent.click(screen.getByText('Secure Payment'))
+    expect(screen.queryByText('Prepaid orders only for this product')).not.toBeInTheDocument()
+    expect(screen.getByText('256-bit SSL encrypted checkout')).toBeInTheDocument()
+  })
+
+  it('keeps "Secure Payment" on one line abroad, where no badges stand beside it', () => {
+    const { unmount } = render(<DeliveryInfo {...policy} />)
+    expect(screen.getByText('Secure Payment')).toHaveClass('w-10')
+    unmount()
+    store.region = GERMANY
+    render(<DeliveryInfo {...policy} />)
+    expect(screen.getByText('Secure Payment')).not.toHaveClass('w-10')
+    expect(screen.getByText('Secure Payment')).toHaveClass('whitespace-nowrap')
   })
 })

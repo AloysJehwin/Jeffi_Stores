@@ -47,6 +47,14 @@ describe('Footer', () => {
     expect(language.parentElement).toContainElement(screen.getByText('Halo Audio'))
   })
 
+  it("gives the foot's own links a finger's room on phones, the withdrawal button among them", () => {
+    cfg.region = { country: 'DE', isIndia: false }
+    render(<Footer />)
+    const links = within(screen.getByRole('link', { name: 'Accessibility' }).parentElement!).getAllByRole('link')
+    expect(links).toHaveLength(3)
+    for (const a of links) expect(a.className).toContain('max-md:hit-44')
+  })
+
   it('uses the logo image and omits email/tagline when absent', () => {
     cfg.identity = { name: 'Halo Audio', email: '', logoUrl: '/logo.png' }
     cfg.storefront = {}

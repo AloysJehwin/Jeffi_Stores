@@ -75,7 +75,7 @@ export function PushPreview({
 const QUICK = [
   { key: 'home', path: '/' },
   { key: 'products', path: '/products' },
-  { key: 'offers', path: '/products?onSale=true' },
+  { key: 'offers', path: '/products?onSale=1' },
   { key: 'cart', path: '/cart' },
   { key: 'wishlist', path: '/wishlist' },
   { key: 'rewards', path: '/account/rewards' },

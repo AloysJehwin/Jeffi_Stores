@@ -43,6 +43,9 @@ export const MANUAL_CARRIERS: ManualCarrier[] = [
     },
   },
   { id: 'gls', name: 'GLS', url: 'https://gls-group.com/track/{number}' },
+  // Germany's Hermes (Evri in Britain). Its page was opened with curl only: it loads, and its script reads the number
+  // after #.
+  { id: 'hermes', name: 'Hermes', url: 'https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation/#{number}' },
   // Asks for the postcode too.
   { id: 'postnl', name: 'PostNL', url: 'https://jouw.postnl.nl/track-and-trace/' },
   { id: 'deutsche_post', name: 'Deutsche Post', url: 'https://www.deutschepost.de/sendung/simpleQuery.html?piececode={number}' },
@@ -55,6 +58,20 @@ export const MANUAL_CARRIERS: ManualCarrier[] = [
   { id: 'blue_dart', name: 'Blue Dart' },
   { id: 'dtdc', name: 'DTDC' },
 ]
+
+// Where a carrier is a home parcel service, so a store there sees it first. India keeps the list's order.
+const HOME_COUNTRIES: Record<string, string[]> = {
+  dhl_paket: ['DE'], deutsche_post: ['DE'], hermes: ['DE'], dpd: ['BE', 'DE', 'FR', 'GB', 'IE', 'NL'], gls: ['AT', 'BE', 'DE', 'DK', 'NL'],
+  postnl: ['BE', 'NL'], la_poste: ['FR'], royal_mail: ['GB'], evri: ['GB'], usps: ['US'], ups: ['US'], fedex: ['US'],
+  dhl_ecommerce: ['US'], canada_post: ['CA'], purolator: ['CA'], australia_post: ['AU'], nz_post: ['NZ'],
+  aramex: ['AE', 'BH', 'JO', 'KW', 'OM', 'QA', 'SA'], japan_post: ['JP'], sf_express: ['CN', 'HK'],
+}
+
+/** The carriers for a picker: those at home in the store's country first, each group in the list's order. */
+export function carriersFor(country?: string | null): ManualCarrier[] {
+  const home = (c: ManualCarrier) => !!country && !!HOME_COUNTRIES[c.id]?.includes(country)
+  return [...MANUAL_CARRIERS.filter(home), ...MANUAL_CARRIERS.filter(c => !home(c))]
+}
 
 // Input limits the admin form and the server share.
 export const MAX_CARRIER_NAME = 80

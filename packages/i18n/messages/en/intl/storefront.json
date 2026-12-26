@@ -18,5 +18,6 @@
     "about": { "support": { "title": "Support", "body": "We are happy to help." } },
     "support": { "policies": { "grievance": "Complaints" } }
   },
-  "siteProduct": { "preview": { "enterPincode": "Enter postcode" } }
+  "siteProduct": { "preview": { "enterPincode": "Enter postcode" } },
+  "product": { "delivery": { "payment": { "detail": "You pay with one of the payment methods shown at checkout, over an encrypted connection. Your card and bank details are never stored on our servers.", "confirm": "Confirmation by email once your payment has arrived" } } }
 }

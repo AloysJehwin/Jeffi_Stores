@@ -112,9 +112,15 @@ export const PRODUCTS_ENTITY: FilterEntity = {
       { key: 'active', label: 'Active', sql: 'p.is_active' },
       { key: 'featured', label: 'Featured', sql: 'p.is_featured' },
       { key: 'variants', label: 'Has variants', sql: 'p.has_variants' },
-      { key: 'price', label: 'Price', sql: 'p.base_price' },
+      // A product with options is priced on them: the lowest active one, as the list shows it.
+      { key: 'price', label: 'Price', sql: PRODUCT_SORTS.price },
       { key: 'mrp', label: 'MRP', sql: 'p.mrp' },
-      { key: 'cost', label: 'Cost price', sql: 'p.cost_price' },
+      // 0 is a cost nobody typed, so the cell stays empty; with options, the lowest typed cost of an active one.
+      {
+        key: 'cost',
+        label: 'Cost price',
+        sql: `COALESCE(CASE WHEN p.has_variants THEN (SELECT MIN(NULLIF(pv.cost_price, 0)) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true) END, NULLIF(p.cost_price, 0))`,
+      },
       { key: 'gst', label: 'GST %', sql: 'p.gst_percentage' },
       { key: 'hsn', label: 'HSN code', sql: 'p.hsn_code' },
       { key: 'stock', label: 'Stock', sql: 'p.inventory_quantity' },

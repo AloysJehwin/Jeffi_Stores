@@ -81,6 +81,13 @@ describe('OrderAddressChange', () => {
     expect(screen.getByText('Change Delivery Address')).toBeInTheDocument()
   })
 
+  it('opens as a dialog named by its title, so a screen reader announces it', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonRes({ addresses: [addr({ id: 'a2', address_line1: '5 Brigade Rd' })] }))
+    render(<OrderAddressChange {...baseProps} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Change delivery address' }))
+    expect(await screen.findByRole('dialog', { name: 'Change Delivery Address' })).toHaveAttribute('aria-modal', 'true')
+  })
+
   it('reports when saved addresses cannot be loaded, and when there are none', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(jsonRes({ error: 'Not signed in' }, 401))
     const first = render(<OrderAddressChange {...baseProps} />)

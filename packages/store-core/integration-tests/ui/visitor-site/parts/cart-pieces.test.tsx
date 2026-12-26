@@ -209,6 +209,12 @@ describe('CartLineRow', () => {
     expect(c.handleQuantityChange).toHaveBeenCalledWith('l1', 7)
   })
 
+  it("gives the quantity and its steps a finger's height on any phone, 640 to 767 px too", () => {
+    render(<CartLineRow item={line()} c={parts()} />)
+    expect(screen.getByRole('spinbutton').className).toContain('max-md:min-h-control')
+    for (const name of ['Increase quantity for Drill', 'Decrease quantity for Drill']) expect(screen.getByRole('button', { name }).className).not.toMatch(/\bsm:min-[hw]-/)
+  })
+
   it('shows a spinner while the line updates', () => {
     render(<CartLineRow item={line()} c={parts({ updatingItems: new Set(['l1']) })} />)
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()

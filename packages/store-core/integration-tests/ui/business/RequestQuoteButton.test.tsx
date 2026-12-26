@@ -71,7 +71,29 @@ describe('RequestQuoteButton', () => {
     expect(screen.getAllByText('Hex Bolt').length).toBeGreaterThan(0)
     expect(screen.queryByText(/BOLT-1/)).not.toBeInTheDocument()
     expect(screen.getByText(/Acme/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Submit Quote' })).toBeDisabled()
+    // Target price and note are optional: a quantity alone is a request.
+    expect(screen.getByRole('button', { name: 'Submit Quote' })).toBeEnabled()
+  })
+
+  it('sends a request with only the quantity, as the optional fields promise', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-0043' } })))
+    render(<RequestQuoteButton items={[item()]} />)
+    open()
+    fireEvent.change(screen.getByLabelText('quote-qty'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Quote' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/business/quotes'))
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, any]
+    expect(JSON.parse(init.body).items[0]).toMatchObject({ quantity: 5, requested_price: null, notes: null })
+  })
+
+  it('opens as a dialog named by its title, with fields a screen reader can name', () => {
+    render(<RequestQuoteButton items={[item()]} />)
+    open()
+    expect(screen.getByRole('dialog', { name: 'Request a Quote' })).toHaveAttribute('aria-modal', 'true')
+    expect(screen.getByRole('group', { name: /Quantity/ })).toBeInTheDocument()
+    expect(screen.getByLabelText(/% discount/)).toHaveAttribute('type', 'number')
+    expect(screen.getByLabelText(/Item Notes/).tagName).toBe('INPUT')
+    expect(screen.getByLabelText(/Additional Notes/).tagName).toBe('TEXTAREA')
   })
 
   it('closes with Cancel', () => {

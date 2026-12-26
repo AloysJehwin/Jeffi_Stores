@@ -19,6 +19,10 @@ describe('normalizeProductSort', () => {
     expect(normalizeProductSort('popular')).toBe('') // alias → ''
     expect(normalizeProductSort('featured')).toBe('')
   })
+  it("reads 'new', the themes' name, as newest", () => {
+    expect(normalizeProductSort('new')).toBe('created_at')
+    expect(productSortKey('new')).toBe('newest')
+  })
   it('passes through a non-alias key', () => {
     expect(normalizeProductSort('name')).toBe('name')
     expect(normalizeProductSort('price')).toBe('price')

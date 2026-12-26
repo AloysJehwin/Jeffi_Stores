@@ -186,7 +186,8 @@ export const DeliveryInfo = ({
       bullets: [
         t('payment.ssl'),
         ...(abroad ? [] : [t('payment.methods')]),
-        isCodAllowed ? t('payment.cod') : t('payment.prepaid'),
+        // "Prepaid only" sets a product apart from India's cash on delivery.
+        ...(isCodAllowed ? [t('payment.cod')] : abroad ? [] : [t('payment.prepaid')]),
         t('payment.confirm'),
       ],
       color: 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400',
@@ -195,9 +196,9 @@ export const DeliveryInfo = ({
     },
   ]
 
-  // Abroad with no free-delivery threshold (lib/shipping/delivery-settings) the "free above" tile is left out; an odd
-  // last tile spans the row.
-  const grid = abroad && freeShippingThreshold <= 0 ? items.slice(1, 4) : items.slice(0, 4)
+  // With no free-delivery threshold (lib/shipping/delivery-settings) nothing is free, so the "free above" tile is left
+  // out, as on the front page (honestTrustTiles); an odd last tile spans the row.
+  const grid = freeShippingThreshold <= 0 ? items.slice(1, 4) : items.slice(0, 4)
 
   return (
     <div className="space-y-3">
@@ -297,7 +298,8 @@ export const DeliveryInfo = ({
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${items[4].color}`}>
           {items[4].icon}
         </div>
-        <span className="text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors w-10 leading-tight shrink-0">
+        {/* The narrow column is for the Indian badges beside it; abroad, without them, the words keep one line. */}
+        <span className={`text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors leading-tight shrink-0 ${abroad ? 'whitespace-nowrap' : 'w-10'}`}>
           {t('payment.label')}
         </span>
         <div className="flex items-center gap-1 flex-wrap ms-2">

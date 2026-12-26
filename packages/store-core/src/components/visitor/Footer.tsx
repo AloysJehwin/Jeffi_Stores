@@ -89,10 +89,10 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
             {note}
           </p>
           <p className="mt-1 text-[10px] sm:text-xs text-center lg:text-start">
-            <LocaleLink href="/accessibility" className="inline-flex items-center min-h-[24px] text-secondary-300 underline underline-offset-2 hover:text-accent-400">
+            <LocaleLink href="/accessibility" className="inline-flex items-center min-h-[24px] text-secondary-300 underline underline-offset-2 hover:text-accent-400 max-md:relative max-md:hit-44">
               {t('footer.accessibility')}
             </LocaleLink>
-            <WithdrawalLinks linkClassName="inline-flex items-center min-h-[24px] ms-3 text-secondary-300 underline underline-offset-2 hover:text-accent-400" />
+            <WithdrawalLinks linkClassName="inline-flex items-center min-h-[24px] ms-3 text-secondary-300 underline underline-offset-2 hover:text-accent-400 max-md:relative max-md:hit-44" />
           </p>
           <PhotoCredits credits={photoCredits} className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-start" linkClassName="underline underline-offset-2 hover:text-accent-400" />
           {/* Inside the strip, so it keeps the room the strip makes for a fixed bottom bar. */}

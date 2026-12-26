@@ -125,6 +125,18 @@ describe('ProductForm', () => {
     expect(screen.getByRole('tab', { name: /Pricing & stock/ })).toHaveTextContent('1')
   })
 
+  it('makes a SKU from the name alone when no brand is chosen, without a leading dash', () => {
+    render(<ProductForm {...base} action={vi.fn()} />)
+    fireEvent.change(nameInput(), { target: { value: 'Walk Notebook A5' } })
+    expect(document.querySelector('input[name="sku"]')).toHaveValue('WALK-NOTEBOOK-A5')
+  })
+
+  it('prices a product from the MRP alone when no discount is typed', () => {
+    render(<ProductForm {...base} action={vi.fn()} />)
+    fireEvent.change(document.getElementById('mrp_ex_gst')!, { target: { value: '100' } })
+    expect(document.getElementById('base_price')).toHaveValue(118)
+  })
+
   it('derives MRP and selling price (incl. GST) from the ex-GST MRP', () => {
     render(<ProductForm {...base} action={vi.fn()} />)
     fireEvent.change(document.getElementById('discount_pct')!, { target: { value: '0' } })

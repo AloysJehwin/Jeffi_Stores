@@ -132,6 +132,13 @@ describe('links of the shop', () => {
     for (const path of ['/', '/products', '/offers/summer', '/policies/a/b', '/constructor']) expect(movedPage(path), path).toBeNull()
   })
 
+  it('has no "Sort by" of a theme beside the sort menu, which names itself', () => {
+    const doubled = Object.entries(STORE_TEMPLATES as Record<string, { pages: Record<string, { sections: { source: string }[] }> }>).flatMap(([style, file]) =>
+      Object.entries(file.pages).flatMap(([page, p]) => p.sections.filter(s => /Sort by<\/span>\s*<SortMenu/.test(s.source)).map(() => `${style} ${page}`))
+    )
+    expect(doubled).toEqual([])
+  })
+
   it("reads the themes' old words for its order and its offers", () => {
     expect(productSortKey('new')).toBe('newest')
     expect(productSortKey('best_sellers')).toBe('best_sellers')

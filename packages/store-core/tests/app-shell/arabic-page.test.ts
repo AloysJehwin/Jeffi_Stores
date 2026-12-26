@@ -37,12 +37,12 @@ describe('an Arabic page', () => {
     expect(rule).toMatch(/^[^}]*font-style: normal !important;/)
   })
 
-  it("gives a designed section's texts their own direction and keeps the page's alignment, under any class", () => {
+  it("gives a designed section's texts and the words of its links their own direction and keeps the page's alignment, under any class", () => {
     const css = read('packages/store-core/src/styles/globals.css')
     const at = css.indexOf("[dir='rtl'] [data-code-section]")
     expect(at).toBeGreaterThan(-1)
     const rule = css.slice(css.lastIndexOf('\n', at), css.indexOf('}', at))
-    expect(rule.trim()).toMatch(/^:where\(\[dir='rtl'\] \[data-code-section\] :is\(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption\)\) \{/)
+    expect(rule.trim()).toMatch(/^:where\(\[dir='rtl'\] \[data-code-section\] :is\(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption, a > span, a:not\(:has\(\*\)\)\)\) \{/)
     expect(rule).toContain('unicode-bidi: plaintext;')
     expect(rule).toContain('text-align: match-parent;')
     expect(rule).not.toMatch(/\b(button|th|td)\b/)
@@ -55,6 +55,16 @@ describe('an Arabic page', () => {
 })
 
 // Browsers centre a <th> whose parent has the initial text-align, which `start` is and `left` was not.
+describe('a message on a phone', () => {
+  it("stands above an open sheet's buttons in the admin, two lines of them or one", () => {
+    const css = read('packages/store-core/src/styles/globals.css')
+    const phone = css.slice(css.indexOf('/* Full-width toasts, kept above a sticky form footer. */'))
+    expect(phone).toMatch(/body:has\(\.admin-shell\):has\(\[role='dialog'\] \.dialog-footer\) \[data-toast\] \{\s*margin-bottom: calc\(6\.5rem/)
+    expect(phone).toMatch(/body:has\(\.admin-shell\):has\(\[role='dialog'\] \.dialog-footer > :only-child\) \[data-toast\] \{\s*margin-bottom: calc\(4rem/)
+    expect(phone.indexOf('6.5rem')).toBeLessThan(phone.indexOf('@media'))
+  })
+})
+
 describe('a table whose row says text-start', () => {
   it('keeps its headings over their columns, with a rule any class on a heading beats', () => {
     const css = read('packages/store-core/src/styles/globals.css')

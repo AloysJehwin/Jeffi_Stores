@@ -319,7 +319,8 @@ export async function collectBriefingData(cfg: OpsEmailConfig = defaultOpsEmail(
       qty: parseFloat(p.qty),
       revenue: parseFloat(p.revenue),
     })),
-    low_stock: lowStock,
+    // Stock is a numeric column, so it comes as text ("10.000").
+    low_stock: lowStock.map(p => ({ ...p, inventory_quantity: Number(p.inventory_quantity) || 0 })),
     stuck_shipments: stuckShipments.map(s => ({
       order_number: s.order_number,
       awb_number: s.awb_number,
@@ -524,7 +525,7 @@ function section(s: OpsSection, data: BriefingData, narration: string, link: (pa
       const count = data.low_stock.length
       if (!count) return ''
       const rows = data.low_stock
-        .map(p => `<tr><td>${e(p.name)}</td><td class="mono grey" style="font-size:12px;">${e(p.sku || '—')}</td><td class="num" style="color:${p.inventory_quantity === 0 ? '#dc2626' : '#ea580c'};font-weight:600;">${p.inventory_quantity}</td></tr>`)
+        .map(p => `<tr><td>${e(p.name)}</td><td class="mono grey" style="font-size:12px;">${e(p.sku || '—')}</td><td class="num" style="color:${p.inventory_quantity <= 0 ? '#dc2626' : '#ea580c'};font-weight:600;">${p.inventory_quantity}</td></tr>`)
         .join('')
       return `${heading(say(t, 'lowStock', `Low stock (${count})`, { count }), '#ea580c')}${table(product() + th(say(t, 'sku', 'SKU')) + th(say(t, 'stock', 'Stock'), num), rows)}`
     }

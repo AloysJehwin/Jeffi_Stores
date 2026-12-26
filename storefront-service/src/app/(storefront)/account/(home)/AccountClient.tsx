@@ -761,7 +761,7 @@ export default function AccountClient() {
               {abroadCountry && (
                 <LocaleLink
                   href="/account/privacy"
-                  className="mt-3 pt-3 border-t border-border-default flex items-center gap-1.5 text-xs font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400"
+                  className="mt-3 pt-3 border-t border-border-default flex items-center gap-1.5 text-xs font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 max-md:relative max-md:hit-44"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                   {t('privacy.homeLink')}

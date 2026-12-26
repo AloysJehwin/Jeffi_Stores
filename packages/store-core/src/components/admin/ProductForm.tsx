@@ -363,7 +363,8 @@ function generateSku(name: string, brandName: string): string {
     .filter(t => t.length >= 2 && !SKU_STOP.has(t) && !BRAND_STOP.has(t))
     .slice(0, 3)
 
-  const parts = [getBrandPrefix(brandName), ...(typeTokens.length ? [typeTokens.join('-')] : []), ...sizes]
+  // Without a brand there is no prefix, so the SKU does not begin with a dash.
+  const parts = [getBrandPrefix(brandName), ...(typeTokens.length ? [typeTokens.join('-')] : []), ...sizes].filter(Boolean)
   if (parts.length <= 1) return parts[0] || ''
   return parts.join('-').replace(/--+/g, '-').replace(/-+$/, '').toUpperCase()
 }
@@ -3304,6 +3305,8 @@ export default function ProductForm({
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                 {t('productForm.fields.shipWeight')}
+                {/* Publishing asks for it (publishShippingMsg), as for the product's own weight. */}
+                {!isDigital && ' *'}
               </label>
               <input
                 type="number"
@@ -4234,7 +4237,8 @@ export default function ProductForm({
                             setMrpExGst(v)
                             const mrpInclNew = v ? exToIncl(v, gstRate) : ''
                             setMrp(mrpInclNew)
-                            const disc = parseFloat(discountPct)
+                            // No discount typed is no discount, as for an option's price.
+                            const disc = parseFloat(discountPct || '0')
                             const mrpExN = parseFloat(v)
                             if (!isNaN(mrpExN) && mrpExN > 0 && !isNaN(disc)) {
                               const newSaleEx = parseFloat((mrpExN * (1 - disc / 100)).toFixed(2)).toString()
