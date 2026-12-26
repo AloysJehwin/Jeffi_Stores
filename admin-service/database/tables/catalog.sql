@@ -129,7 +129,9 @@ CREATE TABLE public.categories (
     default_shipping_class character varying(30),
     default_package_type character varying(30),
     cod_allowed boolean,
-    non_returnable_reason text
+    non_returnable_reason text,
+    -- The parent category whose switch took this one off sale; clear_off_with() empties it.
+    off_with uuid
 );
 
 
@@ -672,6 +674,8 @@ CREATE TABLE public.products (
     variant_axis character varying(24),
     sub_variant_axis character varying(24),
     standard_attributes jsonb DEFAULT '{}'::jsonb NOT NULL,
+    -- The category or brand whose switch took it off sale (lib/catalog/on-sale-switch.ts); clear_off_with() empties it.
+    off_with uuid,
     CONSTRAINT products_stock_status_check CHECK (((stock_status)::text = ANY ((ARRAY['In Stock'::character varying, 'Low Stock'::character varying, 'Out of Stock'::character varying])::text[])))
 );
 

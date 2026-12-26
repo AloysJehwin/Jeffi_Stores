@@ -534,7 +534,8 @@ export async function POST(request: NextRequest) {
         ])
         updated = ids.length
       } else if (operation === 'set_active') {
-        await client.query(`UPDATE products SET is_active=$1, updated_at=NOW() WHERE id=ANY($2::uuid[])`, [
+        // off_with: chosen here, so no category or brand switch brings one back (lib/catalog/on-sale-switch.ts).
+        await client.query(`UPDATE products SET is_active=$1, off_with=NULL, updated_at=NOW() WHERE id=ANY($2::uuid[])`, [
           value === 'true',
           ids,
         ])

@@ -30,6 +30,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { ACTIVE_STATUS, Dialog, EmptyState, Field, Fields, StatusBadge, badgeCls, useActionToast } from '@/components/admin/kit'
 import { InfiniteFooter } from '@/components/admin/kit/infinite'
 import { useLiveHold } from '@/lib/client/live-refresh'
+import { useOffSaleConfirm } from '@/hooks/useOffSaleConfirm'
 import Ltr from '@/components/ui/Ltr'
 
 interface Category {
@@ -559,6 +560,7 @@ function SortableRow({
 export default function CategoriesClient({
   initialCategories,
   productCounts = {},
+  onSale = {},
   initialSearch = '',
   initialType = '',
   filtered = false,
@@ -566,6 +568,8 @@ export default function CategoriesClient({
 }: {
   initialCategories: Category[]
   productCounts?: Record<string, number>
+  /** Products on sale in each category and its sub-categories. */
+  onSale?: Record<string, number>
   initialSearch?: string
   initialType?: string
   /** Only some categories are loaded: reordering would renumber them against the hidden ones. */
@@ -589,6 +593,7 @@ export default function CategoriesClient({
   const router = useRouter()
   const searchParams = useSearchParams()
   const toast = useActionToast()
+  const confirmOffSale = useOffSaleConfirm()
   const t = useTranslations('admin.commerce')
 
   const search = searchParams.get('search') || ''
@@ -745,6 +750,7 @@ export default function CategoriesClient({
 
   const handleToggleStatus = async (cat: Category) => {
     const next = !cat.is_active
+    if (!next && !(await confirmOffSale(cat.name, onSale[cat.id] ?? 0))) return
     setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: next } : c)))
     try {
       const res = await fetch(`/api/admin/categories/${cat.id}`, {
@@ -755,7 +761,10 @@ export default function CategoriesClient({
       if (!res.ok) {
         setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: !next } : c)))
         toast.error(t('categories.toasts.statusFailed'))
+        return
       }
+      // Its sub-categories were switched with it.
+      router.refresh()
     } catch {
       setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: !next } : c)))
       toast.error(t('categories.toasts.statusFailed'))

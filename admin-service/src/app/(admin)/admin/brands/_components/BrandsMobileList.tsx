@@ -8,6 +8,7 @@ import { useAp } from '@/contexts/AdminHostContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
+import { useOffSaleConfirm } from '@/hooks/useOffSaleConfirm'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -24,6 +25,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
+  const confirmOffSale = useOffSaleConfirm()
   const canWrite = useHasScope('brands:write')
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
@@ -37,24 +39,14 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
 
   async function toggleActive(brand: any) {
     if (busy) return
-    setBusy(true)
     const next = !(brand.is_active as boolean)
+    if (!next && !(await confirmOffSale(brand.name, brand.on_sale ?? 0))) return
+    setBusy(true)
     try {
       const res = await fetch(`/api/admin/brands/${brand.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: brand.name,
-          slug: brand.slug,
-          description: brand.description ?? null,
-          website: brand.website ?? null,
-          logo_url: null,
-          is_active: next,
-          return_allowed: brand.return_allowed,
-          return_window_days: brand.return_window_days,
-          replacement_allowed: brand.replacement_allowed,
-          replacement_window_days: brand.replacement_window_days,
-        }),
+        body: JSON.stringify({ is_active: next }),
       })
       if (!res.ok) {
         showToast(t('brands.toasts.statusFailed'), 'error')

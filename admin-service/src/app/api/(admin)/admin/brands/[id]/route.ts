@@ -10,6 +10,7 @@ import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { applyBrandProfile, brandContentOf } from '@/lib/catalog/brand-draft'
 import { BRAND_PROFILE_FIELDS } from '@/lib/catalog/brand-fields'
 import { parseBodyFields } from '@/lib/catalog/entity-fields'
+import { switchOnSale } from '@/lib/catalog/on-sale-switch'
 import { adminApi } from '@/lib/i18n/api-text'
 import { trackTranslations } from '@/lib/i18n/content/save'
 
@@ -59,22 +60,24 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json(updated)
   }
 
+  const existingBrand = await queryOne<any>('SELECT * FROM brands WHERE id = $1', [id])
+  // As with a category: a body may carry only what changed (the list's switch), a key it leaves out keeps the stored value.
   const {
-    name,
-    slug,
-    description,
-    website,
-    logo_url,
-    is_active,
-    return_allowed,
-    return_window_days,
-    replacement_allowed,
-    replacement_window_days,
+    name = existingBrand?.name,
+    slug = 'name' in body ? undefined : existingBrand?.slug,
+    description = existingBrand?.description,
+    website = existingBrand?.website,
+    logo_url = existingBrand?.logo_url,
+    is_active = existingBrand?.is_active,
+    return_allowed = existingBrand?.return_allowed,
+    return_window_days = existingBrand?.return_window_days,
+    replacement_allowed = existingBrand?.replacement_allowed,
+    replacement_window_days = existingBrand?.replacement_window_days,
   } = body
 
   if (!name?.trim()) return NextResponse.json({ error: await adminApi('nameRequired') }, { status: 400 })
 
-  const parsed = parseBody(patchSchema, { name: body.name, slug: body.slug })
+  const parsed = parseBody(patchSchema, { name, slug: body.slug })
   if (!parsed.ok) return parsed.response
 
   const computedSlug =
@@ -83,8 +86,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
-
-  const existingBrand = await queryOne<any>('SELECT * FROM brands WHERE id = $1', [id])
 
   const translations = await trackTranslations('brand', [id])
   await query(
@@ -110,9 +111,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   await applyBrandProfile(poolDb, id, parseBodyFields(BRAND_PROFILE_FIELDS, body))
   await translations()
 
-  if (existingBrand && existingBrand.is_active !== !!is_active) {
-    await query('UPDATE products SET is_active = $1 WHERE brand_id = $2', [!!is_active, id])
-  }
+  if (existingBrand && existingBrand.is_active !== !!is_active) await switchOnSale(poolDb, 'brand', id, !!is_active)
 
   revalidatePath('/admin/brands')
 

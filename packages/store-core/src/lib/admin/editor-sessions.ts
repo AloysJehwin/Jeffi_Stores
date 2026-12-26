@@ -1,7 +1,9 @@
 import type { PoolClient } from 'pg'
-import { acquire, isDraftResourceType, type LockActor, type LockResult } from '@jeffi/draft-locks'
+import { acquire, draftExists, isDraftResourceType, type DraftResourceType, type LockActor, type LockResult } from '@jeffi/draft-locks'
 import { query, queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { hasScope } from '@/lib/auth/scopes'
+import { closeIfLocked } from './draft-locks'
+import { dropUntouchedDraft } from './untouched-draft'
 
 export type ResourceType =
   | 'mailer'
@@ -192,6 +194,7 @@ export async function restoreSnapshot(
   snapshot: Record<string, unknown>,
   adminId?: string
 ): Promise<void> {
+  if (await dropUntouchedDraft(client, resourceType, resourceId, snapshot)) return
   switch (resourceType) {
     case 'mailer': {
       await client.query(
@@ -509,7 +512,8 @@ export async function cancelSession(sessionId: string, adminId: string): Promise
     [sessionId, adminId]
   )
   if (!session) return false
-  await withTransaction(async (client: PoolClient) => {
+  const type = session.resource_type
+  const gone = await withTransaction(async (client: PoolClient) => {
     const lock = await client.query(
       `SELECT l.owner_admin_id, l.closed_at, l.acquired_at <= s.started_at AS held_since_start
          FROM draft_locks l JOIN editor_sessions s ON s.id = $3
@@ -523,7 +527,10 @@ export async function cancelSession(sessionId: string, adminId: string): Promise
       sessionId,
       mayRestore ? 'cancel' : 'superseded',
     ])
+    return mayRestore && isDraftResourceType(type) && !(await draftExists(client, type, session.resource_id))
   })
+  // An open lock is a row in the Drafts list.
+  if (gone) await closeIfLocked({ adminId }, type as DraftResourceType, session.resource_id, 'discarded')
   return true
 }
 

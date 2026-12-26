@@ -84,7 +84,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     // Digital products with order/PO history are deactivated, not cascaded — their
     // entitlements/vault rows must outlive the catalog entry (mirrors retireProduct).
     if (product.rows[0]?.is_digital && (await productHasHistory(id))) {
-      await query(`UPDATE products SET is_active = false, updated_at = now() WHERE id = $1`, [id])
+      await query(`UPDATE products SET is_active = false, off_with = NULL, updated_at = now() WHERE id = $1`, [id])
       revalidatePath('/admin/products')
       return NextResponse.json({ success: true, deactivated: true })
     }
