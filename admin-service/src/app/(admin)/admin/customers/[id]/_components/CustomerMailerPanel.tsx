@@ -70,8 +70,13 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+/** `money` is whole, or to the paisa where there are any. */
 type MailFormats = { money: (n: number) => string; day: (iso: string) => string; off: (v: number | string) => string }
-const INDIA_MAIL: MailFormats = { money: n => `₹${Math.round(n).toLocaleString('en-IN')}`, day: fmtDate, off: v => `₹${v} off` }
+const INDIA_MAIL: MailFormats = {
+  money: n => `₹${n.toLocaleString('en-IN', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+  day: fmtDate,
+  off: v => `₹${v} off`,
+}
 
 function buildQuickTemplates(ctx: CustomerContext, fmt: MailFormats = INDIA_MAIL): QuickTemplate[] {
   const { segments, healthScore, daysSinceLastOrder, totalOrders, lifetimeValue, customerName, recentOrders } = ctx
@@ -211,7 +216,7 @@ function buildQuickTemplates(ctx: CustomerContext, fmt: MailFormats = INDIA_MAIL
       id: 'vipReward',
       subject: `A personal thank you, ${first}`,
       headline: `You're one of our most valued customers!`,
-      body: `With ${fmt.money(lifetimeValue)} in lifetime purchases, you truly are one of our most valued customers. Your trust means everything to us and we want to say thank you with something special.`,
+      body: `With ${fmt.money(Math.round(lifetimeValue))} in lifetime purchases, you truly are one of our most valued customers. Your trust means everything to us and we want to say thank you with something special.`,
     })
     templates.push({
       id: 'earlyAccess',
@@ -366,7 +371,7 @@ export default function CustomerMailerPanel({
       india
         ? INDIA_MAIL
         : {
-            money: n => sf.money(Math.round(n), { fractionDigits: 0 }),
+            money: n => sf.money(n, Number.isInteger(n) ? { fractionDigits: 0 } : {}),
             day: iso => sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' }),
             off: v => `${sf.money(Number(v))} off`,
           },
@@ -589,7 +594,7 @@ export default function CustomerMailerPanel({
       : totalOrders === 0
         ? 'No orders yet.'
         : '',
-    `Total orders: ${totalOrders}. Lifetime value: ${mailFmt.money(lifetimeValue)}.`,
+    `Total orders: ${totalOrders}. Lifetime value: ${mailFmt.money(Math.round(lifetimeValue))}.`,
     `Email template type: ${templateKey}. Store: ${storeName}.`,
   ]
     .filter(Boolean)
