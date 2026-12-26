@@ -26,8 +26,12 @@ function parseAddress(
     .map(s => s.trim())
     .filter(Boolean)
   let pincode: string | null = null
-  if (parts.length > 0 && /^\d{6}$/.test(parts[parts.length - 1])) {
-    pincode = parts.pop()!
+  // The sign-up form writes "Karnataka, 560001"; typed by hand it may be "Karnataka 560001" or "Karnataka - 560001".
+  const last = parts.at(-1)?.match(/^(.*?)[\s-]*(\d{6})$/)
+  if (last) {
+    parts.pop()
+    pincode = last[2]
+    if (last[1]) parts.push(last[1])
   }
   const state = parts.pop() || fallbackState
   const city = parts.pop() || ''

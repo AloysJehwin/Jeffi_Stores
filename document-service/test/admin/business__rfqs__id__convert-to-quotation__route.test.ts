@@ -298,6 +298,18 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     expect(await saved({ business_address: 'Musterstr. 1, 2. OG, 10115 Berlin, Germany' })).toEqual(['Musterstr. 1', '2. OG', 'Berlin', '', '10115'])
   })
 
+  it.each(['Karnataka, 560001', 'Karnataka 560001', 'Karnataka - 560001'])('reads state and PIN from "…, %s"', async end => {
+    vi.mocked(queryOne).mockReset()
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce({ ...BASE_RFQ, business_address: `2 Test Street, Bengaluru, ${end}` } as any)
+      .mockResolvedValueOnce(null as any)
+      .mockResolvedValueOnce({ max_seq: '0' } as any)
+      .mockResolvedValueOnce(QUOTATION_ROW as any)
+    expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+    const insert = vi.mocked(queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotations'))!
+    expect((insert[1] as unknown[]).slice(3, 8)).toEqual(['2 Test Street', null, 'Bengaluru', 'Karnataka', '560001'])
+  })
+
   it('adds the sales tax of an American store to the quotation', async () => {
     vi.mocked(getStoreRegion).mockResolvedValueOnce(TAXED_US)
     const reads = taxReads()
