@@ -373,8 +373,8 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
   const [kpiRow, trendRows, payRow, topCats, topBrandsRows, custSplit, buyerRow, invRow, retRow, insights, prevRows, convRows, flowRow] =
     await Promise.all([
       kpiPromise,
-      // Trend series over the range. Two aggregations joined by bucket so the
-      // order_items fan-out doesn't inflate order-level sums (revenue/counts).
+      // Trend series over the range, every bucket from its start to now (empty ones zero). Two aggregations joined by
+      // bucket so the order_items fan-out doesn't inflate order-level sums (revenue/counts).
       queryMany<Record<string, string>>(`
       WITH ord AS (
         SELECT ${cut('created_at')} AS bucket,
@@ -390,11 +390,14 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         FROM orders o JOIN order_items oi ON oi.order_id = o.id
         WHERE o.created_at >= ${startExpr}
         GROUP BY 1
+      ),
+      span AS (
+        SELECT generate_series(${cut(`(${startExpr})`)}, ${cut('NOW()')}, INTERVAL '1 ${bucket}') AS bucket
       )
-      SELECT ${name('ord.bucket')} AS bucket, ord.revenue, ord.orders, ord.paid_orders, ord.customers,
-             COALESCE(itm.units, 0) AS units
-      FROM ord LEFT JOIN itm ON itm.bucket = ord.bucket
-      ORDER BY ord.bucket ASC
+      SELECT ${name('span.bucket')} AS bucket, COALESCE(ord.revenue, 0) AS revenue, COALESCE(ord.orders, 0) AS orders,
+             COALESCE(ord.paid_orders, 0) AS paid_orders, COALESCE(ord.customers, 0) AS customers, COALESCE(itm.units, 0) AS units
+      FROM span LEFT JOIN ord ON ord.bucket = span.bucket LEFT JOIN itm ON itm.bucket = span.bucket
+      ORDER BY span.bucket ASC
     `),
       // Payment split + COD outstanding
       queryOne<Record<string, string>>(`

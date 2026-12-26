@@ -103,6 +103,22 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
         const today = (await q.getDashboardAnalytics('today')).trend.filter(p => p.orders)
         expect(today.map(p => [p.label, p.orders])).toEqual([[`${d0}T00:00`, 1]])
       })
+
+      it('shows every bucket of the range from its start to now, the empty ones zero', async () => {
+        await order(-3)
+        const [{ hour, weeks, d6 }] = await sql<{ hour: number; weeks: number; d6: string }>(
+          `SELECT EXTRACT(HOUR FROM NOW() AT TIME ZONE ${TZ})::int AS hour,
+                  ((date_trunc('week', NOW() AT TIME ZONE ${TZ})::date - date_trunc('week', (NOW() AT TIME ZONE ${TZ}) - INTERVAL '89 days')::date) / 7 + 1)::int AS weeks,
+                  to_char((NOW() AT TIME ZONE ${TZ})::date - 6, 'YYYY-MM-DD') AS d6`
+        )
+        const week = (await q.getDashboardAnalytics('7d')).trend
+        expect(week.map(p => p.orders)).toEqual([0, 0, 0, 1, 0, 0, 0])
+        expect(week[0]).toMatchObject({ label: d6, revenue: 0, paidOrders: 0, customers: 0, units: 0, aov: 0 })
+        expect((await q.getDashboardAnalytics('30d')).trend).toHaveLength(30)
+        expect((await q.getDashboardAnalytics('today')).trend).toHaveLength(hour + 1)
+        expect((await q.getDashboardAnalytics('90d')).trend).toHaveLength(weeks)
+        expect((await q.getDashboardAnalytics('year')).trend).toHaveLength(12)
+      })
     })
   }
 })
