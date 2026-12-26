@@ -4,7 +4,7 @@ import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
-import { addressLine, chargesGst, priceText, type DocumentRegion } from '@/lib/documents/doc-region'
+import { chargesGst, priceText, storeAddressText, type DocumentRegion } from '@/lib/documents/doc-region'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import { askedPrice } from '@/lib/catalog/asked-price'
 import path from 'path'
@@ -545,7 +545,7 @@ function drawCover(
   // Contact block near bottom
   const region = store.region ?? INDIA_REGION
   const contact = [
-    addressLine([store.address, store.city].filter(Boolean).join(', '), region.country),
+    storeAddressText(store, region.country),
     [store.phone && `Ph: ${store.phone}`, store.email].filter(Boolean).join('   |   '),
     [store.web, chargesGst(region) && store.gstin && `GSTIN: ${store.gstin}`].filter(Boolean).join('   |   '),
   ].filter(Boolean)

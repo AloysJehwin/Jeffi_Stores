@@ -7,7 +7,7 @@ import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 import { countryLine, localityLine } from '@/lib/site/address-lines'
-import { addressLine, chargesGst, documentDay, fittedSize, numberLocale, paperUnit, priceText, quantityFormat, unitIn, type DocumentRegion } from '@/lib/documents/doc-region'
+import { chargesGst, documentDay, fittedSize, numberLocale, paperUnit, priceText, quantityFormat, storeAddressText, unitIn, type DocumentRegion } from '@/lib/documents/doc-region'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import { unitConversion } from '@/lib/orders/unit-conversion'
@@ -192,9 +192,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   const rs = priceText(currency, 'Rs.', numbers)
   // The order's moment shows the day it fell on in the store's zone.
   const placed = documentDay(order.created_at, region.timeZone)
-  // Abroad an address saved whole, up to its country, holds the region already.
-  const whole = !india && !!store.address && addressLine(store.address, region.country) === store.address
-  const storeAddress = addressLine([store.address, whole ? '' : store.city].filter(Boolean).join(', '), region.country, numbers)
+  const storeAddress = storeAddressText(store, region.country, numbers)
   let qrBuf: Buffer | null = null
   let barBuf: Buffer | null = null
   try {
