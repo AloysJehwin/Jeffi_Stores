@@ -354,7 +354,7 @@ export default async function OrderDetailsPage({
   // Paid, or on its way: a cash or credit order gets its number at Processing.
   const canGenerateInvoice =
     canWrite &&
-    (!marketplace || order.source === 'ajio') &&
+    (!marketplace || order.source === 'ajio' || order.export_type) &&
     ((order.payment_status === 'paid' && !['pending', 'cancelled'].includes(order.status)) ||
       ['processing', 'shipped', 'out_for_delivery', 'delivered'].includes(order.status))
 

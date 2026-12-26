@@ -21,7 +21,8 @@ export interface EInvoiceItem {
 export interface EInvoicePayload {
   invoiceNumber: string
   invoiceDate: string
-  supplyType: 'B2B' | 'B2C'
+  /** EXPWP: an export with payment of IGST; EXPWOP: one without. */
+  supplyType: 'B2B' | 'B2C' | 'EXPWP' | 'EXPWOP'
   sellerGstin: string
   sellerLegalName: string
   sellerAddress1: string
@@ -37,6 +38,8 @@ export interface EInvoicePayload {
   buyerPos: string
   /** Where the goods go when the buyer is billed apart (ShipDtls). */
   consignee?: { legalName: string; address1: string; city: string; pincode: number; stateCode: string }
+  /** An export's (ExpDtls): the country's code, which the portal asks for, and what is known of the rest. Date dd/mm/yyyy. */
+  exported?: { country: string; shippingBillNo?: string | null; shippingBillDate?: string | null; portCode?: string | null; currency?: string | null }
   items: EInvoiceItem[]
   assVal: number
   cgstVal: number
@@ -176,6 +179,17 @@ function buildIRPPayload(p: EInvoicePayload): object {
       RndOffAmt: 0,
       TotInvVal: p.totalInvVal,
     },
+    ...(p.exported
+      ? {
+          ExpDtls: {
+            CntCode: p.exported.country,
+            ...(p.exported.shippingBillNo && { ShipBNo: p.exported.shippingBillNo }),
+            ...(p.exported.shippingBillDate && { ShipBDt: p.exported.shippingBillDate }),
+            ...(p.exported.portCode && { Port: p.exported.portCode }),
+            ...(p.exported.currency && { ForCur: p.exported.currency }),
+          },
+        }
+      : {}),
   }
 }
 

@@ -137,6 +137,45 @@ describe('einvoice route', () => {
       })
     })
 
+    // Two lathes at 1180 and a book at 999, 500 for the parcel shared by them: 3859 in all.
+    const ABROAD = {
+      ...order, export_type: 'igst', export_shipping_bill_no: '1234567', export_shipping_bill_date: '2025-03-06', export_port_code: 'INMAA1', foreign_currency: 'USD',
+      full_name: 'Jo Smith', address_line1: '5 Main St', city: 'New York', state: 'New York', postal_code: '10001', country_code: 'US', buyer_gstin: null,
+      total_amount: '3859.00', taxable_amount: '3390.76', cgst_amount: '0', sgst_amount: '0', igst_amount: '468.24',
+    }
+    const LINE = { cgst_amount: '0', sgst_amount: '0' }
+    const generated = async (o: object, items: object[]) => {
+      vi.mocked(queryOne).mockResolvedValueOnce(o).mockResolvedValueOnce(null)
+      vi.mocked(queryMany).mockResolvedValueOnce(items).mockResolvedValueOnce([{ key: 'business_state_code', value: '33' }])
+      vi.mocked(generateIRN).mockResolvedValue({ irn: 'IRN9', status: 'generated' } as never)
+      expect((await post()).status).toBe(200)
+      return vi.mocked(generateIRN).mock.lastCall![0]
+    }
+
+    it('names an export with IGST EXPWP, to a buyer abroad, line by line with the delivery charge', async () => {
+      const p = await generated(ABROAD, [
+        { ...LINE, product_name: 'Lathe', quantity: '2', unit_price: '1180', total_price: '2360', taxable_amount: '2297.71', igst_amount: '413.59', gst_rate: '18', hsn_code: '8458' },
+        { ...LINE, product_name: 'Book', quantity: '1', unit_price: '999', total_price: '999', taxable_amount: '1093.05', igst_amount: '54.65', gst_rate: '5', hsn_code: '4901' },
+      ])
+      expect(p).toMatchObject({ supplyType: 'EXPWP', buyerGstin: '', buyerStateCode: '96', buyerPos: '96', buyerPincode: 999999, buyerLegalName: 'Jo Smith', buyerCity: 'New York', assVal: 3390.76, igstVal: 468.24, cgstVal: 0, totalInvVal: 3859 })
+      expect(p.exported).toEqual({ country: 'US', shippingBillNo: '1234567', shippingBillDate: '06/03/2025', portCode: 'INMAA1', currency: 'USD' })
+      expect(p).not.toHaveProperty('consignee')
+      expect(p.items.map(i => [i.unitPrice, i.totalAmount, i.assAmt, i.gstRate, i.igstAmt, i.totalItemVal])).toEqual([
+        [1148.855, 2297.71, 2297.71, 18, 413.59, 2711.3],
+        [1093.05, 1093.05, 1093.05, 5, 54.65, 1147.7],
+      ])
+      expect(p.items.reduce((s, i) => s + i.totalItemVal, 0)).toBe(p.totalInvVal)
+    })
+
+    it('names one under a letter of undertaking EXPWOP, at 0%, before it has a shipping bill', async () => {
+      const p = await generated({ ...ABROAD, export_type: 'lut', export_shipping_bill_no: null, export_shipping_bill_date: null, export_port_code: null, foreign_currency: undefined, taxable_amount: '3859.00', igst_amount: '0' }, [
+        { ...LINE, product_name: 'Lathe', quantity: '2', unit_price: '1180', total_price: '3359', taxable_amount: '3859.00', igst_amount: '0', gst_rate: 0, hsn_code: '8458' },
+      ])
+      expect(p).toMatchObject({ supplyType: 'EXPWOP', buyerPos: '96', assVal: 3859, igstVal: 0, totalInvVal: 3859 })
+      expect(p.items[0]).toMatchObject({ gstRate: 0, igstAmt: 0, totalItemVal: 3859 })
+      expect(p.exported?.country).toBe('US')
+    })
+
     it('returns 422 with code when the GST API is not connected', async () => {
       vi.mocked(queryOne).mockResolvedValueOnce(order)
       vi.mocked(queryMany).mockResolvedValue([])

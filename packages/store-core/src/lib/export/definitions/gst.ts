@@ -66,11 +66,25 @@ const INVOICE_COLS: ExportColumn[] = [
 
 const invoiceRow = (r: GstInvoice) => ({
   ...r,
-  type: r.buyer_gstin ? 'B2B' : 'B2C',
+  type: r.export_type ? 'Export' : r.buyer_gstin ? 'B2B' : 'B2C',
   source: gstSourceLabel(r.source ?? 'online'),
   supply: r.is_igst ? 'Inter-State' : 'Intra-State',
   total_tax: (parseFloat(String(r.cgst_amount || 0)) + parseFloat(String(r.sgst_amount || 0)) + parseFloat(String(r.igst_amount || 0))).toFixed(2),
 })
+
+// Table 6A. The invoice's value is on each of its lines, so that column has no total.
+const EXPORT_COLS: ExportColumn[] = [
+  { key: 'exportType', label: 'Export Type', id: true },
+  { key: 'invoiceNumber', label: 'Invoice No', id: true, width: 1.3 },
+  { key: 'invoiceDate', label: 'Invoice Date', type: 'date', id: true },
+  money('invoiceValue', 'Invoice Value', false),
+  { key: 'portCode', label: 'Port Code' },
+  { key: 'shippingBillNo', label: 'Shipping Bill No' },
+  { key: 'shippingBillDate', label: 'Shipping Bill Date', type: 'date' },
+  { key: 'rate', label: 'GST Rate', type: 'percent' },
+  money('taxable', 'Taxable Value'),
+  money('igst', 'IGST'),
+]
 
 const HSN_COLS: ExportColumn[] = [
   { key: 'hsnCode', label: 'HSN Code', id: true },
@@ -109,7 +123,7 @@ const REFUND_COLS: ExportColumn[] = [
 const refundRows = (refunds: GstRefund[]) =>
   refunds.flatMap(r => {
     const back = r.unpaid ? `${r.full ? 'All' : 'Some'} goods came back unpaid` : r.full && 'Refunded in full'
-    const note = [back, r.left_out && 'Invoice not in the totals'].filter(Boolean).join('; ')
+    const note = [r.export_type && 'Export', back, r.left_out && 'Invoice not in the totals'].filter(Boolean).join('; ')
     return (r.lines.length ? r.lines : [null]).map((l, i) => ({
       invoice_number: r.invoice_number,
       invoice_date: r.invoice_date,
@@ -131,6 +145,7 @@ const GSTR1_SECTIONS: ExportFilter = {
   options: [
     { value: 'b2b', label: 'B2B invoices' },
     { value: 'b2c', label: 'B2C invoices' },
+    { value: 'exports', label: 'Exports (table 6A)' },
     { value: 'hsn', label: 'HSN summary' },
     { value: 'sources', label: 'Revenue by source' },
     { value: 'refunds', label: 'Refunded in this period' },
@@ -160,11 +175,12 @@ export const GSTR1_EXPORT = defineExport({
   sections: async ctx => {
     const p = period(ctx)
     const r = await getGstr1(p.from, p.to, await pickedSources(ctx))
-    const rows = [...r.b2b, ...r.b2c]
+    const rows = [...r.b2b, ...r.b2c, ...r.exports]
     const s = summarizeGstr1(rows)
     const out: ExportSection[] = []
     if (wants(ctx, GSTR1_SECTIONS, 'b2b')) out.push({ key: 'b2b', title: `B2B Invoices (${r.b2b.length})`, rows: r.b2b.map(invoiceRow) })
     if (wants(ctx, GSTR1_SECTIONS, 'b2c')) out.push({ key: 'b2c', title: `B2C Invoices (${r.b2c.length})`, rows: r.b2c.map(invoiceRow) })
+    if (r.exports.length && wants(ctx, GSTR1_SECTIONS, 'exports')) out.push({ key: 'exports', title: `Exports, table 6A (${r.exports.length})`, columns: EXPORT_COLS, rows: r.table6a })
     if (wants(ctx, GSTR1_SECTIONS, 'hsn')) out.push({ key: 'hsn', title: 'HSN Summary', columns: HSN_COLS, rows: buildHsnSummary(rows) })
     if (wants(ctx, GSTR1_SECTIONS, 'sources')) out.push({ key: 'sources', title: 'Revenue by Source', columns: SOURCE_COLS, rows: bySource(rows) })
     if (!out.length) out.push({ key: 'none', title: 'GSTR-1', rows: [], totals: null })
@@ -172,6 +188,7 @@ export const GSTR1_EXPORT = defineExport({
       { label: 'Invoices', value: s.totalInvoices, type: 'int' },
       { label: 'B2B invoices', value: s.b2bCount, type: 'int' },
       { label: 'B2C invoices', value: s.b2cCount, type: 'int' },
+      ...(s.exportCount ? [{ label: wants(ctx, GSTR1_SECTIONS, 'exports') ? 'Export invoices' : 'Export invoices (their table is left out)', value: s.exportCount, type: 'int' as const }] : []),
       { label: 'Taxable value', value: s.totalTaxable, type: 'money' },
       { label: 'CGST', value: s.totalCgst, type: 'money' },
       { label: 'SGST', value: s.totalSgst, type: 'money' },
@@ -227,18 +244,20 @@ export const GSTR3B_EXPORT = defineExport({
     const p = period(ctx)
     const r = await getGstr3b(p.from, p.to, await pickedSources(ctx))
     const o = r.table31.outwardTaxable
+    // The form's second row, for a period with exports.
+    const zero = r.table31.zeroRated.taxableValue ? { ...r.table31.zeroRated, centralTax: null, stateTax: null } : null
     return [
       {
         key: 't31',
         title: '3.1 Outward taxable supplies',
-        columns: [money('taxableValue', 'Taxable Value', false), money('integratedTax', 'Integrated Tax', false), money('centralTax', 'Central Tax', false), money('stateTax', 'State/UT Tax', false), money('cess', 'Cess', false)],
-        rows: [o],
+        columns: [...(zero ? [{ key: 'nature', label: 'Nature of supplies', id: true, width: 2 }] : []), money('taxableValue', 'Taxable Value', false), money('integratedTax', 'Integrated Tax', false), money('centralTax', 'Central Tax', false), money('stateTax', 'State/UT Tax', false), money('cess', 'Cess', false)],
+        rows: zero ? [{ nature: '(a) Other than zero rated', ...o }, { nature: '(b) Zero rated (exports)', ...zero }] : [o],
         totals: null,
       },
       {
         key: 'rates',
         title: 'Tax breakup by GST rate',
-        rows: r.summary.byGstRate.map(x => ({ ...x, supply: x.isIgst ? 'Inter-State' : 'Intra-State', totalTax: Math.round((x.cgst + x.sgst + x.igst) * 100) / 100 })),
+        rows: r.summary.byGstRate.map(x => ({ ...x, supply: x.exported ? 'Export' : x.isIgst ? 'Inter-State' : 'Intra-State', totalTax: Math.round((x.cgst + x.sgst + x.igst) * 100) / 100 })),
       },
       {
         key: 't32',
@@ -299,12 +318,12 @@ export const IRN_EXPORT = defineExport({
     const p = period(ctx)
     const r = await getGstr1(p.from, p.to, await pickedSources(ctx))
     const statuses = narrowed(IRN_STATUS, ctx.filters)
-    // Only an invoice to a buyer with a GSTIN waits for an IRN.
-    const state = (x: GstInvoice) => (x.irn ? 'generated' : x.buyer_gstin ? 'pending' : null)
-    const rows = [...r.b2b, ...r.b2c]
+    // Only an invoice to a buyer with a GSTIN, and an export, waits for an IRN.
+    const state = (x: GstInvoice) => (x.irn ? 'generated' : x.buyer_gstin || x.export_type ? 'pending' : null)
+    const rows = [...r.b2b, ...r.b2c, ...r.exports]
       .filter(x => !statuses || statuses.includes(state(x) ?? ''))
       .map(x => ({ ...invoiceRow(x), irn_status: x.irn_status && x.irn ? x.irn_status : x.irn ? 'generated' : 'No IRN' }))
-    return [{ key: 'irn', rows, summary: [{ label: 'IRN generated', value: rows.filter(x => x.irn).length, type: 'int' }, { label: 'IRN pending', value: rows.filter(x => !x.irn && x.buyer_gstin).length, type: 'int' }] }]
+    return [{ key: 'irn', rows, summary: [{ label: 'IRN generated', value: rows.filter(x => x.irn).length, type: 'int' }, { label: 'IRN pending', value: rows.filter(x => state(x) === 'pending').length, type: 'int' }] }]
   },
 })
 

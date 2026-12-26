@@ -697,10 +697,11 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       if (!['json', 'csv'].includes(fmt)) throw new Error('format must be json or csv')
       const { from, to } = monthBounds(monthStr)
 
-      const counts = await queryOne<{ rows: number; b2b: number; b2c: number; total: string }>(
+      const counts = await queryOne<{ rows: number; b2b: number; b2c: number; exports: number; total: string }>(
         `SELECT COUNT(*)::int AS rows,
-                COUNT(*) FILTER (WHERE buyer_gstin IS NOT NULL)::int AS b2b,
-                COUNT(*) FILTER (WHERE buyer_gstin IS NULL)::int     AS b2c,
+                COUNT(*) FILTER (WHERE buyer_gstin IS NOT NULL AND export_type IS NULL)::int AS b2b,
+                COUNT(*) FILTER (WHERE buyer_gstin IS NULL AND export_type IS NULL)::int     AS b2c,
+                COUNT(*) FILTER (WHERE export_type IS NOT NULL)::int                         AS exports,
                 COALESCE(SUM(total_amount), 0)::text                 AS total
          FROM orders
          WHERE invoice_date >= $1
@@ -736,6 +737,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
               { key: 'Invoices', value: String(counts.rows) },
               { key: 'B2B', value: String(counts.b2b) },
               { key: 'B2C', value: String(counts.b2c) },
+              ...(counts.exports ? [{ key: 'Exports', value: String(counts.exports) }] : []),
               { key: 'Invoice value', value: `₹${fmtAmount(counts.total)}` },
             ],
           },

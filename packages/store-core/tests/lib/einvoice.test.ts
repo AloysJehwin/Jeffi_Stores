@@ -374,6 +374,26 @@ describe('generateIRN – additional branches', () => {
     expect(body.ShipDtls).toEqual({ LglNm: 'Ravi Kumar', TrdNm: 'Ravi Kumar', Addr1: '4 Lake View Road', Loc: 'Mysuru', Pin: 570001, Stcd: '29' })
   })
 
+  it('sends an export with the country it goes to, and its shipping bill once there is one', async () => {
+    setEnvVars()
+    const mockFetch = vi.mocked(global.fetch)
+    const ok = (Data: object) => ({ ok: true, json: async () => ({ Data }) }) as Response
+    const irn = { Irn: 'irn-x', AckNo: 'ack-x', AckDt: '01/01/2024', SignedQRCode: '' }
+    const abroad: EInvoicePayload = { ...MOCK_PAYLOAD, supplyType: 'EXPWP', buyerGstin: '', buyerStateCode: '96', buyerPos: '96', buyerPincode: 999999 }
+    const sent = () => JSON.parse(mockFetch.mock.lastCall![1]!.body as string)
+    mockFetch.mockResolvedValueOnce(ok({ AuthToken: 'tok' })).mockResolvedValueOnce(ok(irn))
+    await generateIRN({ ...abroad, exported: { country: 'US', shippingBillNo: '1234567', shippingBillDate: '06/03/2025', portCode: 'INMAA1', currency: 'USD' } })
+    expect(sent()).toMatchObject({ TranDtls: { SupTyp: 'EXPWP' }, BuyerDtls: { Gstin: 'URP', Pos: '96', Stcd: '96', Pin: 999999 } })
+    expect(sent().ExpDtls).toEqual({ CntCode: 'US', ShipBNo: '1234567', ShipBDt: '06/03/2025', Port: 'INMAA1', ForCur: 'USD' })
+    mockFetch.mockResolvedValueOnce(ok(irn))
+    await generateIRN({ ...abroad, supplyType: 'EXPWOP', exported: { country: 'DE', shippingBillNo: null } })
+    expect(sent().TranDtls.SupTyp).toBe('EXPWOP')
+    expect(sent().ExpDtls).toEqual({ CntCode: 'DE' })
+    mockFetch.mockResolvedValueOnce(ok(irn))
+    await generateIRN(MOCK_PAYLOAD)
+    expect(sent()).not.toHaveProperty('ExpDtls')
+  })
+
   it('uses EINVOICE_BASE_URL when set', async () => {
     setEnvVars()
     process.env.EINVOICE_BASE_URL = 'https://custom-irp.example.com'

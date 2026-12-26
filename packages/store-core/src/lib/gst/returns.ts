@@ -1,5 +1,5 @@
 import 'server-only'
-import { orderAddressJoinSql, orderAddressSql, orderBillTo, stateFromCode, supplyStateCode } from '@jeffi/gst'
+import { EXPORT_PLACE_OF_SUPPLY, orderAddressJoinSql, orderAddressSql, orderBillTo, stateFromCode, supplyStateCode, type ExportType } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
@@ -59,6 +59,11 @@ export interface GstInvoice {
   bill_to?: { gstin?: string | null } | null
   /** GSTR-1's, as placeOfSupply writes it. */
   place_of_supply?: string | null
+  /** A sale abroad (orders.export_type): it stands in table 6A, never under B2B or B2C. */
+  export_type?: ExportType | null
+  export_port_code?: string | null
+  export_shipping_bill_no?: string | null
+  export_shipping_bill_date?: string | null
   irn: string | null
   irn_ack_no: string | null
   irn_ack_dt: string | Date | null
@@ -72,6 +77,7 @@ export interface Gstr1Summary {
   totalInvoices: number
   b2bCount: number
   b2cCount: number
+  exportCount: number
   totalTaxable: number
   totalCgst: number
   totalSgst: number
@@ -109,6 +115,10 @@ const num = (v: unknown) => {
 }
 const sum = (rows: GstInvoice[], f: keyof GstInvoice) => round2(rows.reduce((a, r) => a + num(r[f]), 0))
 
+const isExport = (r: GstInvoice) => !!r.export_type
+const isB2b = (r: GstInvoice) => !isExport(r) && !!r.buyer_gstin
+const isB2c = (r: GstInvoice) => !isExport(r) && !r.buyer_gstin
+
 /** The invoices whose source is ticked; all of them when `sources` is null. */
 export function filterBySource<T extends { source?: string }>(rows: T[], sources: string[] | null): T[] {
   if (!sources) return rows
@@ -122,8 +132,9 @@ export function summarizeGstr1(rows: GstInvoice[]): Gstr1Summary {
   const igst = sum(rows, 'igst_amount')
   return {
     totalInvoices: rows.length,
-    b2bCount: rows.filter(r => r.buyer_gstin).length,
-    b2cCount: rows.filter(r => !r.buyer_gstin).length,
+    b2bCount: rows.filter(isB2b).length,
+    b2cCount: rows.filter(isB2c).length,
+    exportCount: rows.filter(isExport).length,
     totalTaxable: sum(rows, 'taxable_amount'),
     totalCgst: cgst,
     totalSgst: sgst,
@@ -144,7 +155,7 @@ export function buildHsnSummary(rows: GstInvoice[]): HsnRow[] {
       const uqc = item.uqc || 'NOS'
       const key = `${item.hsn_code}-${item.gst_rate}-${uqc}`
       if (!map[key]) {
-        map[key] = { hsnCode: item.hsn_code || '9999', gstRate: parseFloat(String(item.gst_rate || '18')), uqc, qty: 0, taxableVal: 0, igst: 0, cgst: 0, sgst: 0 }
+        map[key] = { hsnCode: item.hsn_code || '9999', gstRate: num(item.gst_rate ?? 18), uqc, qty: 0, taxableVal: 0, igst: 0, cgst: 0, sgst: 0 }
       }
       map[key].qty += num(PIECE_UQC.has(uqc.toUpperCase()) ? (item.pieces ?? item.quantity) : item.quantity)
       map[key].taxableVal += num(item.taxable_amount)
@@ -164,6 +175,48 @@ export function buildHsnSummary(rows: GstInvoice[]): HsnRow[] {
     sgstAmt: round2(h.sgst),
     totalTax: round2(h.igst + h.cgst + h.sgst),
   }))
+}
+
+/** A line of GSTR-1's table 6A: one per invoice and rate. */
+export interface ExportRow {
+  /** With payment of IGST, or without it (under a letter of undertaking). */
+  exportType: 'WPAY' | 'WOPAY'
+  invoiceNumber: string
+  invoiceDate: string | Date
+  /** The whole invoice's, on each of its lines. */
+  invoiceValue: number
+  portCode: string | null
+  shippingBillNo: string | null
+  shippingBillDate: string | null
+  rate: number
+  taxable: number
+  igst: number
+}
+
+/** Pure: table 6A. */
+export function exportTable(rows: GstInvoice[]): ExportRow[] {
+  return rows.filter(isExport).flatMap(r => {
+    const rates = new Map<number, { taxable: number; igst: number }>()
+    const add = (rate: number, taxable: number, igst: number) => {
+      const was = rates.get(rate) ?? { taxable: 0, igst: 0 }
+      rates.set(rate, { taxable: round2(was.taxable + taxable), igst: round2(was.igst + igst) })
+    }
+    for (const i of r.items || []) add(num(i.gst_rate), num(i.taxable_amount), num(i.igst_amount))
+    // Goods that match no product are in the order's value, not among its lines: they bear no tax.
+    const unlisted = round2(num(r.taxable_amount) - [...rates.values()].reduce((s, x) => s + x.taxable, 0))
+    if (unlisted > 0) add(0, unlisted, 0)
+    return [...rates].sort(([a], [b]) => a - b).map(([rate, x]) => ({
+      exportType: r.export_type === 'lut' ? ('WOPAY' as const) : ('WPAY' as const),
+      invoiceNumber: r.invoice_number,
+      invoiceDate: r.invoice_date,
+      invoiceValue: num(r.total_amount),
+      portCode: r.export_port_code ?? null,
+      shippingBillNo: r.export_shipping_bill_no ?? null,
+      shippingBillDate: r.export_shipping_bill_date ?? null,
+      rate,
+      ...x,
+    }))
+  })
 }
 
 export function bySource(rows: GstInvoice[]): SourceRow[] {
@@ -246,7 +299,8 @@ export async function loadGstInvoices(from: string, to: string): Promise<GstInvo
              o.igst_amount, o.total_amount, a.state AS buyer_state, a.postal_code AS buyer_postal_code,
              NULL::text AS store_state_code, o.irn, o.irn_ack_no, o.irn_ack_dt, o.irn_status,
              ${ORDER_ITEMS_JSON} AS items, ${ORDER_PAID('o')} AS paid, to_jsonb(a) AS ship_to,
-             ${orderAddressSql('o', 'billing')} AS billing_address
+             ${orderAddressSql('o', 'billing')} AS billing_address,
+             o.export_type, o.export_port_code, o.export_shipping_bill_no, o.export_shipping_bill_date::text
         FROM orders o
         ${orderAddressJoinSql('a', 'o')}
        WHERE ${gstOrder('o', '$1', '$2')}
@@ -255,7 +309,7 @@ export async function loadGstInvoices(from: string, to: string): Promise<GstInvo
              COALESCE(NULLIF(cs.customer_name, ''), 'Walk-in Customer'), NULL, cs.is_igst, cs.taxable_amount,
              cs.cgst_amount, cs.sgst_amount, cs.igst_amount, cs.total_amount, ${STORE_STATE}, NULL, ${STORE_STATE_CODE}, NULL, NULL, NULL, NULL,
              (SELECT json_agg(${ITEM_JSON('ci', saleItemPiecesSql())}) FROM cash_sale_items ci ${CATS('ci')} WHERE ci.sale_id = cs.id), ${CASH_SALE_PAID('cs')},
-             NULL::jsonb, NULL::jsonb
+             NULL::jsonb, NULL::jsonb, NULL, NULL, NULL, NULL
         FROM cash_sales cs
        WHERE ${gstCashSale('cs', '$1', '$2')}
     ) inv
@@ -266,7 +320,7 @@ export async function loadGstInvoices(from: string, to: string): Promise<GstInvo
   )
   return rows.map(({ ship_to, billing_address, ...r }) => {
     const bill_to = ship_to ? orderBillTo({ ...ship_to, address_phone: ship_to.phone, billing_address, buyer_gstin: r.buyer_gstin }) : null
-    return { ...r, place_of_supply: placeOfSupply({ ...r, bill_to }) }
+    return { ...r, place_of_supply: isExport(r) ? EXPORT_PLACE_OF_SUPPLY : placeOfSupply({ ...r, bill_to }) }
   })
 }
 
@@ -290,6 +344,8 @@ export interface GstRefund {
   left_out: boolean
   /** Goods that came back on an order nobody had paid for: no money went back, `amount` is what was charged for them. */
   unpaid: boolean
+  /** The invoice is an export: so is its credit note. */
+  export_type?: ExportType | null
   /** The taxable value and tax the refund holds, by rate. */
   lines: RefundLine[]
 }
@@ -318,6 +374,7 @@ export async function loadGstRefunds(from: string, to: string): Promise<GstRefun
     full: !!r.full,
     left_out: !!r.left_out,
     unpaid: !!r.unpaid,
+    ...(r.export_type && { export_type: r.export_type }),
     // Returned goods bring their own lines; a refund holds its share of the invoice's.
     lines: r.unpaid ? splitRefund(1, 1, r.lines) : splitRefund(num(r.amount), num(r.total_amount), r.lines),
   }))
@@ -331,6 +388,9 @@ export interface Gstr1Report {
   bySource: SourceRow[]
   b2b: GstInvoice[]
   b2c: GstInvoice[]
+  exports: GstInvoice[]
+  /** The exports by invoice and rate. */
+  table6a: ExportRow[]
   hsnSummary: HsnRow[]
   /** Refunded (or come back unpaid) in this period, not taken off above. */
   refunds: GstRefund[]
@@ -344,8 +404,10 @@ export async function getGstr1(from: string, to: string, sources: string[] | nul
     sources,
     summary: summarizeGstr1(rows),
     bySource: bySource(all),
-    b2b: rows.filter(r => r.buyer_gstin),
-    b2c: rows.filter(r => !r.buyer_gstin),
+    b2b: rows.filter(isB2b),
+    b2c: rows.filter(isB2c),
+    exports: rows.filter(isExport),
+    table6a: exportTable(rows),
     hsnSummary: buildHsnSummary(rows),
     refunds: filterBySource(refunds, sources),
   }
@@ -355,6 +417,7 @@ export interface RateRow {
   gstRate: number
   isIgst: boolean
   b2c: boolean
+  exported: boolean
   taxable: number
   cgst: number
   sgst: number
@@ -366,7 +429,13 @@ export interface Gstr3bReport {
   sources: string[] | null
   gstin: string
   legalName: string
-  table31: { label: string; outwardTaxable: { taxableValue: number; integratedTax: number; centralTax: number; stateTax: number; cess: number } }
+  table31: {
+    label: string
+    /** 3.1(a): all but the exports. */
+    outwardTaxable: { taxableValue: number; integratedTax: number; centralTax: number; stateTax: number; cess: number }
+    /** 3.1(b): the exports. */
+    zeroRated: { taxableValue: number; integratedTax: number; cess: number }
+  }
   table32: { label: string; supplies: { gstRate: number; taxableValue: number; igst: number }[] }
   table4: { label: string; note: string; itcAvailable: { igst: number; cgst: number; sgst: number; cess: number } }
   table5: { label: string; exempt: number; nilRated: number; nonGst: number }
@@ -378,18 +447,19 @@ export interface Gstr3bReport {
     totalSgst: number
     totalIgst: number
     totalTax: number
-    byGstRate: { gstRate: number; isIgst: boolean; taxable: number; cgst: number; sgst: number; igst: number }[]
+    /** An export's rows apart (`exported`). */
+    byGstRate: { gstRate: number; isIgst: boolean; exported?: true; taxable: number; cgst: number; sgst: number; igst: number }[]
   }
 }
 
 const INVOICE_SET = `
       SELECT o.id, 'order' AS kind, o.source, NULLIF(TRIM(o.buyer_gstin), '') AS buyer_gstin, o.is_igst,
-             o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount
+             o.export_type IS NOT NULL AS exported, o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount
         FROM orders o
        WHERE ${gstOrder('o', '$1', '$2')}
       UNION ALL
       SELECT cs.id, 'cash_sale', 'cash_sale', NULL, cs.is_igst,
-             cs.taxable_amount, cs.cgst_amount, cs.sgst_amount, cs.igst_amount
+             false, cs.taxable_amount, cs.cgst_amount, cs.sgst_amount, cs.igst_amount
         FROM cash_sales cs
        WHERE ${gstCashSale('cs', '$1', '$2')}`
 
@@ -398,8 +468,8 @@ const tax = (n: number) => ({ tax: n, interestLate: 0, other: 0, tds: 0, itcIgst
 
 /** Pure: GSTR-3B tables from the outward totals and the per-rate lines. */
 export function computeGstr3b(
-  outward: { total_taxable?: unknown; total_cgst?: unknown; total_sgst?: unknown; total_igst?: unknown; invoice_count?: unknown } | null,
-  byRate: { gst_rate?: unknown; is_igst?: boolean; b2c?: boolean; buyer_gstin?: string | null; taxable?: unknown; cgst?: unknown; sgst?: unknown; igst?: unknown }[],
+  outward: { total_taxable?: unknown; total_cgst?: unknown; total_sgst?: unknown; total_igst?: unknown; export_taxable?: unknown; export_igst?: unknown; invoice_count?: unknown } | null,
+  byRate: { gst_rate?: unknown; is_igst?: boolean; b2c?: boolean; exported?: boolean; buyer_gstin?: string | null; taxable?: unknown; cgst?: unknown; sgst?: unknown; igst?: unknown }[],
   settings: Record<string, string>,
   period: { from: string; to: string },
   sources: string[] | null = null
@@ -408,20 +478,22 @@ export function computeGstr3b(
   const totalSgst = num(outward?.total_sgst)
   const totalIgst = num(outward?.total_igst)
   const totalTax = round2(totalCgst + totalSgst + totalIgst)
+  const zeroRated = { taxableValue: num(outward?.export_taxable), integratedTax: num(outward?.export_igst), cess: 0 }
   const rates: RateRow[] = byRate.map(r => ({
     gstRate: num(r.gst_rate),
     isIgst: !!r.is_igst,
     b2c: r.b2c ?? !r.buyer_gstin,
+    exported: !!r.exported,
     taxable: num(r.taxable),
     cgst: num(r.cgst),
     sgst: num(r.sgst),
     igst: num(r.igst),
   }))
-  // Per-rate rows across B2B and B2C (the page's table); 3.2 keeps only inter-state B2C.
-  const merged = new Map<string, { gstRate: number; isIgst: boolean; taxable: number; cgst: number; sgst: number; igst: number }>()
+  // Per-rate rows across B2B and B2C (the page's table), exports apart; 3.2 keeps only inter-state B2C, a part of 3.1(a).
+  const merged = new Map<string, Gstr3bReport['summary']['byGstRate'][number]>()
   for (const r of rates) {
-    const k = `${r.gstRate}|${r.isIgst}`
-    const m = merged.get(k) ?? { gstRate: r.gstRate, isIgst: r.isIgst, taxable: 0, cgst: 0, sgst: 0, igst: 0 }
+    const k = `${r.gstRate}|${r.isIgst}|${r.exported}`
+    const m = merged.get(k) ?? { gstRate: r.gstRate, isIgst: r.isIgst, ...(r.exported && { exported: true as const }), taxable: 0, cgst: 0, sgst: 0, igst: 0 }
     m.taxable = round2(m.taxable + r.taxable)
     m.cgst = round2(m.cgst + r.cgst)
     m.sgst = round2(m.sgst + r.sgst)
@@ -429,7 +501,7 @@ export function computeGstr3b(
     merged.set(k, m)
   }
   const supplies = new Map<number, { gstRate: number; taxableValue: number; igst: number }>()
-  for (const r of rates.filter(x => x.isIgst && x.b2c)) {
+  for (const r of rates.filter(x => x.isIgst && x.b2c && !x.exported)) {
     const s = supplies.get(r.gstRate) ?? { gstRate: r.gstRate, taxableValue: 0, igst: 0 }
     s.taxableValue = round2(s.taxableValue + r.taxable)
     s.igst = round2(s.igst + r.igst)
@@ -442,7 +514,14 @@ export function computeGstr3b(
     legalName: settings.business_legal_name || '',
     table31: {
       label: '3.1 Details of Outward Supplies',
-      outwardTaxable: { taxableValue: num(outward?.total_taxable), integratedTax: totalIgst, centralTax: totalCgst, stateTax: totalSgst, cess: 0 },
+      outwardTaxable: {
+        taxableValue: round2(num(outward?.total_taxable) - zeroRated.taxableValue),
+        integratedTax: round2(totalIgst - zeroRated.integratedTax),
+        centralTax: totalCgst,
+        stateTax: totalSgst,
+        cess: 0,
+      },
+      zeroRated,
     },
     table32: { label: '3.2 Inter-state supplies to unregistered persons', supplies: [...supplies.values()].sort((a, b) => a.gstRate - b.gstRate) },
     table4: {
@@ -459,7 +538,7 @@ export function computeGstr3b(
       totalSgst,
       totalIgst,
       totalTax,
-      byGstRate: [...merged.values()].sort((a, b) => a.gstRate - b.gstRate || Number(a.isIgst) - Number(b.isIgst)),
+      byGstRate: [...merged.values()].sort((a, b) => a.gstRate - b.gstRate || Number(a.isIgst) - Number(b.isIgst) || Number(!!a.exported) - Number(!!b.exported)),
     },
   }
 }
@@ -476,12 +555,14 @@ export async function getGstr3b(from: string, to: string, sources: string[] | nu
             SUM(inv.cgst_amount)::numeric    AS total_cgst,
             SUM(inv.sgst_amount)::numeric    AS total_sgst,
             SUM(inv.igst_amount)::numeric    AS total_igst,
+            SUM(inv.taxable_amount) FILTER (WHERE inv.exported)::numeric AS export_taxable,
+            SUM(inv.igst_amount) FILTER (WHERE inv.exported)::numeric    AS export_igst,
             COUNT(*)::int                    AS invoice_count
        FROM (${INVOICE_SET}) inv ${pick}`,
     params
   )
   const byRate = await queryMany(
-    `SELECT COALESCE(l.gst_rate, 18) AS gst_rate, inv.is_igst, inv.buyer_gstin IS NULL AS b2c,
+    `SELECT COALESCE(l.gst_rate, 18) AS gst_rate, inv.is_igst, inv.buyer_gstin IS NULL AS b2c, inv.exported,
             SUM(l.taxable_amount)::numeric AS taxable,
             SUM(l.cgst_amount)::numeric    AS cgst,
             SUM(l.sgst_amount)::numeric    AS sgst,
@@ -498,7 +579,7 @@ export async function getGstr3b(from: string, to: string, sources: string[] | nu
            FROM cash_sale_items ci WHERE inv.kind = 'cash_sale' AND ci.sale_id = inv.id
        ) l ON TRUE
        ${pick}
-      GROUP BY 1, 2, 3
+      GROUP BY 1, 2, 3, 4
       ORDER BY 1`,
     params
   )

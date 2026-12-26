@@ -14,7 +14,7 @@ vi.mock('@/lib/export/branding', () => ({
 }))
 
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { buildHsnSummary, loadGstInvoices, bySource, computeGstr3b, filterBySource, getGstr1, getGstr3b, parseSources, placeOfSupply, splitRefund, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
+import { buildHsnSummary, loadGstInvoices, bySource, computeGstr3b, exportTable, filterBySource, getGstr1, getGstr3b, parseSources, placeOfSupply, splitRefund, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
 import { GSTR1_EXPORT, GSTR3B_EXPORT, IRN_EXPORT, ITC_EXPORT } from '@/lib/export/definitions/gst'
 import { runExport } from '@/lib/export/pipeline'
 import { DEFAULT_BRANDING, defaultColumns } from '@/lib/export/types'
@@ -120,7 +120,7 @@ describe('GSTR-1 export matches the page', () => {
   const run = async (sources: string[]) => {
     serveInvoices()
     const out = await runExport(GSTR1_EXPORT, admin, {
-      options: { format: 'csv', scope: 'filtered', columns: ['invoice_number', 'invoice_date', 'buyer_gstin', 'customer_name', 'taxable_amount', 'cgst_amount', 'sgst_amount', 'igst_amount', 'total_tax', 'total_amount'], filters: { sources, sections: ['b2b', 'b2c', 'hsn', 'sources', 'refunds'] }, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
+      options: { format: 'csv', scope: 'filtered', columns: ['invoice_number', 'invoice_date', 'buyer_gstin', 'customer_name', 'taxable_amount', 'cgst_amount', 'sgst_amount', 'igst_amount', 'total_tax', 'total_amount'], filters: { sources, sections: ['b2b', 'b2c', 'exports', 'hsn', 'sources', 'refunds'] }, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
     })
     return Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
   }
@@ -276,6 +276,103 @@ describe('GSTR-3B', () => {
     expect(csv).toMatch(/6\. Payment of tax\r?\nTax head,Tax payable\r?\nIGST,0\.00\r?\nCGST,153\.00\r?\nSGST,153\.00\r?\nCESS,0\.00\r?\n/)
     expect(csv).not.toMatch(/Paid (through|in)/)
     expect(csv).toMatch(/Total tax payable,306\.00\r?\n\r?\nNote \(Table 4 — ITC\): Input Tax Credit values are shown in the ITC Ledger tab of the GST page\. .*Verify with purchase invoices before filing\./)
+  })
+})
+
+describe('sales abroad', () => {
+  const goods = (taxable: number, rate: number, igst: number, hsn: string) => ({ ...item(taxable, rate, hsn), cgst_amount: 0, sgst_amount: 0, igst_amount: igst })
+  const abroad = (no: string, over: Partial<GstInvoice>): GstInvoice => ({ ...inv(no, 'online', 0), is_igst: true, cgst_amount: 0, sgst_amount: 0, buyer_state: 'New York', total_amount: '3859.00', ...over })
+  // Lathes at 18% and a book at 5%, with 500 for the parcel; the same under a letter of undertaking, not shipped yet.
+  const TAXED = abroad('JS/20', {
+    export_type: 'igst', taxable_amount: '3390.76', igst_amount: '468.24', export_port_code: 'INMAA1', export_shipping_bill_no: '1234567', export_shipping_bill_date: '2026-11-07',
+    items: [goods(2297.71, 18, 413.59, '8458'), goods(1093.05, 5, 54.65, '4901')],
+  })
+  const FREE = abroad('JS/21', { export_type: 'lut', taxable_amount: '3859.00', igst_amount: '0.00', items: [goods(2711.3, 0, 0, '8458'), goods(1147.7, 0, 0, '4901')] })
+  const file = async (def: typeof GSTR1_EXPORT, columns: string[], filters: Record<string, string[]> = {}) => {
+    const out = await runExport(def, admin, { options: { format: 'csv', scope: 'filtered', columns, filters, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } } })
+    return Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8').replace(/\r/g, '')
+  }
+
+  it('stand in table 6A by invoice and rate, in the totals and the HSN summary, and in no other table', async () => {
+    serveInvoices([...INVOICES, TAXED, FREE])
+    const r = await getGstr1('2026-11-01', '2026-11-30')
+    const bill = { portCode: 'INMAA1', shippingBillNo: '1234567', shippingBillDate: '2026-11-07' }
+    const none = { portCode: null, shippingBillNo: null, shippingBillDate: null }
+    expect(r.table6a).toEqual([
+      { exportType: 'WPAY', invoiceNumber: 'JS/20', invoiceDate: '2026-11-05', invoiceValue: 3859, ...bill, rate: 5, taxable: 1093.05, igst: 54.65 },
+      { exportType: 'WPAY', invoiceNumber: 'JS/20', invoiceDate: '2026-11-05', invoiceValue: 3859, ...bill, rate: 18, taxable: 2297.71, igst: 413.59 },
+      { exportType: 'WOPAY', invoiceNumber: 'JS/21', invoiceDate: '2026-11-05', invoiceValue: 3859, ...none, rate: 0, taxable: 3859, igst: 0 },
+    ])
+    expect(r.exports.map(x => [x.invoice_number, x.place_of_supply])).toEqual([['JS/20', '96 Other Countries'], ['JS/21', '96 Other Countries']])
+    expect([...r.b2b, ...r.b2c].map(x => x.invoice_number)).toEqual(['JS/1', 'JS/2', 'JS/3', 'JS/4'])
+    expect(r.summary).toMatchObject({ totalInvoices: 6, b2bCount: 1, b2cCount: 3, exportCount: 2, totalTaxable: 9249.76, totalCgst: 180, totalSgst: 180, totalIgst: 468.24, totalTax: 828.24, totalInvoiceValue: 10078 })
+    // Goods without tax are 0% in the HSN summary, not 18%.
+    expect(r.hsnSummary.filter(h => h.hsnCode === '8458').map(h => [h.gstRate, h.taxableVal, h.igstAmt])).toEqual([[18, 2297.71, 413.59], [0, 2711.3, 0]])
+    expect(r.hsnSummary.reduce((s, h) => s + h.taxableVal, 0)).toBeCloseTo(9249.76, 2)
+  })
+
+  it('add up to the invoice in table 6A when goods match no product', () => {
+    const rows = exportTable([abroad('JS/22', { export_type: 'igst', total_amount: '3600.00', taxable_amount: '3233.19', items: [goods(1800, 18, 324, '8458'), goods(856.29, 5, 42.81, '4901')] })])
+    expect(rows.map(r => [r.rate, r.taxable, r.igst])).toEqual([[0, 576.9, 0], [5, 856.29, 42.81], [18, 1800, 324]])
+  })
+
+  it('are a table of their own in the GSTR-1 file, which has none in a period without them', async () => {
+    serveInvoices([...INVOICES, TAXED, FREE])
+    const csv = await file(GSTR1_EXPORT, ['invoice_number', 'taxable_amount'])
+    expect(csv).toContain(
+      'Export Type,Invoice No,Invoice Date,Invoice Value,Port Code,Shipping Bill No,Shipping Bill Date,GST Rate,Taxable Value,IGST\n' +
+        'WPAY,JS/20,2026-11-05,3859.00,INMAA1,1234567,2026-11-07,5,1093.05,54.65\n' +
+        'WPAY,JS/20,2026-11-05,3859.00,INMAA1,1234567,2026-11-07,18,2297.71,413.59\n' +
+        'WOPAY,JS/21,2026-11-05,3859.00,,,,0,3859.00,0.00\n' +
+        'Total,,,,,,,,7249.76,468.24\n'
+    )
+    // Left out of the file, they are still named: a choice saved before there was such a table.
+    const old = await file(GSTR1_EXPORT, ['invoice_number', 'taxable_amount'], { sections: ['b2b', 'b2c', 'hsn', 'sources', 'refunds'] })
+    expect(old).not.toContain('WPAY')
+    expect(old).toContain('Export invoices (their table is left out),2')
+    for (const s of ['Export invoices,2', 'B2C invoices,3', 'Taxable value,9249.76', 'IGST,468.24']) expect(csv).toContain(s)
+    serveInvoices()
+    expect(await file(GSTR1_EXPORT, ['invoice_number', 'taxable_amount'])).not.toMatch(/export/i)
+  })
+
+  it('wait for an IRN like an invoice to a buyer with a GSTIN', async () => {
+    serveInvoices([...INVOICES, { ...TAXED, irn: 'abc' }, FREE])
+    const csv = await file(IRN_EXPORT, ['invoice_number', 'type', 'irn_status'])
+    expect(csv).toContain('JS/21,Export,No IRN')
+    expect(csv).toContain('IRN generated,1')
+    // JS/1 to a business, JS/21 abroad.
+    expect(csv).toContain('IRN pending,2')
+  })
+
+  it('are 3.1(b) of GSTR-3B: not in 3.1(a) or 3.2, their IGST among the tax to pay', async () => {
+    const outward = { total_taxable: '8649.76', total_cgst: '90', total_sgst: '90', total_igst: '540.24', export_taxable: '7249.76', export_igst: '468.24', invoice_count: 4 }
+    const rates = [
+      { gst_rate: '0', is_igst: true, b2c: true, exported: true, taxable: '3859', cgst: '0', sgst: '0', igst: '0' },
+      { gst_rate: '5', is_igst: true, b2c: true, exported: true, taxable: '1093.05', cgst: '0', sgst: '0', igst: '54.65' },
+      { gst_rate: '18', is_igst: false, b2c: true, exported: false, taxable: '1000', cgst: '90', sgst: '90', igst: '0' },
+      { gst_rate: '18', is_igst: true, b2c: true, exported: false, taxable: '400', cgst: '0', sgst: '0', igst: '72' },
+      { gst_rate: '18', is_igst: true, b2c: true, exported: true, taxable: '2297.71', cgst: '0', sgst: '0', igst: '413.59' },
+    ]
+    const r = computeGstr3b(outward, rates, {}, { from: '2026-11-01', to: '2026-11-30' })
+    expect(r.table31.outwardTaxable).toEqual({ taxableValue: 1400, integratedTax: 72, centralTax: 90, stateTax: 90, cess: 0 })
+    expect(r.table31.zeroRated).toEqual({ taxableValue: 7249.76, integratedTax: 468.24, cess: 0 })
+    expect(r.table32.supplies).toEqual([{ gstRate: 18, taxableValue: 400, igst: 72 }])
+    expect(r.table6.igst.tax).toBe(540.24)
+    expect(r.summary).toMatchObject({ totalTaxable: 8649.76, totalTax: 720.24 })
+    expect(r.summary.byGstRate.map(x => [x.gstRate, x.exported ? 'export' : x.isIgst ? 'inter' : 'intra', x.taxable, x.igst])).toEqual([
+      [0, 'export', 3859, 0], [5, 'export', 1093.05, 54.65], [18, 'intra', 1000, 0], [18, 'inter', 400, 72], [18, 'export', 2297.71, 413.59],
+    ])
+
+    mockOne.mockResolvedValue(outward)
+    mockMany.mockImplementation(async (sql: string) => (/site_settings/.test(sql) ? [] : /DISTINCT o\.source/.test(sql) ? [{ source: 'online' }] : rates) as any)
+    const csv = await file(GSTR3B_EXPORT, ['gstRate', 'supply', 'taxable', 'igst'])
+    expect(csv).toContain('Nature of supplies,Taxable Value,Integrated Tax,Central Tax,State/UT Tax,Cess\n(a) Other than zero rated,1400.00,72.00,90.00,90.00,0.00\n(b) Zero rated (exports),7249.76,468.24,,,0.00\n')
+    expect(csv).toContain('18,Export,2297.71,413.59\n')
+  })
+
+  it('are named on their refund: its credit note is an export too', async () => {
+    serveInvoices([FREE], [{ ...REFUNDS[0], invoice_number: 'JS/21', export_type: 'lut', lines: [{ rate: 0, taxable: 3859, cgst: 0, sgst: 0, igst: 0 }], total_amount: '3859', amount: '3859', full: true }])
+    expect(await file(GSTR1_EXPORT, ['invoice_number'])).toMatch(/JS\/21,2026-11-05,2026-11-20,3859\.00,0,3859\.00,0\.00,0\.00,0\.00,Export; Refunded in full/)
   })
 })
 
