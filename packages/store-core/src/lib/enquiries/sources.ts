@@ -89,3 +89,6 @@ export const CLOSED_STATUSES: readonly EnquiryStatus[] = ['won', 'lost', 'spam']
 
 /** Hours without anybody touching it after which an enquiry needs attention. */
 export const WAITING_HOURS = 24
+
+/** Days an old address goes on working after a change: JustDial's staff enter the new one by hand. */
+export const OLD_ADDRESS_DAYS = 7

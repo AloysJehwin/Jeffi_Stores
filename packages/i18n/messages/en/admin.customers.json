@@ -5666,6 +5666,103 @@
       "messageHint": "Edit it before sending.",
       "noteHint": "Kept as a note in the chat, ready to send once the buyer replies.",
       "noPhone": "This enquiry has no phone number."
+    },
+    "sources": {
+      "indiamart": {
+        "line": "Enquiries, buy leads and phone calls from your IndiaMART account",
+        "needs": "You need a paid IndiaMART plan with the Lead Manager API.",
+        "steps": {
+          "address": "At IndiaMART open Lead Manager, the three dots, Import/Export Leads and then Push API. Choose Other, type a name, enter the address below and confirm with the code sent to your main mobile number.",
+          "key": "In the same menu open Pull API, press Generate Key and enter the key below. It catches what the first way misses and brings your older enquiries.",
+          "test": "Press the test button on IndiaMART's page. What it sends shows up in your list."
+        },
+        "fields": {
+          "crm_key": "Pull API key"
+        }
+      },
+      "tradeindia": {
+        "line": "Enquiries from your TradeIndia account",
+        "needs": "You need a paid TradeIndia membership.",
+        "steps": {
+          "open": "At TradeIndia open Dashboard, Inquiries & Contacts and then My Inquiry API. In their new portal the page may have moved; their support can tell you where it is.",
+          "copy": "Copy the user ID, the profile ID and the key from there into the fields below."
+        },
+        "fields": {
+          "userid": "User ID",
+          "profile_id": "Profile ID",
+          "key": "Key"
+        }
+      },
+      "justdial": {
+        "line": "Leads from your JustDial listing, as soon as they come in",
+        "needs": "You need a paid JustDial listing. Their staff switch it on for you.",
+        "steps": {
+          "send": "Send the text below to your JustDial account manager. Their team enters the address; there is no page where you can do it yourself.",
+          "test": "Ask them for a test lead. It shows up in your list."
+        }
+      }
+    },
+    "setup": {
+      "title": "Sites enquiries come from",
+      "description": "Connect your own accounts. Every enquiry comes in by itself, once, and your team hears of it.",
+      "off": "Not connected",
+      "attention": "Needs attention",
+      "waiting": "Waiting for the first enquiry",
+      "on": "Connected",
+      "getAddress": "Press Connect and you get an address of your own for {source}.",
+      "how": "What to do at {source}",
+      "openSite": "Open {source}",
+      "address": "Your address for {source}",
+      "addressHint": "Give it to nobody else: whoever knows it can send you enquiries.",
+      "oldAddress": "The old address works until {date}.",
+      "copyAddress": "Copy the address",
+      "text": "Text for your account manager",
+      "copyText": "Copy the text",
+      "justdialText": "Hello,\n\nplease send the leads of our JustDial listing to this web address as soon as they come in, one call per lead, with the usual lead fields:\n\n{address}\n\nThe address answers every lead with RECEIVED. Please tell us when it is switched on and send one test lead.\n\nThank you\n{store}",
+      "keySaved": "Saved. Leave it empty to keep it.",
+      "connect": "Connect",
+      "connected": "{source} is connected",
+      "testKey": "Test the key",
+      "newAddress": "New address",
+      "newTitle": "Make a new address?",
+      "newBody": "Enter the new one at {source}. The old address goes on working for {days} days, so nothing gets lost in between.",
+      "newBodyNow": "The old address stops now. Enquiries don't come in this way until the new one is entered at {source}.",
+      "newNow": "Stop the old address at once",
+      "addressMade": "The new address is ready",
+      "disconnect": "Disconnect",
+      "disconnected": "{source} is disconnected",
+      "offTitle": "Disconnect {source}?",
+      "offBody": "New enquiries stop coming in, and the key and the address are forgotten. The enquiries you have stay."
+    },
+    "health": {
+      "total": "Enquiries so far",
+      "week": "Last 7 days",
+      "lastPush": "Last sent to your address",
+      "lastRead": "Last answer to your key",
+      "none": "Nothing yet",
+      "older": "Older enquiries are still coming in, back to {date}.",
+      "paused": "{source} is asked again at {time}.",
+      "said": "{source} says: {text}"
+    },
+    "problem": {
+      "key": "{source} refuses the key. It is wrong, expired or was replaced by a newer one. Make a new key there and enter it here.",
+      "missing": "{source} says something is missing. Check that all fields are filled in as shown on their page.",
+      "too_often": "{source} was asked too often and wants a pause. It goes on by itself.",
+      "range": "{source} did not take the period it was asked for. It is asked again by itself.",
+      "refused": "{source} refused the request.",
+      "answer": "{source} sent an answer that can't be read. It is asked again by itself.",
+      "down": "{source} can't be reached right now. It is asked again by itself, and nothing gets lost."
+    },
+    "test": {
+      "read": "{source} answered: {count, plural, =0 {no enquiries for this time} one {{count} enquiry} other {{count} enquiries}}.",
+      "waiting": "{source} can only be asked every few minutes. Try again at {time}.",
+      "idle": "There is nothing to ask for right now."
+    },
+    "notify": {
+      "title": "Who hears of a new enquiry",
+      "hint": "Everybody on your team who may read enquiries. Older ones that come in after you connect a site stay quiet.",
+      "bell": "Bell in the admin",
+      "mail": "Email"
     }
   },
   "business": {

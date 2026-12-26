@@ -3,7 +3,7 @@ import { queryMany } from '@/lib/shared/db'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { deleteEnquiryCreds, enquiryCreds, newToken, saveEnquiryCreds, type EnquiryCreds } from './creds'
 import { backWindow, type PullReport, type PullSource } from './pull'
-import { enquirySource, ENQUIRY_SOURCES, type EnquirySource } from './sources'
+import { enquirySource, ENQUIRY_SOURCES, OLD_ADDRESS_DAYS, type EnquirySource } from './sources'
 import { sourceStates, startSource, stopSource, type SourceState } from './state'
 import { processEnquiries } from './store'
 import { pullWith } from './sync'
@@ -37,9 +37,6 @@ export interface SourceTest {
   said: string | null
   nextAt: string | null
 }
-
-/** Days an old address goes on working after a change: JustDial's staff enter the new one by hand. */
-export const OLD_ADDRESS_DAYS = 7
 
 const iso = (d: Date | null | undefined) => d?.toISOString() ?? null
 
