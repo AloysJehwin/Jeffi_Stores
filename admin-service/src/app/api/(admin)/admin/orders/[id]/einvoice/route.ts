@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
+import { EXPORT_PIN, EXPORT_STATE_CODE, isExportType, orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
@@ -37,8 +37,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const order = await queryOne(
       `
       SELECT o.*,
-        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
         ${orderAddressSql('o', 'billing')} AS billing_address,
+        o.export_shipping_bill_date::text AS export_shipping_bill_date,
         i.invoice_number
       FROM orders o
       ${orderAddressJoinSql('a', 'o')}
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const mm = String(invoiceDate.getMonth() + 1).padStart(2, '0')
     const yyyy = invoiceDate.getFullYear()
 
+    const abroad = isExportType(order.export_type) ? order.export_type : null
     const einvoiceItems: EInvoiceItem[] = items.map((item: any, idx: number) => {
       const taxable = parseFloat(item.taxable_amount || '0')
       const cgst = parseFloat(item.cgst_amount || '0')
@@ -78,10 +80,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         hsnCode: item.hsn_code || '9999',
         qty: item.quantity,
         unit: item.is_digital ? 'OTH' : 'NOS',
-        unitPrice: parseFloat(item.unit_price),
-        totalAmount: parseFloat(item.total_price),
+        // An export's lines bear the delivery charge: their gross amount is their taxable value, as the portal adds up.
+        unitPrice: abroad ? Math.round((taxable / Number(item.quantity)) * 1000) / 1000 : parseFloat(item.unit_price),
+        totalAmount: abroad ? taxable : parseFloat(item.total_price),
         assAmt: taxable,
-        gstRate: parseFloat(item.gst_rate || '18'),
+        gstRate: parseFloat(item.gst_rate ?? '18'),
         igstAmt: igst,
         cgstAmt: cgst,
         sgstAmt: sgst,
@@ -107,7 +110,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       buyerStateCode: buyer.stateCode || '33',
       buyerPincode: parseInt(buyer.postalCode || '600001'),
       buyerPos: pos || '33',
-      ...(consignee
+      ...(consignee && !abroad
         ? {
             consignee: {
               legalName: consignee.name,
@@ -124,6 +127,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       sgstVal: parseFloat(order.sgst_amount || '0'),
       igstVal: parseFloat(order.igst_amount || '0'),
       totalInvVal: parseFloat(order.total_amount),
+      // Abroad: a buyer without a GSTIN (URP), state and place of supply 96, PIN 999999.
+      ...(abroad && {
+        supplyType: abroad === 'lut' ? 'EXPWOP' : 'EXPWP',
+        buyerGstin: '',
+        buyerStateCode: EXPORT_STATE_CODE,
+        buyerPos: EXPORT_STATE_CODE,
+        buyerPincode: EXPORT_PIN,
+        exported: {
+          country: order.country_code,
+          shippingBillNo: order.export_shipping_bill_no,
+          shippingBillDate: order.export_shipping_bill_date?.split('-').reverse().join('/'),
+          portCode: order.export_port_code,
+          currency: order.foreign_currency,
+        },
+      }),
     }
 
     const result = await generateIRN(payload)

@@ -178,6 +178,17 @@ describe.skipIf(!API_DB_ENABLED)('sales abroad of an Indian store (real DB)', ()
     })
   })
 
+  it('has its invoice and e-invoice from the store, the exporter; the rest stays with the marketplace', async () => {
+    const { marketplaceRefusalFor } = await import('@/lib/marketplace/order-guard')
+    const abroad = (await comesIn(NEW_YORK)).orderId
+    const home = (await comesIn({ city: 'Chennai', state: 'Tamil Nadu', postalCode: '600001', country: 'IN' })).orderId
+    for (const kind of ['invoice', 'einvoice'] as const) {
+      expect(await marketplaceRefusalFor(abroad, kind)).toBeNull()
+      expect(await marketplaceRefusalFor(home, kind)).toMatch(/Amazon handles/)
+    }
+    for (const kind of ['refund', 'customer_mail', 'status'] as const) expect(await marketplaceRefusalFor(abroad, kind)).toMatch(/This is an? Amazon order/)
+  })
+
   describe('the GST returns', () => {
     const MARCH = ['2031-03-01', '2031-03-31'] as const
     const APRIL = ['2031-04-01', '2031-04-30'] as const
