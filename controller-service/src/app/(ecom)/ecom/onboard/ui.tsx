@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 export const disabledBtn = 'disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-foreground-muted'
 export const primaryBtn = `ecom-accent-bg inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:py-2 max-md:min-h-control text-sm font-semibold text-white transition-colors ${disabledBtn}`
 export const secondaryBtn = `org-sand org-sand-hover inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 max-md:py-2 max-md:min-h-control text-sm font-semibold text-foreground transition-colors ${disabledBtn}`
-export const ghostBtn = `inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 max-md:min-h-control text-sm font-medium text-foreground-secondary ecom-hover hover:text-foreground transition-colors ${disabledBtn}`
+export const ghostBtn = `inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 max-md:py-2 max-md:min-h-control text-sm font-medium text-foreground-secondary ecom-hover hover:text-foreground transition-colors ${disabledBtn}`
 
 // ecom.css pins every single-line field to one height (the selects'); py-2.5 only pads textareas. phone-controls: keep (that height is the shared one on phones)
 export const fieldInput =
