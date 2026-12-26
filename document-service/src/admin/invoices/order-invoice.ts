@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from '../../next'
-import { queryOne, queryMany, query } from '@jeffi/tenancy'
+import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
 import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import { authenticateAnyUser as authenticateUser, authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
@@ -8,7 +8,7 @@ import { invoiceAddressesOf, invoiceLineOf, invoiceOrderOf } from '../../lib/inv
 import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem } from '../../lib/receipt-pdf'
 import { uploadInvoicePDF, presignStoredUrl } from '@jeffi/tenancy'
 import { documentFinancialYear, getStoreRegion } from '../../lib/store-region'
-import { generateOrderInvoice } from '../../lib/invoice'
+import { assignInvoiceNumber, generateOrderInvoice } from '../../lib/invoice'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { localeColumns } from '../../lib/doc-text'
 import { inDocumentLanguage } from '../../lib/item-names'
@@ -16,6 +16,9 @@ import { loadAddonRows, withAddonLines } from '../../lib/invoice-addons'
 import { invoiceDispatch } from '../../lib/invoice-dispatch'
 import { businessBuyer } from '../../lib/business-buyer'
 import { correctedAtSql } from '../../lib/invoice-correction'
+
+// On its way: cash and credit orders get their number at Processing and are paid later.
+const UNDER_WAY = ['processing', 'shipped', 'out_for_delivery', 'delivered']
 
 const ajioHeld = (number: string) => `Invoice ${number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.`
 
@@ -231,7 +234,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     if (order.payment_status !== 'paid') {
-      return NextResponse.json({ error: 'Invoice can only be generated after payment is completed' }, { status: 400 })
+      if (!UNDER_WAY.includes(order.status)) {
+        return NextResponse.json({ error: 'The invoice is made when the payment is in, or when the order moves to Processing' }, { status: 400 })
+      }
+      const invoiceNumber = await withTransaction(client => assignInvoiceNumber(client, orderId))
+      return NextResponse.json({ success: true, invoiceNumber })
     }
 
     if (order.status === 'pending' || order.status === 'cancelled') {

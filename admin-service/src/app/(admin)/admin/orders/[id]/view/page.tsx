@@ -342,16 +342,12 @@ export default async function OrderDetailsPage({
     : order.customer_name || t('orders.guest')
   const changeVersion = order.updated_at ? new Date(order.updated_at).toISOString() : null
   const placedAt = `${f.date(order.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' })} ${f.date(order.created_at, { hour: '2-digit', minute: '2-digit' })}`
+  // Paid, or on its way: a cash or credit order gets its number at Processing.
   const canGenerateInvoice =
     canWrite &&
     (!marketplace || order.source === 'ajio') &&
-    (order.payment_status === 'paid' ||
-      order.status === 'confirmed' ||
-      order.status === 'processing' ||
-      order.status === 'shipped' ||
-      order.status === 'out_for_delivery' ||
-      order.status === 'delivered' ||
-      order.status === 'granted')
+    ((order.payment_status === 'paid' && !['pending', 'cancelled'].includes(order.status)) ||
+      ['processing', 'shipped', 'out_for_delivery', 'delivered'].includes(order.status))
 
   const orderNo = String(order.order_number || order.id.slice(0, 8))
   const header = (

@@ -8,6 +8,7 @@ vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
   queryMany: vi.fn(),
   query: vi.fn(),
+  withTransaction: vi.fn(async (fn: (client: unknown) => unknown) => fn('client')),
 }))
 vi.mock('@/lib/documents/invoice-pdf', () => ({
   generateInvoicePDF: vi.fn().mockResolvedValue(Buffer.from('pdf-data')),
@@ -24,6 +25,7 @@ vi.mock('@/lib/catalog/gst', () => ({
 }))
 vi.mock('@/lib/documents/invoice', () => ({
   generateOrderInvoice: vi.fn().mockResolvedValue(Buffer.from('invoice-data')),
+  assignInvoiceNumber: vi.fn(async () => 'INV-009'),
 }))
 
 import { GET, POST } from '@/app/api/(public)/orders/[id]/invoice/route'
@@ -118,6 +120,19 @@ describe('POST /api/orders/[id]/invoice', () => {
     expect(res.status).toBe(400)
     const body = await res.json()
     expect(body.error).toMatch(/payment/i)
+  })
+
+  it('numbers a cash order that is on its way, before the cash is in', async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    for (const payment_status of ['cod_pending', 'cod_collected', 'unpaid']) {
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'order-123', invoice_number: null, payment_status, status: 'shipped' })
+      const res = await POST(makeRequest('POST') as any, PARAMS)
+      expect(await res.json()).toEqual({ success: true, invoiceNumber: 'INV-009' })
+    }
+    expect(invoiceLib.assignInvoiceNumber).toHaveBeenCalledWith('client', 'order-123')
+    expect(invoiceLib.generateOrderInvoice).not.toHaveBeenCalled()
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'order-123', invoice_number: null, payment_status: 'cod_pending', status: 'confirmed' })
+    expect((await POST(makeRequest('POST') as any, PARAMS)).status).toBe(400)
   })
 
   it('returns 400 for pending orders', async () => {
