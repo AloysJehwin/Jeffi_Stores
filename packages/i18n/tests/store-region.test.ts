@@ -1,7 +1,27 @@
 import { describe, it, expect } from 'vitest'
-import { INDIA_REGION, defaultsForCountry, parseStoreRegion, storeFinancialYear, type StoreRegion } from '../src'
+import { INDIA_REGION, defaultsForCountry, parseStoreRegion, priceNote, storeFinancialYear, type StoreRegion } from '../src'
 
 const abroad = (country: string, over: Partial<StoreRegion> = {}): StoreRegion => ({ country, isIndia: false, ...defaultsForCountry(country), ...over })
+
+describe('priceNote', () => {
+  const inPrice = abroad('DE', { taxRegime: 'simple', pricesIncludeTax: true })
+  const onTop = abroad('US', { taxRegime: 'simple', pricesIncludeTax: false })
+  const untaxed = abroad('DE')
+
+  it('says how the tax is meant, and delivery with it where that is extra', () => {
+    expect(priceNote(inPrice)).toBe('included')
+    expect(priceNote(inPrice, { delivery: true })).toBe('includedDelivery')
+    expect(priceNote(onTop, { onTop: true })).toBe('atCheckout')
+    expect(priceNote(onTop, { onTop: true, delivery: true })).toBe('atCheckoutDelivery')
+    expect(priceNote(onTop, { delivery: true })).toBeNull()
+  })
+
+  it('speaks of delivery alone in a store that charges no tax, and never in India', () => {
+    expect(priceNote(untaxed)).toBeNull()
+    expect(priceNote(untaxed, { delivery: true })).toBe('delivery')
+    for (const india of [INDIA_REGION, undefined]) expect(priceNote(india, { onTop: true, delivery: true })).toBeNull()
+  })
+})
 
 describe('storeFinancialYear', () => {
   it("labels an Indian store's year as getFinancialYear() does: April, on the server's clock", () => {

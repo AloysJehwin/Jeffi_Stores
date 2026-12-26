@@ -379,7 +379,7 @@ describe('a store outside India', () => {
     const text = (await bytes(out.body)).toString('utf8')
     expect(text).toContain('Tax ID,22AAAAA0000A1Z5')
     expect(text).not.toContain('GSTIN')
-    expect(text).toMatch(/Generated,"\d{2} \w{3} \d{4}, \d{2}:\d{2} [ap]m GMT\+[12]"/)
+    expect(text).toMatch(/Generated,"\d{2} \w{3} \d{4}, \d{2}:\d{2} (CET|CEST)"/)
     expect(text).toContain('Invoice No,Date,Channel,Amount,Currency\r\n')
     expect(text).toContain('INV-2,2026-11-02,cash,200.00,EUR\r\n')
     expect(text).toContain('Total,,,300.50,EUR')

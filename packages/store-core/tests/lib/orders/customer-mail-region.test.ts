@@ -64,6 +64,8 @@ describe('orderMailVars in the store region', () => {
     const germany = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     const paris = { full_name: 'Cara Lee', address_line1: '5 Rue de Rivoli', city: 'Paris', state: '', postal_code: '75001', country: 'France', country_code: 'FR' }
     expect((await extraIn(germany, 'en', paris)).delivery_address).toBe('Cara Lee, 5 Rue de Rivoli, 75001 Paris, France')
+    // In the language its amounts and days are written in.
+    expect((await extraIn(germany, 'de', paris)).delivery_address).toBe('Cara Lee, 5 Rue de Rivoli, 75001 Paris, Frankreich')
     // No address (a digital order) names no country.
     expect((await extraIn(germany)).delivery_address).toBe('')
     const pune = { full_name: 'Asha Rao', address_line1: '1 MG Road', city: 'Pune', state: 'Maharashtra', postal_code: '411001', country: 'India', country_code: 'IN' }

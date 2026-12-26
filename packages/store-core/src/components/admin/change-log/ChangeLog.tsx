@@ -18,7 +18,7 @@ type Translator = ReturnType<typeof useTranslations>
 /** Amounts, times and column names the store's way. */
 function useShowFormat(): ShowFormat {
   const region = useStoreConfig().region
-  return { currency: region?.currency, timeZone: region?.timeZone, isIndia: region?.isIndia }
+  return { currency: region?.currency, timeZone: region?.timeZone, country: region?.country, isIndia: region?.isIndia }
 }
 
 // A record's change log: who changed what, and when. One component in four shapes, so each view page
@@ -163,8 +163,8 @@ export function ChangeEntry({ item, noun }: { item: ChangeItem; noun: string; la
         <ActorIcon actor={item.actor} size="sm" />
         <span title={item.actor.name} className="text-xs font-medium text-foreground truncate">{item.actor.name}</span>
       </span>
-      <span className="text-xs text-foreground-muted whitespace-nowrap sm:pt-0.5" title={`${formatWhen(item.at, false, fmt.timeZone)}${item.ip ? ` · ${item.ip}` : ''}`}>
-        {timeAgo(item.at, fmt.timeZone)}
+      <span className="text-xs text-foreground-muted whitespace-nowrap sm:pt-0.5" title={`${formatWhen(item.at, false, fmt.timeZone, fmt.country)}${item.ip ? ` · ${item.ip}` : ''}`}>
+        {timeAgo(item.at, fmt.timeZone, fmt.country)}
       </span>
       <div className="basis-full sm:basis-auto min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
         {rows.length === 0 || !parent || parent.action !== 'update' ? (
@@ -330,8 +330,8 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
                 <ActorIcon actor={i.actor} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-foreground break-words">{oneLine(t, i, noun, fmt)}</p>
-                  <p className="text-[11px] text-foreground-muted truncate" title={`${i.actor.name} · ${formatWhen(i.at, false, fmt.timeZone)}`}>
-                    {i.actor.name} · {timeAgo(i.at, fmt.timeZone)}
+                  <p className="text-[11px] text-foreground-muted truncate" title={`${i.actor.name} · ${formatWhen(i.at, false, fmt.timeZone, fmt.country)}`}>
+                    {i.actor.name} · {timeAgo(i.at, fmt.timeZone, fmt.country)}
                   </p>
                 </div>
               </li>

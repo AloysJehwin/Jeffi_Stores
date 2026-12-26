@@ -97,15 +97,14 @@ function PriceBreakdown({
   unitLabel,
 }: {
   currentPrice: number
-  requestedPrice: string
+  requestedPrice: number | null
   discountPct: string
   unitLabel?: string
 }) {
   const t = useTranslations('business.quoteButton')
   const fmt = useStoreFormatters()
-  const target = requestedPrice ? parseFloat(requestedPrice) : null
   const pct = discountPct ? parseFloat(discountPct) : null
-  const derived = target ?? (pct != null && pct > 0 && pct < 100 ? applyDiscount(currentPrice, pct) : null)
+  const derived = requestedPrice ?? (pct != null && pct > 0 && pct < 100 ? applyDiscount(currentPrice, pct) : null)
   const effectivePct = derived != null ? Math.round(((currentPrice - derived) / currentPrice) * 100) : null
   const saving = derived != null ? currentPrice - derived : null
   const minAllowed = applyDiscount(currentPrice, MAX_DISCOUNT_PCT)
@@ -255,7 +254,7 @@ export default function RequestQuoteButton({
   const t = useTranslations('business.quoteButton')
   const tc = useTranslations('common')
   const fmt = useStoreFormatters()
-  const { symbol } = useStoreCurrency()
+  const { symbol, read, typed } = useStoreCurrency()
   const { user } = useAuth()
   const { showToast } = useToast()
   const router = useRouter()
@@ -352,6 +351,11 @@ export default function RequestQuoteButton({
   }
 
   async function handleSubmit() {
+    const unread = fields.findIndex(f => f.requested_price.trim() && read(f.requested_price) === null)
+    if (unread >= 0) {
+      setActiveIdx(unread)
+      return showToast(t('badPrice', { item: items[unread].description, example: typed(1499.95) }), 'error')
+    }
     setLoading(true)
     try {
       const payload = {
@@ -359,10 +363,8 @@ export default function RequestQuoteButton({
         items: items.map((item, i) => {
           const f = fields[i]
           const resolved = resolveItemState(item, f)
-          let requested_price: number | null = null
-          if (f.requested_price) {
-            requested_price = parseFloat(f.requested_price)
-          } else if (f.discount_pct && resolved.currentPrice) {
+          let requested_price = read(f.requested_price)
+          if (requested_price == null && f.discount_pct && resolved.currentPrice) {
             requested_price = applyDiscount(resolved.currentPrice, parseFloat(f.discount_pct))
           }
           // enforce 30% cap — silently clamp; PriceBreakdown already warns the user
@@ -409,9 +411,8 @@ export default function RequestQuoteButton({
 
   const hasOverLimit = fields.some((f, i) => {
     const resolved = resolveItemState(items[i], f)
-    if (!resolved.currentPrice || !f.requested_price) return false
-    const target = parseFloat(f.requested_price)
-    if (isNaN(target)) return false
+    const target = read(f.requested_price)
+    if (!resolved.currentPrice || target == null) return false
     return target < applyDiscount(resolved.currentPrice, MAX_DISCOUNT_PCT)
   })
 
@@ -725,9 +726,8 @@ export default function RequestQuoteButton({
                                 {symbol}
                               </span>
                               <input
-                                type="number"
-                                min={0}
-                                step={0.01}
+                                type="text"
+                                inputMode="decimal"
                                 id={`${uid}-price`}
                                 value={activeField.requested_price}
                                 onChange={e => updateField(activeIdx, 'requested_price', e.target.value)}
@@ -763,7 +763,7 @@ export default function RequestQuoteButton({
                         {activeResolved.currentPrice != null && activeResolved.currentPrice > 0 && (
                           <PriceBreakdown
                             currentPrice={activeResolved.currentPrice}
-                            requestedPrice={activeField.requested_price}
+                            requestedPrice={read(activeField.requested_price)}
                             discountPct={activeField.discount_pct}
                             unitLabel={activeField.unit || undefined}
                           />

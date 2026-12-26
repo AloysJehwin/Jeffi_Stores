@@ -108,6 +108,17 @@ describe('RFQDetailClient', () => {
     expect(container.textContent).not.toMatch(/MRP|₹/)
   })
 
+  it("writes a message's time as the store's country does", async () => {
+    state.rfq = rfq({ status: 'negotiating' })
+    state.messages = [{ id: 'm1', sender: 'customer', message: 'Can you do 650?', counter_items: null, created_at: '2026-03-01T12:00:00Z' }]
+    const { unmount } = draw()
+    expect(await screen.findByText(/05:30 pm, 1 Mar/)).toBeInTheDocument()
+    unmount()
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    draw()
+    expect(await screen.findByText(/13:00, 1 Mar/)).toBeInTheDocument()
+  })
+
   it('shows not found when the RFQ cannot be loaded', async () => {
     state.rfq = null
     draw()

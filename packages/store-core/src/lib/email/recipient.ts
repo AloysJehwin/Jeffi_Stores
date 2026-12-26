@@ -14,8 +14,8 @@ import {
 import { getTranslator } from '@jeffi/i18n/load'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
-import { getAppRegion, regionFormatters } from '@/lib/i18n/store-formatters'
-import { INDIA_REGION, type StoreRegion } from '@/lib/region/store-region'
+import { getAppRegion, regionFormatters, type FormatRegion } from '@/lib/i18n/store-formatters'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export type MailRecipient = {
   /** customer: users; staff: admins; controller: controller_users; owner: owners; address: no account;
@@ -25,6 +25,8 @@ export type MailRecipient = {
   email?: string | null
   /** The saved language when the caller has already read it (null: never chose). Left out: looked up. */
   preferred?: string | null
+  /** The language of the page they asked from (pageLocale), for whoever has none saved: no account yet, never chose. */
+  page?: string | null
   /** Chosen for this one send. */
   override?: string | null
 }
@@ -33,8 +35,8 @@ export type MailLocale = {
   locale: Locale
   /** The store's default language: its storefront links carry no prefix. */
   defaultLocale: Locale
-  /** The currency and time zone it formats in: null for a platform mail (India's); left out, this app's region. */
-  region?: Pick<StoreRegion, 'currency' | 'timeZone'> | null
+  /** The currency, time zone and country it formats in: null for a platform mail (India's); left out, this app's region. */
+  region?: FormatRegion | null
 }
 
 export type Mail = MailLocale & {
@@ -101,7 +103,7 @@ export async function recipientLocale(r: MailRecipient): Promise<MailLocale> {
     platform ? DEFAULT_LOCALE : storeDefaultLocale(),
   ])
   return {
-    locale: resolveRecipientLocale({ override: r.override, preferred, storeDefault: platform ? null : defaultLocale }),
+    locale: resolveRecipientLocale({ override: r.override, preferred: preferred || r.page, storeDefault: platform ? null : defaultLocale }),
     defaultLocale,
     ...(platform ? { region: null } : {}),
   }

@@ -267,9 +267,9 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       ? [
           [addr.city, addr.state].filter(Boolean).join(', '),
           addr.postal_code ? t('packingSlip.pin', { code: addr.postal_code }) : '',
-          where === region.country ? '' : countryLine({ ...addr, country_code: where }),
+          where === region.country ? '' : countryLine({ ...addr, country_code: where }, text.locale),
         ].filter(Boolean)
-      : [localityLine({ ...addr, country_code: where }), countryLine({ ...addr, country_code: where })]
+      : [localityLine({ ...addr, country_code: where }), countryLine({ ...addr, country_code: where }, text.locale)]
   let addrContentH = 0
   if (addr) {
     addrContentH += 14 // name

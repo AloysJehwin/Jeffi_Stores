@@ -17,6 +17,7 @@ import { withApiErrors } from '@storefront/lib/api-messages'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { optOutFragments } from '@/lib/auth/marketing-opt-out'
+import { localeFragments, pageLocale } from '@/lib/i18n/page-locale'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
@@ -59,14 +60,15 @@ async function post(request: NextRequest) {
     }
 
     const optOut = optOutFragments(region.country)
+    const own = localeFragments(await pageLocale(request), 8)
     let user
     try {
       user = await queryOne<any>(
         `INSERT INTO users (email, first_name, last_name, phone, is_active, auth_provider, google_id,
-                            last_login, policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column})
-         VALUES ($1, $2, $3, $4, true, 'google', $5, NOW(), $6, NOW(), $7${optOut.value})
+                            last_login, policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column}${own.column})
+         VALUES ($1, $2, $3, $4, true, 'google', $5, NOW(), $6, NOW(), $7${optOut.value}${own.value})
          RETURNING *`,
-        [email, firstName, lastName || null, cleanedPhone, googleId, POLICY_VERSION, normalizedDob]
+        [email, firstName, lastName || null, cleanedPhone, googleId, POLICY_VERSION, normalizedDob, ...own.params]
       )
     } catch (err: any) {
       if (err?.code === '23505') {

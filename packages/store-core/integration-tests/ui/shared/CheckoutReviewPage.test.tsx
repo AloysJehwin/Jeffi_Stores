@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { readerLocale } from '../../../tests/helpers/next-intl'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...r }: any) => (
@@ -50,6 +51,8 @@ const cartItem = {
   products: { name: 'Cordless Drill', sku: 'DR-1', base_price: 1000, mrp: 1200, gst_percentage: 18, product_images: [], is_cod_allowed: true },
 }
 const ok = (data: unknown) => ({ ok: true, status: 200, json: async () => data })
+
+afterEach(() => readerLocale())
 
 describe('CheckoutReviewPage', () => {
   let fetchMock: ReturnType<typeof vi.fn<(...a: any[]) => any>>
@@ -249,6 +252,17 @@ describe('CheckoutReviewPage', () => {
     expect(locality.nextElementSibling).toHaveTextContent('Phone: 9800000000')
     expect(screen.getByText('Price inclusive of all taxes')).toBeInTheDocument()
     expect(screen.getByText('Orders placed before 5 PM are dispatched the same day')).toBeInTheDocument()
+  })
+
+  it("names the country of an address in the reader's language", async () => {
+    region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const berlin = { ...address, id: 'a2', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url === '/api/user/addresses' ? ok({ addresses: [berlin] }) : base(url, init)))
+    readerLocale('de')
+    render(<CheckoutReviewPage />)
+    const locality = await screen.findByText('10115 Berlin')
+    expect(locality.closest('p')!.nextElementSibling).toHaveTextContent('Deutschland')
   })
 
   it('writes a German address in its own order with its country, and drops the all-taxes note, in a German store', async () => {

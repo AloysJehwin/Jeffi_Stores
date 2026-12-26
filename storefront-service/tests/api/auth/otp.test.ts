@@ -44,10 +44,10 @@ import { sendOTPWhatsApp } from '@/lib/shared/whatsapp'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-function sendRequest(body: object) {
+function sendRequest(body: object, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/auth/send-otp', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
 }
@@ -200,7 +200,7 @@ describe('POST /api/auth/send-otp', () => {
       const res = await sendOtpPOST(sendRequest({ identifier: 'user@example.com', channel: 'sms' }) as any)
       expect(res.status).toBe(200)
       expect((await res.json()).channel).toBe('email')
-      expect(emailLib.sendOTPEmail).toHaveBeenCalledWith('user@example.com', '123456')
+      expect(emailLib.sendOTPEmail).toHaveBeenCalledWith('user@example.com', '123456', undefined, null)
       expect(sendOTPSMS).not.toHaveBeenCalled()
     })
 
@@ -214,6 +214,14 @@ describe('POST /api/auth/send-otp', () => {
       expect((await res.json()).error).toMatch(/choose email/i)
       expect(otpLib.storeOTP).not.toHaveBeenCalled()
       expect(sendOTPWhatsApp).not.toHaveBeenCalled()
+    })
+
+    it('names the language of the page, for whoever has none saved', async () => {
+      vi.mocked(db.queryOne).mockResolvedValue(null)
+      await sendOtpPOST(sendRequest({ email: 'new@example.com', isSignup: true }, { 'x-jeffi-locale': 'de' }) as any)
+      expect(emailLib.sendOTPEmail).toHaveBeenLastCalledWith('new@example.com', '123456', undefined, 'de')
+      await sendOtpPOST(sendRequest({ email: 'new@example.com', isSignup: true, userType: 'business' }, { 'accept-language': 'hi-IN' }) as any)
+      expect(emailLib.sendOTPEmail).toHaveBeenLastCalledWith('new@example.com', '123456', undefined, 'hi')
     })
 
     it('is kept under the door it was asked for', async () => {

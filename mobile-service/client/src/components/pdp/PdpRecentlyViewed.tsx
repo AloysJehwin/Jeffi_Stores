@@ -124,7 +124,7 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
               ) : null}
             </View>
             {isIndia ? <Text className="text-xs text-foreground-muted">{tr('price.inclTaxesShort')}</Text> : null}
-            <TaxNote className="text-xs text-foreground-muted" />
+            <TaxNote digital={shown.digital} className="text-xs text-foreground-muted" />
           </View>
         ) : null}
       </ModalSheet>

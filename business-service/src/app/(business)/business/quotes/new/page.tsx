@@ -21,7 +21,7 @@ const emptyItem = (): RFQItem => ({ description: '', quantity: 1, unit: 'Nos', r
 export default function NewRFQPage() {
   const t = useTranslations('business')
   const tc = useTranslations('common')
-  const { symbol } = useStoreCurrency()
+  const { symbol, read, typed } = useStoreCurrency()
   const router = useRouter()
   const [items, setItems] = useState<RFQItem[]>([emptyItem()])
   const [notes, setNotes] = useState('')
@@ -41,6 +41,11 @@ export default function NewRFQPage() {
       setError(t('quotes.new.needItem'))
       return
     }
+    const unread = validItems.find(i => i.requested_price.trim() && read(i.requested_price) === null)
+    if (unread) {
+      setError(t('quoteButton.badPrice', { item: unread.description.trim(), example: typed(1499.95) }))
+      return
+    }
     setError('')
     setSubmitting(true)
     const res = await fetch('/api/business/rfqs', {
@@ -52,7 +57,7 @@ export default function NewRFQPage() {
           description: item.description.trim(),
           quantity: Number(item.quantity) || 1,
           unit: item.unit,
-          requested_price: item.requested_price ? parseFloat(item.requested_price) : null,
+          requested_price: read(item.requested_price),
           notes: item.notes.trim() || null,
           position: i,
         })),
@@ -146,10 +151,8 @@ export default function NewRFQPage() {
                   </label>
                   <input
                     id={`rfq-price-${i}`}
-                    type="number"
+                    type="text"
                     inputMode="decimal"
-                    min={0}
-                    step={0.01}
                     value={item.requested_price}
                     onChange={e => updateItem(i, 'requested_price', e.target.value)}
                     placeholder={t('quotes.new.targetPlaceholder')}

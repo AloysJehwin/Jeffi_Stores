@@ -103,7 +103,7 @@ export default function AiEnrichmentCard() {
           </div>
           {on && status.changedBy && (
             <p className="text-xs text-foreground-muted">
-              {t('providers.enrichment.changed', { by: status.changedBy, at: status.changedAt ? new Date(status.changedAt).toLocaleString(intlTag('en'), { timeZone: zone }) : '' })}
+              {t('providers.enrichment.changed', { by: status.changedBy, at: status.changedAt ? new Date(status.changedAt).toLocaleString(intlTag('en', region?.country), { timeZone: zone }) : '' })}
             </p>
           )}
           {!canWrite && <p className="text-xs text-foreground-muted">{t('providers.enrichment.needsWrite')}</p>}

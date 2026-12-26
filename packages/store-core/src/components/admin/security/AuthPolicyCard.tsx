@@ -48,7 +48,7 @@ export default function AuthPolicyCard({
   onSaved?: (policy: AuthPolicy) => void
 }) {
   const t = useTranslations('admin.kit')
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const [saved, setSaved] = useState<AuthPolicy>(policy)
   const [draft, setDraft] = useState<AuthPolicy>(policy)
   const [changedAt, setChangedAt] = useState<string | null>(updatedAt)
@@ -102,7 +102,7 @@ export default function AuthPolicyCard({
   return (
     <Card
       title={t('authPolicy.title')}
-      hint={`${t('authPolicy.hint')} ${changedAt ? t('authPolicy.lastChanged', { date: when(changedAt, timeZone) }) : t('authPolicy.defaults')}`}
+      hint={`${t('authPolicy.hint')} ${changedAt ? t('authPolicy.lastChanged', { date: when(changedAt, region) }) : t('authPolicy.defaults')}`}
     >
       <div className="space-y-5 max-md:space-y-4">
         {error && (

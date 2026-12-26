@@ -23,7 +23,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
-  const tz = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const [status, setStatus] = useState<StatusFilter>('all')
   const [source, setSource] = useState<SourceFilter>('all')
   const [open, setOpen] = useState<string | null>(null)
@@ -124,7 +124,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
                           {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                         </button>
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap text-foreground-muted">{when(j.created_at, tz)}</td>
+                      <td className="px-2 py-2 whitespace-nowrap text-foreground-muted">{when(j.created_at, region)}</td>
                       <td className="px-2 py-2">
                         <span className="inline-flex items-center gap-1">
                           {sourceLabel(j.source, t)}
@@ -177,7 +177,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
 
 function JobCard({ j, expanded, onToggle }: { j: ImportJob; expanded: boolean; onToggle: () => void }) {
   const t = useTranslations('admin.core')
-  const tz = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const d = duration(j.created_at, j.finished_at, t)
   const Chevron = expanded ? ChevronDown : ChevronRight
   return (
@@ -186,7 +186,7 @@ function JobCard({ j, expanded, onToggle }: { j: ImportJob; expanded: boolean; o
         <span className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
             <Chevron className="h-4 w-4 shrink-0 text-foreground-muted" />
-            {when(j.created_at, tz)}
+            {when(j.created_at, region)}
           </span>
           <JobBadge status={j.status} errors={j.error_count} />
         </span>

@@ -99,6 +99,11 @@ describe('ProductPageProvider (context contract)', () => {
     expect(purchaseInputs[0]).toMatchObject({ productId: 'p1', productName: 'Camera', sku: 'CAM1' })
   })
 
+  it('tells the price whether the product is delivered, also while the switch for digital products is off', () => {
+    for (const is_digital of [false, true]) render(<ProductPageProvider product={{ ...product, is_digital }}><Probe /></ProductPageProvider>)
+    expect(purchaseInputs.map(p => [p.digital, p.delivered])).toEqual([[false, true], [false, false]])
+  })
+
   it('asks a signed-out visitor to sign in before saving, and nobody while it is not known who is signed in', async () => {
     const heart = () => {
       const { unmount } = render(

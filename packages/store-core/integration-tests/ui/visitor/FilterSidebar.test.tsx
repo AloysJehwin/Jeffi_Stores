@@ -1,9 +1,17 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { defaultsForCountry } from '@jeffi/i18n'
+import { readerLocale } from '../../../tests/helpers/next-intl'
 
 const push = vi.fn()
 let params = new URLSearchParams()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => params }))
+
+const store = vi.hoisted(() => ({ region: undefined as unknown }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/contexts/StoreConfigContext')>()),
+  useStoreConfig: () => ({ region: store.region }),
+}))
 
 import FilterSidebar from '@/components/visitor/FilterSidebar'
 
@@ -27,6 +35,10 @@ describe('FilterSidebar', () => {
     push.mockReset()
     params = new URLSearchParams()
     localStorage.clear()
+  })
+  afterEach(() => {
+    store.region = undefined
+    readerLocale()
   })
 
   it('shows the price bounds, availability counts, the on-sale chip and no Clear all by default', () => {
@@ -86,6 +98,16 @@ describe('FilterSidebar', () => {
     render(<FilterSidebar facets={facets()} />)
     expect(screen.getByRole('button', { name: '₹10,000+' }).className).toContain('border-accent-500')
     expect(screen.getByRole('button', { name: 'Under ₹500' }).className).not.toContain('border-accent-500')
+  })
+
+  it('writes the last price band of a store abroad in words', () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    readerLocale('de')
+    render(<FilterSidebar facets={facets({ priceMin: 40, priceMax: 9999 })} />)
+    expect(screen.getByRole('button', { name: /^1\.000\s€ – 5\.000\s€$/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^From 5\.000\s€$/ }))
+    expect(qs().get('minPrice')).toBe('5000')
+    expect(qs().has('maxPrice')).toBe(false)
   })
 
   it('In Stock toggles inStock=1, and the "include out of stock" row reflects the inverse', () => {

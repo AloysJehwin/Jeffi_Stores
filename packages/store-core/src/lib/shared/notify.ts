@@ -64,7 +64,7 @@ function pushOrder(userId: string | null, orderNumber: string, type: string, eve
     // Same-day / next-day orders repeat their promise while it is still ahead.
     const speed = order?.delivery_speed
     if ((event === 'confirmed' || event === 'shipped') && order?.delivery_promise_at && (speed === 'same_day' || speed === 'next_day')) {
-      const when = formatDate(order.delivery_promise_at, locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region.timeZone)
+      const when = formatDate(order.delivery_promise_at, locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region.timeZone, region.country)
       body = `${body} ${t('push.order.promise', { speed: speed === 'same_day' ? t('push.order.speedSameDay') : t('push.order.speedNextDay'), when })}`
     }
     await notifyPush(userId, {

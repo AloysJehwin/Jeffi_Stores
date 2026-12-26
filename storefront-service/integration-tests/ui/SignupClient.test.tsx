@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { ReactNode } from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 let params = new URLSearchParams()
@@ -27,7 +28,9 @@ vi.mock('@/components/visitor/PhoneVerifyModal', () => ({
 }))
 vi.mock('@/components/visitor/skeletons/auth', () => ({ StoreAuthSkeleton: () => <div>skeleton</div> }))
 vi.mock('@/components/ui/DatePicker', () => ({
-  default: ({ value, onChange }: any) => <input aria-label="Date of birth" value={value} onChange={e => onChange(e.target.value)} />,
+  default: ({ value, onChange, showFormat }: any) => (
+    <input aria-label="Date of birth" placeholder={showFormat ? 'how a date is written' : ''} value={value} onChange={e => onChange(e.target.value)} />
+  ),
 }))
 vi.mock('@/components/auth/OAuthEmailField', () => ({
   default: ({ email, onEmail, onVerified }: any) => (
@@ -47,6 +50,7 @@ vi.mock('@/components/auth/SocialSignInButtons', () => ({
 }))
 
 import SignupClient from '@storefront/app/(auth)/signup/SignupClient'
+import { LocaleRoutingProvider } from '@/components/i18n/LocaleRouting'
 import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
@@ -84,11 +88,23 @@ describe('SignupClient', () => {
     expect(screen.getByRole('heading', { name: 'Create Account' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Login here' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign up with Google' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Date of birth')).toHaveAttribute('placeholder', 'how a date is written')
   })
 
   it('drops the heading when bare', () => {
     render(<SignupClient bare />)
     expect(screen.queryByRole('heading', { name: 'Create Account' })).not.toBeInTheDocument()
+  })
+
+  it('puts the language row of a designed page on its own light ground on phones', () => {
+    const page = (node: ReactNode) =>
+      render(<LocaleRoutingProvider value={{ locale: 'en', defaultLocale: 'en', enabled: ['en', 'de'], prefixed: true }}>{node}</LocaleRoutingProvider>)
+    const row = () => screen.getByText('Language').parentElement!.parentElement!
+    const designed = page(<SignupClient embedded bare />)
+    expect(row()).toHaveClass('max-sm:bg-surface', 'text-foreground-secondary')
+    designed.unmount()
+    page(<SignupClient />)
+    expect(row()).not.toHaveClass('max-sm:bg-surface')
   })
 
   it('mentions the friend who referred the visitor', async () => {
@@ -284,6 +300,7 @@ describe('SignupClient', () => {
     expect(screen.getByLabelText('Email Address')).toBeDisabled()
     const go1 = screen.getByRole('button', { name: 'Continue' })
     expect(go1).toBeDisabled()
+    expect(screen.getByLabelText('Date of birth')).toHaveAttribute('placeholder', 'how a date is written')
     field('First Name *', 'Gita')
     field(/Mobile Number/, '9876543210')
     field('Date of birth', '1990-05-17')

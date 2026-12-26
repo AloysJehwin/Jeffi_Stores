@@ -27,7 +27,8 @@ const money = (v: number, currency?: string) => signed(Math.round(v), currency)
 /** One compose (all its networks) with per-post actions. */
 export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange: () => void }) {
   const t = useTranslations('admin.marketing')
-  const { currency, timeZone } = useStoreConfig().region ?? {}
+  const region = useStoreConfig().region
+  const currency = region?.currency
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const canPromote = useCanWrite('meta_ads_campaigns') && canWrite
@@ -59,7 +60,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
       const ahead = saved && new Date(saved.scheduled_at) > new Date()
       const done = {
         publish: t('socialPosts.post.posted'),
-        retry: ahead ? t('socialPosts.post.queuedAgainFor', { time: when(saved.scheduled_at, timeZone) }) : t('socialPosts.post.queuedAgain'),
+        retry: ahead ? t('socialPosts.post.queuedAgainFor', { time: when(saved.scheduled_at, region) }) : t('socialPosts.post.queuedAgain'),
         cancel: tc('status.cancelled'),
         schedule: t('socialPosts.post.scheduled'),
       }
@@ -95,7 +96,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
           <p className="text-sm text-foreground line-clamp-2 whitespace-pre-line break-words" title={head.caption || undefined}>{head.caption || <span className="text-foreground-muted">{t('socialPosts.calendar.captionFromProduct')}</span>}</p>
           {head.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate" title={head.hashtags}>{head.hashtags}</p>}
           <p className="text-xs text-foreground-muted mt-0.5">
-            {when(head.scheduled_at, timeZone)}
+            {when(head.scheduled_at, region)}
             {head.source && head.source !== 'manual' ? ` - ${head.source}` : ''}
           </p>
         </div>
@@ -179,7 +180,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
               {p.last_error && (p.status === 'failed' || (p.status === 'pending' && p.attempts > 0)) && (
                 <p className="text-xs text-red-500 break-words">
                   {p.last_error}
-                  {p.status === 'pending' && p.next_attempt_at ? ` - ${t('socialPosts.post.retryAt', { attempt: p.attempts + 1, time: when(p.next_attempt_at, timeZone) })}` : ''}
+                  {p.status === 'pending' && p.next_attempt_at ? ` - ${t('socialPosts.post.retryAt', { attempt: p.attempts + 1, time: when(p.next_attempt_at, region) })}` : ''}
                 </p>
               )}
               {editing === p.id && (

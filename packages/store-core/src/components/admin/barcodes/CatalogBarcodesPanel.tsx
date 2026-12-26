@@ -87,7 +87,7 @@ function Loading() {
 export default function CatalogBarcodesPanel() {
   const t = useTranslations('admin.commerce')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const canWrite = useCanWrite('products:write')
   const toast = useActionToast()
   const [data, setData] = useState<Payload | null>(null)
@@ -202,7 +202,7 @@ export default function CatalogBarcodesPanel() {
                 <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
                   <Badge tone={TONE[run.status]}>{t(`barcodes.run.status.${run.status}`)}</Badge>
                   <Badge tone={run.mode === 'dry_run' ? 'muted' : 'blue'}>{t(run.mode === 'dry_run' ? 'barcodes.run.modeDry' : 'barcodes.run.modeApply')}</Badge>
-                  <span>{formatDate(run.finishedAt ?? run.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' }, timeZone)}</span>
+                  <span>{formatDate(run.finishedAt ?? run.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' }, region?.timeZone, region?.country)}</span>
                 </div>
               )}
             </div>

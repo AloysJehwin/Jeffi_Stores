@@ -21,8 +21,8 @@ import { birthDateOptional } from '@/lib/auth/signup-dob'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { IntlAddressFields } from '@/components/shared/AccountAddressForm'
-import { addressFormat } from '@/lib/shared/address-formats'
-import { countryLine, localityLine } from '@/lib/site/address-lines'
+import { addressFormat, countryNameFor } from '@/lib/shared/address-formats'
+import { localityLine } from '@/lib/site/address-lines'
 import { indianMobileDigits, toE164 } from '@/lib/shared/phone'
 import PhoneInput from '@/components/shared/PhoneInput'
 
@@ -195,7 +195,7 @@ function BusinessSignUpPage() {
   const buildBusinessAddress = () =>
     (isIndia
       ? [addressLine1, locality, landmark, city, addrState, pinCode]
-      : [addressLine1, addressLine2, localityLine({ city, state: addrState, postal_code: pinCode, country_code: country }), countryLine({ country_code: country })]
+      : [addressLine1, addressLine2, localityLine({ city, state: addrState, postal_code: pinCode, country_code: country }), countryNameFor(country)]
     )
       .map(s => s.trim())
       .filter(Boolean)

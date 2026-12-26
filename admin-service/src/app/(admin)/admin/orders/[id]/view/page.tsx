@@ -76,7 +76,7 @@ import { MANUAL_SHIPPABLE, hasManualTracking, listTrackingUpdates } from '@/lib/
 import { autoTracking } from '@/lib/shipping/aggregators/tracker'
 import Ship24Status from '@/components/admin/integrations/Ship24Status'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { townLine } from '@/lib/site/address-lines'
+import { countryLine, townLine } from '@/lib/site/address-lines'
 import { isEuropeanStore } from '@/lib/legals/europe'
 import { TaxRows } from '@/components/shared/CheckoutTax'
 import { orderTax } from '@/lib/shared/order-tax'
@@ -1024,7 +1024,7 @@ export default async function OrderDetailsPage({
                   <p>
                     <bdi>{townLine(order.billing_address, region.country)}</bdi>
                   </p>
-                  <p>{order.billing_address.country || 'India'}</p>
+                  <p>{india ? order.billing_address.country || 'India' : countryLine(order.billing_address, locale, region.country)}</p>
                   {order.billing_address.phone && (
                     <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.billing_address.phone.replace(/^\+91|^91/, '')}` : ltrText(order.billing_address.phone, locale) })}</p>
                   )}
@@ -1046,7 +1046,7 @@ export default async function OrderDetailsPage({
                   <p>
                     <bdi>{townLine(order.shipping_address, region.country)}</bdi>
                   </p>
-                  <p>{order.shipping_address.country || 'India'}</p>
+                  <p>{india ? order.shipping_address.country || 'India' : countryLine(order.shipping_address, locale, region.country)}</p>
                   {order.shipping_address.phone && (
                     <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.shipping_address.phone.replace(/^\+91|^91/, '')}` : ltrText(order.shipping_address.phone, locale) })}</p>
                   )}

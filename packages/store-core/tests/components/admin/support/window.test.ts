@@ -26,5 +26,7 @@ describe('waStatus', () => {
     const ends = new Date(now + H).toISOString()
     expect(waStatus(ends, now).window).not.toMatch(/tomorrow$/)
     expect(waStatus(ends, now, undefined, 'Europe/Berlin').window).toMatch(/^Reply window open until 12:30.*tomorrow$/)
+    // As the store's country writes a time.
+    expect(waStatus(ends, now, undefined, 'Europe/Berlin', 'DE').window).toBe('Reply window open until 00:30 tomorrow')
   })
 })

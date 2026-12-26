@@ -478,7 +478,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                     )}
                     {((mrp && mrp > price) || mrpDiscount > 0 || badges.priceDrop) && <PriorPriceNote prior={priorOf(item.products)} className="mb-1" />}
                     {india && <p className="text-[11px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>}
-                    <TaxNote className="text-[11px] text-foreground-muted mb-3" />
+                    <TaxNote digital={isDigital} className="text-[11px] text-foreground-muted mb-3" />
 
                     <div className="flex items-center justify-between mb-3">
                       <span className={`text-xs font-medium ${isInStock ? 'text-green-600' : 'text-red-600'}`}>

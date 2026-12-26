@@ -46,6 +46,22 @@ describe('BankTransferClient', () => {
     expect(body.getAll('files')).toHaveLength(1)
   })
 
+  it('takes an amount with a comma', async () => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
+    render(screenFor())
+    const field = (await screen.findByLabelText('Amount transferred')) as HTMLInputElement
+    expect(field.value).toBe('1234.50')
+    fireEvent.change(screen.getByLabelText('Add files'), { target: { files: [new File(['x'], 'receipt.pdf', { type: 'application/pdf' })] } })
+    fireEvent.change(screen.getByLabelText('UTR / reference number'), { target: { value: 'UTR123456789' } })
+    fireEvent.change(field, { target: { value: '1.234' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit proof' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Enter the amount you transferred.')
+    fireEvent.change(field, { target: { value: '1,234.50' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit proof' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(true))
+    expect((fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body as FormData).get('amount')).toBe('1234.50')
+  })
+
   it('asks for a file before sending', async () => {
     fetchMock.mockResolvedValue(json(true, view))
     render(screenFor())

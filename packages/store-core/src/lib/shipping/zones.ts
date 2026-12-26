@@ -154,6 +154,10 @@ export function zoneCharge(zone: ShippingZone, parcel: { weightGrams: number; su
   return { charge: roundStoreMoney(Math.max(0, price), parcel.currency), free: false }
 }
 
+/** Whether any delivery the store offers costs the buyer something, free above a subtotal or not. */
+export const chargesForDelivery = (zones: readonly ShippingZone[]): boolean =>
+  zones.some(z => z.isActive && (z.weightBands.length ? z.weightBands.some(b => b.price > 0) : z.baseRate > 0))
+
 /** Whether a delivery crosses a customs border, so the buyer may owe import duties on arrival (DAP): another country,
  *  unless both are in the EU. */
 export function crossesCustoms(storeCountry: string, destination: string): boolean {

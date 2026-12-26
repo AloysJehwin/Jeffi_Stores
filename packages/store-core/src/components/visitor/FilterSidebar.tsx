@@ -7,7 +7,7 @@ import { filterOn } from '@jeffi/api-contracts/src/product-sort'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
 import { countryName } from '@/components/visitor/pdp/spec-groups'
-import { bandAmount, priceCuts } from './prices'
+import { bandAmount, openBand, priceCuts } from './prices'
 import { useShopperPrices } from './useShopperPrices'
 
 // `label` is the value in the shopper's language; filters and URLs use `value`.
@@ -48,13 +48,13 @@ type PricePreset = { label: string | null; min: number | null; max: number | nul
 
 // One band below the first cut, one between each pair and one above the last; a null label reads "Under {max}",
 // translated at render.
-function pricePresets(cuts: number[], amount: (n: number) => string): PricePreset[] {
+function pricePresets(cuts: number[], amount: (n: number) => string, above: (bound: string) => string): PricePreset[] {
   if (!cuts.length) return []
   const last = cuts[cuts.length - 1]
   return [
     { label: null, min: null, max: cuts[0] },
     ...cuts.slice(1).map((max, i) => ({ label: `${amount(cuts[i])} – ${amount(max)}`, min: cuts[i], max })),
-    { label: `${amount(last)}+`, min: last, max: null },
+    { label: above(amount(last)), min: last, max: null },
   ]
 }
 
@@ -144,9 +144,14 @@ export default function FilterSidebar({
   const router = useLocaleRouter()
   const searchParams = useSearchParams()
   const t = useTranslations('storefront.listing')
+  const ts = useTranslations('storefront.search')
   const locale = useLocale()
   const prices = useShopperPrices()
-  const presets = pricePresets(priceCuts(facets.priceMin, facets.priceMax, prices.currency), n => bandAmount(n, prices.currency, locale))
+  const presets = pricePresets(
+    priceCuts(facets.priceMin, facets.priceMax, prices.currency),
+    n => bandAmount(n, prices.currency, locale),
+    bound => openBand(bound, prices.currency, price => ts('fromPrice', { price })),
+  )
 
   // Price inputs
   const currentMinPrice = searchParams.get('minPrice') || ''

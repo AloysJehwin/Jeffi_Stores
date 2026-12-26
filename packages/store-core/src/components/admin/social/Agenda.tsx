@@ -32,7 +32,7 @@ export default function Agenda({
 }) {
   const t = useTranslations('admin.marketing')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const [open, setOpen] = useState<string | null>(null)
   const now = new Date()
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -76,7 +76,7 @@ export default function Agenda({
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
                               <span className="font-medium tabular-nums text-foreground">
-                                {formatDate(head.scheduled_at, locale, { hour: '2-digit', minute: '2-digit' }, timeZone)}
+                                {formatDate(head.scheduled_at, locale, { hour: '2-digit', minute: '2-digit' }, region?.timeZone, region?.country)}
                               </span>
                               <Badge tone={STATUS_TONE[head.status]}>{statusLabel(t, head.status)}</Badge>
                               <span>{g.map(p => label(p.platform)).join(', ')}</span>

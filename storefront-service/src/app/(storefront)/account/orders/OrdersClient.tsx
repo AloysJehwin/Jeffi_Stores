@@ -513,7 +513,7 @@ export default function OrdersPage() {
                                   )}
                                 </bdi>
                               </p>
-                              {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses)}</p>}
+                              {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses, locale)}</p>}
                             </div>
                           </div>
                         )}

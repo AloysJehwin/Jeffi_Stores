@@ -2,8 +2,9 @@
 
 import { useState, useRef, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { DATE_FORMAT, formatDate } from '@jeffi/i18n'
+import { DATE_FORMAT, calendarWeek, formatDate } from '@jeffi/i18n'
 import Popover from '@/components/ui/Popover'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface DateTimePickerProps {
@@ -20,7 +21,6 @@ interface DateTimePickerProps {
 }
 
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i)
-const DAY_INDEXES = Array.from({ length: 7 }, (_, i) => i)
 
 // Calendar names in the page's language. English short names are the first letters ("Sep", not Intl's "Sept").
 function monthName(month: number, locale: string, width: 'long' | 'short' = 'long'): string {
@@ -86,6 +86,7 @@ export default function DateTimePicker({
   const t = useTranslations('ui.datePicker')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const week = calendarWeek(useStoreConfig().region?.country)
   const parsed = parseDT(value)
   const today = new Date()
 
@@ -151,7 +152,7 @@ export default function DateTimePicker({
     } else setViewMonth(m => m + 1)
   }
 
-  const firstDay = new Date(viewYear, viewMonth, 1).getDay()
+  const firstDay = week.indexOf(new Date(viewYear, viewMonth, 1).getDay())
   const totalDays = daysInMonth(viewYear, viewMonth)
   const cells: (number | null)[] = Array(firstDay).fill(null)
   for (let d = 1; d <= totalDays; d++) cells.push(d)
@@ -226,7 +227,7 @@ export default function DateTimePicker({
                   </button>
                 </div>
                 <div className="grid grid-cols-7 mb-1">
-                  {DAY_INDEXES.map(d => (
+                  {week.map(d => (
                     <div key={d} className="text-center text-xs font-medium text-foreground-muted py-1">
                       {dayName(d, locale)}
                     </div>

@@ -7,8 +7,10 @@ import * as Haptics from 'expo-haptics'
 import { ChevronDown, X } from 'lucide-react-native'
 import { ChevronLeft, ChevronRight } from './dir-icons'
 import { useTranslations } from 'use-intl'
+import { calendarWeek } from '@jeffi/i18n'
 import { currentLocale } from '../i18n'
 import { calendarDate } from '../lib/format'
+import { useStoreRegion } from '../stores/regionStore'
 import { BottomSheet } from './BottomSheet'
 import { useMotion } from './motion'
 import { useTokens } from '../theme'
@@ -16,7 +18,7 @@ import { useTokens } from '../theme'
 // The app's date picker: a sheet with a day calendar plus month and year grids (the web DatePicker's
 // three views), in its own Modal so it also opens over other modals. Dates are YYYY-MM-DD strings.
 
-// Column headers, Sunday first. i18n-keys: mobile.ui.datePicker.weekdays.*
+// Column headers by getDay(). i18n-keys: mobile.ui.datePicker.weekdays.*
 const WEEK = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'] as const
 const CELL = 44
 const WEEK_ROW = 28
@@ -262,7 +264,8 @@ function DayGrid({
   const { animate } = useMotion()
   const tr = useTranslations('mobile.ui')
   const month = monthName(m)
-  const lead = new Date(Date.UTC(y, m, 1)).getUTCDay()
+  const week = calendarWeek(useStoreRegion().country)
+  const lead = week.indexOf(new Date(Date.UTC(y, m, 1)).getUTCDay())
   const cells: (number | null)[] = Array.from({ length: 42 }, (_, i) => {
     const d = i - lead + 1
     return d >= 1 && d <= daysIn(y, m) ? d : null
@@ -270,9 +273,9 @@ function DayGrid({
   return (
     <View>
       <View className="flex-row">
-        {WEEK.map(w => (
-          <Text key={w} className="flex-1 text-center text-xs font-semibold text-foreground-muted" style={{ lineHeight: WEEK_ROW }}>
-            {tr(`datePicker.weekdays.${w}`)}
+        {week.map(d => (
+          <Text key={d} className="flex-1 text-center text-xs font-semibold text-foreground-muted" style={{ lineHeight: WEEK_ROW }}>
+            {tr(`datePicker.weekdays.${WEEK[d]}`)}
           </Text>
         ))}
       </View>

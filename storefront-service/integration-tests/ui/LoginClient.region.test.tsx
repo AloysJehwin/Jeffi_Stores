@@ -32,6 +32,12 @@ describe('login identifier hint by store region', () => {
     expect(screen.getByLabelText('Email or Mobile Number')).toHaveAttribute('placeholder', 'your@email.com or 10-digit number')
   })
 
+  // 260 px at 13 px in the longest language (French), 264 px of room on a phone 360 px wide.
+  it('writes the hint smaller on phones, where the longer languages were cut', () => {
+    render(<LoginClient />)
+    expect(screen.getByLabelText('Email or Mobile Number')).toHaveClass('max-md:placeholder:text-[13px]', 'placeholder-shown:text-ellipsis')
+  })
+
   it('a German store asks for any phone number', () => {
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     render(<LoginClient />)

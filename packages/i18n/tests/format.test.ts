@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
-  createFormatters, formatDate, formatList, formatMoney, formatNumber, formatPercent, formatRelativeTime, pluralCategory,
-  ibanIn, shownAccount,
+  LOCALES, createFormatters, dateHint, formatDate, formatList, formatMoney, formatNumber, formatPercent, formatRelativeTime, pluralCategory,
+  ibanIn, intlTag, shownAccount,
 } from '../src'
 
 // 20:45 UTC is the next day in India.
@@ -24,6 +24,20 @@ describe('formatters', () => {
     expect(formatDate('not a date')).toBe('')
   })
 
+  it("shows how a date is written in the reader's letters and order", () => {
+    const hints = Object.fromEntries(LOCALES.map(l => [l, dateHint(l)]))
+    expect(hints).toMatchObject({ de: 'TT.MM.JJJJ', fr: 'jj/mm/aaaa', es: 'dd/mm/aaaa', pt: 'dd/mm/aaaa', id: 'hh/bb/tttt' })
+    // English, and the languages with letters of their own.
+    for (const l of ['en', 'hi', 'ta', 'te', 'kn', 'ml', 'mr', 'bn', 'gu', 'ar']) expect(hints[l], l).toBe('dd/mm/yyyy')
+    expect(dateHint()).toBe('dd/mm/yyyy')
+  })
+
+  it('keeps the English hint in a browser that cannot name the fields', () => {
+    const names = vi.spyOn(Intl, 'DisplayNames').mockImplementation(function () { throw new RangeError('type') })
+    expect(dateHint('de')).toBe('dd/mm/yyyy')
+    names.mockRestore()
+  })
+
   it('prints a calendar day as that day in every zone', () => {
     for (const timeZone of ['America/New_York', 'Europe/Berlin', 'Asia/Kolkata', 'Pacific/Auckland']) {
       const f = createFormatters('en', { timeZone })
@@ -33,6 +47,23 @@ describe('formatters', () => {
     // A moment follows the zone, midnight UTC included; so does a day printed with a time.
     expect(createFormatters('en', { timeZone: 'America/New_York' }).date('2026-12-28T00:00:00.000Z')).toBe('27 Dec 2026')
     expect(createFormatters('en').time('2026-12-28')).toContain('5:30')
+  })
+
+  it("writes English as the store's country does, and India's as it always was", () => {
+    // 07:06 in Berlin. Some browsers put a narrow space before am and pm.
+    const when = (country?: string, locale = 'en') =>
+      createFormatters(locale, { timeZone: 'Europe/Berlin', country }).dateTime('2026-12-26T06:06:00Z').replace(/\s/g, ' ')
+    for (const country of ['DE', 'FR', 'GB', 'NL', 'BR', 'JP']) expect(when(country), country).toBe('26 Dec 2026, 07:06')
+    // Australia, and two countries on am and pm that have no English of their own in Intl.
+    for (const country of ['AU', 'SA', 'KR']) expect(when(country), country).toBe('26 Dec 2026, 7:06 am')
+    expect(when('US')).toBe('Dec 26, 2026, 7:06 AM')
+    for (const country of ['IN', undefined]) expect(when(country)).toBe('26 Dec 2026, 7:06 am')
+    // Every other language keeps its own way, whatever the country.
+    for (const country of ['DE', 'US', 'IN', undefined]) {
+      expect(when(country, 'de')).toBe('26. Dez. 2026, 07:06')
+      expect(when(country, 'hi')).toMatch(/^26 दिस॰ 2026, 7:06 am$/)
+    }
+    expect(['de', 'IN', '?', 'Germany'].map(country => intlTag('en', country))).toEqual(['en-GB', 'en-IN', 'en-GB', 'en-GB'])
   })
 
   it('writes relative time in the largest sensible unit', () => {

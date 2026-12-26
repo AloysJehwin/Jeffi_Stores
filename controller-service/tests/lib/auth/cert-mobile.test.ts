@@ -112,7 +112,7 @@ describe('mailCertDownloaded', () => {
     expect(sendAuditedMail).toHaveBeenCalledTimes(1)
     const sent = vi.mocked(sendAuditedMail).mock.calls[0][0] as any
     expect(sent).toMatchObject({ to: 'anna@acme.de', subject: 'Your admin certificate for Acme GmbH was downloaded', templateName: 'admin_cert_downloaded' })
-    const berlin = formatDate(at, 'en', WHEN, 'Europe/Berlin')
+    const berlin = formatDate(at, 'en', WHEN, 'Europe/Berlin', 'DE')
     expect(berlin).not.toBe(formatDate(at, 'en', WHEN, 'Asia/Kolkata'))
     expect(sent.text).toContain(berlin)
     expect(sent.html).toContain('Acme GmbH')

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { DriveFolder } from '@/lib/drive/types'
 import type { SyncLink, TransferResult, WorkspaceFeature } from '@/lib/google-workspace/types'
 import { googleApi, useWorkspaceStatus } from './api'
@@ -13,13 +14,14 @@ import { ConnectDialog, ReportDialog, type Report } from './dialogs'
 import GoogleFolderPicker from './GoogleFolderPicker'
 import { useGoogleSummary } from './summary'
 
-const when = (iso: string, locale: string) => new Date(iso).toLocaleString(intlTag(locale), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const when = (iso: string, locale: string, country?: string) => new Date(iso).toLocaleString(intlTag(locale, country), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const small = 'control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50'
 
 /** The Google actions on our own folders and files: save a copy, link a folder, sync it. */
 export function useDriveGoogle({ here, canWrite, onChanged }: { here: DriveFolder | null; canWrite: boolean; onChanged: () => void }) {
   const t = useTranslations('admin.kit')
   const locale = useLocale()
+  const country = useStoreConfig().region?.country
   const { transferSummary, syncSummary } = useGoogleSummary()
   const status = useWorkspaceStatus(canWrite)
   const toast = useActionToast()
@@ -95,7 +97,7 @@ export function useDriveGoogle({ here, canWrite, onChanged }: { here: DriveFolde
         {t.rich('drive.google.linkedTo', { name: link.googleFolderName, strong: chunks => <strong className="break-all text-foreground">{chunks}</strong> })}
         <span className="text-foreground-muted">
           {' '}
-          {link.lastSyncedAt ? t('drive.google.syncedAt', { time: when(link.lastSyncedAt, locale) }) : t('drive.google.notSynced')}
+          {link.lastSyncedAt ? t('drive.google.syncedAt', { time: when(link.lastSyncedAt, locale, country) }) : t('drive.google.notSynced')}
         </span>
       </span>
       {enabled && here && here.access !== 'view' && (

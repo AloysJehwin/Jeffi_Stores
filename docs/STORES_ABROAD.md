@@ -32,7 +32,11 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 ## Money, days and words
 
 - Money is shown through the formatters above and rounded with `roundStoreMoney` (`packages/store-core/src/lib/orders/store-money.ts`). Amounts for a payment provider go through `toMinorUnits`. `npm run check:store-money` refuses a new `₹`, `INR` or `en-IN`.
+- An amount somebody types is read with `readTypedAmount` ("913,20" and "1,234.50" alike; null means ask again) and a field is filled with `typedAmount`, both in `packages/i18n/src/amount.ts`.
 - A day is the store's own day: `store_tz()` in SQL, the helpers in `packages/i18n/src/tz.ts` in code. `npm run check:store-time` refuses a new Indian time zone.
+- English outside India is written as the store's country writes it: "26 Dec 2026, 07:06" in Germany, "Dec 26, 2026, 7:06 AM" in the US. The formatters above do it. A direct `formatDate()` or `intlTag('en')` takes `region.country` beside the time zone, and never `hour12`.
+- A calendar shows its weekdays in the order of `calendarWeek(country)` (`packages/i18n/src/countries.ts`). An empty date field that shows how a date is written takes `<DatePicker showFormat>` or `dateHint(locale)`, never a typed "dd/mm/yyyy".
+- An address is stored with its country in English ("Germany"). Show it with `countryLine(address, locale)` (`packages/store-core/src/lib/site/address-lines.ts`): "Deutschland" on the German pages.
 - What a file may still keep, with the reason, stands in `scripts/store-locale-allowlist/`. The lists only shrink.
 - The platform's own prices stay in rupees everywhere: `formatPlatformMoney()`.
 - English that reads differently abroad ("postal code", "tax ID") lives in `packages/i18n/messages/en/intl/<namespace>.json`, those keys alone.
@@ -59,6 +63,7 @@ Country, currency, time zone, tax regime, the month its financial year starts an
 - **Zones** (`shipping_zones`, `packages/store-core/src/lib/shipping/zones.ts`): countries or postcodes, a price or weight bands, days. The first zone that takes an address prices it; an address no zone takes isn't delivered to.
 - **Tracking:** links for foreign carriers in `manual-carriers.ts`; automatic updates with the store's own Ship24 key (`lib/shipping/aggregators/`).
 - **Tax:** `tax_regime` is `none` or `simple`. With `simple` the owner keeps rates per country and state (`tax_rates`, Settings → Taxes). We suggest usual rates (`lib/tax/rates.ts`); the owner confirms them. Orders, counter sales and quotations keep what they charged in `tax_lines`.
+- **Beside a price** stands what `priceNote` (`packages/i18n/src/store-region.ts`) says: that it holds the tax, or that checkout adds it. In Europe also that delivery is extra, linked to the shipping policy, while one active zone costs something (`deliveryIsExtra`, `lib/shipping/zones-load.ts`); never for digital products.
 
 ## Messages
 

@@ -7,7 +7,7 @@ import { ltrText } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { townLine } from '@/lib/site/address-lines'
+import { countryLine, townLine } from '@/lib/site/address-lines'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { TextArea } from '@/components/admin/kit/form'
@@ -81,7 +81,7 @@ function AddressCard({ title, address, highlight }: { title: string; address: Ad
           <p>
             <bdi>{townLine(address, home)}</bdi>
           </p>
-          {!india && address.country && <p>{address.country}</p>}
+          {!india && address.country && <p>{countryLine(address, locale)}</p>}
           <p>{t('orders.addressChange.phone', { phone: ltrText(address.phone, locale) })}</p>
         </div>
       ) : (

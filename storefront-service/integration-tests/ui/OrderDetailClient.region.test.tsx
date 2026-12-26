@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
+import { readerLocale } from '../../../packages/store-core/tests/helpers/next-intl'
 
 // The installed React has no `use`; the component reads its route params with it, so give it a pass-through.
 vi.mock('react', async () => {
@@ -69,6 +70,8 @@ const load = (o: any, ret: Record<string, unknown> = {}) => {
 }
 const mount = () => render(<OrderDetailClient params={{ id: 'o1' } as any} />)
 
+afterEach(() => readerLocale())
+
 describe('OrderDetailClient shipping address by country', () => {
   beforeEach(() => {
     store.region = INDIA_REGION
@@ -88,6 +91,15 @@ describe('OrderDetailClient shipping address by country', () => {
     expect((await screen.findAllByText('10115 Berlin')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Germany').length).toBeGreaterThan(0)
     expect(screen.queryByText(/Berlin,/)).not.toBeInTheDocument()
+  })
+
+  it("names the country in the reader's language", async () => {
+    readerLocale('de')
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    load(order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }))
+    mount()
+    expect((await screen.findAllByText('Deutschland')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Germany')).not.toBeInTheDocument()
   })
 
   it('names the tax a German order was charged, and adds it above the total where it came on top', async () => {

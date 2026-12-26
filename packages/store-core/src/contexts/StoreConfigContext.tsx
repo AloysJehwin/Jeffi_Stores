@@ -55,6 +55,8 @@ export interface StoreConfig {
   manualMethods?: PublicManualMethod[]
   /** Country, currency, time zone, tax regime and financial-year month: India's on the platform; absent reads India. */
   region?: ReturnsRegion
+  /** A store in Europe that can charge for delivery: its prices say that delivery is extra. */
+  deliveryExtra?: boolean
 }
 
 // The server (app/layout.tsx → getSiteControls) always supplies initialConfig from the
@@ -139,6 +141,7 @@ export function StoreConfigProvider({ children, initialConfig }: { children: Rea
             manualMethods: Array.isArray(data.manualMethods) ? data.manualMethods : prev.manualMethods,
             // The public answer doesn't say whether the admin hears of parcels on their way back; the page did.
             region: data.region && typeof data.region.currency === 'string' ? { ...data.region, ...(prev.region?.returnLegs ? { returnLegs: true } : {}) } : prev.region,
+            deliveryExtra: data.deliveryExtra ?? prev.deliveryExtra,
           }
           // Only replace state if something actually changed — avoids a needless
           // re-render (and any flicker) when SSR and the API agree.

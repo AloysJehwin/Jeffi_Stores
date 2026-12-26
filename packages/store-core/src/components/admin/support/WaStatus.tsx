@@ -16,8 +16,8 @@ function useWaStatus(expiresAt: string | null | undefined, t: T) {
     const timer = setInterval(() => setNow(Date.now()), 15_000)
     return () => clearInterval(timer)
   }, [])
-  const timeZone = useStoreConfig().region?.timeZone
-  return waStatus(expiresAt, now, t, timeZone)
+  const { timeZone, country } = useStoreConfig().region ?? {}
+  return waStatus(expiresAt, now, t, timeZone, country)
 }
 
 /** The avatar dot, only while they have just written. */

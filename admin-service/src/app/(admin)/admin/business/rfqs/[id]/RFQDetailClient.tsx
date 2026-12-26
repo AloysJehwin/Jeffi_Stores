@@ -97,7 +97,7 @@ function fmt2(n: number) {
 
 function fmtTime(iso: string, sf: Formatters) {
   return (
-    sf.date(iso, { hour: '2-digit', minute: '2-digit', hour12: true }) +
+    sf.date(iso, { hour: '2-digit', minute: '2-digit' }) +
     ', ' +
     sf.date(iso, { day: 'numeric', month: 'short' })
   )

@@ -14,6 +14,8 @@ describe('when', () => {
   it('shows the time for today and the date otherwise', () => {
     expect(when(new Date().toISOString())).toMatch(/\d{1,2}:\d{2}/)
     expect(when('2026-01-05T10:00:00Z')).toMatch(/5 Jan 2026/)
+    expect(when(new Date().toISOString(), 'en', 'DE')).toMatch(/^\d{2}:\d{2}$/)
+    expect(when('2026-01-05T10:00:00Z', 'en', 'US')).toBe('Jan 5, 2026')
   })
 })
 

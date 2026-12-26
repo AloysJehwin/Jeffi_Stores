@@ -337,7 +337,7 @@ export function DeliveryAddress({ c }: P) {
             )}
           </bdi>
         </p>
-        {country !== 'IN' && <p className="text-foreground-secondary">{countryLine(address)}</p>}
+        {country !== 'IN' && <p className="text-foreground-secondary">{countryLine(address, locale)}</p>}
         {address.phone && <p className="text-foreground-secondary mt-2">{t('parts.phone', { phone: ltrText(address.phone, locale) })}</p>}
       </div>
     </>

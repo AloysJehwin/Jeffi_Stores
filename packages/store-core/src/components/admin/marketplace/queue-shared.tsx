@@ -53,13 +53,13 @@ function span(t: T, ms: number): string {
 export function Countdown({ at, now }: { at: string | null; now: number }) {
   const t = useTranslations('admin.marketing')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   if (!at) return <span className="text-foreground-muted">-</span>
   const left = new Date(at).getTime() - now
   const late = left < 0
   const tight = !late && left < 2 * 3600_000
   return (
-    <span className={`tabular-nums text-xs font-medium ${late ? 'text-red-600 dark:text-red-400' : tight ? 'text-amber-700 dark:text-amber-400' : 'text-foreground'}`} title={formatDate(at, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }, timeZone)}>
+    <span className={`tabular-nums text-xs font-medium ${late ? 'text-red-600 dark:text-red-400' : tight ? 'text-amber-700 dark:text-amber-400' : 'text-foreground'}`} title={formatDate(at, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }, region?.timeZone, region?.country)}>
       {late ? t('marketplace.countdown.overdue', { time: span(t, left) }) : t('marketplace.countdown.left', { time: span(t, left) })}
     </span>
   )

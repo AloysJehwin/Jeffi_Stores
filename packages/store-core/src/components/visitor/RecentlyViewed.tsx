@@ -24,6 +24,7 @@ interface RecentProduct {
   prior?: ShownPrior | null
   brand?: string | null
   inStock?: boolean
+  digital?: boolean
   image: string | null
   categoryId?: string | null
   /** The owner's ribbon (ownerRibbon): replaces the offer labels; null hides them. */
@@ -277,7 +278,7 @@ export default function RecentlyViewed({
             {!!quickView.mrp && quickView.mrp > quickView.price && <PriorPriceNote prior={quickView.prior} className="-mt-3 mb-4" />}
 
             {india && <p className="text-xs text-foreground-muted mb-5">{t('card.inclTaxesShort')}</p>}
-            <TaxNote className="text-xs text-foreground-muted mb-5" />
+            <TaxNote digital={quickView.digital} className="text-xs text-foreground-muted mb-5" />
 
             <Link
               href={`${basePath}/${quickView.slug}`}

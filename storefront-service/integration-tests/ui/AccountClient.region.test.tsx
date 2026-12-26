@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
+import { readerLocale } from '../../../packages/store-core/tests/helpers/next-intl'
 
 // The default address reads in its own country's order: India keeps "City, State — PIN", Germany reads "10115 Berlin".
 const store = vi.hoisted(() => ({ region: undefined as any }))
@@ -31,6 +32,8 @@ const load = (defaultAddress: Record<string, any>) => {
 }
 const card = async () => (await screen.findByText('12 MG Road')).closest('p')!.parentElement as HTMLElement
 
+afterEach(() => readerLocale())
+
 describe('account home default address by country', () => {
   beforeEach(() => {
     store.region = INDIA_REGION
@@ -53,6 +56,14 @@ describe('account home default address by country', () => {
     const box = await card()
     expect(within(box).getByText('10115 Berlin')).toBeInTheDocument()
     expect(within(box).getByText('Germany')).toBeInTheDocument()
+  })
+
+  it("names the country in the reader's language", async () => {
+    readerLocale('de')
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    load({ city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' })
+    render(<AccountClient />)
+    expect(within(await card()).getByText('Deutschland')).toBeInTheDocument()
   })
 
   it('a store abroad asks how order updates go out, and offers the choice where it has a number', async () => {

@@ -85,12 +85,13 @@ const loadItems = (id: string) =>
 async function mailFormats() {
   const region = await getStoreRegion().catch(() => INDIA_REGION)
   const language = region.isIndia ? DEFAULT_LOCALE : ((await getStoreLocales().catch(() => null))?.defaultLocale ?? DEFAULT_LOCALE)
-  const formats = { currency: region.currency, timeZone: region.timeZone }
+  const formats = { currency: region.currency, timeZone: region.timeZone, country: region.country }
   const money = createFormatters(DEFAULT_LOCALE, formats)
   const dates = createFormatters(language, formats)
   const digits = currencyDigits(region.currency)
   return {
     isIndia: region.isIndia,
+    language,
     amount: (n: string | number | null) =>
       n == null || n === '' ? '' : money.number(Number(n), { minimumFractionDigits: digits, maximumFractionDigits: digits }),
     // A delivery date is a calendar day ('2026-05-10'), which formatDate reads the same in every zone.
@@ -192,7 +193,7 @@ export async function orderListMailTemplates(): Promise<OrderMailTemplate[]> {
 export async function orderMailVars(orderId: string, opts: { itemId?: string | null; createPaymentLink?: boolean; usesPaymentLink?: boolean } = {}) {
   const [o, items] = await Promise.all([loadOrder(orderId), loadItems(orderId)])
   if (!o) return null
-  const { amount, day, isIndia } = await mailFormats()
+  const { amount, day, isIndia, language } = await mailFormats()
   const r = recipient(o)
   const item = opts.itemId ? items.find(i => i.id === opts.itemId) : undefined
   const a = o.address ?? {}
@@ -221,7 +222,7 @@ export async function orderMailVars(orderId: string, opts: { itemId?: string | n
       // Abroad the town line follows the address's country, which is named.
       delivery_address: [
         a.full_name, a.address_line1, a.address_line2, a.landmark,
-        ...(isIndia || !o.address ? [[a.city, a.state].filter(Boolean).join(', '), a.postal_code] : [localityLine(a), countryLine(a)]),
+        ...(isIndia || !o.address ? [[a.city, a.state].filter(Boolean).join(', '), a.postal_code] : [localityLine(a), countryLine(a, language)]),
       ]
         .filter(Boolean)
         .join(', '),

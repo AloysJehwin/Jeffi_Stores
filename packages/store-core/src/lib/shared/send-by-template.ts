@@ -88,10 +88,10 @@ async function channelOn(channel: Channel, to: string): Promise<boolean> {
   }
 }
 
-// The platform's own sends format as India; a store's, in its currency and time zone.
+// The platform's own sends format as India; a store's, in its currency, time zone and country.
 async function sendFormats(locale: string, asPlatform?: boolean): Promise<Formatters> {
   const region = asPlatform ? INDIA_REGION : await getStoreRegion().catch(() => INDIA_REGION)
-  return createFormatters(locale, { currency: region.currency, timeZone: region.timeZone })
+  return createFormatters(locale, { currency: region.currency, timeZone: region.timeZone, country: region.country })
 }
 
 export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult> {

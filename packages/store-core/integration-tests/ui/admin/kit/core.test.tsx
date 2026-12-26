@@ -261,6 +261,11 @@ describe('helpers', () => {
     expect(when('2026-01-02T00:00:00Z')).toMatch(/2 Jan 2026/)
   })
 
+  it("when follows the store's clock and its country's English abroad", () => {
+    expect(when('2026-01-02T18:00:00Z', { timeZone: 'Europe/Berlin', country: 'DE' })).toBe('2 Jan 2026, 19:00')
+    expect(when('2026-01-02T18:00:00Z', { timeZone: 'America/New_York', country: 'US' }).replace(/\s/g, ' ')).toBe('Jan 2, 2026, 1:00 PM')
+  })
+
   it('lastDays spans n days ending today with an offset', () => {
     const r = lastDays(7)
     const days = (new Date(r.to).getTime() - new Date(r.from).getTime()) / 86400000

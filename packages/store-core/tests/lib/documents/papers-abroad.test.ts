@@ -180,6 +180,14 @@ describe('packing slip', () => {
     expect(germany.filter(s => /HSN|SAC|GSTIN|PIN:|Rs\./.test(s))).toEqual([])
   })
 
+  it("names the country of the parcel's address in the buyer's language", async () => {
+    const vienna = { full_name: 'Anna Schmidt', address_line1: 'Ringstraße 5', city: 'Wien', state: '', postal_code: '1010', country: 'Austria', country_code: 'AT' }
+    const slip = (locale?: string) =>
+      printed(() => generatePackingSlipPDF({ ...order, recipient_locale: locale, shipping_address: vienna }, { ...store, address: 'Unter den Linden 1', city: '10117 Berlin', region: GERMANY }))
+    expect(await slip('de')).toEqual(expect.arrayContaining(['1010 Wien', 'Österreich']))
+    expect(await slip()).toEqual(expect.arrayContaining(['1010 Wien', 'Austria']))
+  })
+
   it('ends an Indian address with India from a store abroad, and with its PIN between two Indian ends', async () => {
     const indian = { full_name: 'Asha Verma', address_line1: '12 MG Road', city: 'Raipur', state: 'Chhattisgarh', postal_code: '492001', country_code: 'IN' }
     const fromGermany = await printed(() =>

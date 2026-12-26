@@ -2,8 +2,9 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { DATE_FORMAT, formatDate } from '@jeffi/i18n'
+import { DATE_FORMAT, calendarWeek, dateHint, formatDate } from '@jeffi/i18n'
 import Popover from '@/components/ui/Popover'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface DatePickerProps {
@@ -14,6 +15,8 @@ interface DatePickerProps {
   max?: string
   className?: string
   placeholder?: string
+  /** While empty, shows how a date is written ("TT.MM.JJJJ") instead of "Select date". */
+  showFormat?: boolean
   /** Replaces the trigger's default border/padding/background classes, to match the surrounding form. */
   triggerClassName?: string
   /** Shows Clear (sets '') and Today under the month grid. */
@@ -24,7 +27,6 @@ interface DatePickerProps {
 }
 
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i)
-const DAY_INDEXES = Array.from({ length: 7 }, (_, i) => i)
 
 // Calendar names in the page's language. English short names are the first letters ("Sep", not Intl's "Sept").
 function monthName(month: number, locale: string, width: 'long' | 'short' = 'long'): string {
@@ -84,6 +86,7 @@ export default function DatePicker({
   max,
   className = '',
   placeholder,
+  showFormat,
   triggerClassName,
   clearable,
   size = 'md',
@@ -92,6 +95,7 @@ export default function DatePicker({
   const t = useTranslations('ui.datePicker')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const week = calendarWeek(useStoreConfig().region?.country)
   const parsed = parseDateVal(value)
   const today = new Date()
 
@@ -154,8 +158,8 @@ export default function DatePicker({
     const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
     let next: Date
     if (e.key in step) next = addDays(cur, step[e.key])
-    else if (e.key === 'Home') next = addDays(cur, -cur.getDay())
-    else if (e.key === 'End') next = addDays(cur, 6 - cur.getDay())
+    else if (e.key === 'Home') next = addDays(cur, -week.indexOf(cur.getDay()))
+    else if (e.key === 'End') next = addDays(cur, 6 - week.indexOf(cur.getDay()))
     else if (e.key === 'PageUp' || e.key === 'PageDown') {
       const m = viewMonth + (e.key === 'PageUp' ? -1 : 1)
       next = new Date(viewYear, m, Math.min(day, daysInMonth(viewYear, m)))
@@ -201,7 +205,7 @@ export default function DatePicker({
     setMode('month')
   }
 
-  const firstDay = new Date(viewYear, viewMonth, 1).getDay()
+  const firstDay = week.indexOf(new Date(viewYear, viewMonth, 1).getDay())
   const totalDays = daysInMonth(viewYear, viewMonth)
   const cells: (number | null)[] = Array(firstDay).fill(null)
   for (let d = 1; d <= totalDays; d++) cells.push(d)
@@ -245,7 +249,7 @@ export default function DatePicker({
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
         <span className={`whitespace-nowrap ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>
-          {displayVal || (placeholder ?? t('selectDate'))}
+          {displayVal || (placeholder ?? (showFormat ? dateHint(locale) : t('selectDate')))}
         </span>
         <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ms-2' : 'w-3 h-3 ms-1'} text-foreground-muted shrink-0`} />
       </button>
@@ -298,7 +302,7 @@ export default function DatePicker({
                 </div>
 
                 <div className="grid grid-cols-7 mb-1">
-                  {DAY_INDEXES.map(d => (
+                  {week.map(d => (
                     <div key={d} className="text-center text-xs font-medium text-foreground-muted py-1">
                       {dayName(d, locale)}
                     </div>

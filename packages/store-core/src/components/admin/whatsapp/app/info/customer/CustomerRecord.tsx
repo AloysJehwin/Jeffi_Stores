@@ -25,7 +25,8 @@ const TIMELINE = 15
 export default function CustomerRecord({ customerId }: { customerId: string }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
   const toast = useActionToast()
   const canWrite = useCanWrite('customers')
   const canRead = useHasScope('customers:read')
@@ -199,7 +200,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
           <div key={n.id} className="rounded-lg bg-surface-secondary px-2 py-1.5 text-xs">
             {n.title && <p className="font-medium text-foreground-secondary [overflow-wrap:anywhere]">{n.title}</p>}
             <p className="whitespace-pre-wrap text-foreground-secondary [overflow-wrap:anywhere]">{n.body}</p>
-            <p className="text-[10px] text-foreground-muted">{[n.adminUsername, storeTime(n.createdAt, locale, timeZone)].filter(Boolean).join(' · ')}</p>
+            <p className="text-[10px] text-foreground-muted">{[n.adminUsername, storeTime(n.createdAt, locale, timeZone, region?.country)].filter(Boolean).join(' · ')}</p>
           </div>
         ))}
         {canWrite && (
@@ -219,7 +220,7 @@ export default function CustomerRecord({ customerId }: { customerId: string }) {
             <span className="min-w-0 flex-1 text-foreground-secondary [overflow-wrap:anywhere]">
               {entry(i)}
             </span>
-            <span className="shrink-0 whitespace-nowrap text-[10px] text-foreground-muted">{storeTime(i.at, locale, timeZone)}</span>
+            <span className="shrink-0 whitespace-nowrap text-[10px] text-foreground-muted">{storeTime(i.at, locale, timeZone, region?.country)}</span>
           </div>
         ))}
       </div>

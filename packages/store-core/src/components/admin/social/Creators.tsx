@@ -74,7 +74,7 @@ function Add({ placeholder, cta, busy, onSubmit }: { placeholder: string; cta: s
 
 export default function Creators() {
   const t = useTranslations('admin.marketing')
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const toast = useActionToast()
@@ -126,7 +126,7 @@ export default function Creators() {
           (p.caption ?? '-')
         ),
     },
-    { key: 'date', label: t('socialPosts.creators.posted'), hideUnder: 'sm' as const, render: (p: Post) => when(p.createdAt, timeZone) },
+    { key: 'date', label: t('socialPosts.creators.posted'), hideUnder: 'sm' as const, render: (p: Post) => when(p.createdAt, region) },
     {
       key: 'ads',
       label: t('socialPosts.creators.partnershipAds'),
