@@ -3,11 +3,21 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { bucketFor, previousPeriod, type Period } from '@/lib/overview/period'
 import { fillSeries } from './overview-period'
 import type { FinanceOverviewContract } from './overview-contract'
+import { inStoreDays, storeDay } from './store-days'
 // Same shape as the kit chart's TrendPoint (lib code may not import components).
 type TrendPoint = { label: string } & Record<string, number | string>
 
-// The store's own zone, read in SQL from its settings (India's when unset).
-const STORE_TZ = '(SELECT public.store_tz())'
+/** A cash on delivery order still going on: no cash is waited for on a cancelled or returned one, its refund stands on its own. */
+export const LIVE_COD = `payment_mode = 'cod' AND status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
+
+// The day an order counts on, by where its cash is: ordered, collected at the door, with the store. Figures and list
+// share it, so they add up. An order in any other state (refunded, failed) has none.
+const COLLECTED_ON = 'COALESCE(delivered_at, created_at)'
+const REMITTED_ON = `COALESCE(cod_remitted_at, paid_at, ${COLLECTED_ON})`
+const DAY = `CASE payment_status WHEN 'cod_pending' THEN created_at WHEN 'cod_collected' THEN ${COLLECTED_ON} WHEN 'paid' THEN ${REMITTED_ON} END`
+const inRange = (expr: string) => inStoreDays(expr, '$1', '$2')
+const bucketOf = (expr: string) => `date_trunc($3::text, ${storeDay(expr)})::date::text`
+
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 export type CodStatus = 'cod_pending' | 'cod_collected' | 'paid'
@@ -41,22 +51,20 @@ export interface CodTopRow {
 export type CodOverview = Omit<FinanceOverviewContract<CodTotals, CodByStatus>, 'series' | 'top'> & {
   series: TrendPoint[]
   by_dim: CodByStatus[]
+  /** Every order of the period, newest first. */
   top: CodTopRow[]
 }
-
-const inRange = (col: string) =>
-  `${col} >= ($1::date)::timestamp AT TIME ZONE ${STORE_TZ} AND ${col} < ($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ}`
 
 export async function codTotals(p: Period): Promise<CodTotals> {
   const row = await queryOne<Record<string, string>>(
     `SELECT
-       COUNT(*) FILTER (WHERE payment_status = 'cod_collected' AND ${inRange('delivered_at')}) AS collected_count,
-       COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'cod_collected' AND ${inRange('delivered_at')}), 0) AS collected_amount,
-       COUNT(*) FILTER (WHERE payment_status = 'cod_pending' AND ${inRange('created_at')}) AS pending_count,
-       COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'cod_pending' AND ${inRange('created_at')}), 0) AS pending_amount,
-       COUNT(*) FILTER (WHERE payment_status = 'paid' AND ${inRange('cod_remitted_at')}) AS remitted_count,
-       COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND ${inRange('cod_remitted_at')}), 0) AS remitted_amount
-     FROM orders WHERE payment_mode = 'cod'`,
+       COUNT(*) FILTER (WHERE payment_status = 'cod_collected') AS collected_count,
+       COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'cod_collected'), 0) AS collected_amount,
+       COUNT(*) FILTER (WHERE payment_status = 'cod_pending') AS pending_count,
+       COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'cod_pending'), 0) AS pending_amount,
+       COUNT(*) FILTER (WHERE payment_status = 'paid') AS remitted_count,
+       COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS remitted_amount
+     FROM orders WHERE ${LIVE_COD} AND ${inRange(DAY)}`,
     [p.from, p.to]
   ).catch(() => null)
   return {
@@ -76,28 +84,23 @@ export async function codOverview(p: Period, status: CodStatus | 'all'): Promise
     codTotals(p),
     codTotals(prev),
     queryMany<{ b: string; k: string; v: string }>(
-      `SELECT date_trunc($3::text, (delivered_at AT TIME ZONE ${STORE_TZ})::date)::date::text AS b,
-              'collected' AS k, COALESCE(SUM(total_amount), 0) AS v
+      `SELECT ${bucketOf(COLLECTED_ON)} AS b, 'collected' AS k, COALESCE(SUM(total_amount), 0) AS v
          FROM orders
-         WHERE payment_mode = 'cod' AND payment_status IN ('cod_collected', 'paid') AND ${inRange('delivered_at')}
+         WHERE ${LIVE_COD} AND payment_status IN ('cod_collected', 'paid') AND ${inRange(COLLECTED_ON)}
          GROUP BY 1
        UNION ALL
-       SELECT date_trunc($3::text, (cod_remitted_at AT TIME ZONE ${STORE_TZ})::date)::date::text AS b,
-              'remitted' AS k, COALESCE(SUM(total_amount), 0) AS v
+       SELECT ${bucketOf(REMITTED_ON)} AS b, 'remitted' AS k, COALESCE(SUM(total_amount), 0) AS v
          FROM orders
-         WHERE payment_mode = 'cod' AND payment_status = 'paid' AND ${inRange('cod_remitted_at')}
+         WHERE ${LIVE_COD} AND payment_status = 'paid' AND ${inRange(REMITTED_ON)}
          GROUP BY 1`,
       [p.from, p.to, bucket]
     ).catch(() => []),
     queryMany<CodTopRow & { total_amount: string }>(
-      `SELECT id, order_number, customer_name, payment_status, total_amount, delivered_at, cod_remitted_at
+      `SELECT id, order_number, customer_name, payment_status, total_amount, delivered_at,
+         CASE WHEN payment_status = 'paid' THEN COALESCE(cod_remitted_at, paid_at) ELSE cod_remitted_at END AS cod_remitted_at
        FROM orders
-       WHERE payment_mode = 'cod'
-         AND ($3 = 'all' OR payment_status = $3)
-         AND COALESCE(cod_remitted_at, delivered_at, created_at) >= ($1::date)::timestamp AT TIME ZONE ${STORE_TZ}
-         AND COALESCE(cod_remitted_at, delivered_at, created_at) < ($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ}
-       ORDER BY COALESCE(cod_remitted_at, delivered_at, created_at) DESC
-       LIMIT 50`,
+       WHERE ${LIVE_COD} AND ($3 = 'all' OR payment_status = $3) AND ${inRange(DAY)}
+       ORDER BY ${DAY} DESC, created_at DESC, id`,
       [p.from, p.to, status]
     ).catch(() => []),
   ])

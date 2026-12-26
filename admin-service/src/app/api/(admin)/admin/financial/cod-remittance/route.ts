@@ -6,7 +6,7 @@ import { generateOrderInvoice } from '@/lib/documents/invoice'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { recordCodSettlement } from '@/lib/payments/route-settlement'
 import { MAX_SPAN_DAYS, isDate, parsePeriod, spanDays } from '@/lib/overview/period'
-import { STATUS_KEYS, codOverview, type CodStatus } from '@/lib/finance/cod-remittance'
+import { LIVE_COD, STATUS_KEYS, codOverview, type CodStatus } from '@/lib/finance/cod-remittance'
 
 export type { CodStatus, CodTotals, CodByStatus, CodTopRow, CodOverview } from '@/lib/finance/cod-remittance'
 
@@ -32,6 +32,15 @@ export async function GET(request: NextRequest) {
   }
 }
 
+/** A few at a time: "Select all collected" books a whole period's orders in one go. */
+async function inTurn<T>(items: T[], work: (item: T) => Promise<unknown>) {
+  let next = 0
+  const run = async () => {
+    while (next < items.length) await work(items[next++]).catch(() => {})
+  }
+  await Promise.all([run(), run(), run(), run()])
+}
+
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -48,7 +57,7 @@ export async function POST(request: NextRequest) {
   const remitted = await query<{ id: string }>(
     `UPDATE orders
      SET payment_status = 'paid', cod_remitted_at = NOW(), updated_at = NOW()
-     WHERE id = ANY($1::uuid[]) AND payment_mode = 'cod' AND payment_status = 'cod_collected'
+     WHERE id = ANY($1::uuid[]) AND ${LIVE_COD} AND payment_status = 'cod_collected'
      RETURNING id`,
     [orderIds]
   )
@@ -56,9 +65,7 @@ export async function POST(request: NextRequest) {
   // Now that these COD orders are 'paid', render their invoice PDFs (the number
   // was assigned at processing; generateOrderInvoice was paid-gated until now).
   // Fire-and-forget so remittance never fails on PDF/S3 errors.
-  for (const row of remitted.rows) {
-    generateOrderInvoice(row.id).catch(() => {})
-  }
+  void inTurn(remitted.rows, row => generateOrderInvoice(row.id))
 
   // For tenant stores (not the platform's own store), record a COD settlement in
   // the control-plane ledger so the tenant is credited (gross − commission − actual
@@ -84,13 +91,13 @@ export async function POST(request: NextRequest) {
        FROM orders WHERE id = ANY($1::uuid[])`,
       [remitted.rows.map(r => r.id)]
     ).catch(() => [])
-    for (const o of settledOrders) {
+    void inTurn(settledOrders, o => {
       const actualDelhivery =
         o.delhivery_billed_amount != null ? parseFloat(o.delhivery_billed_amount) : parseFloat(o.shipping_amount ?? '0')
       // `delhivery_billed_at` is only stamped once the wallet debit is durable, so it is the
       // signal that shipping has already been charged. Deducting it here too billed the tenant
       // twice for the same AWB.
-      recordCodSettlement({
+      return recordCodSettlement({
         tenantId: tenant.tenantId,
         tenantSlug: tenant.slug ?? '',
         orderRef: o.order_number,
@@ -99,8 +106,8 @@ export async function POST(request: NextRequest) {
         dailyPayout,
         walletBilled: o.delhivery_billed_at != null,
         ownAccount: o.shipping_provider === 'shiprocket' ? own.shiprocket : own.delhivery,
-      }).catch(() => {})
-    }
+      })
+    })
   }
 
   return NextResponse.json({ success: true, marked: remitted.rows.length })

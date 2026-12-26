@@ -11,6 +11,7 @@ import {
 } from './overview-period'
 import type { FinanceOverviewContract } from './overview-contract'
 import { aiTotals } from './ai-costs'
+import { LIVE_COD } from './cod-remittance'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { FREE_REPLACEMENT, LIVE_PAYOUT, OWED, RETURNED_COST, SALES_REFUNDS, SOLD, counterCost } from './money-back'
 import { moneyIn } from './money-in'
@@ -240,7 +241,7 @@ async function snapshot() {
          COUNT(*) FILTER (WHERE payment_status = 'cod_collected') AS collected_n,
          COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'cod_pending'), 0) AS pending,
          COUNT(*) FILTER (WHERE payment_status = 'cod_pending') AS pending_n
-       FROM orders WHERE payment_mode = 'cod' AND status NOT IN ${INACTIVE}`
+       FROM orders WHERE ${LIVE_COD}`
     ),
     queryMany<{ name: string; amount: number; n: number }>(
       `SELECT supplier_name AS name, SUM(amount)::float8 AS amount, COUNT(*)::int AS n FROM (${PAYABLES}) x
@@ -284,7 +285,7 @@ async function attention() {
       `SELECT id, order_number, COALESCE(customer_name, '') AS customer_name, total_amount::float8 AS amount,
          (${TODAY} - ${istDay('delivered_at')})::int AS days
        FROM orders
-       WHERE payment_mode = 'cod' AND payment_status = 'cod_collected' AND delivered_at IS NOT NULL
+       WHERE ${LIVE_COD} AND payment_status = 'cod_collected' AND delivered_at IS NOT NULL
          AND delivered_at < NOW() - ($1 || ' days')::interval
        ORDER BY delivered_at ASC LIMIT 5`,
       [String(COD_STALE_DAYS)]
