@@ -93,6 +93,15 @@ describe('returns helpers', () => {
     expect(r[0].href).toBe('/admin/returns?tab=list')
     expect(returnsAttention(s, 'replacement')[1].title).toBe('2 replacements received and waiting for inspection')
   })
+
+  it('puts open withdrawals first, with the oldest day and a link to their tab, on returns only', () => {
+    const s = { pendingApproval: 1, pendingApprovalStale: 1, awaitingPickup: 0, inTransitBack: 0, pendingInspection: 0, inspectedNotClosed: 0, withdrawals: 1, withdrawalsOldest: '26 Dec' }
+    const r = returnsAttention(s, 'refund')
+    expect(r.map(i => i.key)).toEqual(['withdrawals', 'approval_stale'])
+    expect(r[0]).toMatchObject({ severity: 'critical', title: '1 withdrawal waiting, oldest 26 Dec', href: '/admin/returns?tab=withdrawals' })
+    expect(returnsAttention({ ...s, withdrawals: 3 }, 'refund')[0].title).toBe('3 withdrawals waiting, oldest 26 Dec')
+    expect(returnsAttention(s, 'replacement').map(i => i.key)).toEqual(['approval_stale'])
+  })
 })
 
 describe('warehouses overview helpers', () => {

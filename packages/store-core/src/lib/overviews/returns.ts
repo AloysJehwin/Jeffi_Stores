@@ -2,6 +2,8 @@ import type { FilterScope, ScopeSql } from '@jeffi/list-filters'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { bucketFor, previousPeriod, type Period } from '@/lib/overview/period'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import {
   BOUNDS,
   boundArgs,
@@ -47,6 +49,9 @@ export interface ReturnsSnapshot {
   inTransitBack: number
   pendingInspection: number
   inspectedNotClosed: number
+  /** Declarations of withdrawal not yet handled (only stores in Europe take them), and the day the oldest came in, worded. */
+  withdrawals?: number
+  withdrawalsOldest?: string
 }
 
 export function returnsAttention(s: ReturnsSnapshot, type: RequestType): AttentionItem[] {
@@ -55,6 +60,15 @@ export function returnsAttention(s: ReturnsSnapshot, type: RequestType): Attenti
   const pl = (k: number) => `${k} ${noun}${k === 1 ? '' : 's'}`
   const ns = type === 'refund' ? 'returns' : 'replacements'
   const out: AttentionItem[] = []
+  // A withdrawal runs its own days to the refund: it stands first.
+  if (type === 'refund' && s.withdrawals)
+    out.push({
+      key: 'withdrawals',
+      severity: 'critical',
+      title: `${s.withdrawals} withdrawal${s.withdrawals === 1 ? '' : 's'} waiting, oldest ${s.withdrawalsOldest ?? ''}`,
+      i18n: { title: 'returns.withdrawals.title', params: { count: s.withdrawals, oldest: s.withdrawalsOldest ?? '' } },
+      href: '/admin/returns?tab=withdrawals',
+    })
   if (s.pendingApprovalStale)
     out.push({
       key: 'approval_stale',
@@ -113,7 +127,7 @@ export async function loadReturnsOverview(type: RequestType, period: Period, opt
   const args = [...boundArgs(period), type, ...s5.params]
   const one = [type, ...s2.params]
   const bucket = bucketFor(period)
-  const [kpiRows, closed, delivered, reasons, snapshot, conditions, products, series, oldest] = await Promise.all([
+  const [kpiRows, closed, delivered, reasons, snapshot, conditions, products, series, oldest, withdrawals] = await Promise.all([
     queryMany<Row>(
       `WITH ${BOUNDS}
        SELECT ${per('rr.created_at')} AS period, COUNT(*) AS requests,
@@ -209,6 +223,13 @@ export async function loadReturnsOverview(type: RequestType, period: Period, opt
        ORDER BY rr.created_at ASC LIMIT 6`,
       one
     ),
+    // Declarations from the withdrawal page, whatever the list's filters say.
+    type === 'refund'
+      ? queryOne<Row>(
+          `SELECT COUNT(*) AS waiting, MIN((w.received_at AT TIME ZONE ${STORE_TZ})::date)::text AS oldest
+             FROM withdrawal_requests w WHERE w.handled_at IS NULL`
+        )
+      : Promise.resolve(null),
   ])
 
   const rq = byPeriod(kpiRows, r => r)
@@ -236,6 +257,11 @@ export async function loadReturnsOverview(type: RequestType, period: Period, opt
     pendingInspection: n(snapshot?.pending_inspection),
     inspectedNotClosed: n(snapshot?.inspected_not_closed),
     open: n(snapshot?.open),
+  }
+  const waiting = n(withdrawals?.waiting)
+  if (waiting && withdrawals?.oldest) {
+    snap.withdrawals = waiting
+    snap.withdrawalsOldest = (await getStoreFormatters()).date(String(withdrawals.oldest), { day: 'numeric', month: 'short' })
   }
 
   return {

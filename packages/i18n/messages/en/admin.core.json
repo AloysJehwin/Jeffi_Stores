@@ -7623,6 +7623,9 @@
       }
     },
     "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {{count} withdrawal waiting, oldest {oldest}} other {{count} withdrawals waiting, oldest {oldest}}}"
+      },
       "approvalStale": {
         "title": "{count, plural, one {{count} return waiting over 2 days for a decision} other {{count} returns waiting over 2 days for a decision}}"
       },
