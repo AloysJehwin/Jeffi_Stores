@@ -383,11 +383,24 @@ describe('POST /api/orders/[id]/refund', () => {
       expect(releaseRefund).toHaveBeenCalledWith('order-123')
     })
 
+    it('names what was paid as the store writes money', async () => {
+      const most = async (currency?: string) => {
+        vi.mocked(db.queryOne).mockReset().mockResolvedValueOnce({ ...MOCK_ORDER, ...(currency ? { currency } : {}) })
+        vi.mocked(externalRefundCeiling).mockResolvedValueOnce(1509.3)
+        const res = await POST(recorded(1524.3) as any, PARAMS)
+        expect(res.status).toBe(400)
+        return (await res.json()).error
+      }
+      expect(await most()).toBe('At most ₹1,509.30 was paid on this order.')
+      expect(await most('EUR')).toBe('At most €1,509.30 was paid on this order.')
+      vi.mocked(db.queryOne).mockReset()
+    })
+
     it('after the gateway gave back part, refuses more than the rest', async () => {
       vi.mocked(db.queryMany).mockImplementation((async (sql: string) => (/SUM\(mb\.amount\)/.test(sql) ? [{ back: '200' }] : [])) as any)
       const res = await POST(recorded(400) as any, PARAMS)
       expect(res.status).toBe(400)
-      expect((await res.json()).error).toMatch(/still owed/)
+      expect((await res.json()).error).toBe('At most ₹300.00 is still owed on this order.')
       expect(recordExternalRefund).not.toHaveBeenCalled()
       vi.mocked(db.queryOne).mockReset()
     })

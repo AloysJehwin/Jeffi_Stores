@@ -14,13 +14,14 @@ vi.mock('@/lib/shared/customer-links', () => ({ orderUrlById: (...a: any[]) => o
 
 import { createOrderPaymentLink, PaymentLinkError } from '@/lib/payments/payment-link'
 
-const paymentLink = { create: vi.fn(), fetch: vi.fn() }
+const paymentLink = { create: vi.fn(), fetch: vi.fn(), cancel: vi.fn() }
 beforeEach(() => {
   queryOne.mockReset()
   resolveRequestTenant.mockReset()
   getRazorpayInstanceFor.mockReset().mockResolvedValue({ instance: { paymentLink } })
   paymentLink.create.mockReset()
   paymentLink.fetch.mockReset()
+  paymentLink.cancel.mockReset()
 })
 
 function order(over: Record<string, unknown> = {}) {
@@ -39,7 +40,7 @@ describe('createOrderPaymentLink', () => {
   it('reuses a still-created existing link', async () => {
     queryOne.mockResolvedValueOnce(order({ payment_link_id: 'plink_1', payment_link_status: 'created', payment_link_url: 'https://rzp/l/1' }))
     resolveRequestTenant.mockResolvedValue({ tenantId: 't1', slug: 's1' })
-    paymentLink.fetch.mockResolvedValue({ status: 'created', short_url: 'https://rzp/l/fetched' })
+    paymentLink.fetch.mockResolvedValue({ status: 'created', amount: 10000, short_url: 'https://rzp/l/fetched' })
     const r = await createOrderPaymentLink('o1')
     expect(r).toEqual({ paymentLinkId: 'plink_1', paymentLinkUrl: 'https://rzp/l/1', alreadyExists: true })
     expect(paymentLink.create).not.toHaveBeenCalled()
@@ -74,6 +75,22 @@ describe('createOrderPaymentLink', () => {
     expect(body.notify).toEqual({ sms: false, email: false })
     expect(body.notes.tenant_id).toBeUndefined()
     expect(body.notes.tenant_slug).toBeUndefined()
+  })
+  it('voids a live link over the old total once the order costs something else, and asks for the new one', async () => {
+    queryOne.mockResolvedValueOnce(order({ total_amount: '120.50', payment_link_id: 'plink_1', payment_link_status: 'created', payment_link_url: 'https://rzp/l/1' }))
+    queryOne.mockResolvedValueOnce({})
+    resolveRequestTenant.mockResolvedValue(null)
+    paymentLink.fetch.mockResolvedValue({ status: 'created', amount: 10000 })
+    paymentLink.create.mockResolvedValue({ id: 'plink_2', short_url: 'https://rzp/l/2' })
+    expect(await createOrderPaymentLink('o1')).toMatchObject({ paymentLinkId: 'plink_2', paymentLinkUrl: 'https://rzp/l/2' })
+    expect(paymentLink.cancel).toHaveBeenCalledWith('plink_1')
+    expect(paymentLink.create.mock.calls[0][0].amount).toBe(12050)
+
+    // Paid in the same moment: the old link can't be voided, and no second one goes out.
+    queryOne.mockReset().mockResolvedValueOnce(order({ total_amount: '120.50', payment_link_id: 'plink_1', payment_link_status: 'created' }))
+    paymentLink.cancel.mockRejectedValueOnce({ statusCode: 400 })
+    await expect(createOrderPaymentLink('o1')).rejects.toBeDefined()
+    expect(paymentLink.create).toHaveBeenCalledTimes(1)
   })
   it('creates fresh when an existing link is no longer created', async () => {
     queryOne.mockResolvedValueOnce(order({ payment_link_id: 'plink_old', payment_link_status: 'created' }))

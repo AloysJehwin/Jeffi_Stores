@@ -377,12 +377,28 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       await runWithTenantContext({ ...store }, () => afterOrderPlaced(id))
       expect(await now()).toEqual({ status: 'confirmed', payment: 'pending' })
 
+      // One mug less before the money is there: what is still to be paid follows.
+      const { createAdjustment } = await import('@/lib/orders/adjustments')
+      const { agreeForCustomer } = await import('@/lib/orders/adjustment-decision')
+      const { externalRefundCeiling } = await import('@/lib/payments/refund')
+      const [line] = await rows(`SELECT id FROM order_items WHERE order_id = $1`, [id])
+      await runWithTenantContext({ ...store }, async () => {
+        const fewer = await createAdjustment({ orderId: id, lines: [{ orderItemId: line.id, action: 'quantity', quantity: 1 }], settlePayment: true })
+        expect(await agreeForCustomer(fewer.id, id, randomUUID())).toEqual({ ok: true, settlement: 'none' })
+      })
+      const changed = Number(total) - 20
+      expect(await saved(id)).toMatchObject({ total: changed, due: changed, payment: 'pending' })
+
+      // One changed before it did comes right as well: staff approve what the order costs now.
+      await db.query(`UPDATE payments SET amount = $2 WHERE order_id = $1`, [id, total])
       const [proof] = await rows(
         `INSERT INTO bank_transfer_proofs (order_id, utr, amount, paid_on, method, currency) VALUES ($1, $2, $3, CURRENT_DATE, $4, 'EUR') RETURNING id`,
-        [id, `REF${sfx}`, total, JSON.stringify(PAYPAL)]
+        [id, `REF${sfx}`, changed, JSON.stringify(PAYPAL)]
       )
       await runWithTenantContext({ ...store }, () => decideBankProof(proof.id, 'approve', { adminId: null, store: null }))
       await vi.waitFor(async () => expect(await now()).toEqual({ status: 'processing', payment: 'paid' }), { timeout: 15_000 })
+      expect(await saved(id)).toMatchObject({ total: changed, due: changed, payment: 'completed' })
+      expect(await runWithTenantContext({ ...store }, () => externalRefundCeiling(id))).toBe(changed)
     }, 30_000)
   })
 

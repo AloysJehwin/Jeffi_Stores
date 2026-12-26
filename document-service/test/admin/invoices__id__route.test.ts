@@ -342,6 +342,10 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     await PATCH(patchReq(VALID_BODY), params)
     expect(taxedTotal(query, 'orders')).toEqual({ id: ORDER_ID, total: 107.25 })
     expect(vi.mocked(sendInvoiceFinalizedEmail).mock.calls.at(-1)![3]).toBe(107.25)
+    // The transfer still awaited follows, after the tax is on the total.
+    const at = (part: string) => query.mock.calls.findIndex((c: any[]) => String(c[0]).includes(part))
+    expect(query.mock.calls[at('UPDATE payments p SET amount = o.total_amount')]?.[1]).toEqual([ORDER_ID])
+    expect(at('UPDATE payments p SET amount')).toBeGreaterThan(at('SET tax_amount = $2, taxable_amount = $3, total_amount = $4'))
   })
 
   it('does not send email when customerEmail is absent', async () => {

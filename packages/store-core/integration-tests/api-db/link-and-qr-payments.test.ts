@@ -44,4 +44,21 @@ describe.skipIf(!API_DB_ENABLED)('payment links and invoice QRs (real DB)', () =
       { payment_method: method, payment_gateway: gateway, transaction_id: `pay_${ref}`, amount: 590, status: 'completed' },
     ])
   })
+
+  it('stands at what came in when the order changed after the link went out', async () => {
+    const { applyLinkPayment, applyQrPayment } = await import('@/lib/payments/capture')
+    const { externalRefundCeiling } = await import('@/lib/payments/refund')
+    for (const [apply, column] of [[applyLinkPayment, 'payment_link_id'], [applyQrPayment, 'razorpay_qr_id']] as const) {
+      const ref = `changed_${column}_${tag}`
+      const { id } = (await db.queryOne<{ id: string }>(
+        `INSERT INTO orders (order_number, status, payment_status, source, payment_mode, subtotal, total_amount, ${column})
+         VALUES ($1, 'confirmed', 'unpaid', 'offline', 'credit', 708, 708, $2) RETURNING id`,
+        [ref, ref]
+      ))!
+      orders.push(id)
+      expect(await apply({ id: ref }, { id: `pay_${ref}`, amount: 59000, status: 'captured' }, null)).toBe('paid')
+      expect(await db.queryOne(`SELECT amount::float AS amount, status FROM payments WHERE order_id = $1`, [id])).toEqual({ amount: 590, status: 'completed' })
+      expect(await externalRefundCeiling(id)).toBe(590)
+    }
+  })
 })

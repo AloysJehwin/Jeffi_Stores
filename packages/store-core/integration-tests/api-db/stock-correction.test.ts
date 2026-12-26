@@ -392,11 +392,20 @@ describe.skipIf(!API_DB_ENABLED)('stock correction of a changed order (real DB)'
     const row = (a: string) => db.queryOne<any>(`SELECT status, settlement_type, refund_status, old_total::float, new_total::float FROM order_adjustments WHERE id = $1`, [a])
     const theOrder = () => db.queryOne<any>(`SELECT total_amount::float AS total, payment_status FROM orders WHERE id = $1`, [id])
 
+    // The transfer the customer has yet to make, and a card payment they once began over the old total.
+    await db.query(
+      `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status)
+       VALUES ($1, 'bank_transfer', 'bank_transfer', $2, 300, 'pending'), ($1, 'razorpay', 'razorpay', $3, 300, 'pending')`,
+      [id, `BANK-${tag}`, `order_${tag}`]
+    )
+    const due = async () => (await db.queryMany<{ amount: number }>(`SELECT amount::float AS amount FROM payments WHERE order_id = $1 ORDER BY payment_gateway`, [id])).map(r => r.amount)
+
     const fewer = await propose(1)
     expect(fewer.preview).toMatchObject({ settlementType: 'none', unpaid: true, oldTotal: 300, newTotal: 100, netDiff: -200 })
     expect(await decision.agreeForCustomer(fewer.id, id, adminId)).toEqual({ ok: true, settlement: 'none' })
     expect(await row(fewer.id)).toMatchObject({ status: 'applied', settlement_type: 'none', refund_status: null, old_total: 300, new_total: 100 })
     expect(await theOrder()).toEqual({ total: 100, payment_status: 'unpaid' })
+    expect(await due()).toEqual([100, 300])
     expect(await stock(p)).toBe(30)
     expect((await ledger(id)).at(-1)).toMatchObject({ type: 'return', qty: 20, notes: sc.CORRECTION })
     // Recorded twice (two staff, a double click): nothing more happens.
@@ -409,6 +418,7 @@ describe.skipIf(!API_DB_ENABLED)('stock correction of a changed order (real DB)'
     expect(await decision.agreeForCustomer(more.id, id, adminId)).toEqual({ ok: true, settlement: 'none' })
     expect(await decision.agreeForCustomer(more.id, id, adminId)).toMatchObject({ ok: false, status: 409 })
     expect(await theOrder()).toEqual({ total: 400, payment_status: 'unpaid' })
+    expect(await due()).toEqual([400, 300])
     expect(await stock(p)).toBe(0)
     expect(await ledger(id)).toHaveLength(3)
     expect((await ledger(id)).at(-1)).toMatchObject({ type: 'sale', qty: -30, notes: sc.CORRECTION })
@@ -419,6 +429,8 @@ describe.skipIf(!API_DB_ENABLED)('stock correction of a changed order (real DB)'
     expect(refund.preview).toMatchObject({ settlementType: 'refund', unpaid: false, netDiff: -200 })
     expect(await decision.agreeForCustomer(refund.id, id, adminId)).toEqual({ ok: true, settlement: 'refund_pending' })
     expect(await row(refund.id)).toMatchObject({ status: 'applied', refund_status: 'pending' })
+    // Paid by now: what is owed back is a refund of its own.
+    expect(await due()).toEqual([400, 300])
     expect(await stock(p)).toBe(20)
     const collect = await propose(3)
     expect(collect.preview.settlementType).toBe('collect')

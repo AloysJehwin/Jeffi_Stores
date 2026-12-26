@@ -122,6 +122,10 @@ describe('POST /api/admin/invoices/drafts/[id]/publish', () => {
     expect(of('DELETE FROM order_items')).toEqual([[['o3']]])
     // The lines alone are not its total: the paid services count too.
     expect(of('FROM order_item_addons')).toEqual([['orig-1']])
+    // Nobody has paid it yet? The transfer still awaited is for the new total, once that is written.
+    expect(of('UPDATE payments p SET amount = o.total_amount')).toEqual([['orig-1']])
+    const last = (part: string) => calls.map(c => c[0].includes(part)).lastIndexOf(true)
+    expect(last('UPDATE payments p')).toBeGreaterThan(last('total_amount = GREATEST'))
   })
 
   it('publishes the amendment: updates original, moves the lines, deletes draft', async () => {
@@ -151,14 +155,14 @@ describe('POST /api/admin/invoices/drafts/[id]/publish', () => {
     expect(body.success).toBe(true)
     expect(body.orderId).toBe('orig-1')
 
-    // Line check, UPDATE original, the lines of both, DELETE draft, then the draft lock closes
+    // Line check, UPDATE original, the lines of both, what is still to be paid, DELETE draft, then the draft lock closes
     expect(clientQuery).toHaveBeenCalledWith(expect.stringContaining('UPDATE draft_locks SET closed_at'), expect.anything())
     expect(clientQuery).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining('UPDATE orders SET'),
       expect.arrayContaining([100, 'orig-1'])
     )
-    expect(clientQuery).toHaveBeenNthCalledWith(5, expect.stringContaining('DELETE FROM orders WHERE id = $1'), [
+    expect(clientQuery).toHaveBeenNthCalledWith(6, expect.stringContaining('DELETE FROM orders WHERE id = $1'), [
       'draft-1',
     ])
     // The tax a store abroad charges comes over from the draft, by its id.

@@ -146,6 +146,10 @@ describe('applyVariantChange', () => {
     const ou = mockClient.query.mock.calls.find(c => /UPDATE orders SET\s+subtotal/.test(c[0]))!
     expect(ou[1][0]).toBe(472)
     expect(ou[1][9]).toBe(472) // total
+    // The transfer an unpaid order still waits for follows the new total.
+    const at = (re: RegExp) => mockClient.query.mock.calls.findIndex(c => re.test(c[0]))
+    expect(mockClient.query.mock.calls[at(/UPDATE payments p SET amount = o\.total_amount/)]?.[1]).toEqual(['o1'])
+    expect(at(/UPDATE payments p SET amount/)).toBeGreaterThan(at(/UPDATE orders SET\s+subtotal/))
     expect(mockClient.query.mock.calls.some(c => /SET status = 'applied'/.test(c[0]))).toBe(true)
     expect(vi.mocked(logActivity)).toHaveBeenCalled()
   })

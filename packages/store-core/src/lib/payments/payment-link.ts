@@ -5,7 +5,7 @@ import { orderUrlById } from '@/lib/shared/customer-links'
 import { toMinorUnits } from '@jeffi/i18n'
 import { RAZORPAY_CURRENCY, isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 
-// A Razorpay payment link for an unpaid order's total; a live one is reused.
+// A Razorpay payment link for an unpaid order's total; a live one over the same total is reused.
 
 export class PaymentLinkError extends Error {
   constructor(message: string, public status = 400) {
@@ -38,9 +38,16 @@ export async function createOrderPaymentLink(orderId: string, expiryHours = 48, 
   const { instance } = await getRazorpayInstanceFor(tenant?.tenantId)
   const rzp = instance as any
 
+  const amount = toMinorUnits(parseFloat(order.total_amount), RAZORPAY_CURRENCY)
   if (order.payment_link_id && order.payment_link_status === 'created') {
     const existing = await rzp.paymentLink.fetch(order.payment_link_id)
-    if (existing.status === 'created') return { paymentLinkId: order.payment_link_id, paymentLinkUrl: order.payment_link_url ?? existing.short_url, alreadyExists: true }
+    if (existing.status === 'created') {
+      if (existing.amount == null || Number(existing.amount) === amount) {
+        return { paymentLinkId: order.payment_link_id, paymentLinkUrl: order.payment_link_url ?? existing.short_url, alreadyExists: true }
+      }
+      // The order changed since: the link over the old total must not be paid any more.
+      await rzp.paymentLink.cancel(order.payment_link_id)
+    }
   }
 
   const expiresAt = Math.floor(Date.now() / 1000) + expiryHours * 60 * 60
@@ -48,7 +55,7 @@ export async function createOrderPaymentLink(orderId: string, expiryHours = 48, 
   // payment_link.paid webhook settles it; there is no separate callback route to land on.
   const orderPage = await orderUrlById(orderId)
   const link = await rzp.paymentLink.create({
-    amount: toMinorUnits(parseFloat(order.total_amount), RAZORPAY_CURRENCY),
+    amount,
     currency: RAZORPAY_CURRENCY,
     accept_partial: false,
     description: `Payment for Order #${order.order_number}`,

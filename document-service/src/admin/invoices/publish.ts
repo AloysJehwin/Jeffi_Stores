@@ -6,6 +6,7 @@ import { isRegistered, REGISTERED } from '../../lib/invoice-correction'
 import { getStoreRegion } from '../../lib/store-region'
 import { queryOne } from '@jeffi/tenancy'
 import { taxOrderRows } from '@jeffi/gst'
+import { OPEN_PAYMENT_FOLLOWS } from '@jeffi/api-contracts'
 import { draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
 import { assertCompleteLines, IncompleteLinesError } from '../../lib/invoice-line-items'
 import { bookStockCorrection, piecesOnLines, stockCorrectionRefusal } from '../../lib/invoice-stock'
@@ -135,6 +136,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await client.query(SUM_WITH_SERVICES, [originalId])
         await taxOrderRows(client, originalId, region, true)
       }
+      await client.query(OPEN_PAYMENT_FOLLOWS, [originalId])
 
       await client.query(`DELETE FROM orders WHERE id = $1`, [id])
       // The stored PDF shows the old invoice; the next download renders the amended one.

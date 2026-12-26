@@ -16,6 +16,7 @@ import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { signedAmount } from '@/components/visitor/prices'
+import { moneyText } from '@/lib/orders/store-money'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   // The order a gateway refund claimed, let go however the request ends.
@@ -286,7 +287,7 @@ async function recordRefundElsewhere(order: any, refund: Exclude<ReturnType<type
   const amount = Math.round(Number(body.amount ?? Math.min(ceiling, suggested)) * 100) / 100
   if (!(amount > 0)) return NextResponse.json({ error: 'Enter the amount that was refunded.' }, { status: 400 })
   if (amount > ceiling + 0.01) {
-    const most = signedAmount(ceiling, order.currency, 2)
+    const most = moneyText(ceiling, order.currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     return NextResponse.json({ error: back > 0 ? `At most ${most} is still owed on this order.` : `At most ${most} was paid on this order.` }, { status: 400 })
   }
 
