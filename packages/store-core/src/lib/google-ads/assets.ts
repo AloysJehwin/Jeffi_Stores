@@ -1,12 +1,13 @@
 import sharp from 'sharp'
 import { queryMany } from '@/lib/shared/db'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
-import { PRICE_VARIES_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
+import { PRICE_VARIES_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import type { ExtensionsSpec, PriceSpec, PromotionSpec, SitelinkSpec, SnippetSpec } from './campaign-spec'
 import { filled } from './campaign-spec'
 import { LIMITS, adTextLength, clipAtWord, cleanAdText } from './limits'
 import { OpList, TempIds, rn, toMicros } from './mutate'
 import { storeRegion } from './account-region'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
 import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { moneyCurrency, moneyText } from '@/lib/orders/store-money'
@@ -190,6 +191,13 @@ const clip = (s: string, max: number) => {
   const t = cleanAdText(s)
   return adTextLength(t) <= max ? t : clipAtWord(t, max, 0.3) ?? t.slice(0, max).trim()
 }
+/** The line under a product of a price list: the pack its price is for, where the shop sells packs, and `of` where that fits too. */
+const priceLine = (pack: string | null, of: string) => {
+  if (!pack) return clip(of, LIMITS.priceDescription)
+  const per = cleanAdText(`Per ${unitSymbol(pack)}`)
+  const both = `${per}, ${cleanAdText(of)}`
+  return adTextLength(both) <= LIMITS.priceDescription ? both : clip(per, LIMITS.priceDescription)
+}
 const day = (d: unknown) => (d ? new Date(String(d)).toISOString().slice(0, 10) : null)
 const KEPT = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')`
 
@@ -248,7 +256,7 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
        ORDER BY discount_value DESC LIMIT 5`
     ).catch(() => []),
     queryMany<any>(
-      `SELECT p.name, p.slug, ${SOLD_PRICE_SQL} AS price, ${PRICE_VARIES_SQL} AS varies, c.name AS category, b.name AS brand, SUM(oi.quantity) AS units
+      `SELECT p.name, p.slug, ${SOLD_PRICE_SQL} AS price, ${SOLD_PACK_SQL} AS pack, ${PRICE_VARIES_SQL} AS varies, c.name AS category, b.name AS brand, SUM(oi.quantity) AS units
        FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
        JOIN products p ON p.id = oi.product_id
@@ -331,7 +339,7 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
             qualifier: bestsellers.some((b: any) => b.varies) ? 'FROM' : null,
             offerings: bestsellers.map((b: any) => ({
               header: clip(b.name, LIMITS.priceHeader),
-              description: clip(b.brand || b.category || 'Best seller', LIMITS.priceDescription),
+              description: priceLine(b.pack, b.brand || b.category || 'Best seller'),
               price: Math.round(Number(b.price)),
               finalUrl: `${base}/products/${b.slug}`,
             })),
