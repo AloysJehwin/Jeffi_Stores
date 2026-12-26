@@ -53,25 +53,46 @@ export async function readEbayOrder(client: EbayClient, orderId: string): Promis
   return client.json({ api: 'fulfillment', path: `/sell/fulfillment/v1/order/${encodeURIComponent(orderId)}`, query: { fieldGroups: 'TAX_BREAKDOWN' } })
 }
 
-const UNPAID = new Set(['PENDING', 'FAILED', 'FULLY_REFUNDED'])
+const UNPAID = new Set(['PENDING', 'FULLY_REFUNDED'])
 
-/** May this order go out? Never on PENDING, FAILED or FULLY_REFUNDED, nor once cancelled. */
+/** The buyer's money arrived. FAILED is also eBay's word for a failed refund of a paid order. */
+const paid = (order: Obj) => arr(order.paymentSummary?.payments).some(p => String(p.paymentStatus ?? '') === 'PAID')
+
+/** May this order go out? Never unpaid, fully refunded or cancelled; FAILED only when the payment itself went through. */
 export function shippable(order: Obj): boolean {
-  if (UNPAID.has(String(order.orderPaymentStatus ?? ''))) return false
+  const pay = String(order.orderPaymentStatus ?? '')
+  if (UNPAID.has(pay) || (pay === 'FAILED' && !paid(order))) return false
   return String(order.cancelStatus?.cancelState ?? '') !== 'CANCELED'
 }
 
+/** What the buyer pays for a line: after its discount. */
+const lineCost = (li: Obj) =>
+  li.discountedLineItemCost ? num(li.discountedLineItemCost) : num(li.lineItemCost) - arr(li.appliedPromotions).reduce((t, p) => t + num(p.discountAmount), 0)
+
+/** A line refunded in whole (its refunds reach its cost). */
+const lineRefunded = (li: Obj) => {
+  const refunded = arr(li.refunds).reduce((t, r) => t + num(r.amount), 0)
+  return refunded > 0 && refunded >= num(li.lineItemCost) - 0.005
+}
+
 const LINE_STATUS: Record<string, MarketStatus> = { NOT_STARTED: 'accepted', IN_PROGRESS: 'accepted', FULFILLED: 'shipped' }
+
+/** A line that never left and was refunded (alone, or with the whole order) is cancelled and leaves the packing. */
+function lineStatus(li: Obj, pay: string): MarketStatus | null {
+  const ful = String(li.lineItemFulfillmentStatus ?? '')
+  if (ful !== 'FULFILLED' && (pay === 'FULLY_REFUNDED' || lineRefunded(li))) return 'cancelled'
+  return LINE_STATUS[ful] ?? null
+}
 
 export function ebayOrderStatus(order: Obj): MarketStatus {
   const pay = String(order.orderPaymentStatus ?? '')
   const ful = String(order.orderFulfillmentStatus ?? '')
   if (String(order.cancelStatus?.cancelState ?? '') === 'CANCELED') return 'cancelled'
-  if (pay === 'FAILED') return 'cancelled'
-  if (pay === 'FULLY_REFUNDED' && ful !== 'FULFILLED') return 'cancelled'
-  if (ful === 'FULFILLED') return 'shipped'
-  // A paid eBay order is binding: there is no accept step.
-  return pay === 'PENDING' ? 'created' : 'accepted'
+  // Refunded before anything left: cancelled. Partly sent, then refunded: what left stays shipped, the rest is cancelled by line.
+  if (pay === 'FULLY_REFUNDED' && ful === 'NOT_STARTED') return 'cancelled'
+  if (ful === 'FULFILLED' || (pay === 'FULLY_REFUNDED' && ful === 'IN_PROGRESS')) return 'shipped'
+  // A paid eBay order is binding: there is no accept step. FAILED cancels nothing.
+  return pay === 'PENDING' || (pay === 'FAILED' && !paid(order)) ? 'created' : 'accepted'
 }
 
 export interface CustomsRef {
@@ -181,10 +202,10 @@ export function normalizeEbayOrder(order: Obj, ctx: OrderContext, occurredAt?: s
       size: aspect(/size|größe|taille|taglia|talla/i),
       colour: aspect(/colou?r|farbe|couleur|colore/i),
       quantity: qty,
-      unitPrice: conv(num(li.lineItemCost) / qty),
+      unitPrice: conv(lineCost(li) / qty),
       unitTax: null,
       mrp: null,
-      status: cancelled ? 'cancelled' : (LINE_STATUS[String(li.lineItemFulfillmentStatus ?? '')] ?? null),
+      status: cancelled ? 'cancelled' : lineStatus(li, String(order.orderPaymentStatus ?? '')),
     }
   })
 
@@ -206,7 +227,8 @@ export function normalizeEbayOrder(order: Obj, ctx: OrderContext, occurredAt?: s
     total: conv(total),
     // City, region, postcode and country only here: enough for tax; the full address stays in `ebay.shipTo`.
     shipping: shipTo ? { city: shipTo.city, state: shipTo.state, postalCode: shipTo.postalCode, country: shipTo.country } : null,
-    buyerCancelRequested: arr(order.cancelStatus?.cancelRequests).some(r => String(r.cancelRequestState ?? '') === 'REQUESTED') || null,
+    // A withdrawn or refused request clears the mark; no requests at all leave it as it is.
+    buyerCancelRequested: arr(order.cancelStatus?.cancelRequests).length ? arr(order.cancelStatus?.cancelRequests).some(r => String(r.cancelRequestState ?? '') === 'REQUESTED') : null,
     lines,
     // No buyer data: the original sums, the tax eBay collected (shown, not the store's income) and customs numbers.
     raw: {

@@ -46,12 +46,39 @@ describe('eBay orders', () => {
   })
 
   it('never ships unpaid, failed or fully refunded orders', () => {
-    for (const s of ['PENDING', 'FAILED', 'FULLY_REFUNDED']) expect(shippable(usOrder({ orderPaymentStatus: s }))).toBe(false)
+    const unpaid = { paymentSummary: { payments: [{ paymentStatus: 'FAILED' }] } }
+    for (const s of ['PENDING', 'FULLY_REFUNDED']) expect(shippable(usOrder({ orderPaymentStatus: s }))).toBe(false)
+    expect(shippable(usOrder({ orderPaymentStatus: 'FAILED', ...unpaid }))).toBe(false)
     expect(shippable(usOrder({ orderPaymentStatus: 'PARTIALLY_REFUNDED' }))).toBe(true)
     expect(shippable(usOrder({ cancelStatus: { cancelState: 'CANCELED' } }))).toBe(false)
-    expect(normalizeEbayOrder(usOrder({ orderPaymentStatus: 'FAILED' }), inr(84))!.status).toBe('cancelled')
+    // FAILED cancels nothing: a failed payment waits, a failed refund of a paid order stays a sale.
+    expect(normalizeEbayOrder(usOrder({ orderPaymentStatus: 'FAILED', ...unpaid }), inr(84))!.status).toBe('created')
+    expect(normalizeEbayOrder(usOrder({ orderPaymentStatus: 'FAILED' }), inr(84))!.status).toBe('accepted')
+    expect(shippable(usOrder({ orderPaymentStatus: 'FAILED' }))).toBe(true)
     expect(normalizeEbayOrder(usOrder({ orderPaymentStatus: 'PENDING' }), inr(84))!.status).toBe('created')
     expect(normalizeEbayOrder(usOrder({ orderFulfillmentStatus: 'FULFILLED' }), inr(84))!.status).toBe('shipped')
+  })
+
+  it('refunded before sending cancels; partly sent keeps what left; one refunded line leaves the packing', () => {
+    const lines = (o: any) => o.lines.map((l: any) => l.status)
+    const two = (a: object, b: object) => ({ lineItems: [{ ...usOrder().lineItems[0], ...a }, { ...usOrder().lineItems[0], lineItemId: '10002', sku: 'B', ...b }] })
+    const before = normalizeEbayOrder(usOrder({ orderPaymentStatus: 'FULLY_REFUNDED', orderFulfillmentStatus: 'NOT_STARTED' }), inr(84))!
+    expect(before.status).toBe('cancelled')
+    const partly = normalizeEbayOrder(usOrder({ orderPaymentStatus: 'FULLY_REFUNDED', orderFulfillmentStatus: 'IN_PROGRESS', ...two({ lineItemFulfillmentStatus: 'FULFILLED' }, { lineItemFulfillmentStatus: 'NOT_STARTED' }) }), inr(84))!
+    expect([partly.status, lines(partly)]).toEqual(['shipped', ['shipped', 'cancelled']])
+    const cost = usOrder().lineItems[0].lineItemCost
+    const one = normalizeEbayOrder(usOrder({ orderPaymentStatus: 'PARTIALLY_REFUNDED', ...two({}, { refunds: [{ amount: cost }] }) }), inr(84))!
+    expect([one.status, lines(one)]).toEqual(['accepted', ['accepted', 'cancelled']])
+  })
+
+  it('prices a discounted line after its discount, and a withdrawn cancel request clears the mark', () => {
+    const li = usOrder().lineItems[0]
+    const off = normalizeEbayOrder(usOrder({ lineItems: [{ ...li, quantity: 1, lineItemCost: { value: '40.00', currency: 'USD' }, discountedLineItemCost: { value: '30.00', currency: 'USD' } }] }), inr(1))!
+    expect(off.lines[0].unitPrice).toBe(30)
+    const promo = normalizeEbayOrder(usOrder({ lineItems: [{ ...li, quantity: 2, lineItemCost: { value: '40.00', currency: 'USD' }, appliedPromotions: [{ discountAmount: { value: '10.00', currency: 'USD' } }] }] }), inr(1))!
+    expect(promo.lines[0].unitPrice).toBe(15)
+    expect(normalizeEbayOrder(usOrder({ cancelStatus: { cancelState: 'NONE_REQUESTED', cancelRequests: [{ cancelRequestState: 'WITHDRAWN' }] } }), inr(1))!.buyerCancelRequested).toBe(false)
+    expect(normalizeEbayOrder(usOrder({ cancelStatus: { cancelState: 'NONE_REQUESTED', cancelRequests: [] } }), inr(1))!.buyerCancelRequested).toBeNull()
   })
 
   it('polls what changed since last time; the same order twice is one event, a change is a new one', async () => {
