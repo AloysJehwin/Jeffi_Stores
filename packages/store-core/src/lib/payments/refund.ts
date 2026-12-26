@@ -1,8 +1,8 @@
 import { randomUUID } from 'crypto'
-import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { RAZORPAY_ONLY_METHODS, type ExternalRefund, type ExternalRefundEntry } from '@/lib/payments/external-refund'
 import { moneyCurrency, moneyText, orderCurrencySql, roundStoreCents } from '@/lib/orders/store-money'
 import { ORDER_CHANGE, moneyBack } from '@/lib/finance/money-back'
+import { returnChargeFor } from '@/lib/orders/return-charge'
 import { DEFAULT_CURRENCY, toMinorUnits } from '@jeffi/i18n'
 
 interface RefundOrderLike {
@@ -64,24 +64,6 @@ export async function claimRefund(payingOrderId: string, orderId = payingOrderId
 export async function releaseRefund(orderId: string): Promise<void> {
   const { query } = await import('@/lib/shared/db')
   await query(`UPDATE orders SET refund_started_at = NULL WHERE id = $1`, [orderId]).catch(() => {})
-}
-
-/**
- * The return charge kept back from a refund of this order. None once the shopper withdrew from the purchase (a row in
- * withdrawal_requests, which only stores in Europe have): every payment received goes back, as the withdrawal text
- * promises. A replacement counts a withdrawal from the order it replaced.
- */
-export async function returnChargeFor(orderId?: string | null): Promise<number> {
-  const charge = Math.max(0, Number((await getBusinessValues()).returnStandardCharge) || 0)
-  if (!charge || !orderId) return charge
-  const { queryOne } = await import('@/lib/shared/db')
-  const withdrawn = await queryOne(
-    `SELECT 1 FROM withdrawal_requests w
-      WHERE w.order_id = $1 OR w.order_id = (SELECT o.original_order_id FROM orders o WHERE o.id = $1)
-      LIMIT 1`,
-    [orderId]
-  )
-  return withdrawn ? 0 : charge
 }
 
 async function askedRefund(order: RefundOrderLike, returnRequest: ReturnRequestLike | null): Promise<number> {
