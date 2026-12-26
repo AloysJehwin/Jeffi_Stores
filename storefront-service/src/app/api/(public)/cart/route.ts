@@ -187,7 +187,8 @@ async function post(request: NextRequest) {
     const body = await request.json()
     const parsedCart = parseBody(AddCartSchema, body)
     if (!parsedCart.ok) return parsedCart.response
-    const { productId, variantId, subVariantId } = parsedCart.data
+    const { productId, subVariantId } = parsedCart.data
+    let variantId = parsedCart.data.variantId
     let quantity = parsedCart.data.quantity ?? 1
 
     const { authUserId, isBusiness } = await resolveUser(request)
@@ -220,22 +221,19 @@ async function post(request: NextRequest) {
 
     if (subVariantId) {
       const subVariant = await queryOne(
-        'SELECT id, price, stock_status FROM product_sub_variants WHERE id = $1 AND is_active = true',
-        [subVariantId]
+        'SELECT id, variant_id::text, price, stock_status FROM product_sub_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
+        [subVariantId, productId]
       )
-      if (!subVariant) return NextResponse.json({ error: t('errors.cart.subVariantNotFound') }, { status: 404 })
+      if (!subVariant || (variantId && variantId !== subVariant.variant_id)) return NextResponse.json({ error: t('errors.cart.subVariantNotFound') }, { status: 404 })
       if (subVariant.stock_status === 'Out of Stock')
         return NextResponse.json({ error: t('errors.cart.outOfStock') }, { status: 409 })
-      if (variantId) {
-        const variant = await queryOne(
-          'SELECT id, price FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
-          [variantId, productId]
-        )
-        if (!variant) return NextResponse.json({ error: t('errors.cart.variantNotFound') }, { status: 404 })
-        priceAtAddition = subVariant.price ?? variant.price ?? product.base_price
-      } else {
-        priceAtAddition = subVariant.price ?? product.base_price
-      }
+      variantId = subVariant.variant_id as string
+      const variant = await queryOne(
+        'SELECT id, price FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
+        [variantId, productId]
+      )
+      if (!variant) return NextResponse.json({ error: t('errors.cart.variantNotFound') }, { status: 404 })
+      priceAtAddition = subVariant.price ?? variant.price ?? product.base_price
     } else if (variantId) {
       const variant = await queryOne(
         'SELECT id, price, price_ex_gst, stock_status FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',

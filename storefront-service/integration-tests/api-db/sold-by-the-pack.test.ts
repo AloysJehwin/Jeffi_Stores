@@ -173,6 +173,45 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     expect(await rows(MIXED)).toEqual([[1, 236, 'box', 'box']])
   })
 
+  it('a sub-option belongs to its product and brings its option', async () => {
+    const SMALL = uid(23)
+    await db.query(
+      `INSERT INTO product_sub_variants (id, variant_id, product_id, sku, sub_variant_name, price, price_ex_gst, is_active, stock_status, inventory_quantity)
+       VALUES ($1::uuid, $2, $3, 'PACK-' || $1::text, 'Small', 23.60, 20.00, TRUE, 'In Stock', 1000)`,
+      [SMALL, BY_DOZEN, OPTIONS]
+    )
+    const line = () => db.queryMany<any>('SELECT product_id, variant_id, sub_variant_id, buy_unit, price_at_addition::float AS price FROM cart_items WHERE user_id = $1', [USER])
+    const direct1 = (item: object) => call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', item: { qty: 1, ...item } })
+    try {
+      await add({ productId: OPTIONS, subVariantId: SMALL })
+      expect(await line()).toEqual([{ product_id: OPTIONS, variant_id: BY_DOZEN, sub_variant_id: SMALL, buy_unit: 'dozen', price: 283.2 }])
+      expect((await direct1({ productId: OPTIONS, subVariantId: SMALL, buyMode: 'dozen', buyUnit: 'dozen' })).status).toBe(200)
+      expect((await lastOrder()).total).toBe(283.2)
+
+      await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
+      expect((await add({ productId: PLAIN, subVariantId: SMALL })).status).toBe(404)
+      expect((await add({ productId: OPTIONS, variantId: BY_PIECE, subVariantId: SMALL })).status).toBe(404)
+      expect((await direct1({ productId: PLAIN, subVariantId: SMALL })).status).toBe(400)
+      expect((await direct1({ productId: OPTIONS, variantId: BY_PIECE, subVariantId: SMALL })).status).toBe(400)
+      expect(await line()).toEqual([])
+
+      // No order of a line whose option isn't one of its product, or is switched off since.
+      const refused = async () => [
+        (await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status,
+        (await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'cart' })).status,
+      ]
+      await oldLine(PLAIN, 1, 5, { variantId: BY_PIECE })
+      expect(await refused()).toEqual([422, 422])
+      await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
+      await add({ productId: OPTIONS, subVariantId: SMALL })
+      await db.query('UPDATE product_sub_variants SET is_active = FALSE WHERE id = $1', [SMALL])
+      expect(await refused()).toEqual([422, 422])
+    } finally {
+      await db.query('UPDATE order_items SET sub_variant_id = NULL WHERE sub_variant_id = $1', [SMALL])
+      await db.query('DELETE FROM product_sub_variants WHERE id = $1', [SMALL])
+    }
+  })
+
   it('an order from the cart charges the box and says so', async () => {
     await add({ productId: BOXED, quantity: 2 })
     expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)

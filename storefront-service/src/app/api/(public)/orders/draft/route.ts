@@ -109,6 +109,8 @@ async function post(req: NextRequest) {
     if (madePacks) return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
     const cart = await loadActiveCart(authUser.userId)
     if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
+    const gone = cart.filter(c => c.option_holds === false).map(c => c.products?.name || t('errors.order.unknownItem'))
+    if (gone.length) return NextResponse.json({ error: t('errors.order.itemsUnavailable', { products: gone.join(', ') }) }, { status: 422 })
     const limitError = await cartLimitError(cart)
     if (limitError) return NextResponse.json({ error: shopperMessage(limitError, t) }, { status: 409 })
     subtotal = cartSubtotal(cart, gstEnabled)

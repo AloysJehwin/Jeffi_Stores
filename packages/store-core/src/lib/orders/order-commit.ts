@@ -30,6 +30,7 @@ import { taxOrder } from '@/lib/tax/order-tax'
 import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { ShippingRefused } from '@/lib/shipping/zones'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { OPTION_HOLDS_SQL } from '@/lib/orders/cart-options'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 
 export { cartLineTotal, cartLineUnitPrice }
@@ -46,6 +47,8 @@ export interface CartLine {
   addon_ids?: string[] | null
   /** Factor of buy_mode in the set in force; null when one piece is bought. */
   unit_factor?: number | string | null
+  /** False when its option is switched off or isn't one of the product: no order is made of it. */
+  option_holds?: boolean
   /** The store's currency, as store_currency() reads it. */
   currency?: string | null
   products: {
@@ -90,6 +93,7 @@ export async function loadActiveCart(userId: string): Promise<CartLine[]> {
         WHERE ${unitScopeSql('pu', 'ci.product_id', 'ci.variant_id', 'ci.sub_variant_id')}
           AND pu.unit = ci.buy_mode AND ci.buy_mode <> 'unit'
         LIMIT 1) AS unit_factor,
+      ${OPTION_HOLDS_SQL} AS option_holds,
       public.store_currency() AS currency,
       json_build_object(
         'id', p.id, 'name', p.name, 'sku', p.sku,
@@ -224,31 +228,40 @@ export async function resolveBuyNowItem(input: {
     price_ex_gst: string | number | null
     stock_status: string | null
   } | null = null
-  if (input.variantId) {
-    variant = await queryOne(
+  const findVariant = (id: string) =>
+    queryOne<NonNullable<typeof variant>>(
       `SELECT id, price, price_ex_gst, stock_status
          FROM product_variants
         WHERE id = $1 AND product_id = $2 AND is_active = TRUE`,
-      [input.variantId, input.productId]
+      [id, input.productId]
     )
+  if (input.variantId) {
+    variant = await findVariant(input.variantId)
     if (!variant) return { ok: false, error: 'Variant not found' }
   }
 
   let subVariant: {
     id: string
+    variant_id: string
     price: string | number | null
     price_ex_gst: string | number | null
     stock_status: string | null
   } | null = null
   if (input.subVariantId) {
     subVariant = await queryOne(
-      `SELECT id, price, price_ex_gst, stock_status FROM product_sub_variants
-        WHERE id = $1 AND is_active = TRUE
-          AND ($2::uuid IS NULL OR variant_id = $2::uuid)`,
-      [input.subVariantId, input.variantId || null]
+      `SELECT id, variant_id::text, price, price_ex_gst, stock_status FROM product_sub_variants
+        WHERE id = $1 AND product_id = $2 AND is_active = TRUE
+          AND ($3::uuid IS NULL OR variant_id = $3::uuid)`,
+      [input.subVariantId, input.productId, input.variantId || null]
     )
     if (!subVariant) return { ok: false, error: 'Sub-variant not found' }
+    if (!variant) {
+      variant = await findVariant(subVariant.variant_id)
+      if (!variant) return { ok: false, error: 'Variant not found' }
+    }
   }
+  // A sub-option names its option too: the units and the price that hold for it come from there.
+  const variantId = input.variantId || subVariant?.variant_id || null
 
   // Same rule the product page applies: the most specific selection decides purchasability.
   const stockStatus = (subVariant ?? variant ?? product).stock_status
@@ -277,7 +290,7 @@ export async function resolveBuyNowItem(input: {
   if (!variant && !subVariant) price = ownUnitPrice(product, gstEnabled)
   const { currency } = await getStoreRegion()
   const { buyMode, buyUnit, unit, chosen } =
-    isDigital || input.byPiece ? { buyMode: 'unit', buyUnit: null, unit: null, chosen: false } : await boughtUnit(input)
+    isDigital || input.byPiece ? { buyMode: 'unit', buyUnit: null, unit: null, chosen: false } : await boughtUnit({ ...input, variantId })
   if (unit) price = roundStoreMoney(sellingUnitPrice(price, unit.factor), currency)
   // Whoever named no unit didn't see its least quantity either.
   if (unit && chosen) qty = buyableQuantity(qty, unit)
@@ -286,7 +299,7 @@ export async function resolveBuyNowItem(input: {
 
   if (input.checkStock && !isDigital) {
     const stockError = await checkoutStockError([
-      { product_id: input.productId, variant_id: input.variantId || null, sub_variant_id: input.subVariantId || null, quantity: qty, buy_unit: buyUnit },
+      { product_id: input.productId, variant_id: variantId, sub_variant_id: input.subVariantId || null, quantity: qty, buy_unit: buyUnit },
     ])
     if (stockError) return { ok: false, error: stockError }
   }
@@ -295,7 +308,7 @@ export async function resolveBuyNowItem(input: {
     input.addonIds && input.addonIds.length && !isDigital
       ? (
           await resolveLineAddons(
-            [{ productId: input.productId, variantId: input.variantId || null, subVariantId: input.subVariantId || null, addonIds: input.addonIds, quantity: qty, buyMode }],
+            [{ productId: input.productId, variantId, subVariantId: input.subVariantId || null, addonIds: input.addonIds, quantity: qty, buyMode }],
             gstEnabled
           )
         )[0].map(a => a.addon_id)
@@ -305,7 +318,7 @@ export async function resolveBuyNowItem(input: {
     ok: true,
     item: {
       productId: input.productId,
-      variantId: input.variantId || null,
+      variantId,
       subVariantId: input.subVariantId || null,
       // A digital title is owned once — buy-now is always a single copy.
       qty: isDigital ? 1 : qty,
