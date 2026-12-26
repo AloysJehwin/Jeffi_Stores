@@ -4695,7 +4695,8 @@
       "productVariant": "பொருள் / வேரியண்ட்",
       "price": "விலை",
       "supplierCode": "சப்ளையர் குறியீடு: {code}",
-      "expectedFromLead": "சப்ளையரின் லீட் நேரத்தின்படி ({days, plural, one {{days} நாள்} other {{days} நாட்கள்}})"
+      "expectedFromLead": "சப்ளையரின் லீட் நேரத்தின்படி ({days, plural, one {{days} நாள்} other {{days} நாட்கள்}})",
+      "optionMissing": "{product}-க்கு வேரியண்ட்கள் உள்ளன. ஆர்டர் செய்வதைத் தேர்ந்தெடுக்கவும்."
     },
     "supplierProducts": {
       "title": "{supplier}-இன் பொருட்கள்",

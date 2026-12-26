@@ -300,195 +300,44 @@ describe('POST /api/admin/inventory/po', () => {
     expect(json.success).toBe(true)
   })
 
-  it('resolves variant via product_variants when safeVariantId is provided', async () => {
-    let clientQueryCallCount = 0
-    mockWithTransaction.mockImplementation(async cb => {
-      const fakeClient = {
-        query: vi.fn().mockImplementation(async (sql: string) => {
-          clientQueryCallCount++
-          if (sql.includes('SELECT id FROM product_variants WHERE id')) {
-            return { rows: [{ id: VARIANT_UUID }] } // variant validates
-          }
-          if (sql.includes('SELECT id FROM product_sub_variants WHERE id')) {
-            return { rows: [] } // no sub_variant
-          }
-          if (sql.includes('SELECT id, unit_cost FROM product_suppliers')) {
-            return { rows: [] } // no existing supplier price
-          }
-          if (sql.includes('SELECT id FROM product_variants WHERE sku')) {
-            return { rows: [] }
-          }
-          if (sql.includes('SELECT id FROM product_sub_variants WHERE sku')) {
-            return { rows: [] }
-          }
-          return { rows: [{ id: 'po-new' }] }
-        }),
+  describe('the option a line orders', () => {
+    const RULED = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+    const BLUE = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
+    // Red comes ruled, blue as it is.
+    const options = [
+      { product_id: PRODUCT_UUID, name: 'Notebook', variant_id: VARIANT_UUID, variant_sku: 'NB-RED', sub_variant_id: RULED, sub_variant_sku: 'NB-RED-R', sub_variant_active: true },
+      { product_id: PRODUCT_UUID, name: 'Notebook', variant_id: BLUE, variant_sku: 'NB-BLUE', sub_variant_id: null, sub_variant_sku: null, sub_variant_active: null },
+    ]
+    const order = async (item: Record<string, unknown>, rows = options) => {
+      const query = vi.fn(async (sql: string, _params?: unknown[]) => ({ rows: sql.includes('SELECT id, unit_cost FROM product_suppliers') ? [] : [{ id: 'po-new' }] }))
+      mockWithTransaction.mockImplementation(async cb => cb({ query } as any))
+      mockQueryMany.mockResolvedValue(rows as any)
+      const line = { ...baseItem, variant_id: null, sub_variant_id: null, unit_cost: 100, line_total_incl_gst: null, sku: null, ...item }
+      mockParseBody.mockReturnValue({ ok: true, data: { supplier_id: SUPPLIER_UUID, items: [line] } })
+      const res = await poRoutePOST(makePostReq({}))
+      const saved = (table: string) => query.mock.calls.find(c => new RegExp(`INSERT INTO ${table}\\s`).test(c[0]))?.[1]
+      return { status: res.status, body: await res.json(), line: saved('purchase_order_items')?.slice(2, 4), price: saved('product_suppliers')?.slice(1, 3) }
+    }
+
+    it('keeps the option and sub-option it names, and prices the supplier at that one', async () => {
+      expect(await order({ variant_id: BLUE })).toMatchObject({ status: 200, line: [BLUE, null], price: [BLUE, null] })
+      expect(await order({ variant_id: VARIANT_UUID, sub_variant_id: RULED })).toMatchObject({ status: 200, line: [VARIANT_UUID, RULED], price: [null, RULED] })
+      expect(await order({ sub_variant_id: RULED })).toMatchObject({ status: 200, line: [VARIANT_UUID, RULED] })
+    })
+
+    it('finds the option by its SKU when the line names none, or one that is not of the product', async () => {
+      expect(await order({ sku: 'NB-BLUE' })).toMatchObject({ status: 200, line: [BLUE, null] })
+      expect(await order({ variant_id: RULED, sku: 'NB-RED-R' })).toMatchObject({ status: 200, line: [VARIANT_UUID, RULED] })
+    })
+
+    it('orders no product with options as a whole: its goods would be counted on none of them', async () => {
+      for (const item of [{}, { variant_id: VARIANT_UUID }, { sub_variant_id: PRODUCT_UUID }, { sku: 'NB-RED' }]) {
+        const { status, body } = await order(item)
+        expect(status).toBe(400)
+        expect(body).toMatchObject({ code: 'po_option_missing', product: 'Notebook' })
       }
-      return cb(fakeClient as any)
+      expect(await order({}, [])).toMatchObject({ status: 200, line: [null, null], price: [null, null] })
     })
-
-    mockParseBody.mockReturnValue({
-      ok: true,
-      data: {
-        supplier_id: SUPPLIER_UUID,
-        items: [
-          {
-            ...baseItem,
-            variant_id: VARIANT_UUID,
-            sub_variant_id: null,
-            unit_cost: 100,
-            line_total_incl_gst: null,
-            sku: null,
-          },
-        ],
-      },
-    })
-
-    const res = await poRoutePOST(makePostReq({}))
-    expect(res.status).toBe(200)
-  })
-
-  it('nullifies variant_id when product_variants check fails (stale id)', async () => {
-    mockWithTransaction.mockImplementation(async cb => {
-      const fakeClient = {
-        query: vi.fn().mockImplementation(async (sql: string) => {
-          if (sql.includes('SELECT id FROM product_variants WHERE id')) {
-            return { rows: [] } // variant NOT found → safeVariantId becomes null
-          }
-          if (sql.includes('SELECT id FROM product_sub_variants WHERE id')) {
-            return { rows: [] }
-          }
-          if (sql.includes('SELECT id, unit_cost FROM product_suppliers')) {
-            return { rows: [] }
-          }
-          if (sql.includes('SELECT id FROM product_variants WHERE sku')) {
-            return { rows: [] }
-          }
-          if (sql.includes('SELECT id FROM product_sub_variants WHERE sku')) {
-            return { rows: [] }
-          }
-          return { rows: [{ id: 'po-new' }] }
-        }),
-      }
-      return cb(fakeClient as any)
-    })
-
-    mockParseBody.mockReturnValue({
-      ok: true,
-      data: {
-        supplier_id: SUPPLIER_UUID,
-        items: [
-          {
-            ...baseItem,
-            variant_id: VARIANT_UUID,
-            sub_variant_id: null,
-            unit_cost: 100,
-            line_total_incl_gst: null,
-            sku: null,
-          },
-        ],
-      },
-    })
-
-    const res = await poRoutePOST(makePostReq({}))
-    // Still succeeds — safeVariantId was nulled but PO created at product level
-    expect(res.status).toBe(200)
-  })
-
-  it('resolves sub_variant_id and pins parent variant when sub_variant check passes', async () => {
-    const SUB_VARIANT_UUID = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
-
-    mockWithTransaction.mockImplementation(async cb => {
-      const fakeClient = {
-        query: vi.fn().mockImplementation(async (sql: string) => {
-          if (sql.includes('SELECT id FROM product_variants WHERE id')) {
-            return { rows: [] } // no direct variant match
-          }
-          if (sql.includes('SELECT id, variant_id FROM product_sub_variants WHERE id')) {
-            return { rows: [{ id: SUB_VARIANT_UUID, variant_id: VARIANT_UUID }] } // sub_variant found
-          }
-          if (sql.includes('SELECT id, unit_cost FROM product_suppliers')) {
-            return { rows: [] }
-          }
-          if (sql.includes('SELECT id FROM product_variants WHERE sku')) {
-            return { rows: [] }
-          }
-          if (sql.includes('SELECT id FROM product_sub_variants WHERE sku')) {
-            return { rows: [] }
-          }
-          return { rows: [{ id: 'po-new' }] }
-        }),
-      }
-      return cb(fakeClient as any)
-    })
-
-    mockParseBody.mockReturnValue({
-      ok: true,
-      data: {
-        supplier_id: SUPPLIER_UUID,
-        items: [
-          {
-            ...baseItem,
-            variant_id: null,
-            sub_variant_id: SUB_VARIANT_UUID,
-            unit_cost: 100,
-            line_total_incl_gst: null,
-            sku: null,
-          },
-        ],
-      },
-    })
-
-    const res = await poRoutePOST(makePostReq({}))
-    expect(res.status).toBe(200)
-  })
-
-  it('nullifies sub_variant_id when product_sub_variants check fails', async () => {
-    const SUB_VARIANT_UUID = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
-
-    mockWithTransaction.mockImplementation(async cb => {
-      const fakeClient = {
-        query: vi.fn().mockImplementation(async (sql: string) => {
-          if (sql.includes('SELECT id FROM product_variants WHERE id')) {
-            return { rows: [] }
-          }
-          if (sql.includes('SELECT id, variant_id FROM product_sub_variants WHERE id')) {
-            return { rows: [] } // NOT found → safeSubVariantId = null
-          }
-          if (sql.includes('SELECT id, unit_cost FROM product_suppliers')) {
-            return { rows: [] }
-          }
-          if (sql.includes('SELECT id FROM product_variants WHERE sku')) {
-            return { rows: [] }
-          }
-          if (sql.includes('SELECT id FROM product_sub_variants WHERE sku')) {
-            return { rows: [] }
-          }
-          return { rows: [{ id: 'po-new' }] }
-        }),
-      }
-      return cb(fakeClient as any)
-    })
-
-    mockParseBody.mockReturnValue({
-      ok: true,
-      data: {
-        supplier_id: SUPPLIER_UUID,
-        items: [
-          {
-            ...baseItem,
-            variant_id: null,
-            sub_variant_id: SUB_VARIANT_UUID,
-            unit_cost: 100,
-            line_total_incl_gst: null,
-            sku: null,
-          },
-        ],
-      },
-    })
-
-    const res = await poRoutePOST(makePostReq({}))
-    expect(res.status).toBe(200)
   })
 
   it('syncs supplier price when existing price differs (update path)', async () => {

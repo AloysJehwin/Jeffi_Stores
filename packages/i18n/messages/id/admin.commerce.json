@@ -4872,7 +4872,8 @@
       "productVariant": "Produk / Varian",
       "price": "Harga",
       "supplierCode": "Kode pemasok: {code}",
-      "expectedFromLead": "Berdasarkan waktu tunggu pemasok ({days, plural, other {{days} hari}})"
+      "expectedFromLead": "Berdasarkan waktu tunggu pemasok ({days, plural, other {{days} hari}})",
+      "optionMissing": "{product} punya varian. Pilih yang akan dipesan."
     },
     "supplierProducts": {
       "title": "Produk dari {supplier}",

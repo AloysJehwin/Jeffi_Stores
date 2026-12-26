@@ -4695,7 +4695,8 @@
       "productVariant": "ప్రోడక్ట్ / వేరియంట్",
       "price": "ధర",
       "supplierCode": "సరఫరాదారు కోడ్: {code}",
-      "expectedFromLead": "సరఫరాదారు లీడ్ టైమ్ ఆధారంగా ({days, plural, one {{days} రోజు} other {{days} రోజులు}})"
+      "expectedFromLead": "సరఫరాదారు లీడ్ టైమ్ ఆధారంగా ({days, plural, one {{days} రోజు} other {{days} రోజులు}})",
+      "optionMissing": "{product}కు వేరియంట్‌లు ఉన్నాయి. ఆర్డర్ చేస్తున్నదాన్ని ఎంచుకోండి."
     },
     "supplierProducts": {
       "title": "{supplier} నుండి ప్రోడక్ట్‌లు",

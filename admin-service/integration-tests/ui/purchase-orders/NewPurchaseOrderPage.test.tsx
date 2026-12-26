@@ -25,6 +25,7 @@ const editSession: any = { sessionId: 'sess1', save: vi.fn(), cancel: vi.fn() }
 vi.mock('@/hooks/useEditSession', () => ({ useEditSession: () => editSession }))
 
 import NewPOPage from '@admin/app/(admin)/admin/purchase-orders/new/page'
+import { poSuggestionId } from '@/lib/purchasing/prefill'
 
 const json = (ok: boolean, body: unknown = {}) => ({ ok, status: ok ? 200 : 500, json: async () => body })
 const fetchMock = vi.fn()
@@ -66,5 +67,40 @@ describe('new purchase order page', () => {
     const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/inventory/po' && c[1]?.method === 'POST')!
     expect(JSON.parse(post[1].body)).toMatchObject({ supplier_id: 'sup1', draft_id: 'd1' })
     expect(editSession.save).not.toHaveBeenCalled()
+  })
+
+  it('orders the very sub-variant picked by name, two of one variant on two lines, and says which product still needs one', async () => {
+    const found = ['Ruled', 'Plain'].map((sub, i) => ({
+      id: poSuggestionId({ product_id: 'p1', variant_id: 'v1', sub_variant_id: `s${i}`, gst_percentage: 18, hsn_code: '4820', mrp: 100, sell_unit_dimension: 'count', sell_unit_label: 'pcs' }),
+      label: `Notebook — Red — ${sub}`,
+      sublabel: `NB-${i} · ₹80`,
+    }))
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (url.startsWith('/api/admin/suggest')) return json(true, { items: found })
+      if (url === '/api/admin/inventory/po' && init?.method === 'POST') return { ok: false, status: 400, json: async () => ({ error: 'x', code: 'po_option_missing', product: 'Notebook' }) }
+      return route(url, init)
+    })
+    render(asAdmin(<NewPOPage />, ['inventory:read', 'inventory:write']))
+    const create = await screen.findByRole('button', { name: 'Create PO' })
+    await waitFor(() => expect(create).toBeEnabled())
+    const pick = async (label: string) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Name' }))
+      const box = screen.getByPlaceholderText('Search by product name...')
+      fireEvent.focus(box)
+      fireEvent.change(box, { target: { value: 'note' } })
+      // The words typed are marked inside the name.
+      fireEvent.mouseDown(await screen.findByText((_, el) => el?.tagName === 'BUTTON' && !!el.textContent?.startsWith(label)))
+      await waitFor(() => expect(screen.queryByPlaceholderText('Search by product name...')).toBeNull())
+    }
+    await pick('Notebook — Red — Ruled')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add Item' })[0])
+    await pick('Notebook — Red — Plain')
+    fireEvent.submit(create.closest('form')!)
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Notebook has variants. Pick the one you are ordering.', 'error'))
+    const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/inventory/po' && c[1]?.method === 'POST')!
+    expect(JSON.parse(post[1].body).items).toMatchObject([
+      { product_id: 'p1', variant_id: 'v1', sub_variant_id: 's0', sku: 'NB-0', quantity: 1 },
+      { product_id: 'p1', variant_id: 'v1', sub_variant_id: 's1', sku: 'NB-1', quantity: 1 },
+    ])
   })
 })

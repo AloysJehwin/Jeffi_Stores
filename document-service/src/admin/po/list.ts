@@ -39,6 +39,35 @@ const createPOSchema = z.object({
   items: z.array(poItemSchema).min(1),
 })
 
+type OptionRow = {
+  product_id: string
+  name: string
+  variant_id: string
+  variant_sku: string | null
+  sub_variant_id: string | null
+  sub_variant_sku: string | null
+  sub_variant_active: boolean | null
+}
+type Leaf = { variantId: string | null; subVariantId: string | null }
+
+// The option a line orders: the ids it names, else the one its SKU belongs to. Null: the product has options and the
+// line names none of them, so its goods would be counted on the product and on no option.
+function leafOf(item: { variant_id?: string | null; sub_variant_id?: string | null; sku?: string | null }, options: OptionRow[]): Leaf | null {
+  if (!options.length) return { variantId: null, subVariantId: null }
+  const split = new Set(options.filter(o => o.sub_variant_active).map(o => o.variant_id))
+  const leaf = (o?: OptionRow): Leaf | null => (o ? { variantId: o.variant_id, subVariantId: o.sub_variant_id } : null)
+  const whole = (o: OptionRow) => !split.has(o.variant_id)
+  const sku = item.sku?.trim()
+  const named = item.sub_variant_id
+    ? leaf(options.find(o => o.sub_variant_id === item.sub_variant_id))
+    : item.variant_id && options.some(o => o.variant_id === item.variant_id && whole(o))
+      ? { variantId: item.variant_id, subVariantId: null }
+      : null
+  if (named || !sku) return named
+  const bySku = options.find(o => o.variant_sku === sku && whole(o))
+  return leaf(options.find(o => o.sub_variant_sku === sku)) ?? (bySku ? { variantId: bySku.variant_id, subVariantId: null } : null)
+}
+
 export async function GET(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
@@ -99,17 +128,15 @@ export async function GET(request: NextRequest) {
 }
 
 // Sync a supplier's quoted buy-price (product_suppliers) from a PO line's cost.
-// Leaf: sub-variant if the line has a sub_variant_id, else the variant resolved by SKU
-// (or the line variant_id), else the product. Records price history by inserting a new
+// Leaf: the line's sub-variant, else its variant, else the product. Records price history by inserting a new
 // dated row on change, creates the link if none exists. Never flips is_preferred.
 // Also denormalizes the price's leaf supplier_id cache. Runs in the PO-create transaction.
 async function syncSupplierPriceFromPO(
   client: import('pg').PoolClient,
   args: {
     productId: string
-    sku: string | null
-    variantIdFromLine: string | null
-    subVariantIdFromLine: string | null
+    variantId: string | null
+    subVariantId: string | null
     supplierId: string
     unitCost: number
     poNumber: string
@@ -120,9 +147,8 @@ async function syncSupplierPriceFromPO(
 ) {
   const {
     productId,
-    sku,
-    variantIdFromLine,
-    subVariantIdFromLine,
+    variantId,
+    subVariantId,
     supplierId,
     unitCost,
     poNumber,
@@ -132,39 +158,6 @@ async function syncSupplierPriceFromPO(
   const supplierSku = args.supplierSku?.trim() || null
   if (!productId || !supplierId) return
   if (!Number.isFinite(unitCost) || unitCost < 0) return
-
-  // Resolve the leaf. Sub-variant wins (one-leaf rule: sub_variant_id set, variant_id NULL).
-  // Else try to resolve the SKU: first against product_variants, then against
-  // product_sub_variants (a sub-variant SKU like TAP-HTJ15-RED never matches a variant row).
-  // Else fall back to the line's explicit variant_id. Else product leaf.
-  let variantId: string | null = null
-  let subVariantId: string | null = subVariantIdFromLine || null
-  if (!subVariantId) {
-    if (sku) {
-      // Try variant first.
-      const vr = await client.query<{ id: string }>(
-        `SELECT id FROM product_variants WHERE sku = $1 AND product_id = $2 LIMIT 1`,
-        [sku, productId]
-      )
-      if (vr.rows[0]) {
-        variantId = vr.rows[0].id
-      } else {
-        // Try sub-variant — SKU may belong to a sub-variant (variant_id stays NULL per one-leaf rule).
-        const svr = await client.query<{ id: string }>(
-          `SELECT id FROM product_sub_variants WHERE sku = $1 AND product_id = $2 LIMIT 1`,
-          [sku, productId]
-        )
-        if (svr.rows[0]) {
-          subVariantId = svr.rows[0].id
-          variantId = null
-        } else {
-          variantId = variantIdFromLine ?? null
-        }
-      }
-    } else {
-      variantId = variantIdFromLine ?? null
-    }
-  }
 
   const cost = Math.round(unitCost * 100) / 100 // product_suppliers.unit_cost is numeric(12,2)
   // Priced in the store's currency, as the PO row is (public.store_currency()).
@@ -246,6 +239,23 @@ export async function POST(request: NextRequest) {
     const { timeZone, currency } = region
     // Without Indian GST a cost is the whole cost, whatever rate the request carries.
     const items = chargesGst(region) ? parsed.data.items : parsed.data.items.map(item => ({ ...item, tax_rate: 0 }))
+
+    const options = await queryMany<OptionRow>(
+      `SELECT p.id::text AS product_id, p.name, pv.id::text AS variant_id, pv.sku AS variant_sku,
+              sv.id::text AS sub_variant_id, sv.sku AS sub_variant_sku, sv.is_active AS sub_variant_active
+       FROM products p
+       JOIN product_variants pv ON pv.product_id = p.id
+       LEFT JOIN product_sub_variants sv ON sv.variant_id = pv.id
+       WHERE p.id = ANY($1::uuid[]) AND p.has_variants`,
+      [[...new Set(items.map(i => i.product_id))]]
+    )
+    const leaves = items.map(i => leafOf(i, (options ?? []).filter(o => o.product_id === i.product_id)))
+    const unnamed = leaves.indexOf(null)
+    if (unnamed >= 0) {
+      const product = options.find(o => o.product_id === items[unnamed].product_id)!.name
+      return NextResponse.json({ error: `Choose the option you are ordering of ${product}`, code: 'po_option_missing', product }, { status: 400 })
+    }
+
     const today = zonedToday(timeZone)
     const datePart = today.replace(/-/g, '')
     const countRow = await queryOne<{ cnt: number }>(
@@ -257,7 +267,7 @@ export async function POST(request: NextRequest) {
 
     let subtotal = 0
     let taxAmount = 0
-    const resolvedItems = items.map(item => {
+    const resolvedItems = items.map((item, i) => {
       const factor = item.purchase_unit_factor ?? 1
       const baseQty = item.quantity * factor
       const gstRate = item.tax_rate ?? 0
@@ -278,7 +288,7 @@ export async function POST(request: NextRequest) {
       subtotal += lineExGst
       taxAmount += lineTax
 
-      return { ...item, resolvedUnitCost: unitCost, baseQty, factor, lineTotal: lineExGst + lineTax }
+      return { ...item, ...leaves[i]!, resolvedUnitCost: unitCost, baseQty, factor, lineTotal: lineExGst + lineTax }
     })
     const totalAmount = subtotal + taxAmount
 
@@ -301,36 +311,12 @@ export async function POST(request: NextRequest) {
       const poId = poRow.rows[0]?.id
 
       for (const item of resolvedItems) {
-        const { resolvedUnitCost, baseQty, factor } = item
+        const { resolvedUnitCost, baseQty, factor, variantId, subVariantId } = item
         const tax = item.tax_rate ?? 0
         // INR keeps the rounded product it always stored; elsewhere the line is its rounded net plus tax.
         const total = roundsAsRupees(currency)
           ? round2(baseQty * resolvedUnitCost * (1 + tax / 100))
           : roundStoreMoney(item.lineTotal, currency)
-
-        // Validate variant_id against product_variants (guards against stale/mismatched
-        // ids from the line picker, which would otherwise violate the FK). If it doesn't
-        // resolve to a real variant of this product, treat the line as product-level.
-        let safeVariantId: string | null = item.variant_id || null
-        if (safeVariantId) {
-          const vchk = await client.query<{ id: string }>(
-            `SELECT id FROM product_variants WHERE id = $1 AND product_id = $2 LIMIT 1`,
-            [safeVariantId, item.product_id]
-          )
-          if (!vchk.rows[0]) safeVariantId = null
-        }
-
-        // Validate sub_variant_id against product_sub_variants (same product). If valid,
-        // also pin its parent variant so variant_id + sub_variant_id are consistent.
-        let safeSubVariantId: string | null = (item as any).sub_variant_id || null
-        if (safeSubVariantId) {
-          const svchk = await client.query<{ id: string; variant_id: string }>(
-            `SELECT id, variant_id FROM product_sub_variants WHERE id = $1 AND product_id = $2 LIMIT 1`,
-            [safeSubVariantId, item.product_id]
-          )
-          if (!svchk.rows[0]) safeSubVariantId = null
-          else safeVariantId = svchk.rows[0].variant_id
-        }
 
         await client.query(
           `INSERT INTO purchase_order_items
@@ -340,8 +326,8 @@ export async function POST(request: NextRequest) {
           [
             poId,
             item.product_id,
-            safeVariantId,
-            safeSubVariantId,
+            variantId,
+            subVariantId,
             item.product_name,
             item.sku || null,
             baseQty,
@@ -359,9 +345,8 @@ export async function POST(request: NextRequest) {
         // Auto-sync the supplier's quoted buy-price for this leaf from the PO line cost.
         await syncSupplierPriceFromPO(client, {
           productId: item.product_id,
-          sku: item.sku || null,
-          variantIdFromLine: safeVariantId,
-          subVariantIdFromLine: safeSubVariantId,
+          variantId: subVariantId ? null : variantId,
+          subVariantId,
           supplierId: supplier_id,
           unitCost: resolvedUnitCost,
           poNumber,

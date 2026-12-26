@@ -4872,7 +4872,8 @@
       "productVariant": "Producto / Variante",
       "price": "Precio",
       "supplierCode": "Código del proveedor: {code}",
-      "expectedFromLead": "Según el plazo de entrega del proveedor ({days, plural, one {{days} día} many {{days} días} other {{days} días}})"
+      "expectedFromLead": "Según el plazo de entrega del proveedor ({days, plural, one {{days} día} many {{days} días} other {{days} días}})",
+      "optionMissing": "{product} tiene variantes. Elige la que vas a pedir."
     },
     "supplierProducts": {
       "title": "Productos de {supplier}",

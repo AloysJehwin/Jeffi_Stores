@@ -30,7 +30,7 @@ import { DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lo
 import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import { resnapshotPurchaseOrderSession } from './actions'
-import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, repriceLine } from '@/lib/purchasing/prefill'
+import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, readPoSuggestion, repriceLine } from '@/lib/purchasing/prefill'
 import SupplierProductsPanel, { type CataloguePick } from './_components/SupplierProductsPanel'
 import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
 import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
@@ -106,20 +106,11 @@ function newPOLineItem(): POLineItem {
   }
 }
 
-function decodePOLineItemId(encoded: string) {
-  // po_line_items suggest encoding (src/app/api/admin/suggest/route.ts):
-  // [0]product_id [1]variant_id [2]base_price [3]gst [4]hsn [5]mrp [6]inventory [7]sub_variant_id [8]discount
-  const parts = encoded.split('|')
-  return {
-    product_id: parts[0],
-    variant_id: parts[1] || '',
-    sub_variant_id: parts[7] || '',
-    tax_rate: parts[3] ? gstRateValue(parseFloat(parts[3])) : '0',
-    hsn_code: parts[4] || '',
-    sell_unit_label: '',
-    sell_unit_dimension: '',
-  }
-}
+const leafOf = (l: { product_id: string; variant_id: string; sub_variant_id: string }) => poLeafKey(l.product_id, l.variant_id, l.sub_variant_id)
+
+/** A product picked again adds to the line it is on, at the supplier's price. */
+const plusLine = (it: POLineItem, more: POLineItem) =>
+  repriceLine({ ...it, quantity: String(round3((parseFloat(it.quantity) || 0) + (parseFloat(more.quantity) || 1))) })
 
 /** Stock is always in pc for count-dimension products; use sell_unit_label for others */
 function poLineBaseLabel(
@@ -225,15 +216,15 @@ export default function NewPOPage() {
 
   // Lines already on the PO, by leaf, for the supplier's product panel.
   const onPo = useMemo(
-    () => new Set(lineItems.filter(it => it.product_id).map(it => poLeafKey(it.product_id, it.variant_id, it.sub_variant_id))),
+    () => new Set(lineItems.filter(it => it.product_id).map(leafOf)),
     [lineItems]
   )
   function addFromCatalogue(picks: CataloguePick[]) {
     const kept = lineItemsRef.current.filter(it => it.product_id)
-    const have = new Set(kept.map(it => poLeafKey(it.product_id, it.variant_id, it.sub_variant_id)))
+    const have = new Set(kept.map(leafOf))
     const fresh = picks
       .map(p => ({ ...newPOLineItem(), ...catalogueLine(p.row, p.qty), lead_time_days: p.row.lead_time_days }))
-      .filter(l => !have.has(poLeafKey(l.product_id, l.variant_id, l.sub_variant_id)))
+      .filter(l => !have.has(leafOf(l)))
     if (!fresh.length) return
     setLineItems([...kept, ...fresh])
     toast.success(t('purchaseOrders.supplierProducts.addedToast', { count: fresh.length }))
@@ -281,7 +272,8 @@ export default function NewPOPage() {
           status: draft.status || 'draft',
         })
         if (Array.isArray(draft.line_items) && draft.line_items.length > 0) {
-          setLineItems(draft.line_items as POLineItem[])
+          // An older draft can hold a unit's kind where the sub-option's id belongs: the order then goes by the SKU.
+          setLineItems((draft.line_items as POLineItem[]).map(l => ({ ...l, sub_variant_id: /^[0-9a-f-]{36}$/i.test(l.sub_variant_id) ? l.sub_variant_id : '' })))
         }
         return true
       } catch {
@@ -453,25 +445,12 @@ export default function NewPOPage() {
     if (!populated.product_id) {
       return lineItems.map(it => (it.id === targetItemId ? populated : it))
     }
-    const dupIdx = lineItems.findIndex(
-      it =>
-        it.id !== targetItemId &&
-        it.product_id === populated.product_id &&
-        (it.variant_id || '') === (populated.variant_id || '')
-    )
+    const leaf = leafOf(populated)
+    const dupIdx = lineItems.findIndex(it => it.id !== targetItemId && leafOf(it) === leaf)
     if (dupIdx === -1) {
       return lineItems.map(it => (it.id === targetItemId ? populated : it))
     }
-    const addQty = parseFloat(String(populated.quantity)) || 1
-    return lineItems
-      .map((it, i) => {
-        if (i === dupIdx) {
-          const existing = parseFloat(String(it.quantity)) || 0
-          return { ...it, quantity: String(round3(existing + addQty)) }
-        }
-        return it
-      })
-      .filter(it => it.id !== targetItemId)
+    return lineItems.map((it, i) => (i === dupIdx ? plusLine(it, populated) : it)).filter(it => it.id !== targetItemId)
   }
 
   // ── Barcode scan (SKU / barcode / GTIN / serial / lot → add PO line) ────────
@@ -520,24 +499,10 @@ export default function NewPOPage() {
       }
       if (!populated.product_id) return
       // Always increment on duplicate (PO orders quantities; no serial uniqueness).
-      const dupIdx = base.findIndex(
-        it =>
-          it.id !== targetId &&
-          it.product_id === populated.product_id &&
-          (it.variant_id || '') === (populated.variant_id || '')
-      )
-      if (dupIdx === -1) {
-        setLineItems(base.map(it => (it.id === targetId ? populated : it)))
-      } else {
-        const addQty = parseFloat(String(populated.quantity)) || 1
-        setLineItems(
-          base
-            .map((it, i) =>
-              i === dupIdx ? { ...it, quantity: String(round3((parseFloat(String(it.quantity)) || 0) + addQty)) } : it
-            )
-            .filter(it => it.id !== targetId)
-        )
-      }
+      const leaf = leafOf(populated)
+      const dupIdx = base.findIndex(it => it.id !== targetId && leafOf(it) === leaf)
+      if (dupIdx === -1) setLineItems(base.map(it => (it.id === targetId ? populated : it)))
+      else setLineItems(base.map((it, i) => (i === dupIdx ? plusLine(it, populated) : it)).filter(it => it.id !== targetId))
       setScanMsg({ text: `✓ ${displayName}`, kind: 'ok' })
     } catch {
       setScanMsg({ text: t('purchaseOrders.form.scanFailed'), kind: 'err' })
@@ -629,7 +594,7 @@ export default function NewPOPage() {
           if (r.id !== itemId) return r
           let next = r
           // base unit: fill when the line hasn't got one yet
-          if (b && b.unit && !r.sell_unit_label) {
+          if (b && b.unit && !(r.sell_unit_label && r.sell_unit_dimension)) {
             next = { ...next, sell_unit_label: b.label || b.unit, sell_unit_dimension: b.dimension || 'count' }
           }
           // purchase-unit conversion: fill when still at default
@@ -693,6 +658,7 @@ export default function NewPOPage() {
               product_name: '',
               sku: '',
               variant_id: '',
+              sub_variant_id: '',
               tax_rate: '0',
               hsn_code: '',
               mrp: 0,
@@ -816,7 +782,7 @@ export default function NewPOPage() {
       })
       const json = await res.json()
       if (!res.ok) {
-        showToast(json.error || t('purchaseOrders.form.createFailed'), 'error')
+        showToast(json.code === 'po_option_missing' ? t('purchaseOrders.form.optionMissing', { product: json.product }) : json.error || t('purchaseOrders.form.createFailed'), 'error')
         setSaving(false)
         return
       }
@@ -1054,20 +1020,9 @@ export default function NewPOPage() {
                                 value={nameInputs[it.id] ?? ''}
                                 onChange={v => setNameInputs(p => ({ ...p, [it.id]: v }))}
                                 onSelect={s => {
-                                  const d = decodePOLineItemId(s.id)
+                                  const d = readPoSuggestion(s.id)
                                   const sku = s.sublabel?.split(' · ')[0] ?? ''
-                                  const populated: POLineItem = {
-                                    ...it,
-                                    product_id: d.product_id,
-                                    product_name: s.label,
-                                    sku,
-                                    variant_id: d.variant_id,
-                                    sub_variant_id: d.sub_variant_id,
-                                    tax_rate: d.tax_rate,
-                                    hsn_code: d.hsn_code,
-                                    sell_unit_label: d.sell_unit_label,
-                                    sell_unit_dimension: d.sell_unit_dimension,
-                                  }
+                                  const populated: POLineItem = { ...it, ...d, product_name: s.label, sku }
                                   setLineItems(mergeOrReplaceLineItem(it.id, populated))
                                   prefillPurchaseUnit(it.id, d.product_id, d.variant_id, d.sub_variant_id)
                                 }}
@@ -1081,20 +1036,9 @@ export default function NewPOPage() {
                                 value={skuInputs[it.id] ?? ''}
                                 onChange={v => setSkuInputs(p => ({ ...p, [it.id]: v }))}
                                 onSelect={s => {
-                                  const d = decodePOLineItemId(s.id)
+                                  const d = readPoSuggestion(s.id)
                                   const sku = s.sublabel?.split(' · ')[0] ?? ''
-                                  const populated: POLineItem = {
-                                    ...it,
-                                    product_id: d.product_id,
-                                    product_name: s.label,
-                                    sku,
-                                    variant_id: d.variant_id,
-                                    sub_variant_id: d.sub_variant_id,
-                                    tax_rate: d.tax_rate,
-                                    hsn_code: d.hsn_code,
-                                    sell_unit_label: d.sell_unit_label,
-                                    sell_unit_dimension: d.sell_unit_dimension,
-                                  }
+                                  const populated: POLineItem = { ...it, ...d, product_name: s.label, sku }
                                   setLineItems(mergeOrReplaceLineItem(it.id, populated))
                                   prefillPurchaseUnit(it.id, d.product_id, d.variant_id, d.sub_variant_id)
                                 }}

@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, currencySymbol, numberTagFor } from '@jeffi/i18n'
 import { productLabel } from '@/lib/catalog/product-label'
+import { poSuggestionId } from '@/lib/purchasing/prefill'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { queryMany } from '@/lib/shared/db'
 import {
@@ -170,6 +171,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
   const rows = await queryMany<{
     product_id: string
     variant_id: string | null
+    sub_variant_id: string | null
     name: string
     variant_name: string | null
     sub_variant_name: string | null
@@ -181,8 +183,8 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
     sell_unit_label: string | null
     sell_unit_dimension: string | null
   }>(
-    `SELECT product_id, variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, sell_unit_label, sell_unit_dimension FROM (
-       SELECT p.id AS product_id, NULL::uuid AS variant_id, p.name, NULL AS variant_name, NULL AS sub_variant_name,
+    `SELECT product_id, variant_id, sub_variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, sell_unit_label, sell_unit_dimension FROM (
+       SELECT p.id AS product_id, NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.name, NULL AS variant_name, NULL AS sub_variant_name,
               p.sku, p.base_price, p.mrp, COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               p.search_vector,
               COALESCE(pu.display_label, pu.unit) AS sell_unit_label,
@@ -191,7 +193,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
        ${sellUnitJoin('NULL', 'NULL')}
        WHERE p.has_variants = false AND ${ls.product}
        UNION ALL
-       SELECT p.id AS product_id, pv.id AS variant_id, p.name, pv.variant_name, NULL AS sub_variant_name,
+       SELECT p.id AS product_id, pv.id AS variant_id, NULL::uuid AS sub_variant_id, p.name, pv.variant_name, NULL AS sub_variant_name,
               pv.sku, COALESCE(pv.price, p.base_price) AS base_price,
               COALESCE(pv.mrp, p.mrp) AS mrp,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
@@ -204,7 +206,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
        WHERE ${ls.variant}
          AND NOT EXISTS (SELECT 1 FROM product_sub_variants WHERE variant_id = pv.id AND is_active = true)
        UNION ALL
-       SELECT p.id AS product_id, ps.id AS variant_id,
+       SELECT p.id AS product_id, pv.id AS variant_id, ps.id AS sub_variant_id,
               p.name, pv.variant_name, ps.sub_variant_name,
               ps.sku, COALESCE(ps.price, 0) AS base_price,
               COALESCE(ps.mrp, pv.mrp, p.mrp) AS mrp,
@@ -228,18 +230,8 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
       { product_name: r.name, variant_name: r.variant_name, sub_variant_name: r.sub_variant_name },
       ' — '
     )
-    const encoded = [
-      r.product_id,
-      r.variant_id ?? '',
-      r.base_price != null ? String(r.base_price) : '',
-      String(r.gst_percentage),
-      r.hsn_code ?? '',
-      r.mrp != null ? String(r.mrp) : '',
-      r.sell_unit_label ?? '',
-      r.sell_unit_dimension ?? '',
-    ].join('|')
     const priceStr = r.base_price != null ? ` · ${sign}${r.base_price}` : ''
-    return { id: encoded, label: displayName, sublabel: `${r.sku}${priceStr}` }
+    return { id: poSuggestionId(r), label: displayName, sublabel: `${r.sku}${priceStr}` }
   })
 }
 

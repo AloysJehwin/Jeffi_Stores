@@ -177,6 +177,35 @@ export function catalogueLine(row: CatalogueLineSource, qtyPu?: number): Prefill
 export const poLeafKey = (productId: string, variantId?: string | null, subVariantId?: string | null) =>
   `${productId}:${subVariantId || variantId || ''}`
 
+/** A row of the PO search packed into its suggestion's id: suggestPoLineItems writes it, readPoSuggestion reads it. */
+export const poSuggestionId = (r: {
+  product_id: string
+  variant_id: string | null
+  sub_variant_id?: string | null
+  gst_percentage: number | string
+  hsn_code: string | null
+  mrp: number | string | null
+  sell_unit_dimension?: string | null
+  sell_unit_label?: string | null
+}) =>
+  [r.product_id, r.variant_id, r.sub_variant_id, r.gst_percentage, r.hsn_code, r.mrp, r.sell_unit_dimension, r.sell_unit_label]
+    .map(str)
+    .join('|')
+
+export function readPoSuggestion(id: string) {
+  const [product_id, variant_id = '', sub_variant_id = '', gst = '', hsn_code = '', mrp = '', sell_unit_dimension = '', ...label] = id.split('|')
+  return {
+    product_id,
+    variant_id,
+    sub_variant_id,
+    tax_rate: gstRateValue(num(gst)),
+    hsn_code,
+    mrp: num(mrp),
+    sell_unit_dimension,
+    sell_unit_label: label.join('|'),
+  }
+}
+
 type Priced = {
   quantity: string
   purchase_unit_factor: string

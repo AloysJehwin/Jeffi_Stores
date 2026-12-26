@@ -4695,7 +4695,8 @@
       "productVariant": "प्रोडक्ट / वेरिएंट",
       "price": "कीमत",
       "supplierCode": "सप्लायर कोड: {code}",
-      "expectedFromLead": "सप्लायर के लीड टाइम के हिसाब से ({days, plural, one {{days} दिन} other {{days} दिन}})"
+      "expectedFromLead": "सप्लायर के लीड टाइम के हिसाब से ({days, plural, one {{days} दिन} other {{days} दिन}})",
+      "optionMissing": "{product} के कई वेरिएंट हैं। जो ऑर्डर कर रहे हैं उसे चुनें।"
     },
     "supplierProducts": {
       "title": "{supplier} के प्रोडक्ट",

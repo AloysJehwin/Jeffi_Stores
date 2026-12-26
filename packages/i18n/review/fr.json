@@ -31980,5 +31980,6 @@
   "email.orderStatus.carrier": "claude (session translation)",
   "email.orderStatus.trackingNumber": "claude (session translation)",
   "admin.commerce.invoices.detail.draftTitle": "claude (session translation)",
-  "admin.commerce.invoices.detail.amends": "claude (session translation)"
+  "admin.commerce.invoices.detail.amends": "claude (session translation)",
+  "admin.commerce.purchaseOrders.form.optionMissing": "claude (session translation)"
 }

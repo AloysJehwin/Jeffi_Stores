@@ -4695,7 +4695,8 @@
       "productVariant": "ഉൽപ്പന്നം / വേരിയന്റ്",
       "price": "വില",
       "supplierCode": "സപ്ലയർ കോഡ്: {code}",
-      "expectedFromLead": "സപ്ലയറുടെ ലീഡ് സമയം അനുസരിച്ച് ({days, plural, one {{days} ദിവസം} other {{days} ദിവസം}})"
+      "expectedFromLead": "സപ്ലയറുടെ ലീഡ് സമയം അനുസരിച്ച് ({days, plural, one {{days} ദിവസം} other {{days} ദിവസം}})",
+      "optionMissing": "{product}-ന് വേരിയന്റുകളുണ്ട്. ഓർഡർ ചെയ്യുന്നത് തിരഞ്ഞെടുക്കുക."
     },
     "supplierProducts": {
       "title": "{supplier}-ൽ നിന്നുള്ള ഉൽപ്പന്നങ്ങൾ",
