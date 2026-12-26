@@ -2,7 +2,7 @@ import { useLocale, useTimeZone, useTranslations } from 'next-intl'
 import { priorDate } from '@/lib/site/data/format'
 import { Heart, Star } from 'lucide-react'
 import { IndiaOnly } from '@/components/visitor/ByRegion'
-import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, type CardIconName } from './shared'
+import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, iconRow, type CardIconName } from './shared'
 
 // The card parts drawn on the server: the price, discount, stock and rating marks (plain text the AI styles with
 // className, safe inside a link), and the inert look-alikes of the card's buttons for the studio preview.
@@ -127,7 +127,7 @@ export function RatingStarsMark({ product: p, count = true, className }: { produ
 /** QuickAdd in the studio preview: how it looks, without a cart behind it. */
 export function QuickAddMark({ text: label, icon, className }: { text: string; icon: CardIconName; className?: string }) {
   return (
-    <span role="presentation" className={aboveLink(className || QUICK_ADD_CLASS)}>
+    <span role="presentation" className={aboveLink(iconRow(className || QUICK_ADD_CLASS))}>
       <CardIcon name={icon} />
       {label && <span>{label}</span>}
     </span>
@@ -137,7 +137,7 @@ export function QuickAddMark({ text: label, icon, className }: { text: string; i
 /** WishlistToggle in the studio preview. */
 export function WishlistMark({ label, className }: { label?: string; className?: string }) {
   return (
-    <span role="presentation" className={aboveLink(className || WISHLIST_CLASS)}>
+    <span role="presentation" className={aboveLink(iconRow(className || WISHLIST_CLASS))}>
       <Heart aria-hidden className="h-[1.1em] w-[1.1em] shrink-0" strokeWidth={2} />
       {label && <span>{label}</span>}
     </span>
