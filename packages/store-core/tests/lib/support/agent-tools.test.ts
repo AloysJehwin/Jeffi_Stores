@@ -24,7 +24,7 @@ vi.mock('@/lib/customer-agent/tools', () => ({
 vi.mock('@/lib/orders/address-change', () => ({ addressChangeBlockReason: vi.fn(), ADDRESS_SNAPSHOT_COLUMNS: 'full_name' }))
 vi.mock('@/lib/orders/address-change-request', () => ({ ORDER_ADDRESS_SELECT: 'SELECT 1' }))
 vi.mock('@/lib/orders/orders', () => ({ CANCELLABLE_STATUSES: ['pending', 'confirmed', 'processing'] }))
-vi.mock('@/lib/orders/returns', () => ({ monthlyLimitApplies: m.monthlyLimitApplies, RETURN_REASONS: ['defective', 'other'] }))
+vi.mock('@/lib/orders/returns', () => ({ monthlyLimitApplies: m.monthlyLimitApplies, RETURN_REASONS: ['defective', 'other'], RETURNABLE_ORDER_STATUSES: ['delivered', 'return_rejected'] }))
 vi.mock('@/lib/support/agent/policy-copy', () => ({ supportPolicy: m.supportPolicy }))
 
 import { getSupportTool, runSupportTool } from '@/lib/support/agent/tools'
@@ -100,9 +100,9 @@ describe('a parcel in the assistant\'s answers', () => {
 })
 
 describe('get_return_options', () => {
-  const delivered = () => {
+  const delivered = (status = 'delivered') => {
     m.queryOne
-      .mockResolvedValueOnce(order({ status: 'delivered', delivered_at: '2026-12-20T10:00:00Z' }))
+      .mockResolvedValueOnce(order({ status, delivered_at: '2026-12-20T10:00:00Z' }))
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ n: '3' })
     m.getOrderItemsPolicy.mockResolvedValue([])
@@ -115,6 +115,16 @@ describe('get_return_options', () => {
     delivered()
     const { data } = (await runSupportTool('get_return_options', { orderNumber: 'A-1' }, ctx)) as any
     expect(data).toMatchObject({ monthlyLimitReached: true, returnCharge: '₹50' })
+  })
+
+  it('answers for an order whose return was refused as for a delivered one, and not for one on its way', async () => {
+    m.getStoreRegion.mockResolvedValue(INDIA_REGION)
+    m.monthlyLimitApplies.mockResolvedValue(true)
+    delivered('return_rejected')
+    const { data } = (await runSupportTool('get_return_options', { orderNumber: 'A-1' }, ctx)) as any
+    expect(data).toMatchObject({ number: 'A-1', openRequest: null, returnCharge: '₹50' })
+    m.queryOne.mockResolvedValueOnce(order({ status: 'shipped' }))
+    expect(((await runSupportTool('get_return_options', { orderNumber: 'A-1' }, ctx)) as any).data).toMatchObject({ eligible: false })
   })
 
   it('never reports it in a store in Europe', async () => {

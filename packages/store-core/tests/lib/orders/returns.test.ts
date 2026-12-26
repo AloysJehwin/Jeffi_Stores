@@ -156,6 +156,17 @@ describe('createReturnRequest success', () => {
     expect(sendReturnStatusEmail).toHaveBeenCalledWith(['admin@acme.test'], 'Cara Lee', 'ORD-1', 'o1', 'requested_admin', { returnType: 'refund', reason: 'defective' })
   })
 
+  it('takes a new request after one was refused: the goods stayed with the customer', async () => {
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce(deliveredOrder({ status: 'return_rejected' })) // order
+      .mockResolvedValueOnce(null) // the refused request is no open one
+      .mockResolvedValueOnce({ cnt: '0' }) // monthly count
+    vi.mocked(queryMany).mockResolvedValueOnce([orderItem()]).mockResolvedValueOnce([{ email: 'admin@acme.test' }])
+    db.client.query.mockResolvedValueOnce({ rows: [{ id: 'rr2' }] })
+    expect(await createReturnRequest('u1', 'o1', input())).toEqual({ ok: true, returnRequest: { id: 'rr2' } })
+    expect(db.client.query.mock.calls.some(c => String(c[0]).includes("status = 'return_requested'"))).toBe(true)
+  })
+
   it('caps the return quantity at the ordered quantity', async () => {
     vi.mocked(queryOne)
       .mockResolvedValueOnce(deliveredOrder())

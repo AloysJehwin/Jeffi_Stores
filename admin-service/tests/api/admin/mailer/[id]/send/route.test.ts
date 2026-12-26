@@ -162,6 +162,42 @@ describe('POST /api/admin/mailer/[id]/send', () => {
   })
 })
 
+describe('POST /api/admin/mailer/[id]/send: what it refuses to send', () => {
+  const yesterday = new Date(Date.now() - 86400000).toISOString()
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
+  })
+  const post = (body: Record<string, unknown>) => POST(makeRequest('campaign-1', body), { params: Promise.resolve({ id: 'campaign-1' }) })
+
+  it('a planned time that is over, typed now or kept in the draft: it used to go out at once', async () => {
+    mockQueryOne.mockResolvedValue({ ...draftCampaign, scheduled_at: yesterday })
+    for (const body of [{ dispatchNow: false, scheduled_at: '2020-01-01T10:00' }, { dispatchNow: false }]) {
+      const res = await post(body)
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toBe('This time is over. Pick a later one.')
+    }
+    expect(mockQuery).not.toHaveBeenCalled()
+    expect(mockSendCampaign).not.toHaveBeenCalled()
+    // "Send now" is asked for by name.
+    mockSendCampaign.mockResolvedValue({ sent: 1, failed: 0 })
+    expect((await post({ dispatchNow: true })).status).toBe(200)
+  })
+
+  it('a message without a channel; an older one sends by its template', async () => {
+    mockQueryOne.mockResolvedValue({ ...draftCampaign, template_key: 'library', channels: {} })
+    const res = await post({ dispatchNow: true })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/nothing to send yet/)
+    expect(mockQuery).not.toHaveBeenCalled()
+    mockSendCampaign.mockResolvedValue({ sent: 1, failed: 0 })
+    mockQueryOne.mockResolvedValue({ ...draftCampaign, template_key: 'promotion', channels: null })
+    expect((await post({ dispatchNow: true })).status).toBe(200)
+  })
+})
+
 describe('POST /api/admin/mailer/[id]/send: the typed time is the store\'s clock', () => {
   beforeEach(() => {
     vi.clearAllMocks()

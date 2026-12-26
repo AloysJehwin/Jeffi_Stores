@@ -746,6 +746,9 @@
       "audienceOption": {
         "all": "Todos los clientes"
       },
+      "schedule": {
+        "over": "Esa hora ya pasó. Elige una posterior."
+      },
       "badge": {
         "optedOutLabel": "Baja voluntaria"
       },
@@ -763,6 +766,10 @@
         "failed": "No se pudo descartar el borrador"
       },
       "retry": "Reintentar"
+    },
+    "send": {
+      "title": "¿Enviar “{title}” ahora?",
+      "message": "Destinatarios: {count}. Se envía de inmediato y no se puede recuperar."
     }
   },
   "messagingTemplates": {

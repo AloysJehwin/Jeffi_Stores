@@ -181,11 +181,16 @@
     "shippedInFuture": "The shipping time cannot be in the future.",
     "orderChanged": "The order changed meanwhile. Reload it and try again."
   },
+  "packing": {
+    "awaitsPayment": "This order is still waiting for its payment. Approve the payment on the order's page first, then pack it."
+  },
   "topUpInConsole": "The store's owner adds balance in the Jeffi console.",
   "startProcessing": {
     "address": "The customer asked for another delivery address. Approve or reject it first, then ship the order.",
     "serials": "This order has products with serial numbers. Set it to “Processing” first and pick the numbers that leave.",
     "serialsNotTaken": "This order has products with serial numbers that never left the stock. Set it back to “Confirmed” with “Override status”, then to “Processing”, and pick the numbers that leave.",
     "stock": "There is not enough stock for this order: {items}. Add the stock first, then ship the order."
-  }
+  },
+  "messageNoChannel": "This message has nothing to send yet. Choose a channel and its text first.",
+  "scheduleTimeOver": "This time is over. Pick a later one."
 }

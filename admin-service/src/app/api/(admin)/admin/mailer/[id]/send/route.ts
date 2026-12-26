@@ -8,6 +8,7 @@ import { adminApi } from '@/lib/i18n/api-text'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { hasOffset, scheduledAtIn } from '../../schedule-time'
+import { messageHasContent } from '@/lib/messaging/content-check'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -16,14 +17,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!hasScope(admin.role, admin.scopes, 'mailer:write'))
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-  const campaign = await queryOne<{ status: string; scheduled_at: string | null }>(
-    'SELECT status, scheduled_at FROM email_campaigns WHERE id = $1',
+  const campaign = await queryOne<{ status: string; scheduled_at: string | null; template_key: string; channels: object | null }>(
+    'SELECT status, scheduled_at, template_key, channels FROM email_campaigns WHERE id = $1',
     [id]
   )
   if (!campaign) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
   if (campaign.status === 'sent' || campaign.status === 'sending') {
     return NextResponse.json({ error: 'Campaign already sent or is currently sending' }, { status: 400 })
   }
+  if (!messageHasContent(campaign)) return NextResponse.json({ error: await adminApi('messageNoChannel') }, { status: 400 })
 
   const body = await request.json().catch(() => ({}))
   const dispatchNow = body.dispatchNow === true
@@ -35,6 +37,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       : scheduledAtIn(rawScheduled, await getStoreRegion().catch(() => INDIA_REGION))
     : undefined
 
+  // "Schedule" with a time that is over sends nothing.
+  const planned = dispatchNow ? null : (scheduledAt ?? campaign.scheduled_at)
+  if (planned && new Date(planned) <= new Date()) return NextResponse.json({ error: await adminApi('scheduleTimeOver') }, { status: 400 })
+
   // Only the draft's lock holder sends it; leaving 'draft' (scheduled or sending) closes the lock as sent.
   const actor = campaign.status === 'draft' ? actorOf(admin) : null
   const send = (sql: string, params: unknown[]) =>
@@ -43,15 +49,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     // If a scheduled_at was passed in the body, persist it and mark scheduled
     if (!dispatchNow && scheduledAt) {
-      const schedDate = new Date(scheduledAt)
-      if (schedDate > new Date()) {
-        await send(`UPDATE email_campaigns SET status = 'scheduled', scheduled_at = $1 WHERE id = $2`, [scheduledAt, id])
-        return NextResponse.json({ scheduled: true, scheduled_at: scheduledAt })
-      }
+      await send(`UPDATE email_campaigns SET status = 'scheduled', scheduled_at = $1 WHERE id = $2`, [scheduledAt, id])
+      return NextResponse.json({ scheduled: true, scheduled_at: scheduledAt })
     }
 
     // If already scheduled (from DB) and not dispatchNow, just confirm
-    if (!dispatchNow && campaign.scheduled_at && new Date(campaign.scheduled_at) > new Date()) {
+    if (planned) {
       await send(`UPDATE email_campaigns SET status = 'scheduled' WHERE id = $1`, [id])
       return NextResponse.json({ scheduled: true, scheduled_at: campaign.scheduled_at })
     }

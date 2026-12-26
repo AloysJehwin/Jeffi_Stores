@@ -14,8 +14,8 @@ export interface ExportButtonProps {
   query?: string
   /** The page's period when it lives in state, not the URL. */
   range?: DateRange
-  /** Include/exclude values the page has already narrowed. */
-  filters?: FilterValues
+  /** Include/exclude values as the page has them; undefined for a key: all of them, whatever the last export left out. */
+  filters?: Partial<FilterValues>
   /** Data the page already holds, for `clientRows` exports (what is on screen). */
   rows?: unknown[]
   label?: string

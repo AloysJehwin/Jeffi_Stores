@@ -60,8 +60,8 @@ export const CHANGE_LOG_KINDS: Record<string, ChangeKind> = {
 
 // Draft locks and sign-ins are about the editor, not the record.
 const NOT_CHANGES = ['lock', 'unlock', 'handover', 'takeover', 'request_access', 'request_approve', 'request_decline', 'request_cancel', 'request_expire', 'export', 'login', 'logout']
-// Columns that change as a side effect (image placeholders, search indexes), not edits worth reading.
-const NOISE = /^(blurhash.*|.*_hash|search_vector|embedding.*|.*_tsv)$/
+// Columns that change as a side effect (image placeholders, search indexes, who switched it off), not edits worth reading.
+const NOISE = /^(blurhash.*|.*_hash|search_vector|embedding.*|.*_tsv|off_with)$/
 // Outside India the database keeps these equal to the price beside them (price_as_entered), so they say nothing new.
 const PRICE_COPY = /^(price|mrp|subscription_price)_ex_gst$/
 const GROUP_GAP_MS = 5_000

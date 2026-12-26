@@ -2082,7 +2082,6 @@
       "deleteMessage": "Delete campaign \"{title}\"? This action cannot be undone.",
       "resumeDraft": "Resume draft",
       "viewCampaign": "View campaign",
-      "dispatchNow": "Dispatch now",
       "deleteCampaign": "Delete campaign",
       "open": "Open {title}",
       "recipients": "{count} recipients"
@@ -2299,12 +2298,13 @@
       "schedule": {
         "label": "Schedule (optional — leave blank to send now or save as draft)",
         "placeholder": "Leave blank to send now",
-        "sendingAt": "Sending at {date}"
+        "sendingAt": "Sending at {date}",
+        "over": "This time is over. Pick a later one."
       },
       "optOutNote": "Customers who opted out of marketing are never messaged.",
       "pushNote": "App pushes go to installs that allow offers. A phone in quiet hours (00:00–09:00 its time) gets it when they end, and nobody gets more than 2 offer pushes a day across messages and campaigns.",
-      "rateSeconds": "Email goes out at about {rate} a second to stay inside your Amazon SES limit — {shown} emails take about {seconds} seconds.",
-      "rateMinutes": "Email goes out at about {rate} a second to stay inside your Amazon SES limit — {shown} emails take about {minutes} minutes.",
+      "rateSeconds": "Emails to send: {shown}. At about {rate} a second, to stay inside your Amazon SES limit, that takes about {seconds, plural, one {{seconds} second} other {{seconds} seconds}}.",
+      "rateMinutes": "Emails to send: {shown}. At about {rate} a second, to stay inside your Amazon SES limit, that takes about {minutes, plural, one {{minutes} minute} other {{minutes} minutes}}.",
       "reach": {
         "email": "{shown} email",
         "phone": "{shown} with a phone",
@@ -2352,6 +2352,10 @@
       "amountOff": "{code} · {amount} off",
       "vip": "VIP ({amount}+ lifetime)",
       "loyal": "Loyal (5+ paid, {amount}+)"
+    },
+    "send": {
+      "title": "Send “{title}” now?",
+      "message": "Recipients: {count}. It goes out at once and can’t be called back."
     }
   },
   "messagingTemplates": {

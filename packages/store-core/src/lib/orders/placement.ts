@@ -3,6 +3,7 @@ import { query, queryOne, withTransaction } from '@/lib/shared/db'
 import { getBusinessValues, getFeatureFlags, type DefaultOrderStatus } from '@/lib/catalog/site-controls'
 import { checkLineStock, deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { assignInvoiceNumber } from '@/lib/documents/invoice'
+import { awaitsPayment } from '@/lib/orders/awaits-payment'
 import { completeAutoTask, createAutoTask } from '@/lib/shared/auto-tasks'
 import { hasPendingAddressChange } from '@/lib/orders/address-change'
 import { ORDER_CHANNELS } from '@/lib/marketplace/types'
@@ -14,6 +15,7 @@ import { ORDER_CHANNELS } from '@/lib/marketplace/types'
 //              checked and deducted then (as the admin's move would), and every product's storefront
 //              availability follows its stock while checkout refuses more than is on hand, so a placed order
 //              can't come up short. Still short (two buyers at once): it stays confirmed and the admin gets a task.
+//              An order to be paid in advance goes on once its payment is approved, not before.
 //              With stock validation off nothing is checked or deducted, as on the admin's move.
 // "Create the shipment automatically" registers the AWB whenever an order reaches processing, either way.
 
@@ -82,14 +84,14 @@ export async function afterOrderPlaced(orderId: string): Promise<void> {
   }
 }
 
-type OrderRow = { id: string; order_number: string; status: string; user_id: string | null; source: string | null; physical: number }
+type OrderRow = { id: string; order_number: string; status: string; user_id: string | null; source: string | null; physical: number; awaits_payment?: boolean }
 
 /** A confirmed order leaves the stock and becomes processing, in one transaction. `check` may keep it where it is. */
 async function takeToProcessing(orderId: string, check: (o: OrderRow, client: PoolClient, keepsStock: boolean) => Promise<boolean>): Promise<boolean> {
   const { inventoryValidationEnabled } = await getFeatureFlags()
   const moved = await withTransaction(async client => {
     const r = await client.query<OrderRow>(
-      `SELECT o.id, o.order_number, o.status, o.user_id, o.source,
+      `SELECT o.id, o.order_number, o.status, o.user_id, o.source, ${awaitsPayment()} AS awaits_payment,
               (SELECT count(*)::int FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE) AS physical
          FROM orders o WHERE o.id = $1 FOR UPDATE`,
       [orderId]
@@ -177,8 +179,8 @@ async function stockStop(client: PoolClient, orderId: string, serials: NotStarte
 
 async function moveToProcessing(orderId: string): Promise<boolean> {
   try {
-    // Only a physical order from the storefront; all-digital orders are granted at payment.
-    return await takeToProcessing(orderId, async o => !!o.physical && (!o.source || o.source === 'online'))
+    // Only a physical order from the storefront, and none still to be paid; all-digital orders are granted at payment.
+    return await takeToProcessing(orderId, async o => !!o.physical && !o.awaits_payment && (!o.source || o.source === 'online'))
   } catch (err) {
     if (!(err instanceof InsufficientStockError)) throw err
     const o = await queryOne<OrderRow>(`SELECT id, order_number, status, user_id, source, 0 AS physical FROM orders WHERE id = $1`, [orderId])

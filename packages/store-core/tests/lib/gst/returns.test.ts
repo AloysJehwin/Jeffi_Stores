@@ -15,9 +15,9 @@ vi.mock('@/lib/export/branding', () => ({
 
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { buildHsnSummary, loadGstInvoices, bySource, computeGstr3b, filterBySource, getGstr1, getGstr3b, parseSources, placeOfSupply, splitRefund, summarizeGstr1, type GstInvoice } from '@/lib/gst/returns'
-import { GSTR1_EXPORT, GSTR3B_EXPORT, IRN_EXPORT } from '@/lib/export/definitions/gst'
+import { GSTR1_EXPORT, GSTR3B_EXPORT, IRN_EXPORT, ITC_EXPORT } from '@/lib/export/definitions/gst'
 import { runExport } from '@/lib/export/pipeline'
-import { DEFAULT_BRANDING } from '@/lib/export/types'
+import { DEFAULT_BRANDING, defaultColumns } from '@/lib/export/types'
 
 const mockMany = vi.mocked(queryMany)
 const mockOne = vi.mocked(queryOne)
@@ -204,6 +204,26 @@ describe('every numbered invoice of the period, refunds beside it', () => {
     expect(csv).toContain('Not paid yet (they count: GST is due with the invoice),1')
   })
 
+  it('the list says which goods came back unpaid, all or some, with the value and tax of those goods', async () => {
+    const lines = [{ rate: 18, taxable: 254.238, cgst: 22.881, sgst: 22.881, igst: 0 }]
+    const back = { invoice_date: '2026-11-05', source: 'offline', total_amount: '1000', unpaid: true, lines }
+    serveInvoices(INVOICES, [
+      { ...back, invoice_number: 'JS/3', refunded_at: '2026-11-22T09:30:00Z', amount: '300', full: false, left_out: false },
+      { ...back, invoice_number: 'JS/4', refunded_at: '2026-11-23T09:30:00Z', amount: '1000', full: true, left_out: true },
+    ])
+    const r = await getGstr1('2026-11-01', '2026-11-30')
+    expect(r.refunds.map(x => [x.invoice_number, x.unpaid, x.amount, x.lines])).toEqual([
+      ['JS/3', true, 300, [{ rate: 18, taxable: 254.24, cgst: 22.88, sgst: 22.88, igst: 0 }]],
+      ['JS/4', true, 1000, [{ rate: 18, taxable: 254.24, cgst: 22.88, sgst: 22.88, igst: 0 }]],
+    ])
+    const out = await runExport(GSTR1_EXPORT, admin, {
+      options: { format: 'csv', scope: 'filtered', columns: ['invoice_number', 'total_amount'], filters: {}, range: { from: '2026-11-01', to: '2026-11-30' }, branding: { ...DEFAULT_BRANDING } },
+    })
+    const csv = Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
+    expect(csv).toContain('JS/3,2026-11-05,2026-11-22,300.00,18,254.24,22.88,22.88,0.00,Some goods came back unpaid')
+    expect(csv).toContain('JS/4,2026-11-05,2026-11-23,1000.00,18,254.24,22.88,22.88,0.00,All goods came back unpaid; Invoice not in the totals')
+  })
+
   it('e-Invoice: only an invoice to a buyer with a GSTIN waits for an IRN', async () => {
     serveInvoices()
     const out = await runExport(IRN_EXPORT, admin, {
@@ -252,6 +272,39 @@ describe('GSTR-3B', () => {
     const csv = Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
     expect(csv).toContain('Total tax payable,306.00')
     expect(csv).toContain('1700.00,0.00,153.00,153.00,0.00')
+    // How the tax is paid (through ITC, in cash) is not the store's to say; the note says where the ITC stands.
+    expect(csv).toMatch(/6\. Payment of tax\r?\nTax head,Tax payable\r?\nIGST,0\.00\r?\nCGST,153\.00\r?\nSGST,153\.00\r?\nCESS,0\.00\r?\n/)
+    expect(csv).not.toMatch(/Paid (through|in)/)
+    expect(csv).toMatch(/Total tax payable,306\.00\r?\n\r?\nNote \(Table 4 — ITC\): Input Tax Credit values are shown in the ITC Ledger tab of the GST page\. .*Verify with purchase invoices before filing\./)
+  })
+})
+
+describe('ITC ledger export', () => {
+  const line = (po: string, supplier: string, gstin: string | null, claimable: boolean, taxable: string, tax: string) => ({
+    po_id: po, po_number: po, grn_number: `GRN-${po}`, received_date: '2026-12-26', supplier_id: supplier, supplier_name: supplier, supplier_gstin: gstin, claimable,
+    product_name: 'Pencil', sku: 'P', quantity: '4.000', unit_cost: '10.00', tax_rate: '18', taxable_amount: taxable, tax_amount: tax, po_status: 'partial',
+  })
+  const file = async (filters: Record<string, boolean>, columns: string[]) => {
+    mockMany.mockImplementation(async (sql: string) => (/FROM grns g/.test(sql) ? [line('PO-1', 'Without', null, false, '40.00', '7.20'), line('PO-2', 'With', '33AABCU9603R1ZX', true, '500.00', '90.00')] : []) as any)
+    const out = await runExport(ITC_EXPORT, admin, { options: { format: 'csv', scope: 'filtered', columns, filters, range: { from: '2026-12-01', to: '2026-12-31' }, branding: { ...DEFAULT_BRANDING } } })
+    return Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
+  }
+
+  it('writes the day the goods came in, and the tax of a supplier without a GSTIN in a column and a sum of its own', async () => {
+    const csv = await file({ gstin_only: false }, defaultColumns(ITC_EXPORT.columns as any))
+    expect(csv).toContain('PO No,Received on,Supplier GSTIN,Supplier,Product,Qty,Unit Cost,GST %,Taxable,ITC,"Without GSTIN, not claimable"')
+    expect(csv).toContain('PO-1,2026-12-26,,Without,Pencil,4,10.00,18,40.00,,7.20')
+    expect(csv).toContain('PO-2,2026-12-26,33AABCU9603R1ZX,With,Pencil,4,10.00,18,500.00,90.00,')
+    expect(csv).toContain('Total taxable purchases,540.00')
+    expect(csv).toContain('Total ITC claimable,90.00')
+    expect(csv).toContain('"Without GSTIN, not claimable",7.20')
+  })
+
+  it("still gives a preset of before the day, and only claimable tax under its 'ITC'", async () => {
+    const csv = await file({ gstin_only: true }, ['po_number', 'order_date', 'taxable_amount', 'tax_amount'])
+    expect(csv).toContain('PO-2,2026-12-26,500.00,90.00')
+    expect(csv).not.toContain('PO-1')
+    expect(csv).toContain('"Without GSTIN, not claimable",0.00')
   })
 })
 

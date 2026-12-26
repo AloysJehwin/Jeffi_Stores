@@ -93,6 +93,15 @@ describe('invoiceReply', () => {
   })
 })
 
+describe('invoiceReply of a paid invoice', () => {
+  it('opens no payment conversation', async () => {
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce({ user_id: 'u1', email: 'cust@mail.com', phone: null, payment_status: 'paid' } as any)
+      .mockResolvedValueOnce({ id: 'ctx9', token: 'invtok' } as any)
+    expect(await invoiceReply('ord-1')).toBeNull()
+  })
+})
+
 describe('dropUnasked', () => {
   it("removes a question opened for a mail that was refused, never one an earlier mail asked", async () => {
     vi.mocked(query).mockResolvedValue({ rows: [] } as any)

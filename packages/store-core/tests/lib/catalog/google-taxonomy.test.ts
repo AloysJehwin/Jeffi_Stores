@@ -19,6 +19,7 @@ import { parseAiJson } from '@/lib/auth/ai-scope'
 import { queryOne } from '@/lib/shared/db'
 import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 
+const GERMANY: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 const mockAiChat = vi.mocked(aiEnrich)
 const mockParse = vi.mocked(parseAiJson)
 const mockQueryOne = vi.mocked(queryOne)
@@ -131,7 +132,7 @@ describe('suggestGoogleCategory without an answer of the assistant', () => {
   const match = async (name: string, more: object = {}) => (await suggestGoogleCategory({ name, ...more }))?.path ?? null
 
   it.each(['Kaffee & Tee', 'Tee', 'Kaffee- und Teeboxen', 'Boots & Yachten', 'V Belts'])('one shared word is no match abroad: %s', async name => {
-    region = defaultsForCountry('DE')
+    region = GERMANY
     expect(await match(name, { description: 'Tee, Food, Shoes', parentName: 'Golf' })).toBeNull()
   })
 
@@ -142,19 +143,19 @@ describe('suggestGoogleCategory without an answer of the assistant', () => {
     ['Dairy', 'Food, Beverages & Tobacco > Food Items > Dairy Products'],
     ['Pepper', 'Food, Beverages & Tobacco > Food Items > Seasonings & Spices > Pepper'],
   ])('a name that says the same as an entry gets it abroad: %s', async (name, path) => {
-    region = defaultsForCountry('DE')
+    region = GERMANY
     expect(await match(name)).toBe(path)
   })
 
   it('nor does a shared word count when the assistant gave terms but no pick', async () => {
-    region = defaultsForCountry('DE')
+    region = GERMANY
     mockAiChat.mockResolvedValueOnce({ content: '{}' } as any).mockRejectedValueOnce(new Error('gateway down'))
     mockParse.mockReturnValueOnce({ terms: ['coffee', 'tea'] } as any)
     expect(await match('Kaffee & Tee', { ai: true })).toBeNull()
   })
 
   it("the assistant's pick is taken in any language", async () => {
-    region = defaultsForCountry('DE')
+    region = GERMANY
     mockAiChat.mockResolvedValue({ content: '{}' } as any)
     mockParse.mockReturnValueOnce({ terms: ['coffee', 'tea'] } as any).mockReturnValueOnce({ id: findGoogleCategory(COFFEE)!.id } as any)
     expect(await match('Kaffee & Tee', { ai: true })).toBe(COFFEE)
@@ -166,7 +167,7 @@ describe('suggestGoogleCategory without an answer of the assistant', () => {
   })
 
   it('what the merchant picked stays', async () => {
-    region = defaultsForCountry('DE')
+    region = GERMANY
     expect(await resolveGoogleCategory(GOLF_TEES, { name: 'Kaffee & Tee' })).toBe(GOLF_TEES)
     expect(await resolveGoogleCategory('', { name: 'Kaffee & Tee' })).toBeNull()
   })

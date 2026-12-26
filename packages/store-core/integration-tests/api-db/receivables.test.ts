@@ -38,7 +38,7 @@ describe.skipIf(!API_DB_ENABLED)('receivables owed today (real DB)', () => {
        VALUES ($1, $2, $3, 'online', $4, $4, $5, now() - make_interval(days => $6))`,
       [`RCV-${tag}-${name}`, status, payment, total, `Kunde ${name}`, days]
     )
-  const mine = (rows: { order_number: string }[]) => rows.filter(r => r.order_number.startsWith(`RCV-${tag}-`))
+  const mine = <T extends { order_number: string }>(rows: T[]) => rows.filter(r => r.order_number.startsWith(`RCV-${tag}-`))
   /** An open invoice for a customer as staff typed it. */
   const billed = (no: string, days: number, total: number, who: { name: string; phone?: string; gstin?: string; email?: string; user?: string }) =>
     c.query(

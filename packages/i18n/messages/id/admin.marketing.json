@@ -734,6 +734,9 @@
       "audienceOption": {
         "all": "Semua pelanggan"
       },
+      "schedule": {
+        "over": "Waktu ini sudah lewat. Pilih waktu yang lebih akhir."
+      },
       "badge": {
         "optedOutLabel": "Berhenti berlangganan"
       },
@@ -750,6 +753,10 @@
         "confirm": "Buang"
       },
       "retry": "Coba lagi"
+    },
+    "send": {
+      "title": "Kirim “{title}” sekarang?",
+      "message": "Penerima: {count}. Pesan langsung terkirim dan tidak bisa ditarik kembali."
     }
   },
   "messagingTemplates": {

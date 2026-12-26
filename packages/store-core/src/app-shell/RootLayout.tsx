@@ -3,6 +3,7 @@ import '../styles/console-theme.css'
 import ConditionalLayout from '@/components/ConditionalLayout'
 import SessionGuard from '@/components/security/SessionGuard'
 import Script from 'next/script'
+import { getTranslations } from 'next-intl/server'
 import { getHost } from '@/lib/tenancy/get-host'
 import { getStoreIdentity, getSiteControls } from '@/lib/catalog/site-controls'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
@@ -47,6 +48,7 @@ import { brandContrastCss } from '@/lib/a11y/brand-css'
 export async function generateMetadata() {
   const identity = await getStoreIdentity()
   const content = await shopperStorefrontContent()
+  const t = await getTranslations('storefront.chrome')
 
   // Tagline and description described the flagship's trade ("Industrial Hardware & Tools"),
   // so every tenant store — whatever it sells — inherited a hardware shop's title and meta
@@ -69,7 +71,7 @@ export async function generateMetadata() {
     // A beta language's pages are not indexed yet; child pages that set no robots keep this.
     ...(robots ? { robots } : {}),
     title: tagline ? `${identity.name} - ${tagline}` : identity.name,
-    description: description || `Shop online at ${identity.name}.`,
+    description: description || t('meta.description', { name: identity.name }),
     icons: {
       icon,
       apple: logo || '/apple-icon.png',

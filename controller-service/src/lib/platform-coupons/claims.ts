@@ -222,8 +222,6 @@ export async function holdBenefit(
 export async function markBenefitsUsed(ref: string, q: Q = controlPlanePool()): Promise<boolean> {
   return !!(await q.query(`UPDATE platform_coupon_uses SET state = 'used', used_at = now() WHERE ref = $1 AND state = 'held'`, [ref])).rowCount
 }
-/** Its first name; lint takes a call of it for a React hook. */
-export const useBenefits = markBenefitsUsed
 
 /** The payment won't come: what it held is open again. */
 export async function releaseBenefits(ref: string, q: Q = controlPlanePool()): Promise<boolean> {

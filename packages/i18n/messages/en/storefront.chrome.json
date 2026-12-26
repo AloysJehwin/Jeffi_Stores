@@ -47,5 +47,8 @@
     "poweredBy": "Made with Jeffi Commerce · Create your store",
     "accessibility": "Accessibility"
   },
-  "skipToContent": "Skip to content"
+  "skipToContent": "Skip to content",
+  "meta": {
+    "description": "Shop online at {name}."
+  }
 }

@@ -1032,12 +1032,6 @@
         "drafts": "Drafts"
       }
     },
-    "dispatch": {
-      "send": "Dispatch",
-      "sending": "Sending…",
-      "sent": "Sent!",
-      "locked": "Someone else is editing this message"
-    },
     "overview": {
       "series": {
         "sends": "Sends",
@@ -3088,7 +3082,7 @@
       },
       "get_featured_products": {
         "label": "Featured products",
-        "description": "Products flagged is_featured=true"
+        "description": "Products marked as featured"
       },
       "get_low_stock_products": {
         "label": "Low stock products",
@@ -3489,6 +3483,10 @@
       "propose_delete_task": {
         "label": "Delete task",
         "description": "Propose deleting a task for good"
+      },
+      "propose_bulk_customer_action": {
+        "label": "Change many customers",
+        "description": "Activate, deactivate, flag or tag many customers at once (requires approval)"
       }
     }
   },

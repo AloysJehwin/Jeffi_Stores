@@ -853,6 +853,17 @@
         "title": "તમારી મફત ટ્રાયલ થોડા વખતમાં પૂરી થશે",
         "line": "<strong>{site}</strong> ની મફત ટ્રાયલ <strong>{date}</strong> ના રોજ પૂરી થાય છે. તેને ઑનલાઇન રાખવા ઑટોપે સેટ કરો."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: તમારા કૂપન સાથે {date} સુધી મફત",
+        "title": "તમારા મફત મહિના થોડા વખતમાં પૂરા થશે",
+        "line": "કૂપન <strong>{code}</strong> થી <strong>{addon}</strong> તમને <strong>{date}</strong> સુધી મફત મળે છે. તે પછી પણ રાખવું હોય તો તેને “બિલિંગ” માં તમારા સબ્સ્ક્રિપ્શનમાં ઉમેરો. નહીં તો તે આપોઆપ બંધ થઈ જાય છે અને કોઈ ચાર્જ લાગતો નથી."
+      },
+      "addonNames": {
+        "ad_free": "જાહેરાત વગરનો સ્ટોર",
+        "messaging_addon": "SMS અને WhatsApp ઍડ-ઑન",
+        "showcase_site": "Showcase સાઇટ",
+        "showcase_multilingual": "Showcase ની વધુ ભાષાઓ"
+      },
       "offline": {
         "subject": "{site} ઑફલાઇન છે",
         "title": "તમારી સાઇટ ઑફલાઇન છે",

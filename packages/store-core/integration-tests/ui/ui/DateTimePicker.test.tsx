@@ -107,6 +107,41 @@ describe('DateTimePicker', () => {
     expect(day(21)).toBeDisabled()
   })
 
+  it('limits the hours of the first and the last day too, when min and max name a time', () => {
+    const onChange = vi.fn()
+    const { unmount } = render(<DateTimePicker value="2026-03-20T08:30" onChange={onChange} min="2026-03-18T14:20" max="2026-03-25T16:10" />)
+    open()
+    expect(day(17)).toBeDisabled()
+    // 08:30 is over on the 18th: the first quarter left is offered.
+    fireEvent.click(day(18))
+    expect(onChange).toHaveBeenLastCalledWith('2026-03-18T14:30')
+    expect(screen.getByRole('button', { name: '13' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '14' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: ':15' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: '20' }))
+    expect(screen.getByRole('button', { name: ':15' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: /Back/ }))
+    expect(day(26)).toBeDisabled()
+    fireEvent.click(day(25))
+    expect(onChange).toHaveBeenLastCalledWith('2026-03-25T16:00')
+    expect(screen.getByRole('button', { name: '17' })).toBeDisabled()
+    unmount()
+    // No quarter of the day is left.
+    render(<DateTimePicker value="2026-03-20T08:30" onChange={onChange} min="2026-03-18T23:50" />)
+    open()
+    expect(day(18)).toBeDisabled()
+    expect(day(19)).toBeEnabled()
+  })
+
+  it('offers an empty field the time it is given', () => {
+    const onChange = vi.fn()
+    render(<DateTimePicker value="" onChange={onChange} defaultTime="10:00" />)
+    open()
+    fireEvent.click(screen.getAllByRole('button', { name: '18' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(onChange).toHaveBeenCalledWith(expect.stringMatching(/-18T10:00$/))
+  })
+
   it('clears the value', () => {
     const onChange = vi.fn()
     render(<DateTimePicker value="2026-03-05T14:30" onChange={onChange} />)

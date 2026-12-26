@@ -1,5 +1,6 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
+import { PRICE_TAX_SQL } from '@/lib/tax/price-tax-sql'
 import { LEDGER_ALIASES, LEDGER_DEFAULT_DAYS, LEDGER_FIELDS, VALUATION_ALIASES, VALUATION_FIELDS } from '../fields/inventory'
 import { LEDGER_REFERENCE, localTime } from './shared'
 
@@ -105,7 +106,7 @@ const LEAVES = `(SELECT CASE WHEN p.has_variants THEN NULL ELSE COALESCE(p.inven
   WHERE pv.product_id = p.id AND pv.is_active AND sv.is_active) l`
 const anyLeaf = (cond: string) => `EXISTS (SELECT 1 FROM ${LEAVES} WHERE l.q IS NOT NULL AND ${cond})`
 export const PRODUCT_QTY_SQL = `(SELECT COALESCE(SUM(l.q), 0) FROM ${LEAVES})`
-export const PRODUCT_VALUE_SQL = `(SELECT COALESCE(SUM(l.q * ROUND(l.price / (1 + COALESCE(p.gst_percentage, 0) / 100), 2)), 0) FROM ${LEAVES})`
+export const PRODUCT_VALUE_SQL = `(SELECT COALESCE(SUM(l.q * ROUND(l.price / (1 + ${PRICE_TAX_SQL} / 100), 2)), 0) FROM ${LEAVES})`
 
 const VALUATION_SQL: Record<ValuationKey, FieldSql> = {
   // A product matches when any of its leaves does (the valuation pages by product).

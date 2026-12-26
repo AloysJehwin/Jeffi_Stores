@@ -101,7 +101,7 @@ describe.skipIf(!API_DB_ENABLED)('coupons in the console (real DB)', () => {
     const claimId = first.ok ? first.coupon.claimId : ''
     await claims.holdBenefit({ claimId, index: 1, benefit: plan, ref: `order-${tag}`, listInr: 6000, offInr: 3000 })
     expect(await row(c.id)).toMatchObject({ taken: 2, used: 0, discountInr: 0 })
-    await claims.useBenefits(`order-${tag}`)
+    await claims.markBenefitsUsed(`order-${tag}`)
     expect(await row(c.id)).toMatchObject({ taken: 2, used: 1, discountInr: 3000, creditInr: 0 })
 
     const { coupon, takers } = await call('GET', `/${c.id}`)
@@ -121,7 +121,7 @@ describe.skipIf(!API_DB_ENABLED)('coupons in the console (real DB)', () => {
     const c = await make('WALLET', { benefits: [{ kind: 'wallet_credit', amountInr: 250 }] })
     const taken = await take(0, c.code)
     await claims.holdBenefit({ claimId: taken.ok ? taken.coupon.claimId : '', index: 0, benefit: c.benefits[0], ref: `credit-${tag}`, listInr: 250, offInr: 250 })
-    await claims.useBenefits(`credit-${tag}`)
+    await claims.markBenefitsUsed(`credit-${tag}`)
     expect(await row(c.id)).toMatchObject({ used: 1, discountInr: 0, creditInr: 250 })
   })
 

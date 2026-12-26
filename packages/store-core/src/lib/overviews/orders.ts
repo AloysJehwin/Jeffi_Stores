@@ -1,6 +1,7 @@
 import type { AttentionItem } from '@/lib/overview/attention'
 import { previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
+import { awaitsPayment } from '@/lib/orders/awaits-payment'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 
 // Shared SQL pieces for the orders and fulfilment overviews, plus the Orders overview helpers.
@@ -40,6 +41,9 @@ export const bucketSeriesSql = (bucket: Bucket) =>
 /** Orders that go out by courier: online, or offline / business flagged for delivery, with a physical line. */
 export const NEEDS_SHIP_SQL = `(o.source = 'online' OR o.needs_delivery)
   AND EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE)`
+
+/** "To ship": ready to go out by courier and not sent yet. An order still to be paid in advance isn't ready. */
+export const TO_SHIP_SQL = `o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND NOT ${awaitsPayment()} AND ${NEEDS_SHIP_SQL}`
 
 export const n = (v: unknown) => (v == null ? 0 : Number(v))
 export const nn = (v: unknown) => (v == null ? null : Number(v))

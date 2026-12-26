@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { ListChecks, ClipboardList } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { fieldInputCls } from '@/components/admin/kit'
+import { PAYMENT_STATUS, StatusBadge, fieldInputCls } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { badgeCls } from '@/components/admin/kit/tones'
 import type { PickBin, QueueRow } from '@/lib/packing/queue'
@@ -107,6 +107,7 @@ export default function QueueList({ queue, activeOrderId, onOpen, pick, onToggle
                       {t('queue.items', { count: q.units })}
                       {q.draft && <span className={badgeCls('blue')}>{t('badge.draft')}</span>}
                       {q.isCod && <span className={badgeCls('amber')}>{t('badge.cod')}</span>}
+                      {q.unpaid && <StatusBadge status="unpaid" map={PAYMENT_STATUS} />}
                       {q.hasNote && <span className={badgeCls('blue')}>{t('badge.note')}</span>}
                       {q.hasGift && <span className={badgeCls('green')}>{t('badge.gift')}</span>}
                     </span>

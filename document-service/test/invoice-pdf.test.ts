@@ -173,6 +173,28 @@ describe('invoice-pdf', () => {
       expect(result).toBeInstanceOf(Buffer)
     })
 
+    it('names one place of supply for a buyer billed apart, in the block it was taken from; without one each block its own state', async () => {
+      const printed = () =>
+        vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+      const places = (lines: string[]) => lines.filter(l => /^Place of Supply/.test(l))
+      const chennai: InvoiceBuyerAddress = { ...mockBuyer, full_name: 'Asha Traders', city: 'Chennai', state: 'Tamil Nadu', postal_code: '600002' }
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF({ ...mockOrder, buyer_gstin: '33AAAPS1234S1ZH', place_of_supply: 'Tamil Nadu', place_of_supply_block: 'buyer' }, mockItems, mockBusiness, mockBuyer, chennai)
+      const registered = printed()
+      expect(places(registered)).toEqual(['Place of Supply  : Tamil Nadu'])
+      expect(registered.indexOf('Place of Supply  : Tamil Nadu')).toBeGreaterThan(registered.indexOf('Buyer (Bill to)'))
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF({ ...mockOrder, place_of_supply: 'Chhattisgarh', place_of_supply_block: 'consignee' }, mockItems, mockBusiness, mockBuyer, chennai)
+      const shipped = printed()
+      expect(places(shipped)).toEqual(['Place of Supply  : Chhattisgarh'])
+      const at = shipped.indexOf('Place of Supply  : Chhattisgarh')
+      expect(at).toBeGreaterThan(shipped.indexOf('Consignee (Ship to)'))
+      expect(at).toBeLessThan(shipped.indexOf('Buyer (Bill to)'))
+      vi.mocked(PDFDocument).mockClear()
+      await generateInvoicePDF(mockOrder, mockItems, mockBusiness, mockBuyer)
+      expect(places(printed())).toEqual(['Place of Supply  : Chhattisgarh', 'Place of Supply  : Chhattisgarh'])
+    })
+
     it('generates cancelled/voided invoice', async () => {
       const result = await generateInvoicePDF(
         mockOrder,

@@ -61,6 +61,22 @@ describe('POST mailer/draft', () => {
     expect(withDraftCreate).not.toHaveBeenCalled()
   })
 
+  it("stores a planned time on the store's clock, in India too, and takes a removed one out", async () => {
+    const written = async (body: Record<string, unknown>) => {
+      vi.mocked(withDraftWrite).mockClear()
+      await POST(req({ draft_id: 'd1', ...body }))
+      const db = { query: vi.fn() }
+      await vi.mocked(withDraftWrite).mock.calls[0][3](db as any)
+      const [, params] = db.query.mock.calls[0]
+      return { time: params[6], remove: params[10] }
+    }
+    // The browser reads it back as the same 10:00: without the offset it moved by 5½ hours at each opening.
+    expect(await written({ scheduled_at: '2099-12-28T10:00' })).toEqual({ time: '2099-12-28T10:00:00+05:30', remove: false })
+    expect(await written({ scheduled_at: '2099-12-28T04:30:00Z' })).toEqual({ time: '2099-12-28T04:30:00Z', remove: false })
+    expect(await written({ scheduled_at: null })).toMatchObject({ remove: true })
+    expect(await written({ title: 'Only the title' })).toMatchObject({ remove: false })
+  })
+
   it('returns 423 when another admin holds the draft, and rethrows other errors', async () => {
     vi.mocked(withDraftWrite).mockRejectedValueOnce(new Error('locked'))
     vi.mocked(draftLockResponse).mockReturnValueOnce(NextResponse.json({}, { status: 423 }) as any)

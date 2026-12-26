@@ -175,6 +175,19 @@ describe('the payment an order update chooses', () => {
     expect(screen.getByText('Payment status "Failed" is not valid for an order in "Out for Delivery" status.')).toBeInTheDocument()
   })
 
+  it('an order whose return was refused still takes its payment; one whose cancellation was refused goes on to processing', async () => {
+    const { unmount } = render(<UpdateOrderStatus orderId="o1" currentStatus="return_rejected" currentPaymentStatus="unpaid" />)
+    expect(screen.getAllByRole('combobox')[0].textContent).toBe('Return Rejected')
+    pick(1, 'Paid')
+    fireEvent.click(screen.getByRole('button', { name: 'Update Order' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(sent()).toEqual({ status: 'return_rejected', payment_status: 'paid' })
+    unmount()
+    render(<UpdateOrderStatus orderId="o1" currentStatus="cancel_rejected" currentPaymentStatus="unpaid" />)
+    fireEvent.click(screen.getAllByRole('combobox')[0])
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['Processing', 'Cancel Rejected'])
+  })
+
   it('a partly paid order moves on, and its payment stays as recorded', async () => {
     render(<UpdateOrderStatus orderId="o1" currentStatus="confirmed" currentPaymentStatus="partial" />)
     expect(payment()).toBe('Partially paid')

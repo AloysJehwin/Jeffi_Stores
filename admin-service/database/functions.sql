@@ -555,6 +555,22 @@ $$;
 
 
 --
+-- Name: clear_off_with(); Type: FUNCTION; Schema: public; Owner: -
+-- A product (or sub-category) switched by anything but its category's or brand's switch is no longer theirs to bring back.
+--
+
+CREATE FUNCTION public.clear_off_with() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    NEW.off_with := NULL;
+    RETURN NEW;
+END;
+$$;
+
+
+
+--
 -- Name: update_updated_at_column(); Type: FUNCTION; Schema: public; Owner: -
 --
 

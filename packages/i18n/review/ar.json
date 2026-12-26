@@ -7849,5 +7849,12 @@
   "marketing.legal.metaDescription": "claude (session translation)",
   "marketing.legal.lastUpdatedLabel": "claude (session translation)",
   "marketing.legal.loadingOne": "claude (session translation)",
-  "marketing.legal.subscriptions.fullTerms": "claude (session translation)"
+  "marketing.legal.subscriptions.fullTerms": "claude (session translation)",
+  "email.owner.billing.couponTrialEnding.subject": "claude (session translation)",
+  "email.owner.billing.couponTrialEnding.title": "claude (session translation)",
+  "email.owner.billing.couponTrialEnding.line": "claude (session translation)",
+  "email.owner.billing.addonNames.ad_free": "claude (session translation)",
+  "email.owner.billing.addonNames.messaging_addon": "claude (session translation)",
+  "email.owner.billing.addonNames.showcase_site": "claude (session translation)",
+  "email.owner.billing.addonNames.showcase_multilingual": "claude (session translation)"
 }

@@ -853,6 +853,17 @@
         "title": "మీ ఉచిత ట్రయల్ త్వరలో ముగుస్తుంది",
         "line": "<strong>{site}</strong> ఉచిత ట్రయల్ <strong>{date}</strong>న ముగుస్తుంది. దాన్ని ఆన్‌లైన్‌లో ఉంచడానికి ఆటోపే సెటప్ చేయండి."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: మీ కూపన్‌తో {date} వరకు ఉచితం",
+        "title": "మీ ఉచిత నెలలు త్వరలో ముగుస్తాయి",
+        "line": "<strong>{code}</strong> కూపన్‌తో <strong>{addon}</strong> మీకు <strong>{date}</strong> వరకు ఉచితం. ఆ తర్వాత కూడా కొనసాగించాలంటే “బిల్లింగ్”లో దాన్ని మీ సబ్‌స్క్రిప్షన్‌కు జోడించండి. లేకపోతే అది దానంతటదే ఆగిపోతుంది, ఎలాంటి ఛార్జీ ఉండదు."
+      },
+      "addonNames": {
+        "ad_free": "ప్రకటనలు లేని స్టోర్",
+        "messaging_addon": "SMS & WhatsApp యాడ్-ఆన్",
+        "showcase_site": "Showcase సైట్",
+        "showcase_multilingual": "Showcase మరిన్ని భాషలు"
+      },
       "offline": {
         "subject": "{site} ఆఫ్‌లైన్‌లో ఉంది",
         "title": "మీ సైట్ ఆఫ్‌లైన్‌లో ఉంది",

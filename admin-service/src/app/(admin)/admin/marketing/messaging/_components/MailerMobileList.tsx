@@ -8,6 +8,8 @@ import { ap } from '@/lib/shared/admin-path'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useSendMessage } from '@/hooks/useSendMessage'
+import { messageHasContent } from '@/lib/messaging/content-check'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -81,6 +83,7 @@ export default function MailerMobileList({ campaigns, templateLabels, statusStyl
   const [selected, setSelected] = useState<Campaign | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const sending = useSendMessage()
 
   const viewUrl = (c: Campaign) =>
     ap(
@@ -91,20 +94,7 @@ export default function MailerMobileList({ campaigns, templateLabels, statusStyl
     )
 
   async function dispatch(c: Campaign) {
-    if (busy) return
-    setBusy(true)
-    try {
-      const res = await fetch(`/api/admin/mailer/${c.id}/send`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dispatchNow: true }),
-      })
-      if (!res.ok) return showToast((await res.json().catch(() => ({}))).error || t('messaging.mobile.sendError'), 'error')
-      setSelected(null)
-      router.refresh()
-    } finally {
-      setBusy(false)
-    }
+    if (await sending.send(c)) setSelected(null)
   }
 
   async function remove(c: Campaign) {
@@ -136,12 +126,12 @@ export default function MailerMobileList({ campaigns, templateLabels, statusStyl
         onSelect: () => router.push(viewUrl(c)),
       },
     ]
-    if (canWrite && (c.status === 'draft' || c.status === 'scheduled')) {
+    if (canWrite && (c.status === 'draft' || c.status === 'scheduled') && messageHasContent(c)) {
       actions.push({
         key: 'dispatch',
-        label: t('messaging.mobile.dispatchNow'),
+        label: t('messaging.new.footer.sendNow'),
         icon: <Send className="w-4 h-4" />,
-        disabled: busy,
+        disabled: busy || sending.busy,
         onSelect: () => dispatch(c),
       })
     }

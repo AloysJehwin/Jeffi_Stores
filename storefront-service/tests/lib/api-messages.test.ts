@@ -11,6 +11,7 @@ describe('apiMessage', () => {
     expect(apiMessage('Files can be up to 10 MB', t)).toBe('T(common.apiErrors.drive.tooBig {"mb":"10"})')
     expect(apiMessage('Files can be up to 25 MB', t)).toBe('T(ui.chat.errors.fileTooBig)')
     expect(apiMessage('Login successful', t)).toBe('T(common.apiMessages.loginSuccessful)')
+    expect(apiMessage("This isn't a valid GSTIN. It has 15 characters, like 29ABCDE1234F1Z5.", t)).toBe('T(auth.errors.business.gstinInvalid)')
     expect(apiMessage('Something else', t)).toBe('Something else')
   })
 })

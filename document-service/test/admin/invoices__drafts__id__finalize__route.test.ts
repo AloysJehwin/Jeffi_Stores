@@ -468,7 +468,8 @@ describe('POST /api/admin/invoices/drafts/[id]/finalize', () => {
       1200,
       'ORD-001',
       'https://invoice-acme.jeffistores.in/TOKEN',
-      null
+      null,
+      { paid: false }
     )
   })
 

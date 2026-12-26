@@ -5,6 +5,7 @@ import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { moneyText } from '@/lib/orders/store-money'
 import { realized } from '@/lib/crm/customer-orders'
+import { awaitsPayment } from '@/lib/orders/awaits-payment'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 
@@ -41,7 +42,7 @@ const RULES: SweepRule[] = [
       SELECT o.user_id, o.id::text AS ref_id,
              'Process confirmed order #' || o.order_number AS title
       FROM orders o
-      WHERE o.status = 'confirmed'
+      WHERE o.status = 'confirmed' AND NOT ${awaitsPayment()}
         AND o.user_id IS NOT NULL
         AND o.updated_at < NOW() - INTERVAL '24 hours'
     `,

@@ -15,6 +15,9 @@ import { soldUnitPrice } from '@/lib/orders/unit-price'
 // assistant). Same checks either way: delivered, items belong to the order, policy window, one open
 // request per order, monthly limit.
 
+/** A return can be asked for a delivered order, also after one was refused: the goods stayed with the customer. */
+export const RETURNABLE_ORDER_STATUSES = ['delivered', 'return_rejected']
+
 export const RETURN_REASONS = ['defective', 'wrong_item', 'not_as_described', 'damaged', 'other']
 /** Money back within a store in Europe's 14 days with no reason given: a withdrawal (§ 355 BGB), a consumer's only. */
 export const WITHDRAWAL_REASON = 'withdrawal'
@@ -36,9 +39,9 @@ export async function withdrawalUntil(orderId: string): Promise<string | null> {
   const row = await queryOne<{ until: string | Date }>(
     `SELECT COALESCE(o.delivered_at, o.updated_at) + make_interval(days => $2::int) AS until
        FROM orders o LEFT JOIN users u ON u.id = o.user_id
-      WHERE o.id = $1 AND o.status = 'delivered' AND u.user_type IS DISTINCT FROM 'business'
+      WHERE o.id = $1 AND o.status = ANY($3::text[]) AND u.user_type IS DISTINCT FROM 'business'
         AND COALESCE(o.delivered_at, o.updated_at) + make_interval(days => $2::int) > NOW()`,
-    [orderId, minReturnDays(country)]
+    [orderId, minReturnDays(country), RETURNABLE_ORDER_STATUSES]
   )
   return row ? new Date(row.until).toISOString() : null
 }
@@ -72,7 +75,7 @@ export async function createReturnRequest(
 
   if (!order) return fail(404, 'Order not found')
 
-  if (order.status !== 'delivered') {
+  if (!RETURNABLE_ORDER_STATUSES.includes(order.status)) {
     return fail(400, 'Only delivered orders can be returned.')
   }
   if (reason === WITHDRAWAL_REASON && !(await withdrawalUntil(orderId))) {

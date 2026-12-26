@@ -1032,12 +1032,6 @@
         "drafts": "ड्राफ़्ट"
       }
     },
-    "dispatch": {
-      "send": "भेजें",
-      "sending": "भेज रहे हैं…",
-      "sent": "भेज दिया!",
-      "locked": "कोई और इस संदेश को संपादित कर रहा है"
-    },
     "overview": {
       "series": {
         "sends": "भेजे गए",
@@ -3088,7 +3082,7 @@
       },
       "get_featured_products": {
         "label": "फ़ीचर्ड प्रोडक्ट",
-        "description": "is_featured=true वाले प्रोडक्ट"
+        "description": "फ़ीचर्ड के रूप में चिह्नित प्रोडक्ट"
       },
       "get_low_stock_products": {
         "label": "कम स्टॉक वाले प्रोडक्ट",
@@ -3489,6 +3483,10 @@
       "propose_delete_task": {
         "label": "टास्क हटाएँ",
         "description": "टास्क को हमेशा के लिए हटाने का प्रस्ताव"
+      },
+      "propose_bulk_customer_action": {
+        "label": "ग्राहक बल्क अपडेट",
+        "description": "एक साथ कई ग्राहकों को सक्रिय, निष्क्रिय, फ़्लैग या टैग करना (स्वीकृति ज़रूरी)"
       }
     }
   },

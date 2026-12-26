@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "7a6de2cdef97c9fc79cb834e2760a6080d910238e3762fedf3ebf619973fb155",
+ "manifestHash": "cbd60703e090767f3ca30b7a5fa7ce172be5b498ab432987f6fdc86ce7c99d0b",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -4592,10 +4592,7 @@
      "replacement_window_days": {
       "type": "integer"
      }
-    },
-    "required": [
-     "name"
-    ]
+    }
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
@@ -9805,14 +9802,14 @@
      "schema": {
       "type": "string",
       "enum": [
-       "b2b",
        "vip",
        "loyal",
        "repeat",
+       "one_time",
        "new",
        "at_risk",
        "dormant",
-       "one_time",
+       "b2b",
        "lead"
       ]
      }
@@ -26989,6 +26986,104 @@
        }
       ]
      },
+     "billTo": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1
+         },
+         "phone": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "email": {
+          "anyOf": [
+           {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "email"
+             },
+             {
+              "const": "",
+              "type": "string"
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "addressLine1": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "addressLine2": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "city": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "state": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "postalCode": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "name"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "paymentMode": {
       "anyOf": [
        {
@@ -28216,6 +28311,104 @@
        }
       ]
      },
+     "billTo": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1
+         },
+         "phone": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "email": {
+          "anyOf": [
+           {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "email"
+             },
+             {
+              "const": "",
+              "type": "string"
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "addressLine1": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "addressLine2": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "city": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "state": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "postalCode": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "name"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "paymentMode": {
       "anyOf": [
        {
@@ -28573,6 +28766,104 @@
       "anyOf": [
        {
         "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "billTo": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1
+         },
+         "phone": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "email": {
+          "anyOf": [
+           {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "email"
+             },
+             {
+              "const": "",
+              "type": "string"
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "addressLine1": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "addressLine2": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "city": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "state": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "postalCode": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "name"
+        ]
        },
        {
         "type": "null"
@@ -34780,6 +35071,39 @@
    "command": "orders-adjustments create"
   },
   {
+   "id": "admin POST /api/admin/orders/{id}/adjustments/{adjId}/agree",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/orders/{id}/adjustments/{adjId}/agree",
+   "gatewayPath": "/v1/admin/orders/{id}/adjustments/{adjId}/agree",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/adjustments/[adjId]/agree/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "adjId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "POST — the customer agreed to the change outside the order page (by phone, in a reply): apply it for them.",
+   "command": "orders-adjustments agree"
+  },
+  {
    "id": "admin POST /api/admin/orders/{id}/adjustments/{adjId}/cancel",
    "host": "admin",
    "method": "POST",
@@ -35946,6 +36270,9 @@
      },
      "note": {
       "type": "string"
+     },
+     "paid_on": {
+      "type": "string"
      }
     }
    },
@@ -37065,6 +37392,104 @@
       "anyOf": [
        {
         "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "billTo": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1
+         },
+         "phone": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "email": {
+          "anyOf": [
+           {
+            "anyOf": [
+             {
+              "type": "string",
+              "format": "email"
+             },
+             {
+              "const": "",
+              "type": "string"
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "addressLine1": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "addressLine2": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "city": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "state": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "postalCode": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "name"
+        ]
        },
        {
         "type": "null"

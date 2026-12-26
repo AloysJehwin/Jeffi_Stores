@@ -16,8 +16,12 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
   let detailGET: (req: any, ctx: any) => Promise<Response>
   let detailDELETE: (req: any, ctx: any) => Promise<Response>
   let trackGET: (req: any, ctx: any) => Promise<Response>
+  let confirmPOST: (req: any, ctx: any) => Promise<Response>
+  let rejectPOST: (req: any, ctx: any) => Promise<Response>
+  let canAnswerForOrder: typeof import('@/lib/orders/order-owner').canAnswerForOrder
   let db: typeof import('@/lib/shared/db')
   let sid = ''
+  let bizSid = ''
   const userId = FIXTURES.customerId
   const p1 = FIXTURES.product1
   const p2 = FIXTURES.product2
@@ -29,16 +33,32 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
   const deletableId = `00000000-0000-4000-c333-${sfx.slice(0, 12)}`
   const otherUserId = `00000000-0000-4000-c444-${sfx.slice(0, 12)}`
   const otherOrderId = `00000000-0000-4000-c555-${sfx.slice(0, 12)}`
-  const allOrderIds = [confirmedId, draftId, deletableId, otherOrderId]
+  // No account on the order: a guest's, and a business order staff made out to our customer's email.
+  const guestOrderId = `00000000-0000-4000-c666-${sfx.slice(0, 12)}`
+  const bizOrderId = `00000000-0000-4000-c777-${sfx.slice(0, 12)}`
+  const allOrderIds = [confirmedId, draftId, deletableId, otherOrderId, guestOrderId, bizOrderId]
 
-  async function seedOrder(id: string, uid: string | null, status: string, paymentStatus: string, num: string) {
+  async function seedOrder(id: string, uid: string | null, status: string, paymentStatus: string, num: string, source = 'online') {
     await db.query(
       `INSERT INTO orders (id, order_number, user_id, customer_email, customer_phone, customer_name,
         status, payment_status, subtotal, total_amount, source, payment_mode)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'online','razorpay')`,
-      [id, num, uid, 'apitest-customer@jeffi.test', null, 'API Customer', status, paymentStatus, 100, 100]
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'razorpay')`,
+      [id, num, uid, 'apitest-customer@jeffi.test', null, 'API Customer', status, paymentStatus, 100, 100, source]
     )
   }
+
+  // A change of the order's items waiting for the customer's answer.
+  async function seedChange(orderId: string) {
+    const row = await db.queryOne<{ id: string }>(
+      `INSERT INTO order_adjustments (order_id, settlement_type, net_diff, old_subtotal, new_subtotal, old_total, new_total)
+       VALUES ($1,'none',-50,100,50,100,50) RETURNING id`,
+      [orderId]
+    )
+    return row!.id
+  }
+  const changeStatus = async (id: string) => (await db.queryOne<{ status: string }>('SELECT status FROM order_adjustments WHERE id = $1', [id]))!.status
+  let guestChange = ''
+  let bizChange = ''
 
   async function seedItem(orderId: string, productId: string, name: string, qty: number, price: number) {
     await db.query(
@@ -57,7 +77,12 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
     detailGET = detail.GET as any
     detailDELETE = detail.DELETE as any
     trackGET = (await import('@storefront/app/api/(public)/orders/[id]/track/route')).GET as any
+    confirmPOST = (await import('@storefront/app/api/(public)/orders/[id]/adjustments/[adjId]/confirm/route')).POST as any
+    rejectPOST = (await import('@storefront/app/api/(public)/orders/[id]/adjustments/[adjId]/reject/route')).POST as any
+    ;({ canAnswerForOrder } = await import('@/lib/orders/order-owner'))
     ;({ sid } = await makeCustomerSession(auth, userId))
+    // The same person signed in to the business portal.
+    ;({ sid: bizSid } = await auth.createSession({ principalType: 'business', principalId: userId, ttlSeconds: 3600 }))
 
     // A second user that owns otherOrderId — proves ownership scoping (404 for our customer).
     await db.query(
@@ -66,6 +91,7 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
     )
 
     // Clean leftover rows from a prior run, then seed fresh.
+    await db.query(`DELETE FROM order_adjustments WHERE order_id = ANY($1::uuid[])`, [allOrderIds]).catch(() => {})
     await db.query(`DELETE FROM order_items WHERE order_id = ANY($1::uuid[])`, [allOrderIds]).catch(() => {})
     await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [allOrderIds]).catch(() => {})
     await db.query(`DELETE FROM cart_items WHERE user_id = $1 AND product_id = ANY($2::uuid[])`, [userId, [p1, p2]]).catch(() => {})
@@ -77,14 +103,19 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
     await seedItem(deletableId, p1, 'API Test Bolt', 3, 50)
     await seedItem(deletableId, p2, 'API Test Nut', 1, 25)
     await seedOrder(otherOrderId, otherUserId, 'confirmed', 'paid', `ORD-SFT-${sfx}-O`)
+    await seedOrder(guestOrderId, null, 'confirmed', 'paid', `ORD-SFT-${sfx}-G`)
+    await seedOrder(bizOrderId, null, 'confirmed', 'unpaid', `ORD-SFT-${sfx}-B`, 'business')
+    guestChange = await seedChange(guestOrderId)
+    bizChange = await seedChange(bizOrderId)
   })
 
   afterAll(async () => {
+    await db.query(`DELETE FROM order_adjustments WHERE order_id = ANY($1::uuid[])`, [allOrderIds]).catch(() => {})
     await db.query(`DELETE FROM order_items WHERE order_id = ANY($1::uuid[])`, [allOrderIds]).catch(() => {})
     await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [allOrderIds]).catch(() => {})
     await db.query(`DELETE FROM cart_items WHERE user_id = $1 AND product_id = ANY($2::uuid[])`, [userId, [p1, p2]]).catch(() => {})
     await db.query(`DELETE FROM users WHERE id = $1`, [otherUserId]).catch(() => {})
-    await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type='customer'`, [userId]).catch(() => {})
+    await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type IN ('customer','business')`, [userId]).catch(() => {})
     await endPool()
   })
 
@@ -223,5 +254,38 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
       params: Promise.resolve({ id: otherOrderId }),
     })
     expect(res.status).toBe(404)
+  })
+
+  // ---- POST /orders/[id]/adjustments/[adjId]/confirm|reject: only who can open the order answers its change ----
+
+  const answer = async (route: (req: any, ctx: any) => Promise<Response>, orderId: string, adjId: string, portal = false) =>
+    route(
+      await apiRequest('POST', `http://localhost/api/orders/${orderId}/adjustments/${adjId}/x`, portal ? { sid: bizSid, headers: { 'X-Auth-Portal': 'business' } } : { sid }) as any,
+      { params: Promise.resolve({ id: orderId, adjId }) }
+    )
+
+  it('tells who can answer for an order: their own, and as a business buyer a business order made out to them', async () => {
+    expect(await canAnswerForOrder(confirmedId, userId, false)).toBe(true)
+    expect(await canAnswerForOrder(otherOrderId, userId, true)).toBe(false)
+    expect(await canAnswerForOrder(draftId, userId, false)).toBe(false)
+    expect(await canAnswerForOrder(guestOrderId, userId, true)).toBe(false)
+    expect(await canAnswerForOrder(bizOrderId, userId, false)).toBe(false)
+    expect(await canAnswerForOrder(bizOrderId, userId, true)).toBe(true)
+  })
+
+  it("a guest order's change can't be confirmed or declined from someone's account", async () => {
+    expect((await answer(confirmPOST, guestOrderId, guestChange)).status).toBe(404)
+    expect((await answer(rejectPOST, guestOrderId, guestChange)).status).toBe(404)
+    expect((await answer(rejectPOST, guestOrderId, guestChange, true)).status).toBe(404)
+    expect(await changeStatus(guestChange)).toBe('pending_customer')
+  })
+
+  it('the business buyer it is made out to declines it in the portal, once', async () => {
+    expect((await answer(rejectPOST, bizOrderId, bizChange)).status).toBe(404)
+    expect(await changeStatus(bizChange)).toBe('pending_customer')
+    expect((await answer(rejectPOST, bizOrderId, bizChange, true)).status).toBe(200)
+    expect(await changeStatus(bizChange)).toBe('rejected')
+    expect((await answer(rejectPOST, bizOrderId, bizChange, true)).status).toBe(409)
+    expect(await changeStatus(bizChange)).toBe('rejected')
   })
 })

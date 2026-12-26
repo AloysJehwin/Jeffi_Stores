@@ -108,6 +108,10 @@ export async function renderXlsx(doc: ExportDocument, run: <T>(fn: () => Promise
           row.commit()
         }
       }
+      if (s.note) {
+        ws.addRow([]).commit()
+        ws.addRow([s.note]).commit()
+      }
       const note = truncationNote(doc)
       if (note && i === doc.sections.length - 1) {
         ws.addRow([]).commit()

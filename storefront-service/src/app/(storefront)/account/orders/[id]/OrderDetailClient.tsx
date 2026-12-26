@@ -18,6 +18,7 @@ import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import ReviewModal from './ReviewModal'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
+import OrderChangeCard, { type PendingOrderChange } from '@/components/shared/OrderChangeCard'
 import { fmtQty } from '@/lib/shared/number-display'
 import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
 import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice, type UpiStartBody } from '@/components/payments'
@@ -37,6 +38,8 @@ const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
 // The return reason that declares a withdrawal (WITHDRAWAL_REASON on the server).
 const WITHDRAWAL = 'withdrawal'
+// A return can be asked again after one was refused (RETURNABLE_ORDER_STATUSES on the server).
+const RETURNABLE = ['delivered', 'return_rejected']
 
 interface OrderItemAddon {
   name: string
@@ -136,21 +139,7 @@ interface OrderDetails {
     phone: string
   } | null
   items: OrderItem[]
-  pendingAdjustment?: {
-    id: string
-    status: string
-    settlement_type: 'refund' | 'collect' | 'cod_adjust' | 'none'
-    net_diff: string | number
-    old_total?: string | number
-    new_total: string | number
-    /** Not paid yet: they pay new_total instead of old_total. */
-    unpaid?: boolean
-    lines: Array<{
-      action: 'switch' | 'remove' | 'quantity'
-      old: { name: string; quantity: number; unit: string | null }
-      new: { productName: string; quantity: number; unit: string | null; total: number } | null
-    }> | null
-  } | null
+  pendingAdjustment?: PendingOrderChange | null
   pendingVariantChange?: {
     id: string
     productName: string
@@ -828,9 +817,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
 
   if (!user) return null
 
+  // Delivered, and no request but a refused one.
+  const mayAsk = !!order && RETURNABLE.includes(order.status) && (!returnRequest || returnRequest.status === 'rejected')
+
   const canRefund =
-    order?.status === 'delivered' &&
-    !returnRequest &&
+    !!order &&
+    mayAsk &&
     order.items.length > 0 &&
     (() => {
       const deliveryDate = order.deliveredAt || order.updatedAt
@@ -842,8 +834,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     })()
 
   const canReplace =
-    order?.status === 'delivered' &&
-    !returnRequest &&
+    !!order &&
+    mayAsk &&
     order.items.length > 0 &&
     (() => {
       const deliveryDate = order.deliveredAt || order.updatedAt
@@ -858,8 +850,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const canReturn = !monthlyLimitReached && (canRefund || canReplace)
 
   const returnWindowExpired =
-    order?.status === 'delivered' &&
-    !returnRequest &&
+    !!order &&
+    mayAsk &&
     !monthlyLimitReached &&
     !(canRefund || canReplace) &&
     (() => {
@@ -1030,7 +1022,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {t('orderDetail.returnWindowClosed')}
                   </span>
                 )}
-                {monthlyLimitReached && (canRefund || canReplace) && !returnRequest && (
+                {monthlyLimitReached && (canRefund || canReplace) && (
                   <span className="ui-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 italic">
                     <Clock className="w-3 h-3 shrink-0" aria-hidden />
                     {t('orderDetail.monthlyLimit')}
@@ -1353,55 +1345,16 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               </div>
             )}
 
-            {/* Pending variant-change request — awaiting this customer's approval */}
-            {order.pendingAdjustment && (() => {
-              const a = order.pendingAdjustment
-              const amt = f.money(Math.abs(Number(a.net_diff)))
-              const qty = (q: number, u: string | null) => `${q}${u ? ` ${u}` : ''}`
-              return (
-                <div className="bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
-                  <h3 className="ui-heading font-semibold text-foreground">
-                    {a.status === 'awaiting_payment' ? t('orderDetail.adjustment.awaitingPayment') : t('orderDetail.adjustment.needsApproval')}
-                  </h3>
-                  <ul className="mt-2 space-y-1 text-sm text-foreground-secondary">
-                    {(a.lines || []).map((l, i) => (
-                      <li key={i}>
-                        {l.action === 'remove' ? (
-                          t.rich('orderDetail.adjustment.removeLine', { name: l.old.name, quantity: qty(l.old.quantity, l.old.unit), s: struck })
-                        ) : l.action === 'quantity' ? (
-                          <>{l.old.name}: {qty(l.old.quantity, l.old.unit)} → <strong>{qty(l.new!.quantity, l.new!.unit)}</strong></>
-                        ) : (
-                          <><span className="line-through">{l.old.name}</span> → <strong>{l.new!.productName}</strong> ({qty(l.new!.quantity, l.new!.unit)})</>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="text-sm mt-2">
-                    {a.settlement_type === 'refund' ? t.rich('orderDetail.settlement.refund', { amount: amt, b: bold })
-                      : a.settlement_type === 'collect' ? t.rich('orderDetail.settlement.collect', { amount: amt, b: bold })
-                      : a.settlement_type === 'cod_adjust' ? t.rich('orderDetail.settlement.codTotal', { amount: f.money(Number(a.new_total)), b: bold })
-                      : a.unpaid && Number(a.old_total) !== Number(a.new_total)
-                        ? t.rich('orderDetail.settlement.unpaidPays', { amount: f.money(Number(a.new_total)), before: f.money(Number(a.old_total)), b: bold })
-                        : t('orderDetail.settlement.nonePay')}
-                  </p>
-                  {a.settlement_type === 'collect' && upiEnabled && (
-                    <div className="mt-3 max-w-md">
-                      <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} />
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-2 mt-3">
-                    <button onClick={() => handleConfirmAdjustment(a.id)} disabled={vcrBusy}
-                      className="ui-btn px-4 py-2 max-md:min-h-control text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg disabled:opacity-50">
-                      {vcrBusy ? t('orderDetail.processingShort') : a.settlement_type === 'collect' ? t('orderDetail.adjustment.confirmAndPay', { amount: amt }) : t('orderDetail.adjustment.confirm')}
-                    </button>
-                    <button onClick={() => handleRejectAdjustment(a.id)} disabled={vcrBusy}
-                      className="px-4 py-2 max-md:min-h-control text-sm text-foreground-muted hover:text-foreground disabled:opacity-50">
-                      {t('orderDetail.decline')}
-                    </button>
-                  </div>
-                </div>
-              )
-            })()}
+            {/* Changed items waiting for this customer's answer */}
+            {order.pendingAdjustment && (
+              <OrderChangeCard
+                change={order.pendingAdjustment}
+                busy={vcrBusy}
+                onConfirm={handleConfirmAdjustment}
+                onDecline={handleRejectAdjustment}
+                payment={upiEnabled ? <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} /> : undefined}
+              />
+            )}
 
             {order.pendingVariantChange && order.pendingVariantChange.status === 'pending_customer' && (
               <div className="bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-4">

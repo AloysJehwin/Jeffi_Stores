@@ -35,11 +35,10 @@ export async function POST(request: NextRequest) {
   const stepClamped =
     typeof wizard_step === 'number' ? Math.min(3, Math.max(1, Math.trunc(wizard_step))) : null
 
-  // Abroad a typed schedule time is the store's wall clock (../schedule-time.ts); an Indian draft keeps it as sent.
+  // A typed schedule time is the store's wall clock (../schedule-time.ts).
   let schedAt = scheduled_at
   if (typeof scheduled_at === 'string' && scheduled_at && !hasOffset(scheduled_at)) {
-    const region = await getStoreRegion().catch(() => INDIA_REGION)
-    if (!region.isIndia) schedAt = scheduledAtIn(scheduled_at, region)
+    schedAt = scheduledAtIn(scheduled_at, await getStoreRegion().catch(() => INDIA_REGION))
   }
 
   const actor = actorOf(admin)
@@ -58,7 +57,7 @@ export async function POST(request: NextRequest) {
               template_data   = COALESCE($4, template_data),
               audience_type   = COALESCE(NULLIF($5,''), audience_type),
               audience_filter = COALESCE($6, audience_filter),
-              scheduled_at    = COALESCE($7, scheduled_at),
+              scheduled_at    = CASE WHEN $11 THEN NULL ELSE COALESCE($7, scheduled_at) END,
               wizard_step     = COALESCE($8, wizard_step),
               channels        = COALESCE($10, channels),
               updated_at      = now()
@@ -74,6 +73,8 @@ export async function POST(request: NextRequest) {
               stepClamped,
               draft_id,
               channels ? JSON.stringify(channels) : null,
+              // Taken out again in the form; left out of the request it stays.
+              scheduled_at === null || scheduled_at === '',
             ]
           ),
         { epoch: epochFrom(request) }

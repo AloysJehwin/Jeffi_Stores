@@ -230,4 +230,21 @@ describe('BillingClient', () => {
     expect(screen.getByText('Ends on 20 Dec 2026')).toBeInTheDocument()
     expect(screen.getByText('Included in your store plan')).toBeInTheDocument()
   })
+
+  it('with coupons says what comes back of the next charge, the prepaid months and each line’s coupon', () => {
+    view({
+      overview: overview({
+        current: { ...overview().current, prepaid: { code: 'PRE', until: '2027-03-01T06:00:00Z' } },
+        nextCoupon: { paise: 50000, codes: ['HALF'] },
+        lines: [
+          line({ coupon: { code: 'HALF', freeUntil: null, monthsLeft: 2, offPaise: 50000 } }),
+          line({ id: 'l2', kind: 'ad_free', label: 'Ad-free', status: 'trial', amountPaise: 29900, coupon: { code: 'ADS', freeUntil: '2027-02-01T06:00:00Z', monthsLeft: 0, offPaise: 29900 } }),
+        ],
+      }),
+    })
+    expect(screen.getByText('₹500 of it comes back with coupon HALF')).toBeInTheDocument()
+    expect(screen.getByText('Paid with coupon PRE until 1 Mar 2027')).toBeInTheDocument()
+    expect(screen.getByText('Coupon HALF: ₹500 back after each of your next 2 charges')).toBeInTheDocument()
+    expect(screen.getByText(/^Free with coupon ADS until .*2027$/)).toBeInTheDocument()
+  })
 })

@@ -11,6 +11,9 @@ import { CheckMark } from '@controller/app/(ecom)/ecom/Shapes'
 import { usdText } from '@controller/lib/ecom/usd'
 import { Segmented } from '../_ui'
 import { CountUp, Reveal, Zari } from '../_ui/motion'
+import CouponField from '../_ui/CouponField'
+import { AddonCouponNote, PlanCouponLine } from '../_ui/CouponBill'
+import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 import { useToast } from '@/contexts/ToastContext'
 import { PhoneInput } from '../_ui/phone'
 import { trackStoreApplication } from '@controller/lib/client/ecom-analytics'
@@ -182,6 +185,9 @@ export default function OnboardWizard({
     plans.some(p => p.slug === init.planSlug) ? init.planSlug : (plans.find(p => p.slug === 'basic') ?? plans[0])?.slug ?? 'basic'
   )
   const [interval, setInterval] = useState<Interval>(init.interval ?? 'monthly')
+  // The owner's coupons on this price, as the server prices them; a code taken asks again.
+  const [coupon, setCoupon] = useState<QuoteCoupon | null>(null)
+  const [couponVersion, setCouponVersion] = useState(0)
   const [compute, setCompute] = useState<ComputeChoice | null>(null)
   // Add-ons: nothing is charged here; they are bought from the store wallet once the store is live.
   const [addonIds, setAddonIds] = useState<AddonId[]>(() => cleanAddonIds(init.addons).filter(id => addons.some(a => a.id === id)))
@@ -1019,6 +1025,7 @@ export default function OnboardWizard({
                 value={compute?.spec ?? init.computeSpec ?? null}
                 onChange={setCompute}
                 india={!abroad}
+                coupon={{ interval, addons: pickedIds, version: couponVersion, onCoupon: setCoupon }}
               />
               </div>
               </Card>
@@ -1045,8 +1052,10 @@ export default function OnboardWizard({
                       {t.rich('onboard.wizard.plan.addonsFromWallet', { price: inr(addonsMonth), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
                     </p>
                   )}
+                  {totalMonth != null && <div style={SOFT_WHITE}><PlanCouponLine coupon={coupon} className="mt-3" /></div>}
                 </Reveal>
               )}
+              <CouponField from="plan" kinds={['plan', 'addon', 'wallet_credit']} onChange={() => setCouponVersion(v => v + 1)} className="mt-4" />
               {offered.length > 0 && (
                 <Card title={t('onboard.wizard.plan.addons')} className="mt-4">
                   <div role="group" aria-label={t('onboard.wizard.plan.addons')} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1066,6 +1075,7 @@ export default function OnboardWizard({
                           <span className={`mt-3 block text-sm font-semibold ${on ? 'text-white' : 'text-foreground'}`}>
                             {inr(a.priceInr)}<span className={`font-normal ${on ? '' : 'text-foreground-muted'}`} style={on ? SOFT_WHITE : undefined}>{t('onboard.wizard.plan.perMonth')}</span>
                           </span>
+                          {on && <span className="mt-2 block" style={SOFT_WHITE}><AddonCouponNote coupon={coupon?.addons.find(c => c.id === a.id)} /></span>}
                           {on && <PopCheck className="absolute end-4 top-4 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
                         </button>
                       )
@@ -1692,6 +1702,10 @@ export default function OnboardWizard({
                   <Row key={k} label={k} value={v} />
                 ))}
               </div>
+              <PlanCouponLine coupon={coupon} className="mt-3 text-foreground-secondary" />
+              {coupon?.addons.filter(c => pickedIds.includes(c.id)).map(c => (
+                <p key={c.id} className="mt-1 text-sm text-foreground-secondary break-words">{ADDON_INFO[c.id].name}: <AddonCouponNote coupon={c} className="inline-flex" /></p>
+              ))}
               </Card>
 
               {/* Subdomains preview */}

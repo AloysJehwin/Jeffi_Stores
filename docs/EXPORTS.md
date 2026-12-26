@@ -58,7 +58,7 @@ Rules that keep totals equal to the page:
 
 - Call the **same function** the page's API route calls, with the same period and filters. Never re-implement the query.
 - Apply include/exclude choices (`narrowed(filter, ctx.filters)` returns the ticked values, or null for "all") before computing totals, so they are recomputed.
-- Totals: give columns `total: 'sum'` (or `'count'`/`'avg'`) and they are computed from the exported rows; or return a section's own `totals` row; add key figures as `summary`.
+- Totals: give columns `total: 'sum'` (or `'count'`/`'avg'`) and they are computed from the exported rows; or return a section's own `totals` row; add key figures as `summary`. A sentence the reader needs goes in the section's `note`, printed under the table in every format.
 - A section without `columns` uses the columns the user picked; extra fixed tables (an HSN summary) pass their own `columns`.
 
 Then put `<ExportButton exportKey="financial.pl" range={{ from, to }} />` at the top right of that data (the `PageHeader` `actions` slot, or the `Card` `action` slot when a page has several datasets).

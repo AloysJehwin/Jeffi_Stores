@@ -11,7 +11,7 @@ import { TabAction } from '@/components/admin/channels/ui'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
-import { BRANDS_ENTITY } from '@/lib/filters/entities/brands'
+import { BRANDS_ENTITY, BRAND_PRODUCTS_SQL } from '@/lib/filters/entities/brands'
 import { BRAND_ALIASES, BRAND_FIELDS, BRAND_SEARCH } from '@/lib/filters/fields/brands'
 import { Kpi, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import BrochureButton from '@/components/admin/BrochureButton'
@@ -44,7 +44,7 @@ async function getFilteredBrands(q: FilterQuery, opts: { page?: number; limit?: 
   const offset = ((opts.page || 1) - 1) * limit
   const order = sortClause({ get: k => opts.sp?.[k] ?? null }, BRAND_SORT)
   const [brands, total] = await Promise.all([
-    queryMany(`SELECT b.* FROM brands b ${w.where} ${order} LIMIT $${w.nextIdx} OFFSET $${w.nextIdx + 1}`, [
+    queryMany(`SELECT b.*, ${BRAND_PRODUCTS_SQL}::int AS on_sale FROM brands b${w.where} ${order} LIMIT $${w.nextIdx} OFFSET $${w.nextIdx + 1}`, [
       ...w.params,
       limit,
       offset,

@@ -19,6 +19,8 @@ import { primaryBtn } from '../../onboard/ui'
 import { CountUp } from '../../_ui/motion'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats } from '../wallet/MoneyHero'
 import Meter from '../billing/Meter'
+import { PlanCouponLine } from '../../_ui/CouponBill'
+import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 type ComparisonRow = { group: string; label: string; scopeKey: string | null }
 
 type ApplyMode = 'window' | 'now'
@@ -83,6 +85,8 @@ export default function ComputeClient({
   const locale = useLocale()
   const india = useIndiaStore()
   const [choice, setChoice] = useState<ComputeChoice | null>(null)
+  // What the plan's coupon gives back at the new price (server's numbers).
+  const [coupon, setCoupon] = useState<QuoteCoupon | null>(null)
   const [nextPlan, setNextPlan] = useState<string>(planSlug)
   const [interval, setInterval] = useState<Interval>(billingInterval)
   const [applyMode, setApplyMode] = useState<ApplyMode>(change?.applyMode ?? 'window')
@@ -177,6 +181,7 @@ export default function ComputeClient({
               value={choice?.spec ?? change?.desired ?? current}
               onChange={setChoice}
               current={current}
+              coupon={{ interval, tenantId, onCoupon: setCoupon }}
             />
             {next && storefront && (
               <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
@@ -194,6 +199,7 @@ export default function ComputeClient({
                         {dearer === 0 ? t('compute.live.same') : t(dearer > 0 ? 'compute.live.more' : 'compute.live.less', { amount: inr(Math.abs(dearer)) })}
                       </p>
                     )}
+                    <PlanCouponLine coupon={coupon} className="mt-2 text-foreground-secondary" />
                   </div>
                 )}
                 <div className="min-w-0 space-y-3">

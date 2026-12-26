@@ -257,6 +257,21 @@ describe('OrderDetailClient', () => {
     expect(await screen.findByText('Monthly return limit reached')).toBeInTheDocument()
   })
 
+  it('after a refused return the shopper reads why and may ask again in the return window', async () => {
+    const request = { id: 'rr1', type: 'refund', status: 'rejected', reason: 'defective', admin_notes: 'Works as described.', items: [] }
+    const answer = (over: Record<string, any> = {}) => ({ ok: true, json: async () => ({ returnRequest: request, returnItems: [], monthlyLimitReached: false, ...over }) })
+    routes(orderBody({ status: 'return_rejected', deliveredAt: new Date().toISOString() }), { '/api/orders/o1/return': () => answer() })
+    const { unmount } = mount()
+    expect(await screen.findByText('Works as described.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Request Return' })).toBeInTheDocument()
+    unmount()
+    // The refused request doesn't count towards the month; another one does.
+    routes(orderBody({ status: 'return_rejected', deliveredAt: new Date().toISOString() }), { '/api/orders/o1/return': () => answer({ monthlyLimitReached: true }) })
+    mount()
+    expect(await screen.findByText('Monthly return limit reached')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Request Return' })).not.toBeInTheDocument()
+  })
+
   it('a delivered order stays delivered once a return is asked for, with no estimated day', async () => {
     routes(orderBody({ status: 'return_requested', deliveredAt: '2026-12-23T09:30:00Z', estimatedDeliveryDate: '2026-12-30' }))
     mount()

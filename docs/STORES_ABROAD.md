@@ -76,7 +76,8 @@ Email always works. SMS and WhatsApp reach a store abroad's customers only with 
 - the withdrawal button and form (`withdrawal_requests`), and at least 14 days to return;
 - "Order and pay" on the button, and the contract's details in the order email;
 - nothing stored in the browser and nothing fetched from Google before the visitor agrees;
-- an optional birth date.
+- an optional birth date;
+- on the product page no number of days for faulty goods, no guarantee and no "100% Genuine": the tile says that the store repairs or replaces them and that the buyer's legal rights apply. A warranty the store enters on the product is shown.
 
 Stores in the EU show their phone number on the legal pages, and nowhere else.
 

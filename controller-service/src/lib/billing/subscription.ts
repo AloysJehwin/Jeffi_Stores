@@ -31,6 +31,10 @@ import {
   STORE_ONLY,
 } from './lines'
 import { extendEntitlements } from './entitlements'
+import { periodPaise, prepaidPeriod, type LineCoupon, type SubscriptionCoupon } from './coupon-math'
+import { CouponHoldLost, firstCheckoutCoupons, type CheckoutCoupons } from './coupons'
+export { CouponHoldLost }
+import { holdBenefit, releaseBenefits } from '@controller/lib/platform-coupons/claims'
 import { PaymentAbroadOff, platformPay } from '@controller/lib/region/intl-billing'
 
 // One Razorpay subscription per workspace, its amount the sum of its lines (docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
@@ -73,6 +77,7 @@ export interface BillingSubscription {
   lastEventAt: string | null
   checkoutUrl: string | null
   createdAt: string
+  coupon?: SubscriptionCoupon | null
 }
 
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null)
@@ -100,6 +105,7 @@ export function toSubscription(r: Record<string, any>): BillingSubscription {
     lastEventAt: iso(r.last_event_at),
     checkoutUrl: r.checkout_url ?? null,
     createdAt: iso(r.created_at)!,
+    coupon: r.coupon ?? null,
   }
 }
 
@@ -160,6 +166,8 @@ export interface Change {
   immediate?: boolean
   /** Bring legacy_wallet lines onto the subscription (the migration). */
   migrate?: boolean
+  /** A store's first checkout: the owner's coupons for what it charges are held with it (coupons.ts). */
+  firstCoupons?: boolean
 }
 
 export type ChangeKind = 'new' | 'increase' | 'decrease' | 'cancel' | 'unchanged'
@@ -213,8 +221,14 @@ export function planChange(tenantId: string, lines: readonly BillingLine[], curr
   const interval: BillingInterval = change.interval ?? current?.interval ?? 'monthly'
   let cycleEnd = paying ? ms(current!.currentEnd) : null
   let cycleStart = paying ? ms(current!.currentStart) : null
+  // A coupon's prepaid months: the change reckons over them, at the coupon's prices.
+  const prepaid = paying ? prepaidPeriod(current!, now) : null
+  if (prepaid) {
+    cycleStart = prepaid.from
+    cycleEnd = prepaid.until
+  }
   // Authorised but not charged yet (a trial start, or a replacement waiting for its start): its first charge ends the cycle.
-  if (paying && !(cycleEnd != null && cycleEnd > now) && (ms(current!.startAt) ?? 0) > now) {
+  else if (paying && !(cycleEnd != null && cycleEnd > now) && (ms(current!.startAt) ?? 0) > now) {
     cycleEnd = ms(current!.startAt)!
     cycleStart = cycleEnd - (current!.interval === 'yearly' ? 365 : 30) * DAY_MS
   }
@@ -316,9 +330,18 @@ export function planChange(tenantId: string, lines: readonly BillingLine[], curr
   if (paying && knownCycle && !change.immediate) {
     for (const l of live.filter(x => during(x, now))) {
       const was = before.find(b => sameLine(b, l))
+      const from = Math.max(now, ms(l.trialEndsAt) ?? now)
+      if (prepaid) {
+        // The difference of the whole prepaid period's price (the plan's with the coupon, which follows its price), for what is left of it.
+        const priced = (x: BillingLine, all: readonly BillingLine[], on: OnBill, slug?: string | null) =>
+          periodPaise({ interval: current!.interval, monthlyPaise: effectivePaise(x, all, now, on), months: prepaid.terms.months, terms: x.kind === 'store_plan' ? prepaid.terms : null, planSlug: slug })
+        const delta = priced(l, live, during, change.pendingChange?.plan?.slug) - (was ? priced(was, before, wasOn) : 0)
+        const left = Math.min(Math.max(cycleEnd! - from, 0), cycleEnd! - cycleStart!)
+        if (delta > 0) upfront += Math.round((delta * left) / (cycleEnd! - cycleStart!))
+        continue
+      }
       const delta = effectivePaise(l, live, now, during) - (was ? effectivePaise(was, before, now, wasOn) : 0)
       if (delta <= 0) continue
-      const from = Math.max(now, ms(l.trialEndsAt) ?? now)
       upfront += prorationPaise({ monthlyDeltaPaise: delta, interval: current!.interval, from, cycleStart: cycleStart!, cycleEnd: cycleEnd! })
     }
   }
@@ -440,7 +463,19 @@ export interface Payer {
  */
 export async function applyChange(tenantId: string, change: Change, payer: Payer): Promise<ChangeResult> {
   const { lines, current, change: full } = await load(tenantId, change)
-  const p = planChange(tenantId, lines, current, full)
+  const planned = planChange(tenantId, lines, current, full)
+  // Priced on the bill as planned: a plan coupon's months are paid at checkout, the subscription starts after them.
+  const coupons: CheckoutCoupons | null =
+    planned.kind === 'new' && full.firstCoupons
+      ? await firstCheckoutCoupons({
+          tenantId,
+          interval: planned.interval,
+          lines: planned.after.filter(l => planned.onBill(l, planned.at)).map(l => ({ kind: l.kind, ref: l.ref, amountPaise: effectivePaise(l, planned.after, planned.at, planned.onBill) })),
+          replaces: current?.status === 'created' && current.isCurrent ? current.id : null,
+        })
+      : null
+  const first = coupons?.first ?? null
+  const p: PlannedChange = first ? { ...planned, startAt: first.startAt, upfrontPaise: first.paise } : planned
   const snap = await snapshot(tenantId, p.after, p.at, p.onBill)
   const qt = toQuote(p, current, snap)
   const pool = controlPlanePool()
@@ -469,6 +504,12 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     p.kind === 'increase' || p.replaceNow ? { ...(full.pendingChange ?? {}), ...(amounts.length ? { amounts } : {}), ...(p.replaceNow ? { replaceNow: true } : {}) } : null
   const replaces = paying || current?.status === 'halted' ? current : null
   const isFirst = !replaces
+  // A replacement made during a coupon's prepaid months starts after them and keeps them for the next change.
+  const during = replaces ? prepaidPeriod(replaces, Date.now()) : null
+  const carried: SubscriptionCoupon | null = during
+    ? { codes: [], first: null, prepaid: { ...during.terms, planSlug: full.pendingChange?.plan?.slug ?? during.terms.planSlug, from: new Date(during.from).toISOString(), until: new Date(during.until).toISOString() } }
+    : null
+  const couponCol = coupons?.state ?? carried
 
   const id = (await pool.query<{ id: string }>(`SELECT public.uuid_generate_v4() AS id`)).rows[0].id
   const created = await createBillingSubscription({
@@ -476,7 +517,7 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     amountPaise: p.cyclePaise,
     startAt: p.startAt ? Math.floor(p.startAt / 1000) : null,
     upfrontPaise: p.upfrontPaise,
-    upfrontLabel: 'Added for the rest of this billing cycle',
+    upfrontLabel: first?.label ?? 'Added for the rest of this billing cycle',
     ownerEmail: payer.email,
     notes: { tenant_id: tenantId, tenant_slug: tenant?.slug ?? '', billing: '1', billing_subscription_id: id },
   })
@@ -490,12 +531,13 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     }
     await client.query(
       `INSERT INTO billing_subscriptions (id, tenant_id, razorpay_subscription_id, razorpay_plan_id, mode, status, is_current, billing_interval,
-         amount_paise, upfront_paise, lines, pending_change, replaces_id, start_at, checkout_url)
-       VALUES ($1, $2, $3, $4, $5, 'created', $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14)`,
+         amount_paise, upfront_paise, lines, pending_change, replaces_id, start_at, checkout_url${couponCol ? ', coupon' : ''})
+       VALUES ($1, $2, $3, $4, $5, 'created', $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14${couponCol ? ', $15::jsonb' : ''})`,
       [
         id, tenantId, created.subscriptionId, created.planId, await centralRazorpayMode(), isFirst, p.interval, p.cyclePaise, p.upfrontPaise,
         JSON.stringify(snap), pendingChange ? JSON.stringify(pendingChange) : null, replaces?.id ?? null,
         p.startAt ? new Date(p.startAt).toISOString() : null, created.shortUrl || null,
+        ...(couponCol ? [JSON.stringify(couponCol)] : []),
       ]
     )
     await client.query(
@@ -504,6 +546,7 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
       [created.subscriptionId, tenantId, id]
     )
     await writeLines(p, id, client)
+    if (coupons) await holdCheckoutCoupons(tenantId, id, isFirst ? (current?.id ?? null) : null, coupons, client)
     await client.query('COMMIT')
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {})
@@ -523,11 +566,28 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
   }
   // An earlier replacement still waiting for the owner is replaced by this one (its lines moved over above).
   await abandonPending(tenantId, id)
-  // The unpaid first checkout it replaces.
+  // The unpaid first checkout it replaces, and what it held that this one didn't take over.
   if (isFirst && current) await cancelSubscription(current.razorpaySubscriptionId, { cancelAtCycleEnd: false }).catch(() => {})
+  if (isFirst && current?.coupon) await releaseBenefits(current.id).catch(() => false)
 
   if (p.kind === 'decrease') return { status: 'scheduled', effectiveAt: current?.currentEnd ?? null, checkoutUrl: created.shortUrl || null, quote: qt }
   return { status: 'checkout', checkoutUrl: created.shortUrl, subscriptionId: id, razorpaySubscriptionId: created.subscriptionId, quote: qt }
+}
+
+/** The checkout's coupons, held for it (taken over from the unpaid checkout it replaces), and its lines' share. */
+async function holdCheckoutCoupons(tenantId: string, id: string, from: string | null, c: CheckoutCoupons, client: Q): Promise<void> {
+  for (const h of c.holds) {
+    const held = await holdBenefit({ ...h, ref: id, from: from ?? undefined, tenantId }, client)
+    if (!held) throw new CouponHoldLost()
+  }
+  for (const l of c.lines) {
+    await client.query(`UPDATE billing_lines SET coupon = $4::jsonb, updated_at = now() WHERE tenant_id = $1 AND kind = $2 AND ref = $3 AND status <> 'ended'`, [
+      tenantId,
+      l.kind,
+      l.ref,
+      JSON.stringify({ ...l.coupon, ref: id }),
+    ])
+  }
 }
 
 /** Free lines started on a paying subscription run to its cycle end like the rest. */
@@ -570,14 +630,15 @@ async function writeLines(p: PlannedChange, subscriptionId: string | null, clien
 
 /** Replacements still waiting for the owner become abandoned (other than `keep`), and are cancelled at Razorpay. */
 export async function abandonPending(tenantId: string, keep?: string): Promise<number> {
-  const r = await controlPlanePool().query<{ id: string; razorpay_subscription_id: string }>(
+  const r = await controlPlanePool().query<{ id: string; razorpay_subscription_id: string; held?: boolean }>(
     `UPDATE billing_subscriptions SET status = 'abandoned', updated_at = now()
-      WHERE tenant_id = $1 AND NOT is_current AND status = 'created' AND id IS DISTINCT FROM $2 RETURNING id, razorpay_subscription_id`,
+      WHERE tenant_id = $1 AND NOT is_current AND status = 'created' AND id IS DISTINCT FROM $2 RETURNING id, razorpay_subscription_id, coupon IS NOT NULL AS held`,
     [tenantId, keep ?? null]
   )
   for (const s of r.rows) {
     await cancelSubscription(s.razorpay_subscription_id, { cancelAtCycleEnd: false }).catch(() => {})
     await releaseUnstartedLines(s.id)
+    if (s.held) await releaseBenefits(s.id).catch(() => false)
   }
   return r.rowCount ?? 0
 }
@@ -612,7 +673,9 @@ export async function startStoreSubscription(tenantId: string, payer: Payer, pri
   const plan: LineInput = { kind: 'store_plan', ...(priceInrMonth && priceInrMonth > 0 ? { amountPaise: Math.round(priceInrMonth * 100) } : {}) }
   const add: LineInput[] = [plan, ...requested.map(a => (a === 'ad_free' ? { kind: 'ad_free' as const } : { kind: 'messaging_addon' as const, ref: 'both' }))]
   const interval: BillingInterval = t?.billing_interval === 'yearly' ? 'yearly' : 'monthly'
-  const result = await applyChange(tenantId, { add, interval, immediate: true }, payer)
+  const start = () => applyChange(tenantId, { add, interval, immediate: true, firstCoupons: true }, payer)
+  // Another payment took a benefit meanwhile: the checkout is made again with what is left.
+  const result = await start().catch(e => (e instanceof CouponHoldLost ? start() : Promise.reject(e)))
   if (result.status === 'checkout' && requested.length) {
     await pool.query(`UPDATE tenants SET requested_addons = '{}'::text[], updated_at = now() WHERE id = $1`, [tenantId])
   }
@@ -657,21 +720,42 @@ export interface LineBillingState {
   endsAt: string | null
   /** The owner still has to approve a checkout that adds it. */
   checkoutUrl: string | null
+  /** A platform coupon makes it free: until a day (a trial it pays), or for its next charges. Absent without one. */
+  coupon?: LineCouponView
+}
+
+export interface LineCouponView {
+  code: string
+  freeUntil: string | null
+  /** Charges still given back (a yearly one counts its months). */
+  monthsLeft: number
+  /** On a yearly bill: its months come back once, after the next yearly charge. */
+  yearly?: true
+}
+
+/** A line's coupon as the owner reads it; null when it has nothing left. */
+export function couponView(c: LineCoupon | null | undefined, now = Date.now(), interval?: string | null): LineCouponView | null {
+  if (!c) return null
+  const freeUntil = c.freeUntil && Date.parse(c.freeUntil) > now ? new Date(c.freeUntil).toISOString() : null
+  if (!freeUntil && !(c.monthsLeft > 0)) return null
+  return { code: c.code, freeUntil, monthsLeft: c.monthsLeft, ...(interval === 'yearly' ? { yearly: true as const } : {}) }
 }
 
 /** Where one line stands on the workspace's bill (the add-on cards). */
 export async function lineBillingState(tenantId: string, kind: LineKind, ref = ''): Promise<LineBillingState> {
-  const r = await controlPlanePool().query<{ status: LineStatus; ends_at: string | null; checkout_url: string | null; sub_status: string | null }>(
-    `SELECT l.status, l.ends_at, b.checkout_url, b.status AS sub_status FROM billing_lines l
+  const r = await controlPlanePool().query<{ status: LineStatus; ends_at: string | null; checkout_url: string | null; sub_status: string | null; coupon: LineCoupon | null; sub_interval: string | null }>(
+    `SELECT l.status, l.ends_at, b.checkout_url, b.status AS sub_status, l.coupon, b.billing_interval AS sub_interval FROM billing_lines l
        LEFT JOIN billing_subscriptions b ON b.id = l.subscription_id
       WHERE l.tenant_id = $1 AND l.kind = $2 AND l.ref = $3 AND l.status <> 'ended'`,
     [tenantId, kind, ref]
   )
   const row = r.rows[0]
   if (!row) return { lineStatus: null, endsAt: null, checkoutUrl: null }
+  const coupon = couponView(row.coupon, Date.now(), row.sub_interval)
   return {
     lineStatus: row.status,
     endsAt: row.ends_at ? new Date(row.ends_at).toISOString() : null,
     checkoutUrl: row.status === 'awaiting_payment' && row.sub_status === 'created' ? row.checkout_url : null,
+    ...(coupon ? { coupon } : {}),
   }
 }

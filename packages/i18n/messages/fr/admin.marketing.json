@@ -734,6 +734,9 @@
       "audienceOption": {
         "all": "Tous les clients"
       },
+      "schedule": {
+        "over": "Cette heure est passée. Choisissez-en une plus tardive."
+      },
       "badge": {
         "optedOutLabel": "Désinscrit"
       },
@@ -750,6 +753,10 @@
         "confirm": "Supprimer"
       },
       "retry": "Réessayer"
+    },
+    "send": {
+      "title": "Envoyer « {title} » maintenant ?",
+      "message": "Destinataires : {count}. L’envoi part aussitôt et ne peut pas être rappelé."
     }
   },
   "messagingTemplates": {

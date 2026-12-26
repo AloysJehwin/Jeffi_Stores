@@ -1032,12 +1032,6 @@
         "drafts": "খসড়া"
       }
     },
-    "dispatch": {
-      "send": "পাঠান",
-      "sending": "পাঠানো হচ্ছে…",
-      "sent": "পাঠানো হয়েছে!",
-      "locked": "অন্য কেউ এই বার্তাটি সম্পাদনা করছেন"
-    },
     "overview": {
       "series": {
         "sends": "পাঠানো",
@@ -3088,7 +3082,7 @@
       },
       "get_featured_products": {
         "label": "ফিচার্ড পণ্য",
-        "description": "is_featured=true চিহ্নিত পণ্য"
+        "description": "ফিচার্ড হিসেবে চিহ্নিত পণ্য"
       },
       "get_low_stock_products": {
         "label": "কম স্টকের পণ্য",
@@ -3489,6 +3483,10 @@
       "propose_delete_task": {
         "label": "কাজ মুছুন",
         "description": "কাজ চিরতরে মোছার প্রস্তাব"
+      },
+      "propose_bulk_customer_action": {
+        "label": "গ্রাহক বাল্ক আপডেট",
+        "description": "একসঙ্গে অনেক গ্রাহককে সক্রিয়, নিষ্ক্রিয়, ফ্ল্যাগ বা ট্যাগ করা (অনুমোদন লাগবে)"
       }
     }
   },

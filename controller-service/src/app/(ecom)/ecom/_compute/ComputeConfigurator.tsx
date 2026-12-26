@@ -15,6 +15,7 @@ import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 import { ConfiguratorLoading } from './ConfiguratorLoading'
 import { dbSize, plainQuoteLine, presetLabel } from './labels'
 import { EmptyState } from '../dashboard/_components/EmptyState'
+import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 
 export interface ComputePlan {
   slug: string
@@ -116,6 +117,7 @@ export function ComputeConfigurator({
   planFeeInr,
   onPlanChange,
   india: indiaGiven,
+  coupon,
 }: {
   planSlug: string
   value: ComputeSpec | null
@@ -128,6 +130,8 @@ export function ComputeConfigurator({
   onPlanChange?: (slug: string) => void
   /** False for a store abroad: the same prices without a word on GST. Unset: as the console's store. */
   india?: boolean
+  /** The owner's coupons on the server's price (sign-up: interval and add-ons; plan change: tenantId); `version` asks again. */
+  coupon?: { interval: 'monthly' | 'yearly'; addons?: readonly string[]; tenantId?: string; version?: number; onCoupon: (c: QuoteCoupon | null) => void }
 }) {
   const t = useTranslations('controller.ecom')
   const indiaConsole = useIndiaStore()
@@ -222,20 +226,29 @@ export function ComputeConfigurator({
   const choice = useMemo(() => (spec ? evaluate(spec, planSlug) : null), [spec, catalog, plan, planFeeInr, visitorIdx]) // eslint-disable-line react-hooks/exhaustive-deps
   const validation = useMemo(() => (spec && catalog && plan ? validateSpec(spec, catalog, plan, { current }) : null), [spec, catalog, plan, current])
 
-  // Server capacity (the vCPU quota) is only known to the server.
+  // Server capacity (the vCPU quota) is only known to the server; so is what a coupon does to the price.
+  const couponAsk = coupon ? { interval: coupon.interval, addons: coupon.addons ? [...coupon.addons] : undefined, tenantId: coupon.tenantId } : undefined
+  const couponKey = couponAsk ? `${JSON.stringify(couponAsk)}:${coupon?.version ?? 0}` : ''
+  const onCoupon = useRef(coupon?.onCoupon)
+  onCoupon.current = coupon?.onCoupon
   useEffect(() => {
-    if (!spec || !validation?.ok) return setCapacityError(null)
+    if (!spec || !validation?.ok) {
+      onCoupon.current?.(null)
+      return setCapacityError(null)
+    }
     const timer = setTimeout(() => {
-      fetch('/api/ecom/compute/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planSlug, spec }) })
+      fetch('/api/ecom/compute/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planSlug, spec, ...(couponAsk ? { coupon: couponAsk } : {}) }) })
         .then(async r => {
           const d = await r.json().catch(() => null)
+          onCoupon.current?.(r.ok ? (d?.coupon ?? null) : null)
           if (!r.ok) return setCapacityError(d?.error || true)
           setCapacityError(d?.capacityError ?? (d?.validation?.ok === false ? (d.validation.errors?.[0] ?? null) : null))
         })
         .catch(() => setCapacityError(null))
     }, 600)
     return () => clearTimeout(timer)
-  }, [spec, validation?.ok, planSlug])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spec, validation?.ok, planSlug, couponKey])
 
   if (loadFailed) return <p className="text-sm text-red-600">{t('compute.pricesFailed')}</p>
   if (!catalog) return <ConfiguratorLoading />

@@ -417,6 +417,20 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     expect(withTransaction).not.toHaveBeenCalled()
   })
 
+  it("charges a line its own amount where its rate, kept to four places, falls short: a hundred at an agreed 811.11 is the 81,111.00 quoted and paid", async () => {
+    const { lineItemExGst: real } = await vi.importActual<any>('@/lib/catalog/pricing')
+    vi.mocked(lineItemExGst).mockImplementation(real)
+    // A typed line its rate gives back keeps the rate's own figure: 2 × 100 with GST.
+    const fitting = { ...QUOT_ITEMS[0], id: 'qi-2', product_id: null, description: 'Fitting', unit: 'JOB', rate: '100', amount: '200.0000' }
+    vi.mocked(queryMany).mockResolvedValue([{ ...QUOT_ITEMS[0], quantity: '100', rate: '687.3814', amount: '68738.1356' }, fitting] as any)
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const res = await POST(finaliser({ qrPayment: { ...QR, amountPaise: 8134700 } }), { params: Promise.resolve({ id: QUOT_ID }) })
+    expect(res.status).toBe(200)
+    const order = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO orders'))!
+    expect(order[1][17]).toBe(81347)
+  })
+
   it('a paid QR conversion short of stock fails instead of saving a draft', async () => {
     vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(makeTransactionClient(0)))
     const res = await POST(finaliser({ qrPayment: QR }), { params: Promise.resolve({ id: QUOT_ID }) })
