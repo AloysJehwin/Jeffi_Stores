@@ -31,11 +31,11 @@ const clean = (n: number) => Math.round(n * 1e4) / 1e4
  * Of a product with options it is the cheapest that can be bought. Any other row stays as it is.
  */
 export function asSold<T>(row: T): T & { pack?: SoldPack } {
-  if (!row || typeof row !== 'object' || !('sold_as' in row)) return row
+  if (!row || typeof row !== 'object' || !('sold_as' in row)) return row as T & { pack?: SoldPack }
   const { sold_as, ...rest } = row as Record<string, unknown>
   const sold = sold_as as SoldAs | null
   const out = rest as Record<string, unknown>
-  if (!sold || (!sold.pack && (!out.has_variants || Number(out.variant_min_price) === Number(sold.shown)))) return out as T
+  if (!sold || (!sold.pack && (!out.has_variants || Number(out.variant_min_price) === Number(sold.shown)))) return out as T & { pack?: SoldPack }
   const each = (n: number | null | undefined) => (n == null ? null : clean(sellingUnitPrice(Number(n), sold.pack?.factor)))
   const set = (key: string, value: unknown) => {
     if (key in out) out[key] = value
