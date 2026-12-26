@@ -248,6 +248,17 @@ describe('POST /api/business/signup', () => {
     })
   })
 
+  describe('a GST number that is none', () => {
+    it.each(['ABC123', '27AAPFU0939F1Z', '27AAPFU0939F1ZVX', 'DE123456789'])('returns 400 for %s and saves nothing', async gstNumber => {
+      vi.mocked(otpLib.isOTPVerified).mockResolvedValue(true)
+      const res = await signupPOST(signupRequest({ ...VALID_SIGNUP_BODY, gstNumber }) as any)
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toBe("This isn't a valid GSTIN. It has 15 characters, like 29ABCDE1234F1Z5.")
+      expect(db.queryOne).not.toHaveBeenCalled()
+      expect(db.query).not.toHaveBeenCalled()
+    })
+  })
+
   describe('OTP not verified', () => {
     it('returns 400 when OTP has not been verified', async () => {
       vi.mocked(otpLib.isOTPVerified).mockResolvedValue(false)
@@ -390,10 +401,10 @@ describe('POST /api/business/signup', () => {
       vi.mocked(db.queryOne).mockResolvedValueOnce(null).mockResolvedValueOnce(NEW_BIZ_USER)
       vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
 
-      await signupPOST(signupRequest({ ...VALID_SIGNUP_BODY, gstNumber: 'lowercase123' }) as any)
+      await signupPOST(signupRequest({ ...VALID_SIGNUP_BODY, gstNumber: ' 27aapfu0939f1zv ' }) as any)
       expect(db.query).toHaveBeenCalledWith(
         expect.stringContaining('business_profiles'),
-        expect.arrayContaining(['LOWERCASE123'])
+        expect.arrayContaining(['27AAPFU0939F1ZV'])
       )
     })
   })
