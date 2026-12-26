@@ -13,6 +13,9 @@ import { useAdminHost } from '@/contexts/AdminHostContext'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CopySku from '@/components/ui/CopySku'
 import { Dialog, badgeCls } from '@/components/admin/kit'
+import { InUnit, PreviewSellingUnits } from '@/components/admin/SellingUnits'
+import { useUnitWords } from '@/hooks/useUnitWords'
+import { pricesDiffer, productUnits, type LineUnits } from '@/lib/catalog/option-units'
 
 // The product popup every admin screen opens from a product name (ProductLink) or a products-list row. Expand opens
 // the full product page in this tab.
@@ -77,6 +80,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
+  const words = useUnitWords()
   const tk = useTranslations('admin.kit')
   const tu = useTranslations('ui')
   const region = useStoreConfig().region
@@ -119,6 +123,12 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
   const activeImg = images[imgIdx] || primaryImg
   const variants: any[] = detail?.product_variants || []
   const stock = p.has_variants ? Number(p.variant_inventory_total ?? 0) : Number(p.inventory_quantity ?? 0)
+  // What the rows below sell in, said beside each price only where the units above can't say it for all.
+  const sold = p.has_variants ? variants : []
+  const lines: any[] = sold.flatMap(v => (v.sub_variants?.length ? v.sub_variants : [v]))
+  const units = detail ? productUnits(detail, sold.map(v => ({ id: v.id, subs: v.sub_variants || [] }))) : null
+  const perRow = !!units && (!units.shared || pricesDiffer(lines))
+  const unitName = (line?: LineUnits) => units && !units.shared && line?.units[0] && words.name(line.units[0])
   const stockText = (v: string) => (STOCK_KEY[v] ? t(`shared.productPreview.stock.${STOCK_KEY[v]}`) : v)
 
   return (
@@ -255,6 +265,8 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                     </div>
                   )}
                 </div>
+
+                <PreviewSellingUnits product={p} units={units} lines={lines} different={t('products.view.units.different')} />
 
                 {/* Meta grid */}
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
@@ -454,6 +466,9 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                             : 'Out of Stock'
                           : v.stock_status || '—'
                         const vMinPrice = hasSubs ? Number(v.sub_variant_min_price || 0) : Number(v.price || 0)
+                        const vUnits = units?.variants.find(x => x.variantId === v.id)
+                        const oneSet = vUnits?.same ? vUnits : undefined
+                        const subUnits = (id: string) => vUnits?.subs.find(x => x.subVariantId === id)
                         return (
                           <React.Fragment key={v.id}>
                             <tr className="hover:bg-surface-secondary">
@@ -464,6 +479,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                     {t('shared.productPreview.subCount', { count: subs.length })}
                                   </span>
                                 )}
+                                <InUnit>{unitName(oneSet)}</InUnit>
                               </td>
                               <td className="px-3 py-2 truncate text-foreground-muted" title={v.sku}>
                                 <span className="flex min-w-0 items-center gap-1">
@@ -475,8 +491,12 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                 {hasSubs
                                   ? fromPrice(f.number(vMinPrice))
                                   : `${rs}${f.number(Number(v.price || 0))}`}
+                                <InUnit>{perRow && words.packPrice(oneSet?.units[0], vMinPrice, pricesDiffer(subs))}</InUnit>
                               </td>
-                              <td className="px-3 py-2 text-end tabular-nums text-foreground font-medium">{vInventory}</td>
+                              <td className="px-3 py-2 text-end tabular-nums text-foreground font-medium">
+                                {vInventory}
+                                {!hasSubs && <InUnit>{words.packs(oneSet?.units[0], vInventory)}</InUnit>}
+                              </td>
                               <td className="hidden sm:table-cell px-3 py-2 text-foreground-muted whitespace-nowrap">{stockText(vListed)}</td>
                               <td className="hidden sm:table-cell px-3 py-2">
                                 <span
@@ -497,6 +517,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                     title={sv.sub_variant_name}
                                   >
                                     ↳ {sv.sub_variant_name}
+                                    <InUnit>{!oneSet && unitName(subUnits(sv.id))}</InUnit>
                                   </td>
                                   <td className="px-3 py-1.5 truncate text-foreground-muted" title={sv.sku}>
                                     <span className="flex min-w-0 items-center gap-1">
@@ -506,9 +527,11 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                   </td>
                                   <td className="px-3 py-1.5 text-end tabular-nums text-foreground">
                                     {sv.price ? `${rs}${f.number(Number(sv.price))}` : '—'}
+                                    <InUnit>{perRow && words.packPrice(subUnits(sv.id)?.units[0], sv.price)}</InUnit>
                                   </td>
                                   <td className="px-3 py-1.5 text-end tabular-nums text-foreground font-medium">
                                     {sv.inventory_quantity ?? 0}
+                                    <InUnit>{words.packs(subUnits(sv.id)?.units[0], Number(sv.inventory_quantity))}</InUnit>
                                   </td>
                                   <td className="hidden sm:table-cell px-3 py-1.5 text-foreground-muted whitespace-nowrap">
                                     {sv.stock_status ? stockText(sv.stock_status) : '—'}

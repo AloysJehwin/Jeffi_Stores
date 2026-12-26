@@ -108,6 +108,13 @@ export function useUnitWords() {
     }
   }
 
+  /** For under the price of one piece: what the unit costs, "₹236.00 per box". Null when it holds only one, or has no price. */
+  const packPrice = (u: ProductUnitRow | undefined, perOne: unknown, from = false): string | null => {
+    if (!u || Number(u.factor) === 1 || !(Number(perOne) > 0)) return null
+    const { unit } = price(u, Number(perOne))
+    return from ? t('unitWords.fromPrice', { price: unit }) : unit
+  }
+
   /** Least, most and steps; nothing where there is no limit. */
   const limits = (u: ProductUnitRow): string[] => {
     const [min, step] = [Number(u.min_qty ?? 1), Number(u.qty_step ?? 1)]
@@ -119,9 +126,9 @@ export function useUnitWords() {
   }
 
   /** The stock in packs, for beside its number: "= 24 boxes", "less than 1 box". Null for single pieces and measured units. */
-  const packs = (u: ProductUnitRow, quantity: number): string | null => {
-    const factor = Number(u.factor) || 1
-    if (!(quantity > 0) || factor <= 1 || dimensionOf(u) !== 'count') return null
+  const packs = (u: ProductUnitRow | undefined, quantity: number): string | null => {
+    const factor = Number(u?.factor) || 1
+    if (!u || !(quantity > 0) || factor <= 1 || dimensionOf(u) !== 'count') return null
     const whole = Math.floor(quantity / factor + 1e-9)
     if (!whole) return t('unitWords.lessThanOne', { unit: one(u) })
     const rest = Number((quantity - whole * factor).toFixed(4))
@@ -152,5 +159,5 @@ export function useUnitWords() {
           )
       })
 
-  return { name, one, amount, price, limits, packs, stock, rules }
+  return { name, one, amount, price, packPrice, limits, packs, stock, rules }
 }

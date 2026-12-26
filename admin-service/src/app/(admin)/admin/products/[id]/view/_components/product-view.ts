@@ -1,5 +1,5 @@
 // Shared types and helpers for the product view page.
-import { optionUnits, type OptionUnits } from '@/lib/catalog/option-units'
+import { productUnits } from '@/lib/catalog/option-units'
 
 export type ShelfRow = {
   location_display_code: string
@@ -21,14 +21,11 @@ export function variantSubsShown(v: any): any[] {
 /** The variants the page lists. */
 export const shownVariants = (p: any): any[] => (p.has_variants && Array.isArray(p.product_variants) ? p.product_variants : [])
 
-/** The units every listed line sells in, from the units the product came with. A digital product has none: it sells as one piece. */
-export const unitsOnPage = (p: any): OptionUnits | null =>
-  p.is_digital || !p.product_units ? null : optionUnits(p.product_units, shownVariants(p).map(v => ({ id: v.id, subs: variantSubsShown(v) })))
+/** The units every listed line sells in. */
+export const unitsOnPage = (p: any) => productUnits(p, shownVariants(p).map(v => ({ id: v.id, subs: variantSubsShown(v) })))
 
 /** What can be sold: a variant without sub-variants, or each of its sub-variants. */
 export const soldLines = (variants: any[]): any[] => variants.flatMap(v => (variantSubsShown(v).length ? variantSubsShown(v) : [v]))
-
-export const pricesDiffer = (lines: any[]) => new Set(lines.map(l => Number(l.price) || 0)).size > 1
 
 export function shelfFor(rows: ShelfRow[], variantId: string | null, subVariantId: string | null) {
   return rows.filter(

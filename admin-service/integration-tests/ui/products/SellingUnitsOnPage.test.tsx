@@ -107,6 +107,7 @@ describe('selling units on the product page', () => {
     })
     expect(lines(row(/Size A/ as any).querySelector('td[data-label="Selling Units"]'))).toEqual(['Box of 10 pieces', 'From ₹50.00 per box', 'inherited from product'])
     expect(cell('↳ Pack a1')!.textContent).toBe('')
+    expect(cell('↳ Pack a2', 'Price (incl. GST)')!.textContent).toBe('₹6.00₹60.00 per box')
     expect(row(/Size B/ as any).querySelector('td[data-label="Selling Units"]')).toHaveTextContent('see sub-variants')
     expect(lines(cell('↳ Pack b1'))).toEqual(['Pack of 5 pieces', '₹25.00 per pack', 'inherited from variant'])
     expect(lines(cell('↳ Pack b2'))).toEqual(['Pair (2 pieces)', '₹10.00 per pair'])

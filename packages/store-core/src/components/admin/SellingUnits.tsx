@@ -1,9 +1,10 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useUnitWords } from '@/hooks/useUnitWords'
-import type { ProductUnitRow } from '@/lib/catalog/option-units'
+import { byThePiece, pricesDiffer, type OptionUnits, type ProductUnitRow } from '@/lib/catalog/option-units'
 
 interface Props {
   /** The whole set, default unit first. */
@@ -88,3 +89,39 @@ export default function SellingUnits({ units, price, from = false, stock, compac
     </div>
   )
 }
+
+interface ProductProps {
+  /** A product answer: its price, stock and has_variants. */
+  product: any
+  units: OptionUnits
+  /** What can be sold of it, for whether its price is the lowest of several. */
+  lines?: { price?: unknown }[]
+}
+
+/** The one set a whole product sells in, with the product's price and, without variants, its stock. */
+export function ProductSellingUnits({ product: p, units, lines = [] }: ProductProps) {
+  return (
+    <SellingUnits
+      units={units.units}
+      price={p.has_variants ? p.variant_min_price : p.base_price}
+      from={pricesDiffer(lines)}
+      stock={p.has_variants ? null : p.inventory_quantity}
+    />
+  )
+}
+
+/** The same under the price in a preview: nothing for a product sold by the piece, `different` when its variants differ. */
+export function PreviewSellingUnits({ different, ...rest }: Omit<ProductProps, 'units'> & { units: OptionUnits | null; different: string }) {
+  const t = useTranslations('admin.commerce')
+  const { units } = rest
+  if (!units || (units.shared && byThePiece(units.units))) return null
+  return (
+    <div>
+      <p className="mb-1 text-xs uppercase tracking-wide text-foreground-muted">{t('products.view.sections.sellingUnits')}</p>
+      {units.shared ? <ProductSellingUnits {...rest} units={units} /> : <p className="text-sm text-foreground-secondary">{different}</p>}
+    </div>
+  )
+}
+
+/** Under a number that prices or counts single pieces: what it comes to in the unit the line sells in. */
+export const InUnit = ({ children }: { children?: ReactNode }) => (children ? <span className="block whitespace-normal text-xs font-normal text-foreground-muted">{children}</span> : null)

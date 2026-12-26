@@ -1,6 +1,7 @@
 // Which selling units every variant and sub-variant of a product sells in, and whether they are all the same: the product's
 // page in the admin says them once, or on each line. Which set counts for a line is unitsInForce's rule.
 import { unitLevelInForce, unitsInForce, type UnitScopeRow } from '@jeffi/api-contracts/src/selling-units'
+import { normUnit } from './selling-unit'
 
 export interface UnitRule {
   rule_type: string
@@ -60,6 +61,16 @@ export const unitSetKey = (units: ProductUnitRow[]): string =>
     })
   )
 
+const PIECE = unitSetKey([{ unit: 'pc', factor: 1 }])
+
+/** Sold by the single piece and nothing to add: no other unit, name, limit or rule. A price and a stock figure mean the piece anyway. */
+export const byThePiece = (units: ProductUnitRow[]): boolean =>
+  !units.length ||
+  unitSetKey(units.map(u => ({ ...u, unit: normUnit(u.unit), display_label: normUnit(u.display_label) === 'pc' ? null : u.display_label, is_purchase_default: false, price_override: null }))) === PIECE
+
+/** A price that stands for several lines reads "From" when they cost different amounts. */
+export const pricesDiffer = (lines: { price?: unknown }[]): boolean => new Set(lines.map(l => Number(l.price) || 0)).size > 1
+
 const alike = (lines: LineUnits[]) => new Set(lines.map(l => unitSetKey(l.units))).size < 2
 
 /**
@@ -82,3 +93,9 @@ export function optionUnits(rows: ProductUnitRow[], variants: { id: string; subs
   const shared = lines.every(l => l.same) && alike(lines)
   return { shared, units: shared && lines.length ? lines[0].units : line().units, variants: lines }
 }
+
+/** The units of the lines a screen lists, from a product answer with product_units. Null for a digital product: it sells as one piece. */
+export const productUnits = (
+  p: { is_digital?: boolean | null; product_units?: ProductUnitRow[] | null },
+  variants: { id: string; subs?: { id: string }[] }[] = []
+): OptionUnits | null => (p.is_digital || !p.product_units ? null : optionUnits(p.product_units, variants))

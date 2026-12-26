@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { optionUnits, unitSetKey, type ProductUnitRow } from '@/lib/catalog/option-units'
+import { byThePiece, optionUnits, pricesDiffer, productUnits, unitSetKey, type ProductUnitRow } from '@/lib/catalog/option-units'
 
 const row = (over: Partial<ProductUnitRow> = {}): ProductUnitRow => ({
   variant_id: null, sub_variant_id: null, unit: 'box', factor: '10.000000', dimension: 'count', is_base: true, min_qty: '1.0000', max_qty: null, qty_step: '1.0000', rules: [], ...over,
@@ -92,5 +92,29 @@ describe('when two sets say the same', () => {
     const bonus = { rule_type: 'bonus_qty', config: { buy: 10, get_extra: 1 } }
     expect(key({ rules: [{ ...tier, is_active: false }] })).toBe(key({}))
     expect(key({ rules: [tier, bonus] })).toBe(key({ rules: [bonus, { ...tier, is_active: true }] }))
+  })
+})
+
+describe('what a short view needs of it', () => {
+  it('sold by the piece: one plain piece, however it is spelled, or no unit at all', () => {
+    const pc = row({ unit: 'pc', factor: '1.000000' })
+    for (const units of [[], [pc], [row({ unit: 'Nos', factor: 1, display_label: 'pcs' })], [{ ...pc, is_purchase_default: true, price_override: '5' }]]) expect(byThePiece(units)).toBe(true)
+    for (const units of [
+      [row()], [pc, row()], [{ ...pc, display_label: 'Loose bolt' }], [{ ...pc, min_qty: 5 }], [{ ...pc, max_qty: 5 }], [{ ...pc, unit: 'pair' }],
+      [row({ unit: 'm', factor: 1, dimension: 'length' })], [{ ...pc, rules: [{ rule_type: 'bonus_qty', config: { buy: 2, get_extra: 1 } }] }],
+    ])
+      expect(byThePiece(units)).toBe(false)
+  })
+
+  it('a price for several lines is a lowest one only when they differ', () => {
+    expect(pricesDiffer([{ price: '5.00' }, { price: 5 }])).toBe(false)
+    expect(pricesDiffer([{ price: '5.00' }, { price: null }])).toBe(true)
+    expect(pricesDiffer([])).toBe(false)
+  })
+
+  it('a digital product has none, whatever its rows say', () => {
+    expect(productUnits({ is_digital: true, product_units: [row()] })).toBeNull()
+    expect(productUnits({})).toBeNull()
+    expect(productUnits({ product_units: [row()] }, [{ id: 'a' }])).toMatchObject({ shared: true, variants: [{ variantId: 'a' }] })
   })
 })

@@ -5,15 +5,15 @@ import { useTranslations } from 'next-intl'
 import HoverCard from '@/components/ui/HoverCard'
 import CopySku from '@/components/ui/CopySku'
 import { Card, badgeCls } from '@/components/admin/kit'
-import SellingUnits from '@/components/admin/SellingUnits'
+import SellingUnits, { InUnit } from '@/components/admin/SellingUnits'
 import type { Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useUnitWords } from '@/hooks/useUnitWords'
-import type { LineUnits, OptionUnits } from '@/lib/catalog/option-units'
+import { pricesDiffer, type LineUnits, type OptionUnits } from '@/lib/catalog/option-units'
 import { ImagePlaceholderIcon } from './ProductGallery'
 import { ShelfBadges } from './ShelfBadges'
-import { ORANGE, RED, pricesDiffer, primaryImage, shelfFor, soldLines, variantSubsShown, type ShelfRow } from './product-view'
+import { ORANGE, RED, primaryImage, shelfFor, soldLines, variantSubsShown, type ShelfRow } from './product-view'
 import Ltr from '@/components/ui/Ltr'
 
 const th = 'whitespace-nowrap px-4 py-2.5 text-sm font-semibold uppercase tracking-wide text-foreground'
@@ -115,9 +115,6 @@ function SubVariantHover({ v, subs, shelfStock }: { v: any; subs: any[]; shelfSt
   )
 }
 
-/** Under a number that counts or prices single pieces: what it comes to in the unit the line sells in. */
-const InUnit = ({ children }: { children?: string | null | false }) => (children ? <span className="block text-xs font-normal text-foreground-muted">{children}</span> : null)
-
 export interface VariantsTableProps {
   productId: string
   productActive: boolean
@@ -143,11 +140,6 @@ export function VariantsTable({ productId, productActive, variants, units, shelf
   const unitsLabel = t('products.view.sections.sellingUnits')
   // The pack's price beside each price only when the units above can't say it for all.
   const packPrices = !!units?.shared && pricesDiffer(soldLines(variants))
-  const packPrice = (line: LineUnits | undefined, row: any) => {
-    const unit = packPrices && line?.units[0]
-    return unit && Number(unit.factor) !== 1 && Number(row.price) > 0 && words.price(unit, Number(row.price)).unit
-  }
-  const inPacks = (line: LineUnits | undefined, stock: number) => (line?.units[0] ? words.packs(line.units[0], stock) : null)
   // i18n-keys: admin.commerce.units.inheritedFrom.*
   const from = (line: LineUnits) => (line.from === 'product' || line.from === 'variant' ? t(`units.inheritedFrom.${line.from}`) : null)
   return (
@@ -215,13 +207,13 @@ export function VariantsTable({ productId, productActive, variants, units, shelf
                     )}
                     <td data-label={priceLabel} className="px-4 py-3 text-end text-foreground">
                       {!hasSubs && vMinPrice > 0 ? f.money(vMinPrice) : '—'}
-                      {!hasSubs && <InUnit>{packPrice(vUnits, v)}</InUnit>}
+                      {!hasSubs && <InUnit>{packPrices && words.packPrice(vUnits?.units[0], v.price)}</InUnit>}
                     </td>
                     {india && <td data-label={t('products.view.pricing.exGst')} className="hidden px-4 py-3 text-end text-foreground-secondary md:table-cell">{!hasSubs ? price(f, v.price_ex_gst) : '—'}</td>}
                     <td data-label={listLabel} className="hidden px-4 py-3 text-end text-foreground-secondary md:table-cell">{!hasSubs ? price(f, v.mrp) : '—'}</td>
                     <td data-label={t('products.view.variants.inventory')} className={`px-4 py-3 text-end font-semibold ${vStockColor}`}>
                       {vInventory}
-                      {!hasSubs && <InUnit>{inPacks(vUnits, vInventory)}</InUnit>}
+                      {!hasSubs && <InUnit>{words.packs(vUnits?.units[0], vInventory)}</InUnit>}
                     </td>
                     <td className="hidden px-4 py-3 text-end text-foreground-muted max-md:!hidden xl:table-cell">{v.stock_status || '—'}</td>
                     {hasVariantShelf && (
@@ -262,13 +254,13 @@ export function VariantsTable({ productId, productActive, variants, units, shelf
                         )}
                         <td data-label={priceLabel} className="px-4 py-2 text-end text-sm text-foreground">
                           {price(f, sv.price)}
-                          <InUnit>{packPrice(svUnits, sv)}</InUnit>
+                          <InUnit>{(packPrices || (own && vUnits?.same && pricesDiffer(subs))) && words.packPrice(svUnits?.units[0], sv.price)}</InUnit>
                         </td>
                         {india && <td data-label={t('products.view.pricing.exGst')} className="hidden px-4 py-2 text-end text-sm text-foreground-secondary md:table-cell">{price(f, sv.price_ex_gst)}</td>}
                         <td data-label={listLabel} className="hidden px-4 py-2 text-end text-sm text-foreground-secondary md:table-cell">{price(f, sv.mrp)}</td>
                         <td data-label={t('products.view.variants.inventory')} className={`px-4 py-2 text-end text-sm font-medium ${svStockColor}`}>
                           {svInventory}
-                          <InUnit>{inPacks(svUnits, svInventory)}</InUnit>
+                          <InUnit>{words.packs(svUnits?.units[0], svInventory)}</InUnit>
                         </td>
                         <td className="hidden px-4 py-2 text-end text-sm text-foreground-muted max-md:!hidden xl:table-cell">{sv.stock_status || '—'}</td>
                         {hasVariantShelf && (

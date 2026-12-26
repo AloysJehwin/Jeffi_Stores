@@ -1096,6 +1096,7 @@
       "printLabel": "Print label",
       "deleteProduct": "Delete product",
       "openProduct": "Open {name}",
+        "differentUnits": "The variants sell in different units",
       "actions": "Actions",
       "inv": "Inv",
       "listed": "Listed"
