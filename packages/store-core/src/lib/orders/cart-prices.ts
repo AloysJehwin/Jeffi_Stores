@@ -3,7 +3,7 @@ import { query, queryMany } from '@/lib/shared/db'
 import { roundStoreMoney } from '@/lib/orders/store-money'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
 import { boughtUnits } from '@/lib/catalog/bought-unit'
-import { buyableQuantity } from '@/lib/catalog/selling-unit'
+import { packsFor } from '@/lib/catalog/selling-unit'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 
 interface PricedLine {
@@ -63,8 +63,8 @@ async function ownLinePrices(userId: string, gstEnabled: boolean) {
 }
 
 /**
- * The lines as checkout will charge them: one without an option at today's price, the others as saved, and one that names
- * no unit of a product sold only in packs as that pack. Writes nothing.
+ * The lines as checkout will charge them: one without an option at today's price, the others as saved, and one of pieces
+ * that are sold by the pack as packs (savePackLines). Writes nothing.
  */
 export async function withCurrentPrices<T extends PricedLine>(userId: string, lines: T[], gstEnabled: boolean): Promise<T[]> {
   if (!lines.some(hasNoOption)) return inPacks(lines)
@@ -72,65 +72,107 @@ export async function withCurrentPrices<T extends PricedLine>(userId: string, li
   return inPacks(lines.map(l => (hasNoOption(l) && prices.has(keyOf(l)) ? { ...l, price_at_addition: prices.get(keyOf(l))! } : l)))
 }
 
-const namesNoUnit = (l: PricedLine) => !l.buy_mode || l.buy_mode === 'unit'
+/** A line that names no unit: one piece each, at the price of one. */
+export const namesNoUnit = (l: Pick<PricedLine, 'buy_mode'>) => !l.buy_mode || l.buy_mode === 'unit'
 const unitRequest = (l: PricedLine) => ({
   productId: l.product_id,
   variantId: l.variant_id,
   subVariantId: l.sub_variant_id,
   buyUnit: l.buy_unit,
 })
+const optionOf = (l: PricedLine) => `${l.product_id}:${l.variant_id ?? ''}:${l.sub_variant_id ?? ''}`
+const samePack = <L extends PricedLine>(lines: L[], l: PricedLine, buyMode: string): L | undefined =>
+  lines.find(o => o.buy_mode === buyMode && optionOf(o) === optionOf(l))
 
-/** A line from before the server chose the unit holds the price of one piece: as many packs, each at what it holds. */
+/** Ten pieces from before are one box of ten, at the price of the box; three are one box as well. */
 async function inPacks<T extends PricedLine>(lines: T[]): Promise<T[]> {
   const pieces = lines.filter(namesNoUnit)
   const bought = await boughtUnits(pieces.map(unitRequest))
   if (!bought.some(b => b.unit)) return lines
   const { currency } = await getStoreRegion()
-  return lines.map(l => {
+  return lines.flatMap((l): T[] => {
     const b = bought[pieces.indexOf(l)]
-    if (!b?.unit) return l
-    return {
+    if (!b?.unit) return [l]
+    const quantity = b.chosen ? packsFor(Number(l.quantity), b.unit, Number(samePack(lines, l, b.buyMode)?.quantity ?? 0)) : l.quantity
+    // The line beside it is at the most that can be bought.
+    if (!Number(quantity)) return []
+    return [{
       ...l,
-      quantity: b.chosen ? buyableQuantity(Number(l.quantity), b.unit) : l.quantity,
+      quantity,
       price_at_addition: roundStoreMoney(sellingUnitPrice(Number(l.price_at_addition), b.unit.factor), currency),
       buy_mode: b.buyMode,
       buy_unit: b.buyUnit,
       unit_factor: b.unit.factor,
       ...('cart_item_unit' in l ? { cart_item_unit: b.unit } : {}),
-    }
+    }]
   })
 }
 
+interface SavedLine extends PricedLine {
+  id: string
+  quantity: string
+  saved: boolean
+}
+
 /**
- * Saves such lines as the packs they are sold by: into the line of the same pack where the cart has one, as adding it
+ * Saves such lines as the packs they are shown as: into the line of the same pack where the cart has one, as adding it
  * again would. Lines saved for later wait until they are back in the cart. Never while a payment is being confirmed.
- * True when there were any: a page opened before may still show the price of the pieces.
+ * With `changed`, only that line, as the number of packs the customer set. True when there were any: a page opened
+ * before may still show the price of the pieces.
  */
-export async function savePackLines(userId: string): Promise<boolean> {
-  const cart = await queryMany<PricedLine & { id: string; quantity: string }>(
-    `SELECT id, product_id::text, variant_id::text, sub_variant_id::text, quantity::text, buy_mode, buy_unit, price_at_addition::text
-       FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE`,
-    [userId]
-  )
-  const old = (cart ?? []).filter(namesNoUnit)
+export async function savePackLines(userId: string, changed?: { id: string; quantity: number }): Promise<boolean> {
+  const lines =
+    (await queryMany<SavedLine>(
+      `SELECT id, product_id::text, variant_id::text, sub_variant_id::text, quantity::text, buy_mode, buy_unit, price_at_addition::text,
+              COALESCE(saved_for_later, FALSE) AS saved
+         FROM cart_items WHERE user_id = $1`,
+      [userId]
+    )) ?? []
+  const old = lines.filter(l => !l.saved && namesNoUnit(l) && (!changed || l.id === changed.id))
   const bought = await boughtUnits(old.map(unitRequest))
   if (!bought.some(b => b.unit)) return false
   const { currency } = await getStoreRegion()
-  const optionOf = (l: PricedLine) => `${l.product_id}:${l.variant_id ?? ''}:${l.sub_variant_id ?? ''}`
   for (const [i, l] of old.entries()) {
     const { unit, buyMode, chosen } = bought[i]
     if (!unit) continue
-    const beside = cart.find(o => o.buy_mode === buyMode && optionOf(o) === optionOf(l))
-    const quantity = chosen ? buyableQuantity(Number(l.quantity), unit, Number(beside?.quantity ?? 0)) : l.quantity
+    const same = samePack(lines, l, buyMode)
+    const inCart = same && !same.saved ? Number(same.quantity) : 0
+    const quantity = changed ? changed.quantity : chosen ? packsFor(Number(l.quantity), unit, inCart) : l.quantity
+    const price = roundStoreMoney(sellingUnitPrice(Number(l.price_at_addition), unit.factor), currency)
+    if (same?.saved) {
+      await changePlaces(userId, l.id, same.id, { quantity, price, factor: unit.factor })
+      continue
+    }
     await query(
       `WITH old AS (DELETE FROM cart_items WHERE id = $1 AND user_id = $2 AND buy_mode = 'unit' RETURNING *)
        INSERT INTO cart_items (id, user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, buy_unit, addon_ids, created_at)
        SELECT id, user_id, product_id, variant_id, sub_variant_id, $3, $4, $5::varchar, $5::varchar, addon_ids, created_at FROM old
        ON CONFLICT (${CART_LINE_KEY}) DO UPDATE SET ${ADD_TO_LINE}`,
-      [l.id, userId, quantity, roundStoreMoney(sellingUnitPrice(Number(l.price_at_addition), unit.factor), currency), buyMode]
+      [l.id, userId, quantity, price, buyMode]
     )
   }
   return true
+}
+
+/**
+ * The same pack is saved for later, and a pack has one row: that row takes the packs in the cart, and the row of the
+ * pieces what is saved for later, as pieces, which is shown as the same number of packs. Doing it twice changes nothing.
+ */
+async function changePlaces(userId: string, piecesId: string, packId: string, now: { quantity: number | string; price: number; factor: number }) {
+  await query(
+    `UPDATE cart_items ci
+        SET quantity = v.quantity, price_at_addition = v.price, addon_ids = v.addon_ids, created_at = v.created_at,
+            saved_for_later = v.saved_at IS NOT NULL, saved_at = v.saved_at, updated_at = NOW()
+       FROM (
+         SELECT $3::uuid AS id, $4::numeric AS quantity, $5::numeric AS price, p.addon_ids, p.created_at, NULL::timestamptz AS saved_at
+           FROM cart_items p WHERE p.id = $2::uuid AND NOT p.saved_for_later
+         UNION ALL
+         SELECT $2::uuid, s.quantity * $6::numeric, ROUND(s.price_at_addition / $6::numeric, 2), s.addon_ids, s.created_at, COALESCE(s.saved_at, NOW())
+           FROM cart_items s WHERE s.id = $3::uuid AND s.saved_for_later
+       ) v
+      WHERE ci.id = v.id AND ci.user_id = $1`,
+    [userId, piecesId, packId, now.quantity, now.price, now.factor]
+  )
 }
 
 /**

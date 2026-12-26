@@ -254,7 +254,7 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
     await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
     await oldLine(FIVES, 7)
     await prices.refreshCartPrices(USER, true)
-    expect(await rows(FIVES)).toEqual([[10, 94.4, 'pack', 'pack']])
+    expect(await rows(FIVES)).toEqual([[5, 94.4, 'pack', 'pack']])
   })
 
   it('buy now sells the unit it names, or the one the page sells', async () => {
@@ -272,7 +272,7 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
     await oldLine(SINGLES, 2)
     const { body } = await call(cart.GET, 'GET', '/api/cart')
     const line = (id: string) => body.items.find((i: any) => i.product_id === id)
-    expect(line(BOXED)).toMatchObject({ quantity: 3, price_at_addition: 236, buy_mode: 'box', buy_unit: 'box', cart_item_unit: { unit: 'box', display_label: 'Box of 10' } })
+    expect(line(BOXED)).toMatchObject({ quantity: 1, price_at_addition: 236, buy_mode: 'box', buy_unit: 'box', cart_item_unit: { unit: 'box', display_label: 'Box of 10' } })
     expect(Number(line(BOXED).unit_factor)).toBe(10)
     // An option keeps the price it was saved at, for each piece of the dozen.
     expect(line(OPTIONS)).toMatchObject({ price_at_addition: 300, buy_mode: 'dozen' })
@@ -280,18 +280,61 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
     expect(await rows(BOXED)).toEqual([[3, 23.6, 'unit', null]])
 
     expect((await call(intents.POST, 'POST', '/api/checkout/intents', { mode: 'cart' })).status).toBe(200)
-    expect(await rows(BOXED)).toEqual([[3, 236, 'box', 'box']])
+    expect(await rows(BOXED)).toEqual([[1, 236, 'box', 'box']])
     // Paid online: the cart the payment is confirmed with is still the one it started from.
     const drafted = await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'cart' })
-    expect(drafted.body).toMatchObject({ subtotal: 708 + 300 + 47.2 })
+    expect(drafted.body).toMatchObject({ subtotal: 236 + 300 + 47.2 })
     const started = await drafts.verifyDraftToken(drafted.body.draftToken)
     await call(cart.GET, 'GET', '/api/cart')
     expect(started?.cartHash).toBe(drafts.hashCartItems(commit.cartItemsForHash(await commit.loadActiveCart(USER))))
 
     expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)
     const { total, lines } = await lastOrder()
-    expect(total).toBe(708 + 300 + 47.2)
-    expect(lines.sort()).toEqual([[BOXED, 3, 236, 708, 'box', 'box'], [SINGLES, 2, 23.6, 47.2, 'unit', null], [OPTIONS, 1, 300, 300, 'dozen', 'dozen']].sort())
+    expect(total).toBe(236 + 300 + 47.2)
+    expect(lines.sort()).toEqual([[BOXED, 1, 236, 236, 'box', 'box'], [SINGLES, 2, 23.6, 47.2, 'unit', null], [OPTIONS, 1, 300, 300, 'dozen', 'dozen']].sort())
+  })
+
+  it('pieces from before are as many boxes as hold them, the same shown and saved', async () => {
+    const shown = async (saved = '') => {
+      const { body } = await call(cart.GET, 'GET', `/api/cart${saved}`)
+      return body.items.map((i: any) => [Number(i.quantity), Number(i.price_at_addition), i.buy_unit]).sort()
+    }
+    const both = async () => {
+      const before = await shown()
+      await prices.refreshCartPrices(USER, true)
+      return [before, await rows(BOXED)]
+    }
+    const none = () => db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
+    // Ten pieces are one box for the same sum.
+    for (const [pieces, boxes] of [[10, 1], [11, 2], [1, 1]]) {
+      await none()
+      await oldLine(BOXED, pieces)
+      expect(await both()).toEqual([[[boxes, 236, 'box']], [[boxes, 236, 'box', 'box']]])
+    }
+
+    // Beside boxes they join them, and never pass the most that can be bought.
+    await none()
+    await add({ productId: BOXED, quantity: 2 })
+    await oldLine(BOXED, 3)
+    expect(await both()).toEqual([[[1, 236, 'box'], [2, 236, 'box']], [[3, 236, 'box', 'box']]])
+    await db.query(`UPDATE product_units SET max_qty = 4 WHERE product_id = $1 AND unit = 'box'`, [BOXED])
+    try {
+      await oldLine(BOXED, 50)
+      expect(await both()).toEqual([[[1, 236, 'box'], [3, 236, 'box']], [[4, 236, 'box', 'box']]])
+      await oldLine(BOXED, 3)
+      expect(await both()).toEqual([[[4, 236, 'box']], [[4, 236, 'box', 'box']]])
+
+      // A changed quantity counts the boxes shown, and saves them as boxes.
+      await none()
+      await oldLine(BOXED, 3)
+      const { id } = await db.queryOne<any>('SELECT id FROM cart_items WHERE user_id = $1', [USER])
+      const change = (quantity: number) => call(cart.PATCH, 'PATCH', '/api/cart', { cartItemId: id, quantity })
+      expect((await change(5)).body.code).toBe('UNIT_MAX_EXCEEDED')
+      expect((await change(2)).status).toBe(200)
+      expect(await rows(BOXED)).toEqual([[2, 236, 'box', 'box']])
+    } finally {
+      await db.query('UPDATE product_units SET max_qty = NULL WHERE product_id = $1', [BOXED])
+    }
   })
 
   // On the day of the release: what a page opened before it shows is never charged as something else.
@@ -365,30 +408,35 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
     })
   })
 
-  it('a line from before joins the box beside it, and takes the place of one saved for later, as adding it does', async () => {
+  it('a line from before joins the box beside it, and leaves the boxes saved for later as they are', async () => {
     await oldLine(BOXED, 1)
     await add({ productId: BOXED })
     expect(await rows(BOXED)).toEqual([[2, 236, 'box', 'box']])
-    await oldLine(BOXED, 3)
-    await prices.refreshCartPrices(USER, true)
-    expect(await rows(BOXED)).toEqual([[5, 236, 'box', 'box']])
 
-    await db.query('UPDATE cart_items SET saved_for_later = TRUE WHERE user_id = $1', [USER])
-    await oldLine(BOXED, 1)
+    const savedShown = async () =>
+      (await call(cart.GET, 'GET', '/api/cart?saved=1')).body.items.map((i: any) => [Number(i.quantity), Number(i.price_at_addition), i.buy_unit])
+    await db.query('UPDATE cart_items SET quantity = 7, saved_for_later = TRUE, saved_at = NOW() WHERE user_id = $1', [USER])
+    await oldLine(BOXED, 13)
+    for (let i = 0; i < 2; i++) await prices.refreshCartPrices(USER, true)
+    expect(await rows(BOXED)).toEqual([[2, 236, 'box', 'box'], [70, 23.6, 'unit', null, 'saved']])
+    expect(await savedShown()).toEqual([[7, 236, 'box']])
+    // Back in the cart both are one line.
+    const { id } = await db.queryOne<any>('SELECT id FROM cart_items WHERE user_id = $1 AND saved_for_later', [USER])
+    expect((await call(cart.PATCH, 'PATCH', '/api/cart', { cartItemId: id, savedForLater: false })).status).toBe(200)
     await prices.refreshCartPrices(USER, true)
-    expect(await rows(BOXED)).toEqual([[1, 236, 'box', 'box']])
+    expect(await rows(BOXED)).toEqual([[9, 236, 'box', 'box']])
 
     // Saved for later itself: shown as a box, saved as one once it is back in the cart.
     await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
     await oldLine(BOXED, 1, 23.6, { saved: true })
     await prices.refreshCartPrices(USER, true)
     expect(await rows(BOXED)).toEqual([[1, 23.6, 'unit', null, 'saved']])
-    expect((await call(cart.GET, 'GET', '/api/cart?saved=1')).body.items[0]).toMatchObject({ price_at_addition: 236, buy_unit: 'box' })
+    expect(await savedShown()).toEqual([[1, 236, 'box']])
   })
 
   it("counts a line from before in pieces against a business buyer's minimum", async () => {
     await db.query('UPDATE products SET moq = 20 WHERE id = $1', [BOXED])
-    await oldLine(BOXED, 2, 23.6, { user: BUYER })
+    await oldLine(BOXED, 20, 23.6, { user: BUYER })
     expect((await call(intents.POST, 'POST', '/api/checkout/intents', { mode: 'cart' }, buyerSid)).status).toBe(200)
     const id = (await db.queryOne<any>('SELECT id FROM cart_items WHERE user_id = $1', [BUYER])).id
     expect((await call(cart.PATCH, 'PATCH', '/api/cart', { cartItemId: id, quantity: 3 }, buyerSid)).status).toBe(200)

@@ -5,6 +5,7 @@ import {
   isStepMultiple,
   validatePurchaseQuantity,
   buyableQuantity,
+  packsFor,
   serialCountForQuantity,
   validateSerializedUnitStep,
   assertUnitChangeAllowed,
@@ -130,6 +131,17 @@ describe('buyableQuantity', () => {
     expect(buyableQuantity(1, unit({ min_qty: 1, qty_step: 1 }))).toBe(1)
     expect(buyableQuantity(0.3, unit({ min_qty: 0.1, qty_step: 0.1 }))).toBe(0.3)
     expect(buyableQuantity(1, unit({ min_qty: 1, qty_step: 0 }), 2)).toBe(1)
+  })
+})
+
+describe('packsFor', () => {
+  it('is as many packs as hold the pieces, from the least to the most in whole steps', () => {
+    const box = unit({ unit: 'box', factor: 10, dimension: 'count', min_qty: 1, qty_step: 1 })
+    expect([10, 11, 1, 20].map(n => packsFor(n, box))).toEqual([1, 2, 1, 2])
+    expect(packsFor(7, unit({ factor: 4, min_qty: 5, qty_step: 5 }))).toBe(5)
+    expect(packsFor(3, unit({ unit: 'sheet', factor: 2.5, dimension: 'area', min_qty: 1, qty_step: 1 }))).toBe(2)
+    const few = unit({ factor: 10, min_qty: 1, max_qty: 5, qty_step: 2 })
+    expect([packsFor(500, few), packsFor(500, few, 2), packsFor(1, few, 4)]).toEqual([4, 2, 0])
   })
 })
 
