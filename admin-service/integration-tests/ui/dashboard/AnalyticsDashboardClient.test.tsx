@@ -99,6 +99,20 @@ describe('AnalyticsDashboardClient', () => {
     expect(screen.getByText('Bosch')).toBeInTheDocument()
   })
 
+  it("keeps a long sum whole on one line, a step smaller, and lets the curve beside it give way", () => {
+    const { container } = renderIt(['financial:read'], { kpis: { ...analytics().kpis, aov: 134397, orders: 40 } })
+    const value = (label: string) => screen.getByRole('link', { name: label }).querySelector('[data-kpi-value]') as HTMLElement
+    const aov = value('Avg order value')
+    expect(aov.textContent).toMatch(/1,34,397/)
+    expect(aov.className).toContain('whitespace-nowrap')
+    expect(aov.className).not.toContain('overflow-wrap')
+    expect(aov.className).toContain('sm:[--kpi:22px]')
+    expect(value('Orders').className).toContain('sm:[--kpi:28px]')
+    const curve = container.querySelector('[data-kpi-curve]') as HTMLElement
+    expect(curve.className).toMatch(/min-w-\[3\.5rem\].*flex-\[1_1_6rem\]/)
+    expect(curve.parentElement!.className).toMatch(/flex-wrap.*\[container-type:inline-size\]/)
+  })
+
   it('computes the repeat rate from new vs returning buyers', () => {
     renderIt([])
     expect(screen.getByText(/30 returning of 40 buyers/)).toBeInTheDocument()
