@@ -30,6 +30,7 @@ import MarketplaceReturns from './MarketplaceReturns'
 import ChannelOrders from './ChannelOrders'
 import SettlementsPanel from './SettlementsPanel'
 import { MarketplaceBodyLoading } from './skeletons'
+import { CHANNEL_PANELS } from './channel-panels'
 
 type Channel = MarketplaceConnectionStatus['channel']
 type Tab = 'overview' | 'import' | 'orders' | 'returns' | 'listings' | 'conversions' | 'brands' | 'inventory' | 'settlements' | 'alerts' | 'changes' | 'runs'
@@ -179,13 +180,22 @@ function Body({
       />
     )
   }
-  if (tab === 'import') return <AjioReportImport />
+  const own = CHANNEL_PANELS[channel] ?? {}
+  if (tab === 'import') return own.files ? <own.files channel={channel} /> : <AjioReportImport />
   if (tab === 'alerts') return <ChannelAlerts channel={channel} />
   if (tab === 'changes') return <ChangeHistory channel={channel} />
   if (tab === 'runs') return <JobRuns channel={channel} />
   if (tab === 'orders') return <ChannelOrders channel={channel} />
   if (tab === 'returns') return <MarketplaceReturns channel={channel} />
-  if (tab === 'listings') return <ListingsMapper channel={channel} />
+  if (tab === 'listings') {
+    if (!own.listings) return <ListingsMapper channel={channel} />
+    return (
+      <div className="space-y-5 max-md:space-y-4">
+        <own.listings channel={channel} />
+        <ListingsMapper channel={channel} />
+      </div>
+    )
+  }
   if (tab === 'brands') return <BrandApprovalsPanel channel={channel} />
   if (tab === 'conversions') return <ConversionsPanel channel={channel} />
   if (tab === 'inventory') return <InventoryPanel channel={channel} byFile={channel === 'ajio' && status.mode !== 'mock'} />
