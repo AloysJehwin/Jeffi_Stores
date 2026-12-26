@@ -81,7 +81,7 @@ describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake 
   it('shows the product listed and active on JioMart', async () => {
     const { listingStatesGet } = await import('@/lib/marketplace/files-route')
     const body = await (await listingStatesGet('jiomart')).json()
-    expect(body.listings).toEqual([expect.objectContaining({ productId, sku, state: 'active' })])
+    expect(body.listings.filter((l: { productId: string }) => l.productId === productId)).toEqual([expect.objectContaining({ sku, state: 'active' })])
   })
 
   it('brings the order in by polling and holds its pieces back from JioMart', async () => {
