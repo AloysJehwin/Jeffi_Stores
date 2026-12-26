@@ -35,6 +35,20 @@ describe('DateTimePicker', () => {
     expect(document.querySelector('[data-datepicker-popup]')).toBeNull()
   })
 
+  it('takes a picked day at once, at its time of day, when the field holds a time; an empty one waits for Confirm', () => {
+    const onChange = vi.fn()
+    const { unmount } = render(<DateTimePicker value="2026-03-05T14:30" onChange={onChange} />)
+    open()
+    fireEvent.click(day(18))
+    expect(onChange).toHaveBeenCalledWith('2026-03-18T14:30')
+    unmount()
+    onChange.mockClear()
+    render(<DateTimePicker value="" onChange={onChange} />)
+    open()
+    fireEvent.click(screen.getAllByRole('button', { name: '18' })[0])
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('goes back from the time step to the days', () => {
     render(<DateTimePicker value="2026-03-05T14:30" onChange={() => {}} />)
     open()

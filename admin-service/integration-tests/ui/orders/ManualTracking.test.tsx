@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => '/admin/orders/o1' }))
 vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({
@@ -52,6 +52,22 @@ describe('ManualTrackingUpdates', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit update' }))
     // The row and the picker both read 10:30 in Berlin.
     expect(screen.getAllByText(/10:30/)).toHaveLength(2)
+  })
+
+  it('saves a day picked in "When" without "Confirm" in the calendar', async () => {
+    region = GERMANY
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ ok: true }) }))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<ManualTrackingUpdates orderId="o1" updates={[update]} canWrite />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit update' }))
+    fireEvent.click(screen.getAllByText(/10:30/)[1])
+    fireEvent.click(screen.getByRole('button', { name: '10' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/admin/orders/o1/tracking-updates/u1')
+    expect(JSON.parse(String(init.body))).toMatchObject({ status: 'in_transit', happenedAt: '2026-12-10T09:30:00.000Z' })
+    vi.unstubAllGlobals()
   })
 
   it("keeps India's clock in an Indian store", () => {

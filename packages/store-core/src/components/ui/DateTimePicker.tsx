@@ -118,6 +118,8 @@ export default function DateTimePicker({
     const d = { year: viewYear, month: viewMonth, day }
     setSelDate(d)
     setMode('time')
+    // A field that holds a time takes the day at once, at that time of day: a form saved before "Confirm" keeps it.
+    if (parsed) onChange(toDTStr(d.year, d.month, d.day, selHour, selMinute))
   }
 
   function confirmTime() {
