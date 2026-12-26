@@ -84,7 +84,7 @@ export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
               <div>
                 <Label>{t('identifierLabel')}</Label>
                 {/* The page's placeholder: no "10-digit" abroad. */}
-                <div className={INPUT}>
+                <div className={`${INPUT} max-md:text-[13px]`}>
                   <ByRegion india={t('identifierPlaceholder')} abroad={t('identifierPlaceholderIntl')} />
                 </div>
               </div>

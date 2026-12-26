@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { ReactNode } from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 let params = new URLSearchParams()
@@ -49,6 +50,7 @@ vi.mock('@/components/auth/SocialSignInButtons', () => ({
 }))
 
 import SignupClient from '@storefront/app/(auth)/signup/SignupClient'
+import { LocaleRoutingProvider } from '@/components/i18n/LocaleRouting'
 import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
@@ -92,6 +94,17 @@ describe('SignupClient', () => {
   it('drops the heading when bare', () => {
     render(<SignupClient bare />)
     expect(screen.queryByRole('heading', { name: 'Create Account' })).not.toBeInTheDocument()
+  })
+
+  it('puts the language row of a designed page on its own light ground on phones', () => {
+    const page = (node: ReactNode) =>
+      render(<LocaleRoutingProvider value={{ locale: 'en', defaultLocale: 'en', enabled: ['en', 'de'], prefixed: true }}>{node}</LocaleRoutingProvider>)
+    const row = () => screen.getByText('Language').parentElement!.parentElement!
+    const designed = page(<SignupClient embedded bare />)
+    expect(row()).toHaveClass('max-sm:bg-surface', 'text-foreground-secondary')
+    designed.unmount()
+    page(<SignupClient />)
+    expect(row()).not.toHaveClass('max-sm:bg-surface')
   })
 
   it('mentions the friend who referred the visitor', async () => {

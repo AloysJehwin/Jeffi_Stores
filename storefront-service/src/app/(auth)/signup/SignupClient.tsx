@@ -865,7 +865,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
             })}
           </div>
         </div>
-        <LanguageSwitcher showLabel className="mt-4 flex justify-center" />
+        <LanguageSwitcher showLabel onDesign={bare} className="mt-4 flex justify-center" />
       </div>
 
       {showPhoneVerify && (
