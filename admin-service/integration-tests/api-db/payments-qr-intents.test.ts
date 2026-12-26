@@ -12,12 +12,16 @@ const rzp = vi.hoisted(() => ({
   n: 0,
   payments: new Map<string, any[]>(),
   closed: new Set<string>(),
+  made: [] as any[],
 }))
 vi.mock('@/lib/payments/razorpay', () => ({
   getRazorpayInstanceFor: async () => ({
     instance: {
       qrCode: {
-        create: async () => ({ id: `qr_test_${++rzp.n}_${Date.now()}`, image_url: 'https://rzp.test/poster.png' }),
+        create: async (qr: any) => {
+          rzp.made.push(qr)
+          return { id: `qr_test_${++rzp.n}_${Date.now()}`, image_url: 'https://rzp.test/poster.png' }
+        },
         close: async (id: string) => void rzp.closed.add(id),
         fetchAllPayments: async (id: string) => ({ items: rzp.payments.get(id) ?? [] }),
       },
@@ -36,6 +40,7 @@ describe.skipIf(!API_DB_ENABLED)('QR-first invoice payments (real DB)', () => {
   let narrowSid = ''
   const sfx = uniqueSuffix()
   const customer = `QR Test ${sfx}`
+  const buyer = `QR Buyer ${sfx}`
   const intents: string[] = []
   const ctx = (id: string) => ({ params: Promise.resolve({ id }) })
 
@@ -73,7 +78,7 @@ describe.skipIf(!API_DB_ENABLED)('QR-first invoice payments (real DB)', () => {
   })
 
   afterAll(async () => {
-    const orders = await ordersFor().catch(() => [] as any[])
+    const orders = await db.queryMany<any>(`SELECT id FROM orders WHERE customer_name = ANY($1)`, [[customer, buyer]]).catch(() => [] as any[])
     const ids = orders.map(o => o.id)
     if (ids.length) {
       await db.query(`DELETE FROM payments WHERE order_id = ANY($1::uuid[])`, [ids]).catch(() => {})
@@ -81,7 +86,7 @@ describe.skipIf(!API_DB_ENABLED)('QR-first invoice payments (real DB)', () => {
       await db.query(`DELETE FROM order_items WHERE order_id = ANY($1::uuid[])`, [ids]).catch(() => {})
       await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [ids]).catch(() => {})
     }
-    await db.query(`DELETE FROM addresses WHERE full_name = $1`, [customer]).catch(() => {})
+    await db.query(`DELETE FROM addresses WHERE full_name = ANY($1)`, [[customer, buyer]]).catch(() => {})
     await db.query(`DELETE FROM admin_notifications WHERE entity_id = ANY($1)`, [intents]).catch(() => {})
     await db.query(`DELETE FROM payment_intents WHERE id = ANY($1::uuid[])`, [intents]).catch(() => {})
     await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type = 'admin'`, [FIXTURES.adminId]).catch(() => {})
@@ -134,6 +139,24 @@ describe.skipIf(!API_DB_ENABLED)('QR-first invoice payments (real DB)', () => {
 
     const poll2: any = await (await pollGET(await apiRequest('GET', `http://localhost/x`, { sid }), ctx(json.intentId))).json()
     expect(poll2).toMatchObject({ status: 'finalised', resultRef: orders[0].id, resultUrl: `/admin/invoices/${orders[0].id}/view`, invoiceNumber: orders[0].invoice_number })
+  })
+
+  it('keeps a separate buyer on the way through the QR: the customer, with a billing address of its own', async () => {
+    const billTo = { name: buyer, phone: '9000000002', email: '', addressLine1: '4 Mount Road', city: 'Bengaluru', state: 'Karnataka', postalCode: '560001' }
+    const { json } = await create({ kind: 'invoice', payload: { ...payload(), buyerGstin: '29AAAPS1234S1ZH', billTo } })
+    expect(rzp.made.at(-1).name).toBe(`Invoice for ${buyer}`)
+    const row = await intent(json.intentId)
+    const pay = { id: `pay_test_${sfx}_buyer`, amount: Number(row.amount_paise), status: 'captured', method: 'upi', vpa: 'buyer@upi' }
+    expect(await lib.applyQrIntentPayment({ id: row.razorpay_qr_id, notes: { payment_intent_id: row.id } }, pay, null)).toBe('paid')
+    const o = await db.queryOne<any>(
+      `SELECT o.customer_name, o.customer_phone, o.buyer_gstin, s.full_name AS ship_name, s.city AS ship_city, b.full_name AS bill_name, b.city AS bill_city
+         FROM orders o JOIN addresses s ON s.id = o.shipping_address_id JOIN addresses b ON b.id = o.billing_address_id WHERE o.customer_name = $1`,
+      [buyer]
+    )
+    expect(o).toEqual({
+      customer_name: buyer, customer_phone: '9000000002', buyer_gstin: '29AAAPS1234S1ZH', ship_name: customer, ship_city: 'Chennai',
+      bill_name: buyer, bill_city: 'Bengaluru',
+    })
   })
 
   it('the poll finds a payment the webhook missed', async () => {

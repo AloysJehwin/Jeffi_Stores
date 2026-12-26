@@ -338,6 +338,40 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     expect(upd.params[8]).toBe(0) // cgst_amount
   })
 
+  // --- A buyer apart from the consignee ---
+
+  const BILL_TO = {
+    name: 'Bengaluru Traders', phone: '9000000002', email: 'accounts@traders.test', addressLine1: '1 MG Road', city: 'Bengaluru',
+    state: 'Karnataka', postalCode: '560001',
+  }
+  const BILLING_WRITES = /UPDATE orders o SET billing_address|WITH made AS/
+
+  it("keeps a separate buyer as the customer with its own address, taxes in a registered buyer's state and mails the buyer", async () => {
+    const client = useClient()
+    const res = await PATCH(patchReq({ ...VALID_BODY, buyerGstin: '29AAAPS1234S1ZH', billTo: BILL_TO }), params)
+    expect(res.status).toBe(200)
+    const upd = sqlCalls(client, /UPDATE orders SET/)[0]
+    expect(upd.params.slice(0, 5)).toEqual(['Bengaluru Traders', '9000000002', 'accounts@traders.test', '29AAAPS1234S1ZH', true])
+    expect(sqlCalls(client, /SET billing_address_snapshot = n\.j/)[0].params).toEqual([
+      'Bengaluru Traders', '9000000002', '1 MG Road', null, 'Bengaluru', 'Karnataka', '560001', ORDER_ID,
+    ])
+    const ship = sqlCalls(client, /SET shipping_address_snapshot = n\.j/)[0].params
+    expect([ship[0], ship[3], ship[7]]).toEqual(['Test Customer', 'Chennai', '9876543210'])
+    expect(vi.mocked(sendInvoiceFinalizedEmail).mock.calls.at(-1)!.slice(0, 2)).toEqual(['accounts@traders.test', 'Bengaluru Traders'])
+  })
+
+  it('taxes a separate buyer without a GSTIN where the goods go, drops a buyer no longer typed, and leaves one not sent', async () => {
+    const client = useClient()
+    await PATCH(patchReq({ ...VALID_BODY, billTo: { ...BILL_TO, email: '' } }), params)
+    expect(sqlCalls(client, /UPDATE orders SET/)[0].params.slice(0, 5)).toEqual(['Bengaluru Traders', '9000000002', 'test@example.com', null, false])
+    const none = useClient()
+    await PATCH(patchReq({ ...VALID_BODY, billTo: null }), params)
+    expect(sqlCalls(none, /SET billing_address_id = o\.shipping_address_id/)).toHaveLength(1)
+    const old = useClient()
+    await PATCH(patchReq(VALID_BODY), params)
+    expect(sqlCalls(old, BILLING_WRITES)).toHaveLength(0)
+  })
+
   // --- Error handling ---
 
   it('returns 500 on unexpected error', async () => {

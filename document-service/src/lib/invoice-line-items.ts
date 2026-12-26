@@ -100,6 +100,30 @@ export const draftInvoiceLineSchema = invoiceLine(true)
 
 export type InvoiceLineInput = z.infer<typeof invoiceLineSchema>
 
+/** The "Buyer (Bill to)" when it is not the consignee; its GSTIN is the invoice's buyerGstin. */
+export const billToSchema = z.object({
+  name: z.string().trim().min(1, 'Buyer name is required'),
+  phone: z.string().nullish(),
+  email: z.string().email('Enter a valid email').or(z.literal('')).nullish(),
+  addressLine1: z.string().nullish(),
+  addressLine2: z.string().nullish(),
+  city: z.string().nullish(),
+  state: z.string().nullish(),
+  postalCode: z.string().nullish(),
+})
+export type BillTo = z.infer<typeof billToSchema>
+
+/** writeOrderBilling's address of a typed buyer. */
+export const billingOf = (b: BillTo) => ({
+  name: b.name, phone: b.phone || '', line1: b.addressLine1, line2: b.addressLine2, city: b.city, state: b.state, postalCode: b.postalCode,
+})
+
+/** The order's customer: a separate buyer, else the consignee. */
+export const customerOf = (d: { customerName: string; customerPhone?: string | null; customerEmail?: string | null; billTo?: BillTo | null }) =>
+  d.billTo
+    ? { name: d.billTo.name, phone: d.billTo.phone || d.customerPhone, email: d.billTo.email || d.customerEmail }
+    : { name: d.customerName, phone: d.customerPhone, email: d.customerEmail }
+
 /** Header + lines for invoice drafts / edits (address fields optional on drafts, lines may be half-filled). */
 export const draftInvoiceSchema = z.object({
   customerName: z.string({ error: 'Customer name is required' }).trim().min(1, 'Customer name is required'),
@@ -111,6 +135,7 @@ export const draftInvoiceSchema = z.object({
   state: z.string().nullish(),
   postalCode: z.string().nullish(),
   buyerGstin: z.string().nullish(),
+  billTo: billToSchema.nullish(),
   paymentMode: z.string().nullish(),
   invoiceDate: z.string().nullish(),
   notes: z.string().nullish(),

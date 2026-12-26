@@ -3,8 +3,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
-import { taxOrderRows, writeOrderAddress } from '@jeffi/gst'
-import { isInterState } from '../../lib/gst'
+import { isInterStateSupply, taxOrderRows, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
 import { dayAtNoon, roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement } from '../../lib/inventory'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
@@ -19,6 +18,8 @@ import { parseBody } from '../../lib/validate'
 import { productLabel } from '../../lib/product-label'
 import type { SellingUnit } from '../../lib/selling-unit'
 import {
+  billingOf,
+  customerOf,
   editInvoiceSchema,
   priceInvoiceLines,
   buildShortfall,
@@ -52,26 +53,26 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const {
       customerName,
       customerPhone,
-      customerEmail,
       addressLine1,
       addressLine2,
       city,
       state,
       postalCode,
       buyerGstin,
+      billTo,
       paymentMode,
       invoiceDate,
       notes,
       items,
     } = parsed.data
+    const buyer = customerOf(parsed.data)
 
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
-    const orderIsIgst = isInterState(state || '', sellerStateCode)
-
     // GST off ⇒ lines carry no tax and are charged at the ex-GST equivalent.
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
     const region = await getStoreRegion()
+    // A reopened invoice follows the rule of today, by what it now says.
+    const orderIsIgst = isInterStateSupply({ shipTo: state, billTo: billTo && region.isIndia ? { gstin: buyerGstin } : null, store: sellerStateCode })
     const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: order.currency })
     const processedItems = priced.lines
     const { subtotal, taxAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
@@ -135,9 +136,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           updated_at = NOW()
         WHERE id = $18`,
         [
-          customerName,
-          customerPhone || null,
-          customerEmail || null,
+          buyer.name,
+          buyer.phone || null,
+          buyer.email || null,
           buyerGstin || null,
           orderIsIgst,
           subtotal,
@@ -165,8 +166,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
 
       if (addressLine1) {
-        await writeOrderAddress(client, id, { name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode })
+        await writeOrderAddress(client, id, {
+          name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode, phone: customerPhone || '',
+        })
       }
+      if (billTo !== undefined) await writeOrderBilling(client, id, billTo ? billingOf(billTo) : null)
 
       await client.query(`DELETE FROM order_items WHERE order_id = $1`, [id])
 
@@ -409,11 +413,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // The changed invoice goes to the customer again; the answer says whether it went.
     const mail =
-      order.invoice_number && customerEmail
+      order.invoice_number && buyer.email
         ? await mailOutcome(async () =>
             sendInvoiceFinalizedEmail(
-              customerEmail,
-              customerName,
+              buyer.email!,
+              buyer.name,
               order.invoice_number,
               result.total,
               undefined,

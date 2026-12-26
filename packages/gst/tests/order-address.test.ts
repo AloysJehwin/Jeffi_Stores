@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { orderAddressJoinSql, orderAddressSql } from '../src/index'
+import { orderAddressJoinSql, orderAddressSql, orderBillTo } from '../src/index'
 
 // What Postgres makes of these is checked in packages/store-core/integration-tests/api-db/order-address.test.ts.
 
@@ -35,5 +35,16 @@ describe('orderAddressJoinSql', () => {
 
   it('knows a postcode saved as pincode', () => {
     expect(orderAddressJoinSql('a', 'o')).toContain("COALESCE(k.j->>'postal_code', k.j->>'pincode') AS postal_code")
+  })
+})
+
+describe('orderBillTo', () => {
+  const at = { full_name: 'Asha Rao', address_line1: '12 Old Road', city: 'Mysuru', state: 'Karnataka', postal_code: '570001' }
+  it("is the order's GSTIN when its buyer is not the consignee, and nothing when it is", () => {
+    const order = { ...at, address_phone: '9000000001', buyer_gstin: '33AAAPS1234S1ZH' }
+    expect(orderBillTo({ ...order, billing_address: { ...at, phone: '9000000001' } })).toBeNull()
+    expect(orderBillTo({ ...order, billing_address: null })).toBeNull()
+    expect(orderBillTo({ ...order, billing_address: { ...at, city: 'Chennai', state: 'Tamil Nadu' } })).toEqual({ gstin: '33AAAPS1234S1ZH' })
+    expect(orderBillTo({ ...order, buyer_gstin: undefined, billing_address: { ...at, full_name: 'Office' } })).toEqual({ gstin: null })
   })
 })

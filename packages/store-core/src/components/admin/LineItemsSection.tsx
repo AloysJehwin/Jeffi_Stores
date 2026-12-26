@@ -14,7 +14,8 @@ import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pricing'
-import { isInterState, round2 } from '@/lib/catalog/gst'
+import { round2 } from '@/lib/catalog/gst'
+import { isInterStateSupply, type SupplyParties } from '@jeffi/gst/src/states'
 import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
 import { fmtQty, round3 } from '@/lib/shared/number-display'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -488,8 +489,10 @@ interface LineItemsSectionProps {
   writeScope?: string
   /** Where the goods go, for the tax of a store abroad; left out, the store's own state counts. */
   taxState?: string
-  /** The store's GST state code, Indian stores only: goods to another `taxState` carry IGST, as the saved invoice will. */
+  /** The store's GST state code, Indian stores only: a sale taxed in another state carries IGST, as the saved one will. */
   storeStateCode?: string
+  /** The buyer when it is not the consignee: with a GSTIN, its state sets the tax (supplyStateCode). */
+  billTo?: SupplyParties['billTo']
   /** Hears the tax of a store abroad, for a total the page shows outside this section. */
   onStoreTax?: (tax: CheckoutTax) => void
 }
@@ -507,6 +510,7 @@ export default function LineItemsSection({
   writeScope = 'quick_scan:write',
   taxState,
   storeStateCode,
+  billTo,
   onStoreTax,
 }: LineItemsSectionProps) {
   const t = useTranslations('admin.commerce')
@@ -1227,7 +1231,7 @@ export default function LineItemsSection({
     : 0
   const sgst = cgst
   // Another Indian state is charged IGST at the whole rate (IGST Act s.10(1)(ca)), GSTIN or not.
-  const interState = gstEnabled && !!storeStateCode && isInterState(taxState || '', storeStateCode)
+  const interState = gstEnabled && isInterStateSupply({ shipTo: taxState, billTo, store: storeStateCode })
   const linesTotal = round2(rawTotal)
   const roundOff = round2(linesTotal - rawTotal)
   const total = extras
