@@ -1,8 +1,10 @@
+import type { PoolClient } from 'pg'
 import { query, queryOne, withTransaction } from '@/lib/shared/db'
 import { getBusinessValues, getFeatureFlags, type DefaultOrderStatus } from '@/lib/catalog/site-controls'
 import { checkLineStock, deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { assignInvoiceNumber } from '@/lib/documents/invoice'
 import { completeAutoTask, createAutoTask } from '@/lib/shared/auto-tasks'
+import { hasPendingAddressChange } from '@/lib/orders/address-change'
 
 // Where a placed online order starts (Site Controls › Orders › "Status of a new order") and what follows:
 //   pending    paid and COD orders wait for an admin to confirm them; nothing else happens.
@@ -81,25 +83,74 @@ export async function afterOrderPlaced(orderId: string): Promise<void> {
 
 type OrderRow = { id: string; order_number: string; status: string; user_id: string | null; source: string | null; physical: number }
 
-async function moveToProcessing(orderId: string): Promise<boolean> {
+/** A confirmed order leaves the stock and becomes processing, in one transaction. `check` may keep it where it is. */
+async function takeToProcessing(orderId: string, check: (o: OrderRow, client: PoolClient, keepsStock: boolean) => Promise<boolean>): Promise<boolean> {
   const { inventoryValidationEnabled } = await getFeatureFlags()
-  let order: OrderRow | null = null
+  const moved = await withTransaction(async client => {
+    const r = await client.query<OrderRow>(
+      `SELECT o.id, o.order_number, o.status, o.user_id, o.source,
+              (SELECT count(*)::int FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE) AS physical
+         FROM orders o WHERE o.id = $1 FOR UPDATE`,
+      [orderId]
+    )
+    const o = r.rows[0]
+    if (!o || o.status !== 'confirmed' || !(await check(o, client, !!inventoryValidationEnabled))) return false
+    // Serials and batches are picked FEFO, as for marketplace orders; the admin's picker is for manual moves.
+    if (inventoryValidationEnabled) await deductOrderStock(orderId, {}, client)
+    await client.query(`UPDATE orders SET status = 'processing', updated_at = NOW() WHERE id = $1`, [orderId])
+    return true
+  })
+  if (!moved) return false
+  await assignInvoiceNumber(null, orderId).catch(err => console.error('[placement] invoice number', orderId, (err as Error)?.message))
+  await completeAutoTask('process_confirmed', orderId).catch(() => {})
+  return true
+}
+
+/** Why a confirmed order can't ship yet: an `admin.api` message (`startProcessing.*`) and what it names. */
+export interface NotStarted {
+  why: 'address' | 'serials' | 'stock'
+  values?: Record<string, string>
+}
+
+/**
+ * An order shipped straight from confirmed (the store's own carrier, a courier booked in the chat) starts processing
+ * first, as with the admin's button: its goods leave the stock and its invoice gets its number. Null when it may ship.
+ */
+export async function startProcessing(orderId: string): Promise<NotStarted | null> {
+  if (await hasPendingAddressChange(orderId)) return { why: 'address' }
+  let stop: NotStarted | null = null
   try {
-    order = await withTransaction(async client => {
-      const r = await client.query<OrderRow>(
-        `SELECT o.id, o.order_number, o.status, o.user_id, o.source,
-                (SELECT count(*)::int FROM order_items oi WHERE oi.order_id = o.id AND oi.is_digital IS NOT TRUE) AS physical
-           FROM orders o WHERE o.id = $1 FOR UPDATE`,
+    await takeToProcessing(orderId, async (_, client, keepsStock) => {
+      if (!keepsStock) return true
+      const { rows } = await client.query<CheckoutLine & { product_id: string; serialized: boolean }>(
+        `SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.product_name, oi.variant_name, oi.sub_variant_name, oi.quantity, oi.buy_unit,
+                oi.sold_unit, oi.sold_unit_factor, oi.base_quantity, p.serialized
+           FROM order_items oi JOIN products p ON p.id = oi.product_id
+          WHERE oi.order_id = $1 AND oi.is_digital IS NOT TRUE
+            AND NOT EXISTS (SELECT 1 FROM inventory_transactions it
+                             WHERE it.reference_type = 'order' AND it.reference_id = oi.order_id AND it.transaction_type = 'sale')`,
         [orderId]
       )
-      const o = r.rows[0]
-      // Only a confirmed physical order from the storefront; all-digital orders are granted at payment.
-      if (!o || o.status !== 'confirmed' || !o.physical || (o.source && o.source !== 'online')) return null
-      // Serials and batches are picked FEFO, as for marketplace orders; the admin's picker is for manual moves.
-      if (inventoryValidationEnabled) await deductOrderStock(orderId, {}, client)
-      await client.query(`UPDATE orders SET status = 'processing', updated_at = NOW() WHERE id = $1`, [orderId])
-      return o
+      // Which number leaves is for the packer to say.
+      if (rows.some(r => r.serialized)) stop = { why: 'serials' }
+      else {
+        const short = await checkLineStock(client, rows)
+        if (short.length) stop = { why: 'stock', values: { items: short.map(s => `${s.label} (${s.available_base}/${s.required_base})`).join(', ') } }
+      }
+      return !stop
     })
+  } catch (err) {
+    if (!(err instanceof InsufficientStockError)) throw err
+    stop = { why: 'stock', values: { items: err.message } }
+  }
+  if (!stop) await completeAutoTask('stock_short', orderId).catch(() => {})
+  return stop
+}
+
+async function moveToProcessing(orderId: string): Promise<boolean> {
+  try {
+    // Only a physical order from the storefront; all-digital orders are granted at payment.
+    return await takeToProcessing(orderId, async o => !!o.physical && (!o.source || o.source === 'online'))
   } catch (err) {
     if (!(err instanceof InsufficientStockError)) throw err
     const o = await queryOne<OrderRow>(`SELECT id, order_number, status, user_id, source, 0 AS physical FROM orders WHERE id = $1`, [orderId])
@@ -116,10 +167,6 @@ async function moveToProcessing(orderId: string): Promise<boolean> {
     }
     return false
   }
-  if (!order) return false
-  await assignInvoiceNumber(null, orderId).catch(err => console.error('[placement] invoice number', orderId, (err as Error)?.message))
-  await completeAutoTask('process_confirmed', orderId).catch(() => {})
-  return true
 }
 
 /**

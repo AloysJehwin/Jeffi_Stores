@@ -181,5 +181,10 @@
     "shippedInFuture": "Waktu pengiriman tidak boleh di masa mendatang.",
     "orderChanged": "Pesanan telah berubah sementara itu. Muat ulang dan coba lagi."
   },
-  "topUpInConsole": "Pemilik toko menambahkan saldo di konsol Jeffi."
+  "topUpInConsole": "Pemilik toko menambahkan saldo di konsol Jeffi.",
+  "startProcessing": {
+    "address": "Pelanggan meminta alamat pengiriman lain. Setujui atau tolak dulu, lalu kirim pesanan.",
+    "serials": "Pesanan ini berisi produk dengan nomor seri. Ubah dulu ke “Diproses” dan pilih nomor yang dikirim.",
+    "stock": "Stok untuk pesanan ini tidak cukup: {items}. Tambahkan stoknya dulu, lalu kirim pesanan."
+  }
 }

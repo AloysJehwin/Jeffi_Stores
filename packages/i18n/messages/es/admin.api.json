@@ -181,5 +181,10 @@
     "shippedInFuture": "La hora de envío no puede ser futura.",
     "orderChanged": "El pedido cambió mientras tanto. Vuelve a cargarlo e inténtalo de nuevo."
   },
-  "topUpInConsole": "El propietario de la tienda añade saldo en la consola de Jeffi."
+  "topUpInConsole": "El propietario de la tienda añade saldo en la consola de Jeffi.",
+  "startProcessing": {
+    "address": "El cliente ha pedido otra dirección de entrega. Primero apruébala o recházala y después envía el pedido.",
+    "serials": "Este pedido tiene productos con número de serie. Ponlo primero «En proceso» y elige los números que salen.",
+    "stock": "No hay suficiente stock para este pedido: {items}. Añade primero el stock y después envía el pedido."
+  }
 }

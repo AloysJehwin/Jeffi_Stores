@@ -32918,5 +32918,8 @@
   "admin.commerce.invoices.detail.draftTitle": "claude (session translation)",
   "admin.commerce.invoices.detail.amends": "claude (session translation)",
   "admin.commerce.purchaseOrders.form.optionMissing": "claude (session translation)",
-  "documents.page.pieces": "claude (session translation)"
+  "documents.page.pieces": "claude (session translation)",
+  "admin.api.startProcessing.address": "claude (session translation)",
+  "admin.api.startProcessing.serials": "claude (session translation)",
+  "admin.api.startProcessing.stock": "claude (session translation)"
 }

@@ -1801,7 +1801,7 @@
   "packages/store-core/src/lib/gtin-sync/units.ts": ["admin"],
   "packages/store-core/src/lib/gtin-sync/writes.ts": ["admin"],
   "packages/store-core/src/lib/i18n/alternates.ts": ["controller","storefront","admin","business"],
-  "packages/store-core/src/lib/i18n/api-text.ts": ["controller","storefront","admin"],
+  "packages/store-core/src/lib/i18n/api-text.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/code-label.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/admin.ts": ["admin"],
   "packages/store-core/src/lib/i18n/content/children.ts": ["controller","storefront","admin","business","showcase"],
