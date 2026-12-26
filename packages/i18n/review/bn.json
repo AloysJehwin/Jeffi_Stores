@@ -34712,7 +34712,6 @@
   "documents.page.footerQuotation": "claude (session translation)",
   "documents.page.footerReceipt": "claude (session translation)",
   "documents.page.from": "claude (session translation)",
-  "documents.page.incl": "claude (session translation)",
   "documents.page.inclGst": "claude (session translation)",
   "documents.page.item": "claude (session translation)",
   "documents.page.itemNumber": "claude (session translation)",
@@ -43546,5 +43545,7 @@
   "admin.core.siteControls.abroad.register": "claude (session translation)",
   "admin.core.siteControls.abroad.registerHint": "claude (session translation)",
   "controller.ecom.billing.addShort": "claude (session translation)",
-  "controller.ecom.billing.sms.switchBothShort": "claude (session translation)"
+  "controller.ecom.billing.sms.switchBothShort": "claude (session translation)",
+  "documents.tally.codFee": "claude (session translation)",
+  "documents.page.codFee": "claude (session translation)"
 }

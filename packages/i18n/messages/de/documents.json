@@ -80,7 +80,14 @@
     "computerInvoice": "Diese Rechnung wurde maschinell erstellt",
     "computerQuote": "Dieses Angebot wurde maschinell erstellt",
     "scanVerify": "Scannen & prüfen (NIC)",
-    "payNow": "Jetzt bezahlen"
+    "payNow": "Jetzt bezahlen",
+    "paymentMode": {
+      "cod": "Nachnahme",
+      "bankTransfer": "Überweisung",
+      "cheque": "Scheck",
+      "credit": "Auf Rechnung"
+    },
+    "codFee": "NACHNAHMEGEBÜHR"
   },
   "receipt": {
     "phone": "Tel.",
@@ -102,6 +109,11 @@
     "notes": "Hinweise: {notes}",
     "thanks": "Vielen Dank für Ihren Einkauf!",
     "computerGenerated": "Dieser Beleg wurde maschinell erstellt.",
+    "mode": {
+      "card": "Karte",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
     "lineGst": "GST {rate}%",
     "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
@@ -295,13 +307,13 @@
     "unit": "Einheit",
     "units": "Einheiten",
     "inclGst": "inkl. GST",
-    "incl": "(inkl.)",
     "subtotalExclGst": "Zwischensumme (ohne GST)",
     "taxAt": "Steuer ({rate} %)",
     "receiptHistory": "Belegverlauf",
     "itemNumber": "Artikel Nr. {number}",
     "footerPurchaseOrder": "Diese Bestellung wurde maschinell erstellt. Bei Fragen wenden Sie sich bitte an {contact}.",
-    "supplierCode": "Lieferantencode: {code}"
+    "supplierCode": "Lieferantencode: {code}",
+    "codFee": "Nachnahmegebühr"
   },
   "mail": {
     "dear": "Sehr geehrte(r) {name},",
@@ -367,5 +379,8 @@
     "net": "Nettobetrag",
     "amount": "Steuerbetrag",
     "including": "Inklusive {tax}"
+  },
+  "correction": {
+    "correctedOn": "Berichtigt am {date}"
   }
 }

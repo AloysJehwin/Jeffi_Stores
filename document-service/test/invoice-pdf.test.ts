@@ -694,6 +694,17 @@ describe('invoice-pdf', () => {
     })
   })
 
+  it('names the cash on delivery fee instead of calling it a round-off', async () => {
+    vi.mocked(PDFDocument).mockClear()
+    // 1,000 with GST and a fee of 50.
+    await generateInvoicePDF({ ...mockOrder, cod_fee_amount: 50, total_amount: 1050 }, mockItems, mockBusiness, mockBuyer)
+    const lines = vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+    expect(lines).toContain('COD HANDLING FEE')
+    expect(lines).toContain('50.00')
+    expect(lines).not.toContain('ROUND OFF')
+    expect(lines).toContain('1,050.00')
+  })
+
   describe('the bank block', () => {
     const DE = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     const printed = () =>

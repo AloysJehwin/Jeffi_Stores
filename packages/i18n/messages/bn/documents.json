@@ -86,7 +86,8 @@
       "bankTransfer": "ব্যাংক ট্রান্সফার",
       "cheque": "চেক",
       "credit": "বাকি"
-    }
+    },
+    "codFee": "COD হ্যান্ডলিং ফি"
   },
   "receipt": {
     "phone": "ফোন",
@@ -306,13 +307,13 @@
     "unit": "একক",
     "units": "একক",
     "inclGst": "GST সহ",
-    "incl": "(অন্তর্ভুক্ত)",
     "subtotalExclGst": "উপমোট (GST ছাড়া)",
     "taxAt": "কর @ {rate}%",
     "receiptHistory": "পণ্য প্রাপ্তির ইতিহাস",
     "itemNumber": "পণ্য #{number}",
     "footerPurchaseOrder": "এটি কম্পিউটারে তৈরি ক্রয় আদেশ। কোনো প্রশ্ন থাকলে {contact}-এ যোগাযোগ করুন।",
-    "supplierCode": "সরবরাহকারী কোড: {code}"
+    "supplierCode": "সরবরাহকারী কোড: {code}",
+    "codFee": "COD হ্যান্ডলিং ফি"
   },
   "mail": {
     "dear": "প্রিয় {name},",

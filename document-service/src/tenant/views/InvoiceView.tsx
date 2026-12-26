@@ -67,9 +67,10 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
   const discount = Number(order.discount_amount) || 0
   const bizDiscount = Number(order.business_discount_amount) || 0
   const shipping = Number(order.shipping_amount) || 0
+  const codFee = Number(order.cod_fee_amount) || 0
 
-  // Prorate business discount across items by their share of items subtotal
-  const itemsSubtotal = items.reduce((s, it) => s + (Number(it.total_price) || 0), 0)
+  // Prorate business discount across the goods by their share of the goods' subtotal; services carry none
+  const itemsSubtotal = items.reduce((s, it) => s + (it.is_addon ? 0 : Number(it.total_price) || 0), 0)
 
   return (
     <div className="container mx-auto px-4 py-6 sm:py-8">
@@ -203,7 +204,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                   const qty = Number(item.quantity)
                   const itemTotal = Number(item.total_price)
                   // Prorate order-level business discount to this line by its share of subtotal
-                  const itemBizDiscount = itemsSubtotal > 0 ? bizDiscount * (itemTotal / itemsSubtotal) : 0
+                  const itemBizDiscount = !item.is_addon && itemsSubtotal > 0 ? bizDiscount * (itemTotal / itemsSubtotal) : 0
                   const netSellingTotal = itemTotal - itemBizDiscount
                   let discPct = 0
                   if (mrpVal != null && mrpVal > 0 && qty > 0) {
@@ -288,6 +289,12 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                 <div className="flex justify-between px-4 py-2 text-gray-500">
                   <span>{text.t('page.shipping')}</span>
                   <span>{money(shipping)}</span>
+                </div>
+              )}
+              {codFee > 0 && (
+                <div className="flex justify-between px-4 py-2 text-gray-500">
+                  <span>{text.t('page.codFee')}</span>
+                  <span>{money(codFee)}</span>
                 </div>
               )}
               {tax && !tax.included && <TaxLines tax={tax} net={net} text={text} money={money} />}

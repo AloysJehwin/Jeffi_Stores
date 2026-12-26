@@ -86,7 +86,8 @@
       "bankTransfer": "बैंक ट्रांसफ़र",
       "cheque": "चेक",
       "credit": "उधार"
-    }
+    },
+    "codFee": "COD हैंडलिंग शुल्क"
   },
   "receipt": {
     "phone": "फ़ोन",
@@ -306,13 +307,13 @@
     "unit": "इकाई",
     "units": "इकाइयाँ",
     "inclGst": "GST सहित",
-    "incl": "(सहित)",
     "subtotalExclGst": "उप-योग (GST के बिना)",
     "taxAt": "कर @ {rate}%",
     "receiptHistory": "माल प्राप्ति इतिहास",
     "itemNumber": "वस्तु #{number}",
     "footerPurchaseOrder": "यह कंप्यूटर से बना खरीद आदेश है। किसी भी प्रश्न के लिए {contact} से संपर्क करें।",
-    "supplierCode": "आपूर्तिकर्ता कोड: {code}"
+    "supplierCode": "आपूर्तिकर्ता कोड: {code}",
+    "codFee": "COD हैंडलिंग शुल्क"
   },
   "mail": {
     "dear": "प्रिय {name},",

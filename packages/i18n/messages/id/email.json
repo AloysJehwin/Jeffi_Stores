@@ -285,7 +285,12 @@
     "failedTitle": "Tindakan Diperlukan &mdash; Batas Waktu 10 Menit",
     "failedText": "Anda memiliki waktu <strong>10 menit</strong> sejak pesanan dibuat untuk menyelesaikan pembayaran. Setelah itu, pesanan akan otomatis dibatalkan dan barang dikembalikan ke keranjang Anda.",
     "retry": "Klik tombol di bawah untuk mencoba pembayaran lagi sekarang.",
-    "questions": "Jika Anda memiliki pertanyaan tentang pembaruan pembayaran ini, silakan hubungi kami."
+    "questions": "Jika Anda memiliki pertanyaan tentang pembaruan pembayaran ini, silakan hubungi kami.",
+    "partialRefund": {
+      "title": "Sebagian pembayaran Anda telah dikembalikan",
+      "message": "Kami telah mengembalikan sebagian pembayaran Anda karena perubahan pada pesanan Anda.",
+      "amount": "Jumlah yang dikembalikan"
+    }
   },
   "certificate": {
     "subject": "Akses sertifikat admin Anda untuk {store}",
@@ -581,6 +586,13 @@
       "viewReplacement": "Lihat Pesanan Pengganti",
       "originalLink": "Lihat pesanan asli",
       "viewOriginal": "Lihat Pesanan Asli"
+    },
+    "reasons": {
+      "defective": "Produk cacat",
+      "wrong_item": "Barang yang dikirim salah",
+      "not_as_described": "Tidak sesuai deskripsi",
+      "damaged": "Rusak selama pengiriman",
+      "other": "Lainnya"
     }
   },
   "paymentRetry": {
@@ -768,7 +780,8 @@
       "title": "Faktur pajak",
       "subject": "Faktur pajak {number} — {store}",
       "thanks": "Terima kasih atas pembayaran Anda. Faktur pajak Anda untuk <strong>{store}</strong> terlampir.",
-      "cta": "Lihat faktur"
+      "cta": "Lihat faktur",
+      "preheaderSiteDesign": "Faktur pajak {number} untuk desain situs Anda."
     },
     "servicesRequested": {
       "subject": "Kami sedang meninjau permintaan {services} Anda",

@@ -86,7 +86,8 @@
       "bankTransfer": "બેંક ટ્રાન્સફર",
       "cheque": "ચેક",
       "credit": "ઉધાર"
-    }
+    },
+    "codFee": "COD હેન્ડલિંગ ફી"
   },
   "receipt": {
     "phone": "ફોન",
@@ -306,13 +307,13 @@
     "unit": "એકમ",
     "units": "એકમો",
     "inclGst": "GST સહિત",
-    "incl": "(સમાવિષ્ટ)",
     "subtotalExclGst": "પેટા કુલ (GST સિવાય)",
     "taxAt": "ટેક્સ @ {rate}%",
     "receiptHistory": "માલ પ્રાપ્તિ ઇતિહાસ",
     "itemNumber": "વસ્તુ #{number}",
     "footerPurchaseOrder": "આ કમ્પ્યુટરથી બનેલો ખરીદ ઓર્ડર છે. પ્રશ્નો માટે {contact} પર સંપર્ક કરો.",
-    "supplierCode": "સપ્લાયર કોડ: {code}"
+    "supplierCode": "સપ્લાયર કોડ: {code}",
+    "codFee": "COD હેન્ડલિંગ ફી"
   },
   "mail": {
     "dear": "પ્રિય {name},",

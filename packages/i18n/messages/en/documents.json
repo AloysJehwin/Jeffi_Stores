@@ -86,7 +86,8 @@
       "bankTransfer": "Bank Transfer",
       "cheque": "Cheque",
       "credit": "Credit"
-    }
+    },
+    "codFee": "COD HANDLING FEE"
   },
   "receipt": {
     "phone": "Ph",
@@ -306,13 +307,13 @@
     "unit": "unit",
     "units": "units",
     "inclGst": "incl. GST",
-    "incl": "(incl.)",
     "subtotalExclGst": "Subtotal (excl. GST)",
     "taxAt": "Tax @ {rate}%",
     "receiptHistory": "Receipt History",
     "itemNumber": "Item #{number}",
     "footerPurchaseOrder": "This is a computer-generated purchase order. For queries contact {contact}.",
-    "supplierCode": "Supplier code: {code}"
+    "supplierCode": "Supplier code: {code}",
+    "codFee": "COD handling fee"
   },
   "mail": {
     "dear": "Dear {name},",

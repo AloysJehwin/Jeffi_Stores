@@ -34,20 +34,13 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
   const taxAmount = Number(po.tax_amount) || 0
   const total = Number(po.total_amount) || subtotal + taxAmount
 
-  // Aggregate GST lines
-  const gstLines: Record<string, { taxable: number; gst: number }> = {}
+  // The tax by rate. A line's saved total includes it and its unit cost never does, however the price was typed.
+  const taxByRate: Record<string, number> = {}
   for (const item of items) {
     const rate = Number(item.tax_rate) || 0
-    if (!rate) continue
     const lineTotal = Number(item.total_cost) || 0
-    const taxable = item.gst_inclusive ? lineTotal / (1 + rate / 100) : lineTotal
-    const gstAmt = item.gst_inclusive ? lineTotal - taxable : lineTotal * (rate / 100)
-    const key = `${rate}`
-    if (!gstLines[key]) gstLines[key] = { taxable: 0, gst: 0 }
-    gstLines[key].taxable += taxable
-    gstLines[key].gst += gstAmt
+    if (rate) taxByRate[rate] = (taxByRate[rate] ?? 0) + lineTotal - lineTotal / (1 + rate / 100)
   }
-  const hasGst = Object.keys(gstLines).length > 0
 
   return (
     <div className="container mx-auto px-4 py-6 sm:py-8">
@@ -172,17 +165,16 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                       </td>
                       <td className="px-4 py-3 text-end text-gray-600">
                         {money(item.unit_cost)}
-                        {gst && item.gst_inclusive && taxRate > 0 && (
-                          <div className="text-xs text-gray-400 font-normal">{text.t('page.inclGst')}</div>
-                        )}
                       </td>
                       {gst && (
                         <td className="px-4 py-3 text-end text-gray-500">
                           {taxRate > 0 ? `${taxRate}%` : '—'}
-                          {item.gst_inclusive && taxRate > 0 && <div className="text-xs text-gray-400">{text.t('page.incl')}</div>}
                         </td>
                       )}
-                      <td className="px-4 py-3 text-end text-gray-800 font-semibold">{money(lineTotal)}</td>
+                      <td className="px-4 py-3 text-end text-gray-800 font-semibold">
+                        {money(lineTotal)}
+                        {gst && taxRate > 0 && <div className="text-xs text-gray-400 font-normal">{text.t('page.inclGst')}</div>}
+                      </td>
                     </tr>
                   )
                 })}
@@ -198,13 +190,12 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                 <span className="text-gray-700 font-medium">{money(subtotal)}</span>
               </div>
               {/* A line's tax rate is kept outside India too, where it is plain tax: its rows keep the total adding up. */}
-              {hasGst &&
-                Object.entries(gstLines).map(([rate, { gst: tax }]) => (
-                  <div key={rate} className="flex justify-between px-4 py-2 text-gray-500">
-                    <span>{gst ? `GST @ ${rate}%` : text.t('page.taxAt', { rate })}</span>
-                    <span>{money(tax)}</span>
-                  </div>
-                ))}
+              {Object.entries(taxByRate).map(([rate, tax]) => (
+                <div key={rate} className="flex justify-between px-4 py-2 text-gray-500">
+                  <span>{gst ? `GST @ ${rate}%` : text.t('page.taxAt', { rate })}</span>
+                  <span>{money(tax)}</span>
+                </div>
+              ))}
               <div className="flex justify-between px-4 py-3 bg-[#1a3a4a] text-white font-bold">
                 <span>{text.t('page.total')}</span>
                 <span>{money(total)}</span>

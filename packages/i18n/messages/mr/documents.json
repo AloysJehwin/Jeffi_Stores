@@ -86,7 +86,8 @@
       "bankTransfer": "बँक ट्रान्सफर",
       "cheque": "चेक",
       "credit": "उधारी"
-    }
+    },
+    "codFee": "COD हाताळणी शुल्क"
   },
   "receipt": {
     "phone": "फोन",
@@ -306,13 +307,13 @@
     "unit": "एकक",
     "units": "एकके",
     "inclGst": "GST सह",
-    "incl": "(समाविष्ट)",
     "subtotalExclGst": "उपएकूण (GST वगळून)",
     "taxAt": "कर @ {rate}%",
     "receiptHistory": "माल प्राप्ती इतिहास",
     "itemNumber": "वस्तू #{number}",
     "footerPurchaseOrder": "हा संगणकाने तयार केलेला खरेदी आदेश आहे. शंकांसाठी {contact} वर संपर्क साधा.",
-    "supplierCode": "पुरवठादार कोड: {code}"
+    "supplierCode": "पुरवठादार कोड: {code}",
+    "codFee": "COD हाताळणी शुल्क"
   },
   "mail": {
     "dear": "प्रिय {name},",

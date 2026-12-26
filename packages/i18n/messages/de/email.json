@@ -285,7 +285,12 @@
     "failedTitle": "Handlung erforderlich &mdash; 10-Minuten-Frist",
     "failedText": "Sie haben ab Aufgabe der Bestellung <strong>10 Minuten</strong> Zeit, die Zahlung abzuschließen. Danach wird die Bestellung automatisch storniert und die Artikel werden in Ihren Warenkorb zurückgelegt.",
     "retry": "Klicken Sie auf die Schaltfläche unten, um die Zahlung jetzt erneut zu versuchen.",
-    "questions": "Wenn Sie Fragen zu dieser Zahlungsaktualisierung haben, kontaktieren Sie uns bitte."
+    "questions": "Wenn Sie Fragen zu dieser Zahlungsaktualisierung haben, kontaktieren Sie uns bitte.",
+    "partialRefund": {
+      "title": "Ein Teil Ihrer Zahlung wurde erstattet",
+      "message": "Wegen der Änderungen an Ihrer Bestellung haben wir einen Teil Ihrer Zahlung erstattet.",
+      "amount": "Erstatteter Betrag"
+    }
   },
   "certificate": {
     "subject": "Rufen Sie Ihr Admin-Zertifikat für {store} ab",
@@ -581,6 +586,13 @@
       "viewReplacement": "Ersatzbestellung ansehen",
       "originalLink": "Ursprüngliche Bestellung ansehen",
       "viewOriginal": "Ursprüngliche Bestellung ansehen"
+    },
+    "reasons": {
+      "defective": "Defektes Produkt",
+      "wrong_item": "Falscher Artikel geliefert",
+      "not_as_described": "Nicht wie beschrieben",
+      "damaged": "Beim Transport beschädigt",
+      "other": "Sonstiges"
     }
   },
   "paymentRetry": {
@@ -768,7 +780,8 @@
       "title": "Steuerrechnung",
       "subject": "Steuerrechnung {number} – {store}",
       "thanks": "Vielen Dank für Ihre Zahlung. Ihre Steuerrechnung für <strong>{store}</strong> finden Sie im Anhang.",
-      "cta": "Rechnung ansehen"
+      "cta": "Rechnung ansehen",
+      "preheaderSiteDesign": "Steuerrechnung {number} für Ihr Website-Design."
     },
     "servicesRequested": {
       "subject": "Wir prüfen Ihre Anfrage für {services}",

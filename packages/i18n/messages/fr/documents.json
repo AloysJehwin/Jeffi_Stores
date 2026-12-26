@@ -80,7 +80,14 @@
     "computerInvoice": "Cette facture a été générée par ordinateur",
     "computerQuote": "Ce devis a été généré par ordinateur",
     "scanVerify": "Scanner et vérifier (NIC)",
-    "payNow": "Payer maintenant"
+    "payNow": "Payer maintenant",
+    "paymentMode": {
+      "cod": "Paiement à la livraison",
+      "bankTransfer": "Virement bancaire",
+      "cheque": "Chèque",
+      "credit": "À crédit"
+    },
+    "codFee": "FRAIS DE PAIEMENT À LA LIVRAISON"
   },
   "receipt": {
     "phone": "Tél.",
@@ -102,6 +109,11 @@
     "notes": "Remarques : {notes}",
     "thanks": "Merci pour votre achat !",
     "computerGenerated": "Ce reçu a été généré par ordinateur.",
+    "mode": {
+      "card": "Carte",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
     "lineGst": "GST {rate}%",
     "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
@@ -295,13 +307,13 @@
     "unit": "unité",
     "units": "unités",
     "inclGst": "GST incl.",
-    "incl": "(incl.)",
     "subtotalExclGst": "Sous-total (hors GST)",
     "taxAt": "Taxe à {rate} %",
     "receiptHistory": "Historique des reçus",
     "itemNumber": "Article n° {number}",
     "footerPurchaseOrder": "Ce bon de commande a été généré automatiquement. Pour toute question, contactez {contact}.",
-    "supplierCode": "Code fournisseur : {code}"
+    "supplierCode": "Code fournisseur : {code}",
+    "codFee": "Frais de paiement à la livraison"
   },
   "mail": {
     "dear": "Bonjour {name},",
@@ -367,5 +379,8 @@
     "net": "Montant net",
     "amount": "Montant de la taxe",
     "including": "{tax} incluse"
+  },
+  "correction": {
+    "correctedOn": "Corrigée le {date}"
   }
 }

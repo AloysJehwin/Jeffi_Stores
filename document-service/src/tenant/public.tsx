@@ -7,6 +7,7 @@ import { localeDir } from '@jeffi/i18n'
 import { docText, documentLocale } from '../lib/doc-text'
 import { getStoreRegion } from '../lib/store-region'
 import { loadInvoice, invoicePdf, loadQuotation, quotationPdf, loadPurchaseOrder, purchaseOrderPdf } from './loaders'
+import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
 import InvoiceView from './views/InvoiceView'
 import QuotationView from './views/QuotationView'
 import PurchaseOrderView from './views/PurchaseOrderView'
@@ -74,7 +75,7 @@ export async function publicRoutes(app: FastifyInstance) {
       // Amounts, days, tax lines and addresses follow the store's region, as its PDFs do.
       const region = await getStoreRegion()
       const el =
-        docApp === 'invoice' ? <InvoiceView order={data.order} items={data.items} settings={data.settings} token={token} text={text} region={region} />
+        docApp === 'invoice' ? <InvoiceView order={data.order} items={withAddonLines(data.items, await loadAddonRows(data.order.id))} settings={data.settings} token={token} text={text} region={region} />
         : docApp === 'quotation' ? <QuotationView qt={data.qt} items={data.items} settings={data.settings} token={token} text={text} region={region} />
         : <PurchaseOrderView po={data.po} items={data.items} settings={data.settings} token={token} grns={data.grns} text={text} region={region} />
       const number = data.order?.invoice_number ?? data.qt?.quote_number ?? data.po?.po_number ?? ''

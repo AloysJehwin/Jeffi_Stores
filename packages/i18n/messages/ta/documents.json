@@ -86,7 +86,8 @@
       "bankTransfer": "வங்கிப் பரிமாற்றம்",
       "cheque": "காசோலை",
       "credit": "கடன்"
-    }
+    },
+    "codFee": "COD கையாளுதல் கட்டணம்"
   },
   "receipt": {
     "phone": "தொ.பே",
@@ -306,13 +307,13 @@
     "unit": "அலகு",
     "units": "அலகுகள்",
     "inclGst": "GST உட்பட",
-    "incl": "(உட்பட)",
     "subtotalExclGst": "கூட்டுத்தொகை (GST நீங்கலாக)",
     "taxAt": "வரி @ {rate}%",
     "receiptHistory": "சரக்கு பெறுதல் வரலாறு",
     "itemNumber": "பொருள் #{number}",
     "footerPurchaseOrder": "இது கணினியில் உருவாக்கப்பட்ட கொள்முதல் ஆணை. கேள்விகளுக்கு {contact}-ஐத் தொடர்பு கொள்ளவும்.",
-    "supplierCode": "வழங்குநர் குறியீடு: {code}"
+    "supplierCode": "வழங்குநர் குறியீடு: {code}",
+    "codFee": "COD கையாளுதல் கட்டணம்"
   },
   "mail": {
     "dear": "அன்புள்ள {name},",

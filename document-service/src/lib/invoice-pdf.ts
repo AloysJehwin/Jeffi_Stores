@@ -99,6 +99,7 @@ export interface InvoiceOrder extends LocaleFields {
   discount_amount: number
   business_discount_amount?: number
   shipping_amount: number
+  cod_fee_amount?: number
   taxable_amount: number
   cgst_amount: number
   sgst_amount: number
@@ -703,6 +704,7 @@ export async function generateInvoicePDF(
 
     // Without GST the lines and the taxable value are already net of the business discount: no row takes it off again.
     const bizDiscountRow = plain ? 0 : order.business_discount_amount || 0
+    const codFee = order.cod_fee_amount || 0
     const roundOff =
       order.total_amount -
       (summaryTaxable +
@@ -710,7 +712,8 @@ export async function generateInvoicePDF(
         order.sgst_amount +
         order.igst_amount +
         (tax?.added ?? 0) +
-        (order.shipping_amount || 0) -
+        (order.shipping_amount || 0) +
+        codFee -
         (order.discount_amount || 0) -
         bizDiscountRow)
     if (order.discount_amount > 0) {
@@ -754,6 +757,20 @@ export async function generateInvoicePDF(
         .font(F)
         .fontSize(7)
         .text(fmt(order.shipping_amount), amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
+      y += rowH
+    }
+
+    if (codFee > 0) {
+      checkPageBreak(rowH)
+      drawHLine(doc, LM, R, y)
+      doc
+        .font(FBI)
+        .fontSize(8)
+        .text(t('tally.codFee'), descLabelX, y + 2, { width: itemCols[1].w - 12 })
+      doc
+        .font(F)
+        .fontSize(7)
+        .text(fmt(codFee), amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
       y += rowH
     }
 

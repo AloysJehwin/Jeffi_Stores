@@ -86,7 +86,8 @@
       "bankTransfer": "ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ",
       "cheque": "ಚೆಕ್",
       "credit": "ಸಾಲ"
-    }
+    },
+    "codFee": "COD ನಿರ್ವಹಣಾ ಶುಲ್ಕ"
   },
   "receipt": {
     "phone": "ಫೋನ್",
@@ -306,13 +307,13 @@
     "unit": "ಘಟಕ",
     "units": "ಘಟಕಗಳು",
     "inclGst": "GST ಸೇರಿ",
-    "incl": "(ಸೇರಿ)",
     "subtotalExclGst": "ಉಪಮೊತ್ತ (GST ಹೊರತುಪಡಿಸಿ)",
     "taxAt": "ತೆರಿಗೆ @ {rate}%",
     "receiptHistory": "ಸರಕು ಸ್ವೀಕೃತಿ ಇತಿಹಾಸ",
     "itemNumber": "ವಸ್ತು #{number}",
     "footerPurchaseOrder": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಖರೀದಿ ಆದೇಶ. ಪ್ರಶ್ನೆಗಳಿಗೆ {contact} ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",
-    "supplierCode": "ಪೂರೈಕೆದಾರರ ಕೋಡ್: {code}"
+    "supplierCode": "ಪೂರೈಕೆದಾರರ ಕೋಡ್: {code}",
+    "codFee": "COD ನಿರ್ವಹಣಾ ಶುಲ್ಕ"
   },
   "mail": {
     "dear": "ಆತ್ಮೀಯ {name},",

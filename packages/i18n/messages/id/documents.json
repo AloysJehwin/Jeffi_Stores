@@ -80,7 +80,14 @@
     "computerInvoice": "Faktur ini dibuat oleh komputer",
     "computerQuote": "Penawaran harga ini dibuat oleh komputer",
     "scanVerify": "Pindai & Verifikasi (NIC)",
-    "payNow": "Bayar Sekarang"
+    "payNow": "Bayar Sekarang",
+    "paymentMode": {
+      "cod": "Bayar di Tempat",
+      "bankTransfer": "Transfer Bank",
+      "cheque": "Cek",
+      "credit": "Kredit"
+    },
+    "codFee": "BIAYA PENANGANAN COD"
   },
   "receipt": {
     "phone": "Telp",
@@ -102,6 +109,11 @@
     "notes": "Catatan: {notes}",
     "thanks": "Terima kasih atas pembelian Anda!",
     "computerGenerated": "Bukti pembayaran ini dibuat oleh komputer.",
+    "mode": {
+      "card": "Kartu",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
     "lineGst": "GST {rate}%",
     "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
@@ -295,13 +307,13 @@
     "unit": "satuan",
     "units": "satuan",
     "inclGst": "termasuk GST",
-    "incl": "(termasuk)",
     "subtotalExclGst": "Subtotal (tidak termasuk GST)",
     "taxAt": "Pajak @ {rate}%",
     "receiptHistory": "Riwayat Bukti Pembayaran",
     "itemNumber": "Barang #{number}",
     "footerPurchaseOrder": "Ini adalah pesanan pembelian yang dibuat oleh komputer. Untuk pertanyaan, hubungi {contact}.",
-    "supplierCode": "Kode pemasok: {code}"
+    "supplierCode": "Kode pemasok: {code}",
+    "codFee": "Biaya penanganan COD"
   },
   "mail": {
     "dear": "Yth. {name},",
@@ -367,5 +379,8 @@
     "net": "Jumlah bersih",
     "amount": "Jumlah pajak",
     "including": "Termasuk {tax}"
+  },
+  "correction": {
+    "correctedOn": "Diperbaiki pada {date}"
   }
 }

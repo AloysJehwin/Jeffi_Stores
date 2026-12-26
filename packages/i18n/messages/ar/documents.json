@@ -80,7 +80,14 @@
     "computerInvoice": "هذه فاتورة صادرة إلكترونيًا",
     "computerQuote": "هذا عرض سعر صادر إلكترونيًا",
     "scanVerify": "امسح الرمز وتحقق (NIC)",
-    "payNow": "ادفع الآن"
+    "payNow": "ادفع الآن",
+    "paymentMode": {
+      "cod": "الدفع عند الاستلام",
+      "bankTransfer": "تحويل بنكي",
+      "cheque": "شيك",
+      "credit": "بالأجل"
+    },
+    "codFee": "رسوم الدفع عند الاستلام"
   },
   "receipt": {
     "phone": "هاتف",
@@ -102,6 +109,11 @@
     "notes": "ملاحظات: {notes}",
     "thanks": "شكرًا لك على الشراء!",
     "computerGenerated": "هذا إيصال صادر إلكترونيًا.",
+    "mode": {
+      "card": "البطاقة",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
     "lineGst": "GST {rate}%",
     "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
@@ -295,13 +307,13 @@
     "unit": "وحدة",
     "units": "وحدات",
     "inclGst": "شامل GST",
-    "incl": "(شامل)",
     "subtotalExclGst": "المجموع الفرعي (غير شامل GST)",
     "taxAt": "الضريبة بنسبة {rate}%",
     "receiptHistory": "سجل الإيصالات",
     "itemNumber": "العنصر رقم {number}",
     "footerPurchaseOrder": "هذا أمر شراء صادر إلكترونيًا. للاستفسارات، تواصل مع {contact}.",
-    "supplierCode": "رمز المورّد: {code}"
+    "supplierCode": "رمز المورّد: {code}",
+    "codFee": "رسوم الدفع عند الاستلام"
   },
   "mail": {
     "dear": "عزيزي {name}،",
@@ -367,5 +379,8 @@
     "net": "المبلغ الصافي",
     "amount": "مبلغ الضريبة",
     "including": "شاملًا {tax}"
+  },
+  "correction": {
+    "correctedOn": "تم التصحيح في {date}"
   }
 }

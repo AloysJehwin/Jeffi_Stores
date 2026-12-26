@@ -285,7 +285,12 @@
     "failedTitle": "Acción necesaria &mdash; plazo de 10 minutos",
     "failedText": "Tienes <strong>10 minutos</strong> desde que se realizó el pedido para completar el pago. Pasado ese tiempo, el pedido se cancelará automáticamente y los artículos volverán a tu carrito.",
     "retry": "Haz clic en el botón de abajo para volver a intentar el pago ahora.",
-    "questions": "Si tienes alguna pregunta sobre esta actualización del pago, ponte en contacto con nosotros."
+    "questions": "Si tienes alguna pregunta sobre esta actualización del pago, ponte en contacto con nosotros.",
+    "partialRefund": {
+      "title": "Se ha reembolsado parte de tu pago",
+      "message": "Hemos reembolsado parte de tu pago por los cambios en tu pedido.",
+      "amount": "Importe reembolsado"
+    }
   },
   "certificate": {
     "subject": "Accede a tu certificado de administrador de {store}",
@@ -581,6 +586,13 @@
       "viewReplacement": "Ver pedido de reemplazo",
       "originalLink": "Ver el pedido original",
       "viewOriginal": "Ver pedido original"
+    },
+    "reasons": {
+      "defective": "Producto defectuoso",
+      "wrong_item": "Se envió un artículo equivocado",
+      "not_as_described": "No es como se describe",
+      "damaged": "Dañado durante el transporte",
+      "other": "Otros"
     }
   },
   "paymentRetry": {
@@ -768,7 +780,8 @@
       "title": "Factura con impuestos",
       "subject": "Factura con impuestos {number} — {store}",
       "thanks": "Gracias por tu pago. Adjuntamos tu factura con impuestos de <strong>{store}</strong>.",
-      "cta": "Ver factura"
+      "cta": "Ver factura",
+      "preheaderSiteDesign": "Factura con impuestos {number} por el diseño de tu sitio."
     },
     "servicesRequested": {
       "subject": "Estamos revisando tu solicitud de {services}",

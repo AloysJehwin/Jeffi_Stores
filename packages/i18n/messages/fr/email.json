@@ -285,7 +285,12 @@
     "failedTitle": "Action requise &mdash; Délai de 10 minutes",
     "failedText": "Vous disposez de <strong>10 minutes</strong> à compter de la passation de la commande pour effectuer le paiement. Passé ce délai, la commande sera automatiquement annulée et les articles seront remis dans votre panier.",
     "retry": "Cliquez sur le bouton ci-dessous pour réessayer le paiement dès maintenant.",
-    "questions": "Si vous avez des questions concernant cette mise à jour de paiement, veuillez nous contacter."
+    "questions": "Si vous avez des questions concernant cette mise à jour de paiement, veuillez nous contacter.",
+    "partialRefund": {
+      "title": "Une partie de votre paiement a été remboursée",
+      "message": "Nous avons remboursé une partie de votre paiement à la suite des modifications de votre commande.",
+      "amount": "Montant remboursé"
+    }
   },
   "certificate": {
     "subject": "Accédez à votre certificat d'administrateur pour {store}",
@@ -581,6 +586,13 @@
       "viewReplacement": "Voir la commande de remplacement",
       "originalLink": "Voir la commande d'origine",
       "viewOriginal": "Voir la commande d'origine"
+    },
+    "reasons": {
+      "defective": "Produit défectueux",
+      "wrong_item": "Mauvais article envoyé",
+      "not_as_described": "Non conforme à la description",
+      "damaged": "Endommagé pendant la livraison",
+      "other": "Autre"
     }
   },
   "paymentRetry": {
@@ -768,7 +780,8 @@
       "title": "Facture avec taxe",
       "subject": "Facture avec taxe {number} — {store}",
       "thanks": "Merci pour votre paiement. Votre facture avec taxe pour <strong>{store}</strong> est jointe.",
-      "cta": "Voir la facture"
+      "cta": "Voir la facture",
+      "preheaderSiteDesign": "Facture avec taxe {number} pour la conception de votre site."
     },
     "servicesRequested": {
       "subject": "Nous examinons votre demande de {services}",

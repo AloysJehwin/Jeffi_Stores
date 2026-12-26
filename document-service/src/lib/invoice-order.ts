@@ -19,6 +19,7 @@ export const invoiceOrderOf = (o: any): InvoiceOrder => ({
   discount_amount: num(o.discount_amount),
   business_discount_amount: num(o.business_discount_amount),
   shipping_amount: num(o.shipping_amount),
+  cod_fee_amount: num(o.cod_fee_amount),
   taxable_amount: num(o.taxable_amount),
   cgst_amount: num(o.cgst_amount),
   sgst_amount: num(o.sgst_amount),

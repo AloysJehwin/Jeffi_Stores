@@ -80,7 +80,14 @@
     "computerInvoice": "Esta é uma fatura gerada por computador",
     "computerQuote": "Este é um orçamento gerado por computador",
     "scanVerify": "Escanear e verificar (NIC)",
-    "payNow": "Pagar agora"
+    "payNow": "Pagar agora",
+    "paymentMode": {
+      "cod": "Pagamento na entrega",
+      "bankTransfer": "Transferência bancária",
+      "cheque": "Cheque",
+      "credit": "A prazo"
+    },
+    "codFee": "TAXA DE PAGAMENTO NA ENTREGA"
   },
   "receipt": {
     "phone": "Tel.",
@@ -102,6 +109,11 @@
     "notes": "Observações: {notes}",
     "thanks": "Obrigado pela sua compra!",
     "computerGenerated": "Este é um recibo gerado por computador.",
+    "mode": {
+      "card": "Cartão",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
     "lineGst": "GST {rate}%",
     "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
@@ -295,13 +307,13 @@
     "unit": "unidade",
     "units": "unidades",
     "inclGst": "incl. GST",
-    "incl": "(incl.)",
     "subtotalExclGst": "Subtotal (sem GST)",
     "taxAt": "Imposto de {rate}%",
     "receiptHistory": "Histórico de recibos",
     "itemNumber": "Item nº {number}",
     "footerPurchaseOrder": "Este é um pedido de compra gerado por computador. Em caso de dúvidas, entre em contato com {contact}.",
-    "supplierCode": "Código do fornecedor: {code}"
+    "supplierCode": "Código do fornecedor: {code}",
+    "codFee": "Taxa de pagamento na entrega"
   },
   "mail": {
     "dear": "Prezado(a) {name},",
@@ -367,5 +379,8 @@
     "net": "Valor líquido",
     "amount": "Valor do imposto",
     "including": "Inclui {tax}"
+  },
+  "correction": {
+    "correctedOn": "Corrigida em {date}"
   }
 }

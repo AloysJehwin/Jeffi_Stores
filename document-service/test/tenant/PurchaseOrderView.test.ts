@@ -26,7 +26,7 @@ describe('PurchaseOrderView', () => {
       {
         product_name: 'Steel', variant_name: 'Grade A', sku: 'STL-A', quantity: 100,
         purchase_unit_factor: 10, purchase_unit: 'box', base_unit: 'kg',
-        sell_unit_factor: 1, sell_unit: 'kg', unit_cost: 10, total_cost: 1000, tax_rate: 18, gst_inclusive: false,
+        sell_unit_factor: 1, sell_unit: 'kg', unit_cost: 10, total_cost: 1180, tax_rate: 18, gst_inclusive: false,
       },
     ]
     const html = render(po, items)
@@ -39,7 +39,8 @@ describe('PurchaseOrderView', () => {
     expect(html).toContain('Steel / Grade A') // variant label
     expect(html).toContain('STL-A')
     expect(html).toContain('GST @ 18%')
-    expect(html).toContain(`₹${inr(180)}`) // exclusive gst = 1000*0.18
+    // The saved line total holds the tax (po/list.ts): 1180 - 1180/1.18, not 1180*0.18.
+    expect(html).toContain(`<span>₹${inr(180)}</span>`)
     expect(html).toContain(`₹${inr(1000)}`) // subtotal
     expect(html).toContain(`₹${inr(1180)}`) // total
     expect(html).toContain('Notes')
@@ -50,18 +51,19 @@ describe('PurchaseOrderView', () => {
     expect(html).not.toContain('Receipt History')
   })
 
-  it('gst_inclusive item computes taxable from gross and shows incl. labels', () => {
+  it('a line typed with GST: its unit cost stands without, and its amount says it holds it', () => {
     const po = { po_number: 'PO/2', order_date: '2026-02-01', status: 'draft', supplier_name: 'Inc Co' }
     const items = [
       {
-        product_name: 'Plain', quantity: 10, unit_cost: 11.8, total_cost: 118,
+        product_name: 'Plain', quantity: 10, unit_cost: 10, total_cost: 118,
         tax_rate: 18, gst_inclusive: true, base_unit: 'unit', purchase_unit_factor: 1,
       },
     ]
     const html = render(po, items)
     expect(html).toContain('Draft')
-    expect(html).toContain('incl. GST')
-    expect(html).toContain('(incl.)')
+    expect(html).toContain(`₹${inr(10)}</td>`)
+    expect(html).toMatch(/₹118\.00<div[^>]*>incl\. GST</)
+    expect(html.match(/incl\. GST/g)).toHaveLength(1)
     expect(html).toContain('GST @ 18%')
     // inclusive gst = 118 - 118/1.18 = 18
     expect(html).toContain(`₹${inr(18)}`)
@@ -85,7 +87,7 @@ describe('PurchaseOrderView', () => {
   it('renders Receipt History when grns present, matching line items and cost/pu', () => {
     const po = { po_number: 'PO/4', order_date: '2026-04-01', status: 'sent', supplier_name: 'Sup', subtotal: 100, total_amount: 118 }
     const items = [
-      { id: 7, product_name: 'Bolt', variant_name: 'M8', quantity: 50, unit_cost: 2, total_cost: 100, tax_rate: 18, gst_inclusive: false, purchase_unit: 'box', purchase_unit_factor: 10, base_unit: 'pc' },
+      { id: 7, product_name: 'Bolt', variant_name: 'M8', quantity: 50, unit_cost: 2, total_cost: 118, tax_rate: 18, gst_inclusive: false, purchase_unit: 'box', purchase_unit_factor: 10, base_unit: 'pc' },
     ]
     const grns = [
       {

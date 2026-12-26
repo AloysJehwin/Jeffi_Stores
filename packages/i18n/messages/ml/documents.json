@@ -86,7 +86,8 @@
       "bankTransfer": "ബാങ്ക് ട്രാൻസ്ഫർ",
       "cheque": "ചെക്ക്",
       "credit": "കടം"
-    }
+    },
+    "codFee": "COD ഹാൻഡ്‌ലിംഗ് ഫീസ്"
   },
   "receipt": {
     "phone": "ഫോൺ",
@@ -306,13 +307,13 @@
     "unit": "യൂണിറ്റ്",
     "units": "യൂണിറ്റുകൾ",
     "inclGst": "GST ഉൾപ്പെടെ",
-    "incl": "(ഉൾപ്പെടെ)",
     "subtotalExclGst": "ഉപമൊത്തം (GST കൂടാതെ)",
     "taxAt": "നികുതി @ {rate}%",
     "receiptHistory": "ചരക്ക് സ്വീകരണ ചരിത്രം",
     "itemNumber": "ഇനം #{number}",
     "footerPurchaseOrder": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ പർച്ചേസ് ഓർഡറാണ്. സംശയങ്ങൾക്ക് {contact}-ൽ ബന്ധപ്പെടുക.",
-    "supplierCode": "വിതരണക്കാരന്റെ കോഡ്: {code}"
+    "supplierCode": "വിതരണക്കാരന്റെ കോഡ്: {code}",
+    "codFee": "COD ഹാൻഡ്‌ലിംഗ് ഫീസ്"
   },
   "mail": {
     "dear": "പ്രിയ {name},",
