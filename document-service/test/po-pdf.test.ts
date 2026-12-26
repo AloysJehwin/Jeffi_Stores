@@ -173,6 +173,30 @@ describe('po-pdf', () => {
       expect(india).not.toContain('Jeffi Stores Pvt Ltd')
     })
 
+    it('prints the pieces, the packs and the HSN of a line, and the tax between the lines and the total', async () => {
+      const lines: POItem[] = [
+        { product_name: 'Pencil', quantity: 100, unit_cost: 10, total_cost: 1180, tax_rate: 18, hsn_code: '9609', supplier_sku: 'P-1', base_unit: 'box', base_unit_factor: 10, base_unit_dimension: 'count', purchase_unit: 'carton', purchase_unit_factor: 50 },
+        { product_name: 'Mug — Blue', variant_name: 'Blue', quantity: 10, unit_cost: 100, total_cost: 1120, tax_rate: 12, hsn_code: null },
+      ]
+      const order = { ...mockPO, subtotal: 2000, total_amount: 2300 }
+      const paper = async (business: POBusinessSettings) => {
+        vi.mocked(PDFDocument).mockClear()
+        await generatePurchaseOrderPDF(order, lines, business)
+        return printed()
+      }
+      // The supplier stands in Maharashtra (27), the store in Chhattisgarh (22).
+      const igst = await paper(mockBusiness)
+      expect(igst).toEqual(expect.arrayContaining(['100 pcs', '2 carton (1 carton = 50 pcs)  |  HSN 9609  |  Supplier code: P-1', 'Mug — Blue', '10 pcs', '18%', '12%']))
+      expect(igst.slice(igst.indexOf('Subtotal (excl. GST)'))).toEqual(expect.arrayContaining(['Rs. 2,000.00', 'IGST @ 12%', 'Rs. 120.00', 'IGST @ 18%', 'Rs. 180.00', 'Total', 'Rs. 2,300.00']))
+      expect(igst).not.toContain('Round off')
+      const split = await paper({ ...mockBusiness, gstin: '', stateCode: '27' })
+      expect(split).toEqual(expect.arrayContaining(['CGST @ 6%', 'SGST @ 6%', 'Rs. 60.00', 'CGST @ 9%', 'SGST @ 9%', 'Rs. 90.00']))
+      // Abroad an order carries no tax: no GST column, no HSN, no subtotal.
+      vi.mocked(PDFDocument).mockClear()
+      await generatePurchaseOrderPDF({ ...mockPO, currency: 'EUR' }, mockItems.map(i => ({ ...i, hsn_code: '7318' })), { ...mockBusiness, region: DE })
+      expect(has(printed(), /GST|HSN|Subtotal|%/)).toBe(false)
+    })
+
     it("prints the supplier's GSTIN below an address of several lines", async () => {
       await generatePurchaseOrderPDF({ ...mockPO, supplier_address: '12 Market Road\nChennai\nTamil Nadu 600001', supplier_gstin: '33ABCDE1234F1Z5' }, mockItems, mockBusiness)
       const calls = (vi.mocked(PDFDocument).mock.results.at(-1)!.value as any).text.mock.calls as any[][]

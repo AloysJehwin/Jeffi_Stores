@@ -6,6 +6,7 @@ import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { sendPurchaseOrderEmail } from '../../lib/mail'
 import { mailOutcome } from '../../lib/mail-outcome'
+import { purchaseOrderLines } from '../../lib/po-lines'
 import { parseBody } from '../../lib/validate'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { announceLock, assertHolder, canDiscard, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
@@ -153,16 +154,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
            WHERE po.id = $1`,
           [id]
         )
-        const poItems = await queryMany<any>(
-          `SELECT poi.quantity, poi.unit_cost, poi.supplier_sku,
-                  COALESCE(poi.product_name, p.name) AS product_name,
-                  pv.variant_name
-           FROM purchase_order_items poi
-           LEFT JOIN products p ON p.id = poi.product_id
-           LEFT JOIN product_variants pv ON pv.id = poi.variant_id
-           WHERE poi.po_id = $1`,
-          [id]
-        )
+        const poItems = await purchaseOrderLines(id)
         if (po?.supplier_email) {
           mail = await mailOutcome(async () =>
             sendPurchaseOrderEmail(
@@ -171,13 +163,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
               po.supplier_name,
               po.po_number,
               parseFloat(po.total_amount),
-              (poItems || []).map((it: any) => ({
-                product_name: it.product_name,
-                variant_name: it.variant_name,
-                quantity: parseFloat(it.quantity),
-                unit_cost: parseFloat(it.unit_cost),
-                supplier_sku: it.supplier_sku || null,
-              })),
+              (poItems || []).map((it: any) => ({ ...it, quantity: parseFloat(it.quantity), unit_cost: parseFloat(it.unit_cost) })),
               po.view_token ? await documentUrl('purchaseorder', po.view_token) : undefined
             )
           )

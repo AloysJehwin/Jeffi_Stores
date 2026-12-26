@@ -304,8 +304,6 @@
     "purchaseQty": "Purchase Qty",
     "sellingUnits": "Selling Units",
     "unitCost": "Unit Cost",
-    "unit": "unit",
-    "units": "units",
     "inclGst": "incl. GST",
     "subtotalExclGst": "Subtotal (excl. GST)",
     "taxAt": "Tax @ {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "Item #{number}",
     "footerPurchaseOrder": "This is a computer-generated purchase order. For queries contact {contact}.",
     "supplierCode": "Supplier code: {code}",
-    "codFee": "COD handling fee"
+    "codFee": "COD handling fee",
+    "pieces": "pcs"
   },
   "mail": {
     "dear": "Dear {name},",

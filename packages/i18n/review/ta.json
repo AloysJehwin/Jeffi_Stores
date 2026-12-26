@@ -34745,9 +34745,7 @@
   "documents.page.toConsignee": "claude (session translation)",
   "documents.page.total": "claude (session translation)",
   "documents.page.tracking": "claude (session translation)",
-  "documents.page.unit": "claude (session translation)",
   "documents.page.unitCost": "claude (session translation)",
-  "documents.page.units": "claude (session translation)",
   "documents.page.validUntil": "claude (session translation)",
   "documents.platform.invoiceNote": "claude (session translation)",
   "documents.po.amount": "claude (session translation)",
@@ -43565,5 +43563,6 @@
   "email.orderStatus.trackingNumber": "claude (session translation)",
   "admin.commerce.invoices.detail.draftTitle": "claude (session translation)",
   "admin.commerce.invoices.detail.amends": "claude (session translation)",
-  "admin.commerce.purchaseOrders.form.optionMissing": "claude (session translation)"
+  "admin.commerce.purchaseOrders.form.optionMissing": "claude (session translation)",
+  "documents.page.pieces": "claude (session translation)"
 }

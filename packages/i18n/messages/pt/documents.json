@@ -304,8 +304,6 @@
     "purchaseQty": "Qtd. de compra",
     "sellingUnits": "Unidades de venda",
     "unitCost": "Custo unitário",
-    "unit": "unidade",
-    "units": "unidades",
     "inclGst": "incl. GST",
     "subtotalExclGst": "Subtotal (sem GST)",
     "taxAt": "Imposto de {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "Item nº {number}",
     "footerPurchaseOrder": "Este é um pedido de compra gerado por computador. Em caso de dúvidas, entre em contato com {contact}.",
     "supplierCode": "Código do fornecedor: {code}",
-    "codFee": "Taxa de pagamento na entrega"
+    "codFee": "Taxa de pagamento na entrega",
+    "pieces": "unidades"
   },
   "mail": {
     "dear": "Prezado(a) {name},",

@@ -7,15 +7,14 @@ import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptOrder, ty
 import { generateQuotationPDF, type QuotationBusiness } from '../lib/quotation-pdf'
 import { quotationPaperLine } from '../lib/quotation-line'
 import { generatePurchaseOrderPDF, type POItem, type POBusinessSettings } from '../lib/po-pdf'
+import { purchaseOrderLines } from '../lib/po-lines'
 import { localeColumns, QUOTATION_RECIPIENT } from '../lib/doc-text'
 import { getStoreRegion } from '../lib/store-region'
 import { inDocumentLanguage } from '../lib/item-names'
 import { loadAddonRows, withAddonLines } from '../lib/invoice-addons'
 import { gatewayMethodName, invoiceDispatch, manualMethodName } from '../lib/invoice-dispatch'
 import { businessBuyer } from '../lib/business-buyer'
-import { lineUnitJoinSql } from '../lib/selling-unit'
 import { correctedAtSql } from '../lib/invoice-correction'
-import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 
 export async function businessSettings(): Promise<Record<string, string>> {
   const rows = await queryMany<{ key: string; value: string }>(`SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%'`)
@@ -109,22 +108,7 @@ export async function loadPurchaseOrder(token: string) {
     [token]
   )
   if (!po) return null
-  const items = await queryMany<any>(
-    `SELECT poi.id, poi.quantity, poi.unit_cost, poi.total_cost, poi.tax_rate, poi.gst_inclusive, poi.line_total_incl_gst, poi.purchase_unit,
-            poi.purchase_unit_factor, poi.sku, poi.supplier_sku, poi.quantity_received, COALESCE(poi.product_name, p.name) AS product_name, pv.variant_name,
-            pu_base.unit AS base_unit, pu_sell.unit AS sell_unit, pu_sell.factor AS sell_unit_factor, pu_sell.display_label AS sell_unit_label
-     FROM purchase_order_items poi
-     LEFT JOIN products p ON p.id = poi.product_id
-     LEFT JOIN product_variants pv ON pv.id = poi.variant_id
-     ${lineUnitJoinSql('pu_base', 'poi', [])}
-     -- the purchase default within the line's set in force
-     LEFT JOIN LATERAL (
-       SELECT pu.* FROM product_units pu
-        WHERE ${unitScopeSql('pu', 'poi.product_id', 'poi.variant_id', 'poi.sub_variant_id')} AND pu.is_purchase_default = true
-        ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) pu_sell ON TRUE
-     WHERE poi.po_id = $1`,
-    [po.id]
-  )
+  const items = await purchaseOrderLines(po.id)
   const grns = await queryMany<any>(
     `SELECT g.id, g.grn_number, g.received_date, g.notes,
             json_agg(json_build_object('po_item_id', gi.po_item_id, 'quantity_received', gi.quantity_received, 'unit_cost', gi.unit_cost,
@@ -137,7 +121,7 @@ export async function loadPurchaseOrder(token: string) {
 }
 
 export async function purchaseOrderPdf({ po, items, settings: s }: NonNullable<Awaited<ReturnType<typeof loadPurchaseOrder>>>) {
-  const business: POBusinessSettings = { legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '', email: s.business_email || '', gstin: s.business_gstin || '' }
-  const poItems: POItem[] = items.map((i: any) => ({ product_name: i.product_name, variant_name: i.variant_name || null, quantity: Number(i.quantity), unit_cost: Number(i.unit_cost), supplier_sku: i.supplier_sku || null }))
+  const business: POBusinessSettings = { legalName: s.business_legal_name || '', tradeName: s.business_trade_name || '', address: s.business_address || '', phone: s.business_phone || '', email: s.business_email || '', gstin: s.business_gstin || '', stateCode: s.business_state_code || '' }
+  const poItems: POItem[] = items.map((i: any) => ({ ...i, quantity: Number(i.quantity), unit_cost: Number(i.unit_cost) }))
   return { buffer: await generatePurchaseOrderPDF(po, poItems, { ...business, region: await getStoreRegion() }), filename: `po-${po.po_number.replace(/\//g, '-')}.pdf` }
 }

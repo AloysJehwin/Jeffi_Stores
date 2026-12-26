@@ -3,14 +3,15 @@ import { fmtQty } from './number-display'
 import { addressLine, amountFormat, chargesGst, columnDay, companyBehind, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
+import { poInterState, poLineName, poLineNet, poLineUnits, poPackNote, poTotals, type PoAmounts, type PoNames, type PoUnits } from './po-paper'
 import PDFDocument from 'pdfkit'
 
-export interface POItem {
+export interface POItem extends PoNames, PoUnits, PoAmounts {
   product_name: string
-  variant_name?: string | null
   quantity: number
   unit_cost: number
   supplier_sku?: string | null
+  hsn_code?: string | null
 }
 
 export interface POBusinessSettings {
@@ -20,6 +21,8 @@ export interface POBusinessSettings {
   phone: string
   email: string
   gstin: string
+  /** The store's GST state code, read when it has no GSTIN. */
+  stateCode?: string
   /** The store's country, currency, zone and tax regime; India's when unset. */
   region?: DocumentRegion
 }
@@ -30,6 +33,7 @@ export async function generatePurchaseOrderPDF(
     order_date: string
     expected_date?: string | null
     notes?: string | null
+    subtotal?: string | number | null
     total_amount: string | number
     supplier_name: string
     contact_name?: string | null
@@ -111,6 +115,12 @@ export async function generatePurchaseOrderPDF(
     if (po.supplier_address) doc.text(po.supplier_address, 315, 138 + step * 3, { width: 220, ellipsis: true })
     if (taxId) doc.text(taxId, 315, taxIdY)
 
+    // Without a tax its column goes to the names.
+    const taxed = gst && items.some(i => Number(i.tax_rate))
+    const nameW = taxed ? 190 : 225
+    const qtyX = 62 + nameW
+    const right = (width: number) => ({ width, align: 'right' as const })
+
     const tableTop = 230 + grow
     doc.rect(50, tableTop, 495, 20).fill(blue)
     doc
@@ -118,22 +128,26 @@ export async function generatePurchaseOrderPDF(
       .fontSize(9)
       .font('Helvetica-Bold')
       .text(t('po.product'), 60, tableTop + (local ? 4 : 6))
-      .text(t('po.qty'), 330, tableTop + (local ? 4 : 6), { width: 50, align: 'right' })
-      .text(t('po.unitCost'), 385, tableTop + (local ? 4 : 6), { width: 75, align: 'right' })
-      .text(t('po.amount'), 465, tableTop + (local ? 4 : 6), { width: 75, align: 'right' })
+      .text(t('po.qty'), qtyX, tableTop + (local ? 4 : 6), right(62))
+      .text(t('po.unitCost'), qtyX + 64, tableTop + (local ? 4 : 6), right(74))
+      .text(t('po.amount'), 428, tableTop + (local ? 4 : 6), right(112))
+    if (taxed) doc.text('GST', 392, tableTop + (local ? 4 : 6), right(34))
 
     let y = tableTop + 22
-    let totalAmount = 0
 
     for (const item of items) {
-      const lineTotal = item.quantity * item.unit_cost
-      totalAmount += lineTotal
-      const label = item.variant_name ? `${item.product_name} / ${item.variant_name}` : item.product_name
-      // The supplier's own code for the item, on a second line under the name.
-      const code = item.supplier_sku ? t('po.supplierCode', { code: item.supplier_sku }) : ''
-      // A long name takes a second line and pushes the code and the end of the row down.
-      const nameH = Math.max(step, doc.font('Helvetica').fontSize(9).heightOfString(label, { width: 265 }))
-      const rowH = 22 - step + nameH + (code ? step : 0)
+      const label = poLineName(item)
+      const units = poLineUnits(item, t('page.pieces'))
+      // Under the name: the packs it is ordered in, its HSN and the supplier's own code for it.
+      const small = [
+        poPackNote(units, fmtQty),
+        taxed && item.hsn_code && `HSN ${item.hsn_code}`,
+        item.supplier_sku && t('po.supplierCode', { code: item.supplier_sku }),
+      ].filter(Boolean).join('  |  ')
+      // A long name takes a second line and pushes the small one and the end of the row down.
+      const nameH = Math.max(step, doc.font('Helvetica').fontSize(9).heightOfString(label, { width: nameW }))
+      const smallH = small ? Math.max(step, doc.fontSize(8).heightOfString(small, { width: nameW })) : 0
+      const rowH = 22 - step + nameH + smallH
 
       if (y > 720) {
         doc.addPage()
@@ -144,27 +158,12 @@ export async function generatePurchaseOrderPDF(
         .fillColor('#374151')
         .fontSize(9)
         .font('Helvetica')
-        .text(label, 60, y + 6, { width: 265 })
-        .text(fmtQty(item.quantity), 330, y + 6, { width: 50, align: 'right' })
-        .text(
-          money(item.unit_cost),
-          385,
-          y + 6,
-          {
-            width: 75,
-            align: 'right',
-          }
-        )
-        .text(
-          money(lineTotal),
-          465,
-          y + 6,
-          {
-            width: 75,
-            align: 'right',
-          }
-        )
-      if (code) doc.fillColor('#6b7280').fontSize(8).text(code, 60, y + 6 + nameH, { width: 265 })
+        .text(label, 60, y + 6, { width: nameW })
+        .text(`${fmtQty(item.quantity)} ${units.piece}`, qtyX, y + 6, right(62))
+        .text(money(item.unit_cost), qtyX + 64, y + 6, right(74))
+        .text(money(poLineNet(item)), 428, y + 6, right(112))
+      if (taxed) doc.text(Number(item.tax_rate) ? `${Number(item.tax_rate)}%` : '-', 392, y + 6, right(34))
+      if (small) doc.fillColor('#6b7280').fontSize(8).text(small, 60, y + 6 + nameH, { width: nameW })
 
       doc
         .moveTo(50, y + rowH)
@@ -173,7 +172,30 @@ export async function generatePurchaseOrderPDF(
       y += rowH
     }
 
+    const { net, taxes, roundOff, total } = poTotals(po, items, {
+      currency,
+      gst,
+      interState: poInterState(po.supplier_gstin, business),
+      taxAt: rate => t('page.taxAt', { rate }),
+    })
+    const rows: Array<[string, number]> = [
+      [t(gst ? 'page.subtotalExclGst' : 'page.subtotal'), net],
+      ...taxes,
+      ...(roundOff ? [[t('design.roundOff'), roundOff] as [string, number]] : []),
+    ]
     y += 6
+    if (rows.length > 1) {
+      if (y + rows.length * (step + 3) + 24 > 765) {
+        doc.addPage()
+        y = 50
+      }
+      doc.fillColor('#374151').fontSize(9).font('Helvetica')
+      for (const [label, amount] of rows) {
+        doc.text(label, 260, y, right(160)).text(money(amount), 428, y, right(112))
+        y += step + 3
+      }
+      y += 3
+    }
     doc.rect(400, y, 145, 24).fill(blue)
     doc
       .fillColor('white')
@@ -181,13 +203,10 @@ export async function generatePurchaseOrderPDF(
       .font('Helvetica-Bold')
       .text(t('po.total'), 410, y + 7)
       .text(
-        money(Number(po.total_amount)),
+        money(total),
         430,
         y + 7,
-        {
-          width: 105,
-          align: 'right',
-        }
+        right(110)
       )
 
     if (po.notes) {

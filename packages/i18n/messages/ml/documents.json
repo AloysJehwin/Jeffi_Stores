@@ -304,8 +304,6 @@
     "purchaseQty": "വാങ്ങൽ അളവ്",
     "sellingUnits": "വിൽപ്പന യൂണിറ്റുകൾ",
     "unitCost": "യൂണിറ്റ് വില",
-    "unit": "യൂണിറ്റ്",
-    "units": "യൂണിറ്റുകൾ",
     "inclGst": "GST ഉൾപ്പെടെ",
     "subtotalExclGst": "ഉപമൊത്തം (GST കൂടാതെ)",
     "taxAt": "നികുതി @ {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "ഇനം #{number}",
     "footerPurchaseOrder": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ പർച്ചേസ് ഓർഡറാണ്. സംശയങ്ങൾക്ക് {contact}-ൽ ബന്ധപ്പെടുക.",
     "supplierCode": "വിതരണക്കാരന്റെ കോഡ്: {code}",
-    "codFee": "COD ഹാൻഡ്‌ലിംഗ് ഫീസ്"
+    "codFee": "COD ഹാൻഡ്‌ലിംഗ് ഫീസ്",
+    "pieces": "എണ്ണം"
   },
   "mail": {
     "dear": "പ്രിയ {name},",

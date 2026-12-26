@@ -304,8 +304,6 @@
     "purchaseQty": "Qté achetée",
     "sellingUnits": "Unités de vente",
     "unitCost": "Coût unitaire",
-    "unit": "unité",
-    "units": "unités",
     "inclGst": "GST incl.",
     "subtotalExclGst": "Sous-total (hors GST)",
     "taxAt": "Taxe à {rate} %",
@@ -313,7 +311,8 @@
     "itemNumber": "Article n° {number}",
     "footerPurchaseOrder": "Ce bon de commande a été généré automatiquement. Pour toute question, contactez {contact}.",
     "supplierCode": "Code fournisseur : {code}",
-    "codFee": "Frais de paiement à la livraison"
+    "codFee": "Frais de paiement à la livraison",
+    "pieces": "pcs"
   },
   "mail": {
     "dear": "Bonjour {name},",

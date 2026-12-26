@@ -304,8 +304,6 @@
     "purchaseQty": "Jml Pembelian",
     "sellingUnits": "Satuan Jual",
     "unitCost": "Biaya Satuan",
-    "unit": "satuan",
-    "units": "satuan",
     "inclGst": "termasuk GST",
     "subtotalExclGst": "Subtotal (tidak termasuk GST)",
     "taxAt": "Pajak @ {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "Barang #{number}",
     "footerPurchaseOrder": "Ini adalah pesanan pembelian yang dibuat oleh komputer. Untuk pertanyaan, hubungi {contact}.",
     "supplierCode": "Kode pemasok: {code}",
-    "codFee": "Biaya penanganan COD"
+    "codFee": "Biaya penanganan COD",
+    "pieces": "pcs"
   },
   "mail": {
     "dear": "Yth. {name},",

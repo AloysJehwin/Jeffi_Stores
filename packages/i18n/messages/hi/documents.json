@@ -304,8 +304,6 @@
     "purchaseQty": "खरीद मात्रा",
     "sellingUnits": "बिक्री इकाइयाँ",
     "unitCost": "इकाई दर",
-    "unit": "इकाई",
-    "units": "इकाइयाँ",
     "inclGst": "GST सहित",
     "subtotalExclGst": "उप-योग (GST के बिना)",
     "taxAt": "कर @ {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "वस्तु #{number}",
     "footerPurchaseOrder": "यह कंप्यूटर से बना खरीद आदेश है। किसी भी प्रश्न के लिए {contact} से संपर्क करें।",
     "supplierCode": "आपूर्तिकर्ता कोड: {code}",
-    "codFee": "COD हैंडलिंग शुल्क"
+    "codFee": "COD हैंडलिंग शुल्क",
+    "pieces": "पीस"
   },
   "mail": {
     "dear": "प्रिय {name},",

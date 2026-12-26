@@ -25862,9 +25862,7 @@
   "documents.page.toConsignee": "claude-opus-5-5",
   "documents.page.total": "claude-opus-5-5",
   "documents.page.tracking": "claude-opus-5-5",
-  "documents.page.unit": "claude-opus-5-5",
   "documents.page.unitCost": "claude-opus-5-5",
-  "documents.page.units": "claude-opus-5-5",
   "documents.page.validUntil": "claude-opus-5-5",
   "documents.paperTax.amount": "claude-opus-5-5",
   "documents.paperTax.including": "claude-opus-5-5",
@@ -31981,5 +31979,6 @@
   "email.orderStatus.trackingNumber": "claude (session translation)",
   "admin.commerce.invoices.detail.draftTitle": "claude (session translation)",
   "admin.commerce.invoices.detail.amends": "claude (session translation)",
-  "admin.commerce.purchaseOrders.form.optionMissing": "claude (session translation)"
+  "admin.commerce.purchaseOrders.form.optionMissing": "claude (session translation)",
+  "documents.page.pieces": "claude (session translation)"
 }

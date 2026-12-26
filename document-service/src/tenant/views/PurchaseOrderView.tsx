@@ -1,7 +1,7 @@
 import { INDIA_REGION, ltrText } from '@jeffi/i18n'
-import { productLabel as grainLabel } from '../../lib/product-label'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { accountWord, addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { poInterState, poLineName, poLineUnits, poTotals } from '../../lib/po-paper'
 
 interface Props {
   po: any
@@ -30,17 +30,14 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
 
   const tradeName = settings.business_trade_name || settings.business_legal_name || ''
 
-  const subtotal = Number(po.subtotal) || items.reduce((s, i) => s + Number(i.total_cost || 0), 0)
-  const taxAmount = Number(po.tax_amount) || 0
-  const total = Number(po.total_amount) || subtotal + taxAmount
-
-  // The tax by rate. A line's saved total includes it and its unit cost never does, however the price was typed.
-  const taxByRate: Record<string, number> = {}
-  for (const item of items) {
-    const rate = Number(item.tax_rate) || 0
-    const lineTotal = Number(item.total_cost) || 0
-    if (rate) taxByRate[rate] = (taxByRate[rate] ?? 0) + lineTotal - lineTotal / (1 + rate / 100)
-  }
+  // A line's tax rate is kept outside India too, where it is plain tax: its rows keep the total adding up.
+  const { net, taxes, roundOff, total } = poTotals(po, items, {
+    currency,
+    gst,
+    interState: poInterState(po.supplier_gstin, { gstin: settings.business_gstin, stateCode: settings.business_state_code }),
+    taxAt: rate => text.t('page.taxAt', { rate }),
+  })
+  const rows: Array<[string, number]> = roundOff ? [...taxes, [text.t('design.roundOff'), roundOff]] : taxes
 
   return (
     <div className="container mx-auto px-4 py-6 sm:py-8">
@@ -123,22 +120,14 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {items.map((item, i) => {
-                  const label = item.variant_name ? `${item.product_name} / ${item.variant_name}` : item.product_name
-                  // quantity in DB is always base units; purchase_unit_factor = base units per purchase unit
-                  const baseQty = Number(item.quantity)
-                  const purchaseFactor = Number(item.purchase_unit_factor) || 1
-                  const purchaseQty = baseQty / purchaseFactor
-                  const purchaseUnit = item.purchase_unit || item.base_unit || text.t('page.unit')
-                  const sellFactor = Number(item.sell_unit_factor) || 1
-                  const sellUnit = item.sell_unit_label || item.sell_unit || item.base_unit || text.t('page.unit')
-                  const sellingUnits = baseQty / sellFactor
-                  const lineTotal = Number(item.total_cost) || baseQty * Number(item.unit_cost)
+                  const { piece, packed, purchase, selling } = poLineUnits(item, text.t('page.pieces'))
+                  const lineTotal = Number(item.total_cost) || Number(item.quantity) * Number(item.unit_cost)
                   const taxRate = Number(item.tax_rate) || 0
                   return (
                     <tr key={i} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-gray-400 text-xs">{i + 1}</td>
                       <td className="px-4 py-3 text-gray-800 font-medium leading-snug">
-                        {label}
+                        {poLineName(item)}
                         {item.sku && (
                           <div className="text-xs text-gray-400 font-normal mt-0.5">
                             {item.sku}
@@ -150,18 +139,17 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                         )}
                       </td>
                       <td className="px-4 py-3 text-end text-gray-700 font-medium">
-                        {fmt(purchaseQty, purchaseQty % 1 === 0 ? 0 : 3)}
-                        <span className="ms-1 text-gray-400 text-xs">{purchaseUnit}</span>
-                        {purchaseFactor > 1 && (
+                        {fmt(purchase.quantity, purchase.quantity % 1 === 0 ? 0 : 3)}
+                        <span className="ms-1 text-gray-400 text-xs">{purchase.unit}</span>
+                        {packed > 1 && (
                           <div className="text-xs text-gray-400 font-normal">
-                            1 {purchaseUnit} = {fmt(purchaseFactor, purchaseFactor % 1 === 0 ? 0 : 3)}{' '}
-                            {item.base_unit || text.t('page.units')}
+                            1 {purchase.unit} = {fmt(packed, packed % 1 === 0 ? 0 : 3)} {piece}
                           </div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-end text-gray-600">
-                        {fmt(sellingUnits, sellingUnits % 1 === 0 ? 0 : 3)}
-                        <span className="ms-1 text-gray-400 text-xs">{sellUnit}</span>
+                        {fmt(selling.quantity, selling.quantity % 1 === 0 ? 0 : 3)}
+                        <span className="ms-1 text-gray-400 text-xs">{selling.unit}</span>
                       </td>
                       <td className="px-4 py-3 text-end text-gray-600">
                         {money(item.unit_cost)}
@@ -187,13 +175,12 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
             <div className="w-72 text-sm divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden">
               <div className="flex justify-between px-4 py-2.5 bg-gray-50">
                 <span className="text-gray-500">{gst ? text.t('page.subtotalExclGst') : text.t('page.subtotal')}</span>
-                <span className="text-gray-700 font-medium">{money(subtotal)}</span>
+                <span className="text-gray-700 font-medium">{money(net)}</span>
               </div>
-              {/* A line's tax rate is kept outside India too, where it is plain tax: its rows keep the total adding up. */}
-              {Object.entries(taxByRate).map(([rate, tax]) => (
-                <div key={rate} className="flex justify-between px-4 py-2 text-gray-500">
-                  <span>{gst ? `GST @ ${rate}%` : text.t('page.taxAt', { rate })}</span>
-                  <span>{money(tax)}</span>
+              {rows.map(([label, amount]) => (
+                <div key={label} className="flex justify-between px-4 py-2 text-gray-500">
+                  <span>{label}</span>
+                  <span>{money(amount)}</span>
                 </div>
               ))}
               <div className="flex justify-between px-4 py-3 bg-[#1a3a4a] text-white font-bold">
@@ -227,8 +214,9 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                           const factor = Number(gi.purchase_unit_factor) || 1
                           const recvBase = Number(gi.quantity_received) || 0
                           const recvPu = factor > 1 ? Math.round((recvBase / factor) * 1000) / 1000 : recvBase
-                          const puLabel = matchItem?.purchase_unit || matchItem?.base_unit || text.t('page.unit')
-                          const productLabel = matchItem ? grainLabel(matchItem) : text.t('page.itemNumber', { number: idx + 1 })
+                          const pieces = text.t('page.pieces')
+                          const puLabel = matchItem ? poLineUnits(matchItem, pieces).purchase.unit : pieces
+                          const productLabel = matchItem ? poLineName(matchItem) : text.t('page.itemNumber', { number: idx + 1 })
                           const taxRate = Number(gi.tax_rate ?? matchItem?.tax_rate) || 0
                           const costPerPu = gi.unit_cost ? Number(gi.unit_cost) * factor * (1 + taxRate / 100) : null
                           return (

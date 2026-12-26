@@ -304,8 +304,6 @@
     "purchaseQty": "खरेदी नग",
     "sellingUnits": "विक्री एकके",
     "unitCost": "एकक दर",
-    "unit": "एकक",
-    "units": "एकके",
     "inclGst": "GST सह",
     "subtotalExclGst": "उपएकूण (GST वगळून)",
     "taxAt": "कर @ {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "वस्तू #{number}",
     "footerPurchaseOrder": "हा संगणकाने तयार केलेला खरेदी आदेश आहे. शंकांसाठी {contact} वर संपर्क साधा.",
     "supplierCode": "पुरवठादार कोड: {code}",
-    "codFee": "COD हाताळणी शुल्क"
+    "codFee": "COD हाताळणी शुल्क",
+    "pieces": "नग"
   },
   "mail": {
     "dear": "प्रिय {name},",

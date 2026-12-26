@@ -38,9 +38,8 @@ describe('PurchaseOrderView', () => {
     expect(html).toContain('29SUPPL0000S1Z5')
     expect(html).toContain('Steel / Grade A') // variant label
     expect(html).toContain('STL-A')
-    expect(html).toContain('GST @ 18%')
     // The saved line total holds the tax (po/list.ts): 1180 - 1180/1.18, not 1180*0.18.
-    expect(html).toContain(`<span>₹${inr(180)}</span>`)
+    expect(html).toMatch(/CGST @ 9%<\/span><span>₹90\.00<.*SGST @ 9%<\/span><span>₹90\.00</)
     expect(html).toContain(`₹${inr(1000)}`) // subtotal
     expect(html).toContain(`₹${inr(1180)}`) // total
     expect(html).toContain('Notes')
@@ -64,11 +63,54 @@ describe('PurchaseOrderView', () => {
     expect(html).toContain(`₹${inr(10)}</td>`)
     expect(html).toMatch(/₹118\.00<div[^>]*>incl\. GST</)
     expect(html.match(/incl\. GST/g)).toHaveLength(1)
-    expect(html).toContain('GST @ 18%')
-    // inclusive gst = 118 - 118/1.18 = 18
-    expect(html).toContain(`₹${inr(18)}`)
+    // inclusive gst = 118 - 118/1.18 = 18, half and half
+    expect(html).toMatch(/CGST @ 9%<\/span><span>₹9\.00<.*SGST @ 9%<\/span><span>₹9\.00</)
+    expect(html).toMatch(/Total<\/span><span>₹118\.00</)
     // no variant → just product name
     expect(html).toContain('Plain')
+  })
+
+  it('a supplier in another state: IGST by rate, and what rounding leaves, so the rows add up to the total', () => {
+    const po = { po_number: 'PO/8', order_date: '2026-12-26', status: 'sent', supplier_name: 'Sup', supplier_gstin: '33SUPPL0000S1Z5', subtotal: 2355.93, tax_amount: 364.07, total_amount: 2720 }
+    const items = [
+      { product_name: 'Mug', quantity: 10, unit_cost: 100, total_cost: 1120, tax_rate: 12 },
+      { product_name: 'Pencil', quantity: 20, unit_cost: 67.8, total_cost: 1600, tax_rate: 18 },
+    ]
+    const own = { ...baseSettings, business_gstin: '29ABCDE1234F1Z5' }
+    expect(render(po, items, [], own)).toMatch(/₹2,355\.93<.*IGST @ 12%<\/span><span>₹120\.00<.*IGST @ 18%<\/span><span>₹244\.07<.*Total<\/span><span>₹2,720\.00</)
+    expect(render(po, items, [], own)).not.toContain('Round off')
+    expect(render({ ...po, total_amount: 2720.5 }, items, [], own)).toMatch(/Round off<\/span><span>₹0\.50</)
+    // Without a GSTIN the store's state code decides; the supplier's own state splits the tax.
+    expect(render(po, items, [], { ...baseSettings, business_state_code: '29' })).toContain('IGST @ 18%')
+    expect(render(po, items, [], { ...baseSettings, business_state_code: '33' })).toContain('CGST @ 9%')
+  })
+
+  it('calls pieces pieces when the product sells in boxes, in the order and in what arrived', () => {
+    const po = { po_number: 'PO/9', order_date: '2026-12-26', status: 'sent', supplier_name: 'Sup', subtotal: 1000, total_amount: 1000 }
+    const box = { base_unit: 'box', base_unit_factor: '10.000000', base_unit_dimension: 'count' }
+    const cells = (item: any) =>
+      [...render(po, [{ id: 7, product_name: 'Pencil', quantity: 100, unit_cost: 10, total_cost: 1000, tax_rate: 0, ...item }], [
+        { id: 'g', grn_number: 'G', received_date: '2026-12-26', grn_items: [{ po_item_id: 7, quantity_received: 50, purchase_unit_factor: item.purchase_unit_factor ?? 1 }] },
+      ]).matchAll(/([\d,.]+)<span class="ms-1 (?:text-xs text-gray-400|text-gray-400 text-xs)">([^<]+)</g)].map(m => `${m[1]} ${m[2]}`)
+    expect(cells(box)).toEqual(['100 pcs', '10 box', '50 pcs'])
+    expect(cells({ ...box, purchase_unit: 'carton', purchase_unit_factor: 50 })).toEqual(['2 carton', '10 box', '1 carton'])
+    // A measured product keeps its measure, a plain one counts in pieces.
+    expect(cells({ base_unit: 'kg', base_unit_factor: 1, base_unit_dimension: 'weight' })).toEqual(['100 kg', '100 kg', '50 kg'])
+    expect(cells({})).toEqual(['100 pcs', '100 pcs', '50 pcs'])
+  })
+
+  it('names the variant once: the name saved from the form holds it already', () => {
+    const po = { po_number: 'PO/10', order_date: '2026-12-26', status: 'sent', supplier_name: 'Sup' }
+    const line = { quantity: 1, unit_cost: 10, total_cost: 10, tax_rate: 0 }
+    const names = [
+      { product_name: 'Mug — Blue', variant_name: 'Blue' },
+      { product_name: 'Notebook — Red / Ruled', variant_name: 'Red', sub_variant_name: 'Ruled' },
+      { product_name: 'Notebook — Ruled (Red)', variant_name: 'Red', sub_variant_name: 'Ruled' },
+      { product_name: 'Red Lamp', variant_name: 'Red' },
+      { product_name: 'Notebook', variant_name: 'Red', sub_variant_name: 'Ruled' },
+    ]
+    const html = render(po, names.map(n => ({ ...line, ...n })))
+    expect([...html.matchAll(/leading-snug">([^<]+)</g)].map(m => m[1])).toEqual(['Mug — Blue', 'Notebook — Red / Ruled', 'Notebook — Ruled (Red)', 'Red Lamp / Red', 'Notebook / Red / Ruled'])
   })
 
   it('no-GST PO hides GST lines and expected date; total falls back to subtotal', () => {

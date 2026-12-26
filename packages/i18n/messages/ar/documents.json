@@ -304,8 +304,6 @@
     "purchaseQty": "كمية الشراء",
     "sellingUnits": "وحدات البيع",
     "unitCost": "تكلفة الوحدة",
-    "unit": "وحدة",
-    "units": "وحدات",
     "inclGst": "شامل GST",
     "subtotalExclGst": "المجموع الفرعي (غير شامل GST)",
     "taxAt": "الضريبة بنسبة {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "العنصر رقم {number}",
     "footerPurchaseOrder": "هذا أمر شراء صادر إلكترونيًا. للاستفسارات، تواصل مع {contact}.",
     "supplierCode": "رمز المورّد: {code}",
-    "codFee": "رسوم الدفع عند الاستلام"
+    "codFee": "رسوم الدفع عند الاستلام",
+    "pieces": "قطعة"
   },
   "mail": {
     "dear": "عزيزي {name}،",

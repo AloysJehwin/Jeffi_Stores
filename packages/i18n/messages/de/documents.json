@@ -304,8 +304,6 @@
     "purchaseQty": "Bestellmenge",
     "sellingUnits": "Verkaufseinheiten",
     "unitCost": "Stückpreis",
-    "unit": "Einheit",
-    "units": "Einheiten",
     "inclGst": "inkl. GST",
     "subtotalExclGst": "Zwischensumme (ohne GST)",
     "taxAt": "Steuer ({rate} %)",
@@ -313,7 +311,8 @@
     "itemNumber": "Artikel Nr. {number}",
     "footerPurchaseOrder": "Diese Bestellung wurde maschinell erstellt. Bei Fragen wenden Sie sich bitte an {contact}.",
     "supplierCode": "Lieferantencode: {code}",
-    "codFee": "Nachnahmegebühr"
+    "codFee": "Nachnahmegebühr",
+    "pieces": "Stück"
   },
   "mail": {
     "dear": "Sehr geehrte(r) {name},",

@@ -304,8 +304,6 @@
     "purchaseQty": "కొనుగోలు పరిమాణం",
     "sellingUnits": "అమ్మకపు యూనిట్లు",
     "unitCost": "యూనిట్ ధర",
-    "unit": "యూనిట్",
-    "units": "యూనిట్లు",
     "inclGst": "GSTతో",
     "subtotalExclGst": "ఉప మొత్తం (GST లేకుండా)",
     "taxAt": "పన్ను @ {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "వస్తువు #{number}",
     "footerPurchaseOrder": "ఇది కంప్యూటర్ రూపొందించిన కొనుగోలు ఆర్డర్. సందేహాలకు {contact}ను సంప్రదించండి.",
     "supplierCode": "సరఫరాదారు కోడ్: {code}",
-    "codFee": "COD హ్యాండ్లింగ్ రుసుము"
+    "codFee": "COD హ్యాండ్లింగ్ రుసుము",
+    "pieces": "ముక్కలు"
   },
   "mail": {
     "dear": "ప్రియమైన {name},",

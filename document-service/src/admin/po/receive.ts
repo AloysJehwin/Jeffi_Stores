@@ -9,11 +9,25 @@ import { logStockMovement, updateWeightedAvgCost, recomputeStockStatusForProduct
 import { adjustStock, syncPerishableStock, getOrCreateOpenShelf } from '../../lib/shelf'
 import { sendPOReceiveNotificationEmail } from '../../lib/mail'
 import { mailOutcome } from '../../lib/mail-outcome'
+import { purchaseOrderLines } from '../../lib/po-lines'
 import { z } from 'zod'
 import { parseBody, zUuid } from '../../lib/validate'
 import { getStoreRegion } from '../../lib/store-region'
 import { zonedToday } from '@jeffi/i18n'
 
+
+interface BillLine { tax_rate: string; quantity: string; ordered_cost: string; total_cost: string; quantity_received: string; unit_cost: string }
+
+/** What the received goods cost. At the order's own price a line counts by its share of the order's total, since the
+ *  price of one piece is saved rounded: 20 pieces for ₹1,600.00 are not 20 times ₹67.80 plus tax. */
+const supplierBill = (rows: BillLine[]) =>
+  rows.reduce((sum, r) => {
+    const got = Number(r.quantity_received)
+    const withTax = 1 + (Number(r.tax_rate) || 0) / 100
+    const atOrderPrice = r.unit_cost === r.ordered_cost && Number(r.quantity) > 0
+    const total = atOrderPrice ? (Number(r.total_cost) * got) / Number(r.quantity) : got * Number(r.unit_cost) * withTax
+    return { net: sum.net + total / withTax, total: sum.total + total }
+  }, { net: 0, total: 0 })
 
 type ShelfMiss = { item: { po_item_id: string; product_id: string }; error?: string }
 
@@ -414,18 +428,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         const expClient = await getClient()
         try {
           await expClient.query('BEGIN')
-          const taxResult = await expClient.query<{ tax_rate: string; quantity_received: string; unit_cost: string }>(
-            `SELECT poi.tax_rate, gi.quantity_received, gi.unit_cost
+          const received = await expClient.query<BillLine>(
+            `SELECT poi.tax_rate, poi.quantity, poi.unit_cost AS ordered_cost, poi.total_cost, gi.quantity_received, gi.unit_cost
              FROM grn_items gi
              JOIN purchase_order_items poi ON poi.id = gi.po_item_id
              WHERE gi.grn_id = $1`,
             [grnId]
           )
           // The bill is in the PO's own currency, its amounts at that currency's minor unit.
-          const receivedTax = taxResult.rows.reduce(
-            (s, r) => s + (parseFloat(r.quantity_received) * parseFloat(r.unit_cost) * parseFloat(r.tax_rate)) / 100,
-            0
-          )
+          const bill = supplierBill(received.rows)
+          const billNet = roundStoreMoney(bill.net, po.currency)
+          const billTotal = roundStoreMoney(bill.total, po.currency)
           const expSeq = await expClient.query<{ count: string }>('SELECT COUNT(*)::int AS count FROM expenses')
           const expenseNumber = `EXP-${String(parseInt(expSeq.rows[0]?.count || '0') + 1).padStart(4, '0')}`
           const receiveDate = received_date || today
@@ -436,9 +449,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               expenseNumber,
               po.supplier_name,
               `GRN ${grnNumber} — PO ${po.po_number}`,
-              roundStoreMoney(receivedAmount, po.currency),
-              roundStoreMoney(receivedTax, po.currency),
-              roundStoreMoney(receivedAmount + receivedTax, po.currency),
+              billNet,
+              roundStoreMoney(billTotal - billNet, po.currency),
+              billTotal,
               receiveDate,
               id,
               grnId,
@@ -456,17 +469,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // The goods are in either way; the answer says whether the supplier's notice went.
       const mail = po?.supplier_email
         ? await mailOutcome(async () => {
-          const grnItemsForEmail = await queryMany<any>(
-            `SELECT gi.quantity_received, gi.unit_cost,
-                    COALESCE(poi.product_name, p.name) AS product_name,
-                    pv.variant_name
-             FROM grn_items gi
-             JOIN purchase_order_items poi ON poi.id = gi.po_item_id
-             LEFT JOIN products p ON p.id = gi.product_id
-             LEFT JOIN product_variants pv ON pv.id = gi.variant_id
-             WHERE gi.grn_id = $1`,
-            [grnId]
-          )
+          const lines = await purchaseOrderLines(id)
+          const received = await queryMany<any>(`SELECT po_item_id, quantity_received, unit_cost FROM grn_items WHERE grn_id = $1`, [grnId])
           return sendPOReceiveNotificationEmail(
             po.supplier_email,
             po.contact_name || '',
@@ -474,9 +478,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             po.po_number,
             grnNumber,
             newStatus,
-            (grnItemsForEmail || []).map((it: any) => ({
-              product_name: it.product_name,
-              variant_name: it.variant_name,
+            (received || []).map((it: any) => ({
+              ...lines.find((l: any) => l.id === it.po_item_id),
               quantity_received: parseFloat(it.quantity_received),
               unit_cost: parseFloat(it.unit_cost),
             }))

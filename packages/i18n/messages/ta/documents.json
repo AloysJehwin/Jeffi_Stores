@@ -304,8 +304,6 @@
     "purchaseQty": "கொள்முதல் அளவு",
     "sellingUnits": "விற்பனை அலகுகள்",
     "unitCost": "அலகு விலை",
-    "unit": "அலகு",
-    "units": "அலகுகள்",
     "inclGst": "GST உட்பட",
     "subtotalExclGst": "கூட்டுத்தொகை (GST நீங்கலாக)",
     "taxAt": "வரி @ {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "பொருள் #{number}",
     "footerPurchaseOrder": "இது கணினியில் உருவாக்கப்பட்ட கொள்முதல் ஆணை. கேள்விகளுக்கு {contact}-ஐத் தொடர்பு கொள்ளவும்.",
     "supplierCode": "வழங்குநர் குறியீடு: {code}",
-    "codFee": "COD கையாளுதல் கட்டணம்"
+    "codFee": "COD கையாளுதல் கட்டணம்",
+    "pieces": "துண்டுகள்"
   },
   "mail": {
     "dear": "அன்புள்ள {name},",

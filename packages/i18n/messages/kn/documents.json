@@ -304,8 +304,6 @@
     "purchaseQty": "ಖರೀದಿ ಪ್ರಮಾಣ",
     "sellingUnits": "ಮಾರಾಟ ಘಟಕಗಳು",
     "unitCost": "ಘಟಕ ದರ",
-    "unit": "ಘಟಕ",
-    "units": "ಘಟಕಗಳು",
     "inclGst": "GST ಸೇರಿ",
     "subtotalExclGst": "ಉಪಮೊತ್ತ (GST ಹೊರತುಪಡಿಸಿ)",
     "taxAt": "ತೆರಿಗೆ @ {rate}%",
@@ -313,7 +311,8 @@
     "itemNumber": "ವಸ್ತು #{number}",
     "footerPurchaseOrder": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಖರೀದಿ ಆದೇಶ. ಪ್ರಶ್ನೆಗಳಿಗೆ {contact} ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",
     "supplierCode": "ಪೂರೈಕೆದಾರರ ಕೋಡ್: {code}",
-    "codFee": "COD ನಿರ್ವಹಣಾ ಶುಲ್ಕ"
+    "codFee": "COD ನಿರ್ವಹಣಾ ಶುಲ್ಕ",
+    "pieces": "ತುಂಡುಗಳು"
   },
   "mail": {
     "dear": "ಆತ್ಮೀಯ {name},",

@@ -215,6 +215,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const india = useStoreIsIndia()
   // India keeps its whole rupees; abroad an amount on the order keeps its cents.
   const exact = (n: number) => (india ? money0(n) : sf.money(n))
+  // The price of one piece keeps its paise: 67.80 is not 68.
+  const unitCost = (n: number) => (india && Number.isInteger(n) ? money0(n) : sf.money(n))
   const formatDate = (s: string) => (s ? fmt.date(s) || '—' : '—')
   const statusMap = poStatusMap(t)
   const sortCols = poSortCols(t)
@@ -1365,7 +1367,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                         {qtyInPu}
                         {puLabel && <span className="text-xs text-foreground-muted ms-1">{puLabel}</span>}
                       </td>
-                      <td data-label={t('purchaseOrders.detail.unitCost')} className="px-2 sm:px-4 py-3 text-end tabular-nums text-foreground">{exact(parseFloat(it.unit_cost))}</td>
+                      <td data-label={t('purchaseOrders.detail.unitCost')} className="px-2 sm:px-4 py-3 text-end tabular-nums text-foreground">{unitCost(parseFloat(it.unit_cost))}</td>
                       {poTax && (
                         <td data-label={t('purchaseOrders.detail.taxPct')} className="px-2 sm:px-4 py-3 text-end tabular-nums text-foreground-secondary hidden sm:table-cell">
                           {it.tax_rate}%
@@ -1433,7 +1435,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                               </span>
                               {costPerPu != null && (
                                 <span className="text-foreground-secondary text-xs">
-                                  @ {exact(costPerPu)}/{puLabel}
+                                  @ {unitCost(costPerPu)}/{puLabel}
                                 </span>
                               )}
                             </div>

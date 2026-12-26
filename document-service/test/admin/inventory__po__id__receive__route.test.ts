@@ -366,6 +366,34 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     )
   })
 
+  it("names the received lines as the order does, and bills them by the order's own totals", async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockHasScope.mockReturnValue(true)
+    mockParseBody.mockReturnValue({ ok: true, data: { items: validBody.items } } as any)
+    mockQueryOne.mockResolvedValueOnce({ ...mockPO, currency: 'INR' } as any).mockResolvedValueOnce({ cnt: 0 } as any)
+    const client = buildMockClient()
+    const answer = client.query.getMockImplementation() as (sql: string) => any
+    // 20 pieces for 1,600.00 with 18%: one piece is saved as 67.80. Then 5 of 10 at another price than ordered.
+    const rows = [
+      { tax_rate: '18.00', quantity: '20.000', ordered_cost: '67.80', total_cost: '1600.00', quantity_received: '20.000', unit_cost: '67.80' },
+      { tax_rate: '12.00', quantity: '10.000', ordered_cost: '100.00', total_cost: '1120.00', quantity_received: '5.000', unit_cost: '90.00' },
+    ]
+    client.query.mockImplementation((sql: string) => (sql.includes('AS ordered_cost') ? { rows } : answer(sql)))
+    mockGetClient.mockResolvedValue(client as any)
+    mockQueryMany.mockImplementation(async (sql: string) =>
+      sql.includes('FROM purchase_order_items poi')
+        ? [{ id: 'poi-1', product_name: 'Mug — Blue', variant_name: 'Blue', base_unit: 'box', base_unit_factor: '10', base_unit_dimension: 'count' }]
+        : [{ po_item_id: 'poi-1', quantity_received: '10.000', unit_cost: '50.00' }]
+    )
+
+    expect((await POST(makePost(validBody), params as any)).status).toBe(200)
+    const bill = client.query.mock.calls.find((c: any[]) => c[0].includes('INSERT INTO expenses'))![1]
+    expect(bill.slice(3, 6)).toEqual([1805.93, 298.07, 2104])
+    expect(mockSendEmail.mock.calls[0]![6]).toEqual([
+      expect.objectContaining({ product_name: 'Mug — Blue', variant_name: 'Blue', base_unit: 'box', base_unit_factor: '10', quantity_received: 10, unit_cost: 50 }),
+    ])
+  })
+
   it('does not fail if email sending throws', async () => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)

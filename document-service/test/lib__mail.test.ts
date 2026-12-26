@@ -240,6 +240,30 @@ describe("mails in the store's currency, with the phone for suppliers only", () 
   })
 })
 
+describe('the lines of a supplier mail', () => {
+  const cells = () => [...vi.mocked(mailShell).mock.calls.at(-1)![0].content.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(m => m[1]!.replace(/<br><span[^>]*>/g, ' | ').replace(/<\/span>/g, ''))
+
+  beforeEach(() => {
+    globalThis.fetch = okFetch()
+  })
+
+  it('count in pieces, name the packs, the supplier code and the variant once', async () => {
+    const box = { base_unit: 'box', base_unit_factor: '10.000000', base_unit_dimension: 'count' }
+    await sendPurchaseOrderEmail('s@x.test', 'Sam', 'Supplier Co', 'PO/1', 10, [
+      { product_name: 'Pencil', quantity: 1200, unit_cost: 10, supplier_sku: 'P-1', ...box, purchase_unit: 'carton', purchase_unit_factor: '50' },
+      { product_name: 'Mug — Blue', variant_name: 'Blue', quantity: 10, unit_cost: 100, ...box },
+      { product_name: 'Wire', quantity: 12.5, unit_cost: 80, base_unit: 'kg', base_unit_factor: '1', base_unit_dimension: 'weight' },
+    ])
+    expect(cells()).toEqual([
+      'Pencil | 24 carton (1 carton = 50 pcs) | Supplier code: P-1', '1,200 pcs', '₹10.00',
+      'Mug — Blue', '10 pcs', '₹100.00',
+      'Wire', '12.5 kg', '₹80.00',
+    ])
+    await sendPOReceiveNotificationEmail('s@x.test', 'Sam', 'Supplier Co', 'PO/1', 'GRN/1', 'partial', [{ product_name: 'Mug — Blue', variant_name: 'Blue', quantity_received: 5, unit_cost: 100, ...box }])
+    expect(cells()).toEqual(['Mug — Blue', '5 pcs', '₹100.00'])
+  })
+})
+
 describe('names in the mail HTML', () => {
   const shellArgs = () => vi.mocked(mailShell).mock.calls.at(-1)![0]
 
