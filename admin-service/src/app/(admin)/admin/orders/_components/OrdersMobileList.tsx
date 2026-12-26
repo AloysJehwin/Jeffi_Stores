@@ -108,7 +108,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                 <span className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
                   <Ltr>#{order.order_number || order.id.slice(0, 8)}</Ltr>
                 </span>
-                <span className="shrink-0">
+                <span className="flex shrink-0">
                   <StatusBadge status={order.status} map={orderStatuses} />
                 </span>
               </div>
