@@ -30,7 +30,5 @@ export async function afterOrderEvent(order: NormalizedOrder, outcome: UpsertOut
   await recordPurchaseOrder(order)
   await flagAjioCreditNote(order, outcome)
   await recordMarketplaceReturn(order, outcome)
-  const own = (await import('./registry')).afterOrderHook(order.channel)
-  if (own) await own(order)
   if (availabilityMoved(outcome)) pushStockAfterOrderEvent()
 }

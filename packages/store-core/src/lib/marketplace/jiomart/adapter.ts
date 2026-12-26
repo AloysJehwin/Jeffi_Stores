@@ -2,11 +2,12 @@ import type { MarketplaceCreds } from '@/lib/integrations/resolve'
 import { AdapterUnavailableError, type InventoryResult, type MarketplaceAdapter, type MarketplaceDocument, type OrderActionInput, type OrderActionResult, type PushEvent } from '../adapter'
 import { marketplaceRequest } from '../http'
 import { pickArr, pickNum, pickStr } from '../mapping'
-import type { OrderChannel } from '../types'
+import type { NormalizedOrder, OrderChannel } from '../types'
 import { KonnectError, isObj, konnectClient, konnectList, type KonnectClient, type Obj } from '../konnect/client'
 import { noticeValid, type NoticeSecret } from '../konnect/notices'
 import { KONNECT_ORDER, konnectEvents, konnectInvoice, konnectOrderId, konnectStatus, normalizeKonnectOrder, readKonnectOrder } from '../konnect/orders'
 import { JIOMART, JIOMART_KONNECT_CODE, connectVia, jiomartFieldProblems, locationIds } from './channel'
+import { recordJiomartInvoice } from './gst'
 
 // The JioMart adapter. Through Konnect: sign-in, orders by polling (and notices that only make us read an order
 // again), accept, our invoice number, courier, pack, label and invoice, dispatch, own courier, cancel before
@@ -66,10 +67,16 @@ async function fetchDocument(got: { contentType: string; body: Buffer } | { url:
 }
 
 /** The file-only adapter: reads what is imported, calls nobody. */
+// After an order is written: JioMart's own invoice goes on it, or ours stays (either way, the way of connecting).
+async function afterOrder(_orderId: string, order: NormalizedOrder): Promise<void> {
+  await recordJiomartInvoice(order)
+}
+
 function filesAdapter(creds: Creds): MarketplaceAdapter {
   const noApi = () => Promise.reject(Object.assign(new AdapterUnavailableError(channel, JIOMART_NO_API), { status: 409 }))
   return {
     channel,
+    afterOrder,
     mode: creds.mode === 'sandbox' ? 'sandbox' : 'live',
     fileOnly: true,
     async test() {
@@ -130,6 +137,7 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
 
   return {
     channel,
+    afterOrder,
     mode: creds.mode === 'sandbox' ? 'sandbox' : 'live',
     async test() {
       const missing = jiomartFieldProblems(creds.fields)

@@ -6,13 +6,13 @@ import { flipkartAdapter } from './flipkart'
 import { jiomartAdapter } from './jiomart/adapter'
 import { JIOMART_FIELDS } from './jiomart/channel'
 import { JIOMART_FILE_KINDS, jiomartListingStates } from './jiomart/files'
-import { jiomartInvoiceFor, recordJiomartInvoice } from './jiomart/gst'
+import { jiomartInvoiceFor } from './jiomart/gst'
 import { mockAdapter, mockTestOrder } from './mock'
 import { myntraAdapter } from './myntra'
 import { AMAZON_PUSH_DISABLED } from '@/lib/amazon/client'
 import { amazonOrdersMode } from './amazon'
 import { orderNumberFor } from './upsert'
-import { CHANNEL_LABEL, type Logistics, type MarketplaceChannel, type NormalizedOrder, type OrderChannel } from './types'
+import { CHANNEL_LABEL, type Logistics, type MarketplaceChannel, type OrderChannel } from './types'
 
 // Adapter per channel and mode, the credential fields each marketplace asks for, and the connect
 // panel's "Send test order". The live/sandbox adapters read their addresses and field names from
@@ -61,8 +61,6 @@ export interface ListingStateRow {
 export interface MarketplaceKit {
   fields: MarketplaceField[]
   adapter: (creds: AdapterCreds) => MarketplaceAdapter
-  /** Runs after each order event of this channel (order-events.ts): JioMart records whose invoice counts. */
-  afterOrder?: (order: NormalizedOrder) => Promise<unknown>
   files?: Record<string, ChannelFileKind>
   /** The marketplace's own view of each SKU: listed, matched, active, with what to do. */
   listingStates?: (creds: AdapterCreds, skus: string[]) => Promise<ListingStateRow[]>
@@ -101,7 +99,6 @@ const KITS: Record<MarketplaceChannel, MarketplaceKit> = {
   jiomart: {
     adapter: creds => jiomartAdapter(creds, { invoiceFor: jiomartInvoiceFor }),
     fields: JIOMART_FIELDS.map(({ only, ...f }) => (only ? { ...f, showWhen: { key: 'connect_via', value: only } } : f)),
-    afterOrder: recordJiomartInvoice,
     files: JIOMART_FILE_KINDS,
     listingStates: jiomartListingStates,
   },
@@ -119,9 +116,6 @@ export function registerMarketplaceKit(channel: string, kit: MarketplaceKit): vo
 export const hasMarketplaceKit = (channel: string): boolean => Object.hasOwn(KITS, channel)
 
 export const marketplaceKit = (channel: string): MarketplaceKit | undefined => (Object.hasOwn(KITS, channel) ? KITS[channel as MarketplaceChannel] : undefined)
-
-/** The channel's own step after an order event, if its kit has one. */
-export const afterOrderHook = (channel: string): MarketplaceKit['afterOrder'] => (Object.hasOwn(KITS, channel) ? KITS[channel as MarketplaceChannel].afterOrder : undefined)
 
 /** Mock, or the live/sandbox adapter driven by endpoints.ts and the store's credentials. */
 export function getAdapter(channel: MarketplaceChannel, creds: Pick<MarketplaceCreds, 'mode'> & Partial<Pick<MarketplaceCreds, 'fields' | 'endpoints' | 'session' | PushSecret>>): MarketplaceAdapter {
