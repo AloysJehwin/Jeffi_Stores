@@ -10,6 +10,7 @@ export * from './unit-symbol'
 export * from './line-name'
 export * from './open-payment'
 export * from './order-owner'
+export * from './picked-price'
 
 // Shared request/response contracts for public.jeffistores.in. Used by the gateway, the services,
 // the dashboard proxies, and OpenAPI generation. Keep every public shape here.

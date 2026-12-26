@@ -6,7 +6,7 @@ import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { lockNewDraft } from '../../lib/draft-locks'
 import { getBusinessValues } from '../../lib/site-controls'
-import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
+import { pickedLinePrice, unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 import { chargesGst, getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
 import { splitAddress } from '../../lib/address-lines'
 import { zonedToday } from '@jeffi/i18n'
@@ -164,15 +164,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           : 0
     // Within 1 rupee of price_ex_gst and below the selling price, as no MRP is: already ex-GST, use as-is.
     // A screw of ₹5.00 is that near to its ₹4.24 before tax too, and its MRP holds the GST.
-    const sellingIncl = Number(item.sv_incl || item.variant_incl || item.product_incl) || rawPriceExGst * (1 + gstRate / 100)
+    const sellingIncl = Number(item.sv_incl || item.variant_incl || item.product_incl) || Math.round(rawPriceExGst * (100 + gstRate)) / 100
     const mrpIsAlreadyExGst = rawMrp > 0 && rawPriceExGst > 0 && Math.abs(rawMrp - rawPriceExGst) < 1 && rawMrp < sellingIncl - 0.01
     // If the selling unit has a factor (e.g. box=50 pieces), the DB price is
     // per base unit: scaled up, as the prices asked for and offered are per selling unit.
     const unitFactor = item.unit_factor != null ? Number(item.unit_factor) : 1
-    baseRateExGst = rawMrp > 0 ? (mrpIsAlreadyExGst ? rawMrp : rawMrp / (1 + gstRate / 100)) * unitFactor : 0
+    // The MRP less the product's own discount where that is what the shop asks, else the shop's price itself.
+    const listed = rawMrp > 0
+      ? pickedLinePrice(mrpIsAlreadyExGst ? rawMrp * (1 + gstRate / 100) : rawMrp, sellingIncl, item.sv_discount_pct ?? item.variant_discount_pct ?? item.product_discount_pct)
+      : null
+    baseRateExGst = listed ? (listed.unit_price / (1 + gstRate / 100)) * unitFactor : 0
 
     // Business price ex-GST: product discount + B2B category discount stacked
-    const productDisc = Number(item.sv_discount_pct ?? item.variant_discount_pct ?? item.product_discount_pct ?? 0)
+    const productDisc = listed?.discount_pct ?? 0
     const b2bDisc = item.product_category_id ? (discountMap[item.product_category_id] ?? 0) : 0
     const businessDiscPct = stackDiscounts(productDisc, b2bDisc)
     const businessPriceExGst = baseRateExGst > 0 ? applyDiscount(baseRateExGst, businessDiscPct) : 0

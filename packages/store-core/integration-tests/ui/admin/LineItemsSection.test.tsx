@@ -170,7 +170,8 @@ describe('line item helpers', () => {
     // A fractional rate stays on the line: 0.25% is not rounded to 0%.
     expect(seedLineItemFromSuggestion({ product_id: 'p', name: 'Gem', sku: 'G1', base_price: 1000, gst_percentage: 0.25 }, true)).toMatchObject({ unit_price: 1000, gst_rate: '0.25' })
     const c = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', mrp: 100, base_price: 90, discount_pct: 5, serialized: true }, true)
-    expect(c).toMatchObject({ discount_pct: 5, serialized: true })
+    // The shop asks 90, whatever discount was stored beside it.
+    expect(c).toMatchObject({ unit_price: 100, discount_pct: 10, serialized: true })
   })
 
   it('fetchSeedLineItem resolves through the scan endpoint', async () => {

@@ -392,6 +392,24 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     expect(await quoted({ quantity: '1', product_mrp: '100.00', product_price: '100.00', product_incl: '118.00' })).toBe('118.0000')
   })
 
+  it("quotes a product with an MRP at the shop's price, whatever discount is stored beside it", async () => {
+    vi.mocked(lineItemExGst).mockImplementation((qty, rate, pct) => qty * rate * (1 - pct / 100))
+    vi.mocked(stackDiscounts).mockImplementation((a, b) => (1 - (1 - a / 100) * (1 - b / 100)) * 100)
+    const total = async (discount: string, incl: string, exGst: string) => {
+      vi.mocked(query).mockClear()
+      vi.mocked(queryOne).mockReset()
+      vi.mocked(queryOne).mockResolvedValueOnce(BASE_RFQ as any).mockResolvedValueOnce(null as any).mockResolvedValueOnce({ max_seq: '0' } as any).mockResolvedValueOnce(QUOTATION_ROW as any)
+      vi.mocked(queryMany).mockReset()
+      vi.mocked(queryMany).mockResolvedValueOnce([] as any)
+        .mockResolvedValueOnce([{ ...RFQ_ITEMS[0], quantity: '1', requested_price: null, product_gst: '18', product_mrp: '236.00', product_discount_pct: discount, product_incl: incl, product_price: exGst }] as any)
+      expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+      return (vi.mocked(queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotations'))![1] as unknown[])[15]
+    }
+    expect(await total('50.00', '118.00', '100.00')).toBe('118.0000')
+    expect(await total('0', '118.00', '100.00')).toBe('118.0000')
+    expect(await total('50.00', '147.50', '125.00')).toBe('147.5000')
+  })
+
   it('saves its total to the paisa, as a typed quotation: three boxes at an accepted 220.00', async () => {
     vi.mocked(lineItemExGst).mockImplementation((qty, rate, pct) => Math.round(qty * rate * (1 - pct / 100) * 100) / 100)
     vi.mocked(queryOne).mockReset()
