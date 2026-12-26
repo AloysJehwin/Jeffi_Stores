@@ -1,6 +1,6 @@
 import 'server-only'
 import { query, queryOne } from '@/lib/shared/db'
-import { xlsxNumFmt, xlsxValue, type CellFormat } from '@/lib/export/format'
+import { showsWhole, xlsxNumFmt, xlsxValue, type CellFormat } from '@/lib/export/format'
 import { cellsOf } from '@/lib/export/region'
 import { headerLines, makeTotals, totalsLabelKey, truncationNote, type ExportDocument } from '@/lib/export/render/common'
 import type { ColumnType } from '@/lib/export/types'
@@ -96,7 +96,9 @@ async function tabsOf(doc: ExportDocument): Promise<Tab[]> {
       width: Math.max(2, s.columns.length),
       headRow,
       formats: s.columns.flatMap((c, column) => {
-        const pattern = xlsxNumFmt(c.type, cells)
+        // One format per column here: two decimals throughout once a number has some.
+        const whole = rows.slice(headRow).map(r => r[column]).every(v => typeof v !== 'number' || showsWhole(v))
+        const pattern = xlsxNumFmt(c.type, cells, whole ? 0 : undefined)?.replace('.##', '.00')
         return pattern ? [{ column, type: numberType(c.type!), pattern }] : []
       }),
     })

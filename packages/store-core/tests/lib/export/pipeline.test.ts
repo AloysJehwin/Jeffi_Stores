@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import * as XLSX from 'xlsx'
 
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   resolveTenant: vi.fn(async () => null),
@@ -192,6 +193,45 @@ describe('runExport', () => {
     expect(values[head + 1][3]).toBe(100.5)
     expect(values[head + 4][0]).toBe('Total')
     expect(values[head + 4][3]).toBe(300.5)
+  }, 20_000)
+
+  it('writes a quantity or a rate in Excel with the decimals it has, and no bare point', async () => {
+    const hsn = defineExport({
+      ...def,
+      columns: [
+        { key: 'no', label: 'HSN', id: true },
+        { key: 'qty', label: 'Quantity', type: 'number', total: 'sum' },
+        { key: 'rate', label: 'Rate', type: 'percent', total: 'avg' },
+        { key: 'count', label: 'Invoices', type: 'int' },
+        { key: 'amount', label: 'Amount', type: 'money' },
+      ],
+      count: async () => 4,
+      sections: async () => [
+        {
+          key: 's',
+          rows: batches([
+            { no: 'A', qty: 7, rate: '18', count: 3, amount: 212 },
+            { no: 'B', qty: 1234.5, rate: 2.5, count: 1, amount: 0.5 },
+            { no: 'C', qty: '-3', rate: 0.25, count: 0, amount: null },
+            { no: 'D', qty: 1, rate: 8.995, count: null, amount: 1 },
+          ], 2),
+          summary: [{ label: 'Units', value: 212, type: 'number' as const }, { label: 'Share', value: 12.5, type: 'percent' as const }],
+        },
+      ],
+    })
+    const out = await runExport(hsn, admin, { options: opts({ format: 'xlsx', columns: ['no', 'qty', 'rate', 'count', 'amount'], filters: {}, branding: { ...DEFAULT_BRANDING, header: false } }) })
+    const ws = Object.values(XLSX.read(await bytes(out.body), { type: 'buffer', cellNF: true }).Sheets)[0]
+    const shown = (cells: string[]) => cells.map(c => ws[c]?.w ?? null)
+    expect(shown(['B2', 'C2', 'D2', 'E2'])).toEqual(['7', '18%', '3', '212.00'])
+    expect(shown(['C3', 'D3', 'E3'])).toEqual(['2.5%', '1', '0.50'])
+    // This reader writes no "#,##0.##"; Excel shows 1,234.5 and 1,239.5.
+    expect([ws.B3, ws.B6].map(c => [c.v, c.z])).toEqual([[1234.5, '#,##0.##'], [1239.5, '#,##0.##']])
+    expect(shown(['B4', 'C4', 'D4', 'E4'])).toEqual(['-3', '0.25%', '0', null])
+    expect(shown(['B5', 'C5'])).toEqual(['1', '9%'])
+    expect(shown(['A6', 'C6'])).toEqual(['Total', '7.44%'])
+    expect(shown(['A8', 'B8', 'A9', 'B9'])).toEqual(['Units', '212', 'Share', '12.5%'])
+    expect(['B2', 'C2', 'B3', 'C3', 'B6', 'B8'].map(c => ws[c].t)).toEqual(Array(6).fill('n'))
+    expect([ws.B2.v, ws.C2.v, ws.C5.v]).toEqual([7, 18, 8.995])
   }, 20_000)
 
   it('renders PDF and PowerPoint documents', async () => {
