@@ -138,6 +138,15 @@ describe('ready-made themes: every page', () => {
     }, 120_000)
 })
 
+describe('ready-made themes: promises', () => {
+  // A theme is applied by any store: what it says about delivery, returns and help has to hold for all of them.
+  const PROMISE = /\bships? free|\bfree (?:delivery|shipping|returns)|\bsame[- ]day|\bnext[- ]day|24\s?[×x/]\s?7|round the clock|\bguarantee|\b\d+[- ]days?\b[^.]{0,20}\breturn|money[- ]back/i
+  it.each(TEMPLATES)('%s promises nothing the store has not set', (_style, file) => {
+    const said = Object.entries(file.pages).flatMap(([key, p]) => p.sections.flatMap(s => (PROMISE.test(s.source) ? [`${key} ${s.label}: ${PROMISE.exec(s.source)![0]}`] : [])))
+    expect(said).toEqual([])
+  })
+})
+
 describe('the mosaic layout', () => {
   const MOSAIC = 'grid grid-cols-2 lg:grid-cols-12'.split(' ')
   it('fills its rectangle for any number of items on phones, tablets and desktops', () => {

@@ -1,4 +1,10 @@
 {
+  "checkout": {
+    "trust": { "support": "Support", "alwaysHelp": "We are happy to help" }
+  },
+  "about": {
+    "support": { "title": "Support", "body": "We are happy to help." }
+  },
   "support": {
     "policies": {
       "grievance": "Complaints"

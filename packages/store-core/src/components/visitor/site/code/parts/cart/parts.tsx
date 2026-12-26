@@ -207,11 +207,7 @@ export function FreeShippingPart({ className, demo = [] }: { className?: string;
     )
   }
   if (c.isLoading || c.cartItems.length === 0) return null
-  return (
-    <div className={className}>
-      <FreeShippingProgress subtotal={c.physicalTotal} />
-    </div>
-  )
+  return <FreeShippingProgress subtotal={c.physicalTotal} className={className ?? ''} />
 }
 
 /** Proceed to checkout (or sign in first), plus the phone bottom bar with the total. Place it once. */

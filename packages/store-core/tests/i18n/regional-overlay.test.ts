@@ -76,6 +76,21 @@ describe('what a store in Germany reads', () => {
     expect(at(await messagesFor('business', INDIA_REGION), 'storefront.home.benefits.gst.sub')).toContain('GSTIN')
   })
 
+  it('the cart, the checkout and the portal: help, without the hours no store has set', async () => {
+    const support = async (region: typeof GERMANY) => {
+      const [shop, portal] = [await messagesFor('storefront', region), await messagesFor('business', region)]
+      const keys: [Messages, string][] = [
+        [shop, 'checkout.trustBadges.support.title'], [shop, 'checkout.trustBadges.support.text'],
+        [shop, 'storefront.skeleton.trust.support'], [shop, 'storefront.skeleton.trust.help'],
+        [portal, 'business.checkout.trust.support'], [portal, 'business.checkout.trust.alwaysHelp'],
+      ]
+      return keys.map(([tree, key]) => at(tree, key))
+    }
+    expect(await support(GERMANY)).toEqual(Array(3).fill(['Support', 'We are happy to help']).flat())
+    expect(await support(INDIA_REGION)).toEqual(Array(3).fill(['24×7 Support', 'Always here to help']).flat())
+    expect(at(await messagesFor('business', GERMANY), 'business.about.support.body')).toBe('We are happy to help.')
+  })
+
   it("a mail: the phone code mail prints the number as typed, India's adds +91", async () => {
     const enterCode = async (region: typeof GERMANY) => {
       m.region.mockResolvedValue(region)

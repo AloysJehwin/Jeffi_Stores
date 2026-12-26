@@ -10,6 +10,14 @@
       "review": "Our team reviews your business details and tax ID."
     }
   },
+  "home": {
+    "whyUs": { "support": { "title": "Support", "desc": "We are happy to help you find the right product." } }
+  },
+  "info": {
+    "about": {
+      "features": { "support": { "title": "Support", "body": "We are happy to help." } }
+    }
+  },
   "legal": {
     "links": {
       "grievance": "Complaints"
