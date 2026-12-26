@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
   region: vi.fn(),
   intl: vi.fn(),
   addOrder: vi.fn(),
+  setTheme: vi.fn(),
   mark: vi.fn(),
   byId: vi.fn(),
   byOwner: vi.fn(),
@@ -41,6 +42,7 @@ vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: m.in
 vi.mock('@controller/lib/region/draft-region', () => ({ ownerDraftRegion: m.region }))
 vi.mock('@controller/lib/site-studio/sessions', () => ({
   addDesignOrder: m.addOrder,
+  setDesignOrderTheme: m.setTheme,
   markDesignPaid: m.mark,
   getStudioSessionById: m.byId,
   getStudioSession: m.byOwner,
@@ -162,6 +164,16 @@ describe('createDesignOrder', () => {
     expect(await createDesignOrder('o-1', session({ design_payments: [openAi()] }), 'ai')).toEqual({ ok: true, orderId: 'order_open', amount: 100000, currency: 'INR', keyId: 'rzp_test' })
     expect(m.create).not.toHaveBeenCalled()
     expect(m.addOrder).not.toHaveBeenCalled()
+  })
+
+  it('an open order handed out again for another theme buys that one', async () => {
+    m.fetch.mockResolvedValue({ id: 'order_open', status: 'created' })
+    const s = session({ design_payments: [openAi({ kind: 'theme', theme: 'minimalist.ocean', inr: 500, gst: 76.27 })] })
+    expect(await createDesignOrder('o-1', s, 'theme', 'minimalist.ocean')).toMatchObject({ ok: true, orderId: 'order_open' })
+    expect(m.setTheme).not.toHaveBeenCalled()
+    expect(await createDesignOrder('o-1', s, 'theme', 'glass.mint')).toMatchObject({ ok: true, orderId: 'order_open' })
+    expect(m.setTheme).toHaveBeenCalledWith('sess-1', 'order_open', 'glass.mint')
+    expect(m.create).not.toHaveBeenCalled()
   })
 
   it('an open order already paid is settled instead of paid again', async () => {

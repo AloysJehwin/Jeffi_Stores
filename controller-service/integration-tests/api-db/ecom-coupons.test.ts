@@ -45,7 +45,8 @@ describe.skipIf(!API_DB_ENABLED)('coupons of the platform (real DB)', () => {
     api = await import('@controller/app/api/(ecom)/ecom/coupons/route')
     drop = await import('@controller/app/api/(ecom)/ecom/coupons/[claimId]/route')
     claims = await import('@controller/lib/platform-coupons/claims')
-    for (const n of [0, 1, 2]) {
+    // The last one takes no part in the race for a coupon.
+    for (const n of [0, 1, 2, 3]) {
       const s = await makeOwnerSession(ownerSession, `coupon-${n}-${tag.toLowerCase()}@jeffi.test`)
       owners.push({ id: s.owner.id, sid: s.sid })
     }
@@ -109,20 +110,20 @@ describe.skipIf(!API_DB_ENABLED)('coupons of the platform (real DB)', () => {
 
   it('a benefit is held by one payment, moves to a newer one, is released and used once', async () => {
     const code = await coupon('HOLD')
-    const taken = await claims.takeCoupon({ ownerId: owners[2].id, code, from: 'plan' })
+    const taken = await claims.takeCoupon({ ownerId: owners[3].id, code, from: 'plan' })
     const claimId = taken.ok ? taken.coupon.claimId : ''
     const hold = (ref: string, from?: string) => claims.holdBenefit({ claimId, index: 0, benefit: design, ref, from, listInr: 1000, offInr: 1000 })
     const worth = (b: CouponBenefit) => (b.kind === 'design' ? 1000 : 0)
-    const state = async () => (await claims.ownerCoupons(owners[2].id)).find(c => c.claimId === claimId)!.benefits[0].state
+    const state = async () => (await claims.ownerCoupons(owners[3].id)).find(c => c.claimId === claimId)!.benefits[0].state
 
     expect(await hold('order_1')).toBeTruthy()
     expect(await hold('order_1')).toBeTruthy()
     expect(await hold('order_2')).toBeNull()
     // Still offered to its own payment, to no other.
-    expect(await claims.benefitFor(owners[2].id, worth)).toBeNull()
-    expect(await claims.benefitFor(owners[2].id, worth, 'order_1')).toMatchObject({ claimId, code, offInr: 1000 })
-    expect(await claims.benefitFor(owners[2].id, worth, ['order_0', 'order_1'])).toMatchObject({ claimId })
-    expect(await claims.benefitFor(owners[2].id, worth, ['order_0'])).toBeNull()
+    expect(await claims.benefitFor(owners[3].id, worth)).toBeNull()
+    expect(await claims.benefitFor(owners[3].id, worth, 'order_1')).toMatchObject({ claimId, code, offInr: 1000 })
+    expect(await claims.benefitFor(owners[3].id, worth, ['order_0', 'order_1'])).toMatchObject({ claimId })
+    expect(await claims.benefitFor(owners[3].id, worth, ['order_0'])).toBeNull()
     expect(await hold('order_2', 'order_1')).toBeTruthy()
     expect(await claims.useBenefits('order_1')).toBe(false)
     expect(await claims.releaseBenefits('order_2')).toBe(true)
@@ -134,7 +135,7 @@ describe.skipIf(!API_DB_ENABLED)('coupons of the platform (real DB)', () => {
     expect(await claims.releaseBenefits('order_3')).toBe(false)
     expect(await hold('order_4', 'order_3')).toBeNull()
     expect(await state()).toBe('used')
-    expect(await claims.takeCoupon({ ownerId: owners[2].id, code, from: 'plan' })).toEqual({ ok: false, reason: 'taken' })
+    expect(await claims.takeCoupon({ ownerId: owners[3].id, code, from: 'plan' })).toEqual({ ok: false, reason: 'taken' })
   })
 
   it('a coupon goes back only while nothing of it is held', async () => {

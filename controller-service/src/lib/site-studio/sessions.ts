@@ -214,6 +214,17 @@ export async function addDesignOrder(id: string, order: DesignPayment, q: Pick<P
   await q.query(`UPDATE site_studio_sessions SET design_payments = design_payments || $2::jsonb WHERE id = $1`, [id, JSON.stringify([order])])
 }
 
+/** An order nobody paid yet, handed out again for another theme, buys that one: the owner's last pick. */
+export async function setDesignOrderTheme(id: string, order: string, theme: string): Promise<void> {
+  await pool().query(
+    `UPDATE site_studio_sessions
+        SET design_payments = (SELECT jsonb_agg(CASE WHEN x.e->>'order' = $2 AND x.e->>'payment' IS NULL THEN x.e || jsonb_build_object('theme', $3::text) ELSE x.e END ORDER BY x.i)
+                                 FROM jsonb_array_elements(design_payments) WITH ORDINALITY AS x(e, i))
+      WHERE id = $1 AND design_payments @> jsonb_build_array(jsonb_build_object('order', $2::text))`,
+    [id, order, theme]
+  )
+}
+
 /**
  * Marks a design order paid: the session's design is paid for (an AI one covers a theme too). Null when that order is
  * not the session's or was already marked, so a callback and the webhook racing mark it once.

@@ -142,6 +142,18 @@ describe.skipIf(!API_DB_ENABLED)('a coupon on a site design (real DB)', () => {
     expect(await uses(o)).toMatchObject([{ state: 'held', ref: ids[0] }])
   })
 
+  it('the theme picked last is the one an open order buys', async () => {
+    const o = await start()
+    const id = await orderId(o, 'theme')
+    expect(await pay.createDesignOrder(o, await session(o), 'theme', 'glass.mint')).toMatchObject({ ok: true, orderId: id })
+    expect((await session(o)).design_payments).toMatchObject([{ order: id, kind: 'theme', theme: 'glass.mint', inr: 500 }])
+    await confirm(o, id)
+    expect(m.theme).toHaveBeenCalledWith(expect.anything(), 'glass.mint')
+    // Paid for: the record of what was bought stays.
+    await studio.setDesignOrderTheme((await session(o)).id, id, 'minimalist.ocean')
+    expect((await session(o)).design_payments).toMatchObject([{ order: id, theme: 'glass.mint', payment: `pay_${id.slice(6)}` }])
+  })
+
   it('moves to the newer order of the studio, and back to the older one when that is paid after all', async () => {
     const o = await start(off(50, 'any'))
     const ai = await orderId(o)

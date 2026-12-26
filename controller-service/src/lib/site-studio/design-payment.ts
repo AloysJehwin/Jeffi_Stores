@@ -19,6 +19,7 @@ import {
   getStudioSessionById,
   markDesignPaid,
   promiseFreeDesign,
+  setDesignOrderTheme,
   storeOfStudio,
   studiosWithOpenPayments,
   type DesignPayment,
@@ -151,6 +152,7 @@ export async function createDesignOrder(
   if (open) {
     if (await settleIfPaid(s.id, open.order)) return PAID
     if (fit && !(await holdForOrder(s.id, open, fit))) return beaten(s.id, kind)
+    if (theme && theme !== open.theme) await setDesignOrderTheme(s.id, open.order, theme)
     return { ok: true, orderId: open.order, amount, currency: PLATFORM_ORDER_CURRENCY, keyId: await keyId() }
   }
   const notes: Record<string, string> = { purpose: 'site_design', owner_id: ownerId, session_id: s.id, kind, price_inr: String(q.totalInr), gst_inr: String(q.gstInr) }
@@ -165,6 +167,7 @@ export async function createDesignOrder(
   // An order the coupon couldn't be held for is never handed out.
   const orderId = fit ? await holdForOrder(s.id, entry, fit) : (await addDesignOrder(s.id, entry), order.id)
   if (!orderId) return beaten(s.id, kind)
+  if (theme && orderId !== order.id) await setDesignOrderTheme(s.id, orderId, theme)
   return { ok: true, orderId, amount: Number(order.amount), currency: String(order.currency), keyId: await keyId() }
 }
 
