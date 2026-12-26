@@ -3,12 +3,15 @@ import { resolveMarketplaceCreds, type MarketplaceCreds } from '@/lib/integratio
 import type { MarketplaceAdapter } from './adapter'
 import { ajioAdapter } from './ajio'
 import { flipkartAdapter } from './flipkart'
+import { jiomartAdapter } from './jiomart/adapter'
+import { JIOMART_FIELDS } from './jiomart/channel'
+import { jiomartInvoiceFor, recordJiomartInvoice } from './jiomart/gst'
 import { mockAdapter, mockTestOrder } from './mock'
 import { myntraAdapter } from './myntra'
 import { AMAZON_PUSH_DISABLED } from '@/lib/amazon/client'
 import { amazonOrdersMode } from './amazon'
 import { orderNumberFor } from './upsert'
-import { CHANNEL_LABEL, type Logistics, type MarketplaceChannel, type OrderChannel } from './types'
+import { CHANNEL_LABEL, type Logistics, type MarketplaceChannel, type NormalizedOrder, type OrderChannel } from './types'
 
 // Adapter per channel and mode, the credential fields each marketplace asks for, and the connect
 // panel's "Send test order". The live/sandbox adapters read their addresses and field names from
@@ -25,13 +28,18 @@ export interface MarketplaceField {
   placeholder?: string
   /** Not needed once the store signed in on the marketplace. */
   optionalWhenSignedIn?: boolean
+  /** Asked only while another field holds this value (JioMart: by API or with files). */
+  showWhen?: { key: string; value: string }
 }
 
-export type AdapterCreds = Pick<MarketplaceCreds, 'mode' | 'fields'> & Partial<Pick<MarketplaceCreds, 'endpoints' | 'session'>>
+type PushSecret = 'push_token' | 'push_token_prev' | 'push_token_rotated_at'
+export type AdapterCreds = Pick<MarketplaceCreds, 'mode' | 'fields'> & Partial<Pick<MarketplaceCreds, 'endpoints' | 'session' | PushSecret>>
 
 export interface MarketplaceKit {
   fields: MarketplaceField[]
   adapter: (creds: AdapterCreds) => MarketplaceAdapter
+  /** Runs after each order event of this channel (order-events.ts): JioMart records whose invoice counts. */
+  afterOrder?: (order: NormalizedOrder) => Promise<unknown>
 }
 
 const KITS: Record<MarketplaceChannel, MarketplaceKit> = {
@@ -64,6 +72,11 @@ const KITS: Record<MarketplaceChannel, MarketplaceKit> = {
       { key: 'location_id', label: 'Location ID', placeholder: 'LOC…' },
     ],
   },
+  jiomart: {
+    adapter: creds => jiomartAdapter(creds, { invoiceFor: jiomartInvoiceFor }),
+    fields: JIOMART_FIELDS.map(({ only, ...f }) => (only ? { ...f, showWhen: { key: 'connect_via', value: only } } : f)),
+    afterOrder: recordJiomartInvoice,
+  },
 }
 
 export const MARKETPLACE_FIELDS = Object.fromEntries(Object.entries(KITS).map(([c, k]) => [c, k.fields])) as Record<MarketplaceChannel, MarketplaceField[]>
@@ -77,10 +90,15 @@ export function registerMarketplaceKit(channel: string, kit: MarketplaceKit): vo
 
 export const hasMarketplaceKit = (channel: string): boolean => Object.hasOwn(KITS, channel)
 
+/** The channel's own step after an order event, if its kit has one. */
+export const afterOrderHook = (channel: string): MarketplaceKit['afterOrder'] => (Object.hasOwn(KITS, channel) ? KITS[channel as MarketplaceChannel].afterOrder : undefined)
+
 /** Mock, or the live/sandbox adapter driven by endpoints.ts and the store's credentials. */
-export function getAdapter(channel: MarketplaceChannel, creds: Pick<MarketplaceCreds, 'mode'> & Partial<Pick<MarketplaceCreds, 'fields' | 'endpoints' | 'session'>>): MarketplaceAdapter {
+export function getAdapter(channel: MarketplaceChannel, creds: Pick<MarketplaceCreds, 'mode'> & Partial<Pick<MarketplaceCreds, 'fields' | 'endpoints' | 'session' | PushSecret>>): MarketplaceAdapter {
   if (creds.mode === 'mock') return mockAdapter(channel)
-  const c = { mode: creds.mode, fields: creds.fields ?? {}, endpoints: creds.endpoints, session: creds.session }
+  const c: AdapterCreds = { mode: creds.mode, fields: creds.fields ?? {}, endpoints: creds.endpoints, session: creds.session }
+  // An adapter that checks its own notices (verifyPush) needs the push token, the previous one and its day.
+  if (creds.push_token) Object.assign(c, { push_token: creds.push_token, push_token_prev: creds.push_token_prev, push_token_rotated_at: creds.push_token_rotated_at })
   const kit = KITS[channel]
   if (!kit) throw new Error(`No adapter for ${channel}`)
   return kit.adapter(c)

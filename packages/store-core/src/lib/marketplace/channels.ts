@@ -128,6 +128,21 @@ const BUILT_IN = [
     mark: { letters: 'F', color: '#2874F0' },
     own: true,
   },
+  {
+    id: 'jiomart',
+    name: 'JioMart (Reliance)',
+    orderPrefix: 'JIO',
+    provider: 'jiomart_seller',
+    countries: 'IN',
+    connection: 'api',
+    brandApproval: true,
+    subOptions: true,
+    couriers: ['marketplace', 'self'],
+    orders: ['poll', 'push'],
+    tabs: ['overview', 'import', ...CONSOLE.slice(1)],
+    plans: ['pro', 'enterprise'],
+    mark: { letters: 'JM', color: '#0078AD' },
+  },
 ] as const satisfies readonly SalesChannelSpec[]
 
 export type SalesChannelId = (typeof BUILT_IN)[number]['id']

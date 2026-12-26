@@ -41,7 +41,7 @@ export const JIOMART_FIELDS: JiomartField[] = [
 ]
 
 export function connectVia(fields: Record<string, string> | null | undefined): JiomartConnectVia {
-  return fields?.connect_via === 'konnect' ? 'konnect' : 'files'
+  return fields?.connect_via === 'files' ? 'files' : 'konnect'
 }
 
 export const locationIds = (fields: Record<string, string> | null | undefined) =>

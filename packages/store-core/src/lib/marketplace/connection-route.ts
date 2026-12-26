@@ -30,6 +30,7 @@ export interface MarketplaceFieldStatus {
   /** Only for non-secret fields. */
   value: string | null
   options?: { value: string; label: string }[]
+  showWhen?: { key: string; value: string }
 }
 
 export interface MarketplaceConnectionStatus {
@@ -89,7 +90,7 @@ function previousValidUntil(c: MarketplaceCreds | null): string | null {
 function redact(channel: MarketplaceChannel, c: MarketplaceCreds | null) {
   return fieldDefs(channel).map<MarketplaceFieldStatus>(f => {
     const v = c?.fields?.[f.key]
-    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v, ...(f.options ? { options: f.options } : {}) }
+    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v, ...(f.options ? { options: f.options } : {}), ...(f.showWhen ? { showWhen: f.showWhen } : {}) }
   })
 }
 
@@ -148,7 +149,11 @@ function mergeCreds(channel: MarketplaceChannel, current: MarketplaceCreds | nul
 function missingFields(channel: MarketplaceChannel, creds: MarketplaceCreds): string[] {
   if (creds.mode === 'mock') return []
   const signedIn = !!creds.fields.refresh_token
-  const missing = fieldDefs(channel).filter(f => !f.optional && !creds.fields[f.key] && !(signedIn && f.optionalWhenSignedIn))
+  const defs = fieldDefs(channel)
+  // A choice left alone holds its first option; a field of the other choice is not asked for.
+  const value = (key: string) => creds.fields[key] || defs.find(d => d.key === key)?.options?.[0]?.value || ''
+  const asked = (f: (typeof defs)[number]) => !f.showWhen || value(f.showWhen.key) === f.showWhen.value
+  const missing = defs.filter(f => !f.optional && !f.options && asked(f) && !creds.fields[f.key] && !(signedIn && f.optionalWhenSignedIn))
   return missing.length ? [`Enter ${missing.map(f => f.label).join(', ')}.`] : []
 }
 

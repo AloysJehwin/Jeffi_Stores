@@ -25,7 +25,7 @@ export const KONNECT_BAD_QC_REASON = '122'
 export const POLL_LOOKBACK_DAYS = 20
 const POLL_STATES = ['CREATED', 'CONFIRMED', 'PROCESSING', 'COMPLETED', 'TRANSIT', 'DELIVERED', 'CANCELLED', 'RETURN_PROCESSING', 'RETURN_DELIVERED', 'CREDIT_NOTE_GENERATED']
 
-const channel = JIOMART as unknown as OrderChannel
+const channel: OrderChannel = JIOMART
 
 export interface JiomartAdapterOptions {
   /** Our invoice for an order, numbered when Konnect and JioMart issued none (lib/marketplace/jiomart/gst.ts). */

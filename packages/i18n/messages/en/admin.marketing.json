@@ -2990,6 +2990,9 @@
       },
       "flipkart": {
         "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements"
+      },
+      "jiomart": {
+        "description": "JioMart orders, labels and dispatch through Fynd Konnect or the portal's files, listings, stock, returns and payouts"
       }
     },
     "console": {

@@ -37,7 +37,7 @@ export async function takeMissingStock(orderId: string): Promise<string | null> 
   try {
     return await withTransaction(async client => {
       const o = (await client.query(`SELECT status, source FROM orders WHERE id = $1 FOR UPDATE`, [orderId])).rows[0]
-      if (o?.status !== 'processing' || ['amazon', 'flipkart', 'myntra', 'ajio'].includes(o.source)) return null
+      if (o?.status !== 'processing' || ['amazon', 'flipkart', 'myntra', 'ajio', 'jiomart'].includes(o.source)) return null
       const { rows } = await client.query(
         `SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.product_name, oi.variant_name, oi.sub_variant_name, oi.quantity, oi.buy_unit,
                 oi.sold_unit, oi.sold_unit_factor, oi.base_quantity, p.serialized
