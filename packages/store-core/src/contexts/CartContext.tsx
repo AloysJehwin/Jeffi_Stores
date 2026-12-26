@@ -86,7 +86,7 @@ interface CartItem {
   } | null
 }
 
-/** What went into the cart. The server takes the pack of a product sold only in packs, and at least its least quantity. */
+/** What went into the cart. The server takes the unit the product page sells, and at least its least quantity. */
 export interface AddedToCart {
   quantity: number
   unit: { unit: string; display_label: string | null; dimension: string | null } | null

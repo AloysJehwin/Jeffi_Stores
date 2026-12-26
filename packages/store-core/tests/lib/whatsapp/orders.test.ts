@@ -75,8 +75,10 @@ describe('priceCart', () => {
     expect(r.total).toBe(4000)
   })
 
-  it('a product that can be bought by the piece goes in by the piece, unless a pack is named', async () => {
+  it('a product goes in by its default unit, unless another is named', async () => {
     units = [unit(P1, 'box', 10, { is_base: true }), unit(P1, 'pc', 1)]
+    expect((await priceCart([{ productId: P1, qty: 2 }])).lines).toMatchObject([{ qty: 2, unitPrice: 1000, lineTotal: 2000, unit: { unit: 'box' } }])
+    units = [unit(P1, 'pc', 1, { is_base: true }), unit(P1, 'box', 10)]
     const r = await priceCart([{ productId: P1, qty: 2 }, { productId: P1, qty: 1, unit: 'box' }])
     expect(r.lines).toEqual([
       { productId: P1, variantId: null, name: 'Item 1', qty: 2, unitPrice: 100, lineTotal: 200 },

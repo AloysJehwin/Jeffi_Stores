@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   contentLabel,
-  packOnlyUnit,
+  defaultPack,
   sellingUnitPrice,
   unitDefaultOrderSql,
   unitInForce,
@@ -60,18 +60,19 @@ describe('unitInForce', () => {
   })
 })
 
-describe('packOnlyUnit', () => {
-  it('names the default pack when no unit in force holds one', () => {
+describe('defaultPack', () => {
+  it('is the default unit where that holds more than one, also beside a piece', () => {
     const boxes = [{ unit: 'case', factor: '100' }, { unit: 'box', factor: '10.000000' }]
-    expect(packOnlyUnit(boxes)?.unit).toBe('box')
-    expect(packOnlyUnit(rows, 'v1', 's1')?.unit).toBe('pack')
-    expect(packOnlyUnit([{ unit: 'sheet', factor: 2.5 }])?.unit).toBe('sheet')
+    expect(defaultPack(boxes)?.unit).toBe('box')
+    expect(defaultPack(rows, 'v1', 's1')?.unit).toBe('pack')
+    expect(defaultPack([{ unit: 'sheet', factor: 2.5 }])?.unit).toBe('sheet')
+    expect(defaultPack([{ unit: 'pc', factor: '1.000000' }, { unit: 'box', factor: '10', is_base: true }])?.unit).toBe('box')
   })
-  it('is null when one piece can be bought, or nothing is configured', () => {
-    expect(packOnlyUnit(rows)).toBeNull()
-    expect(packOnlyUnit(rows, 'v1')).toBeNull()
-    expect(packOnlyUnit([{ unit: 'box', factor: '10', is_base: true }, { unit: 'pc', factor: '1.000000' }])).toBeNull()
-    expect(packOnlyUnit([])).toBeNull()
+  it('is null where one piece is the default, or nothing is configured', () => {
+    expect(defaultPack(rows)).toBeNull()
+    expect(defaultPack(rows, 'v1')).toBeNull()
+    expect(defaultPack([{ unit: 'box', factor: '10' }, { unit: 'pc', factor: '1.000000' }])).toBeNull()
+    expect(defaultPack([])).toBeNull()
   })
 })
 

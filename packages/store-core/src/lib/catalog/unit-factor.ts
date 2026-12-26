@@ -7,7 +7,7 @@ export interface UnitLineRef {
   productId?: string | null
   variantId?: string | null
   subVariantId?: string | null
-  /** The selling unit bought in; omitted → the default (is_base) unit, which is what storefront orders use. */
+  /** The selling unit bought in; omitted → the default (is_base) unit. */
   unit?: string | null
 }
 
@@ -36,8 +36,11 @@ async function withOwners(input: UnitLineRef[]): Promise<UnitLineRef[]> {
   })
 }
 
-/** The resolved selling unit per line: its name (null when none is configured) and pieces per unit. */
-export async function sellingUnitsFor(input: UnitLineRef[]): Promise<{ unit: string | null; factor: number }[]> {
+/**
+ * The resolved selling unit per line: its name (null when none is configured) and pieces per unit. For a line that names
+ * none and was charged as one piece ask `unnamed` 'piece': then it is one, whatever the default unit holds.
+ */
+export async function sellingUnitsFor(input: UnitLineRef[], unnamed: 'default' | 'piece' = 'default'): Promise<{ unit: string | null; factor: number }[]> {
   const lines = await withOwners(input)
   const productIds = [...new Set(lines.map(l => l.productId).filter(Boolean))] as string[]
   if (!productIds.length) return lines.map(() => ({ unit: null, factor: 1 }))
@@ -51,6 +54,9 @@ export async function sellingUnitsFor(input: UnitLineRef[]): Promise<{ unit: str
   ).catch(() => [])
   return lines.map(l => {
     const own = rows.filter(r => r.product_id === l.productId)
+    if (unnamed === 'piece' && (!l.unit || l.unit === 'unit')) {
+      return { unit: unitsInForce(own, l.variantId, l.subVariantId).find(u => Number(u.factor) === 1)?.unit ?? null, factor: 1 }
+    }
     const row = unitInForce(own, l.variantId, l.subVariantId, l.unit) ?? unitInForce(own, l.variantId, l.subVariantId)
     const f = Number(row?.factor)
     return { unit: row?.unit ?? null, factor: row && (row.dimension ?? 'count') === 'count' && f > 0 ? f : 1 }

@@ -1,4 +1,4 @@
-import { unitsInForce, type UnitScopeRow } from '@jeffi/api-contracts/src/selling-units'
+import { unitInForce, type UnitScopeRow } from '@jeffi/api-contracts/src/selling-units'
 import { buyableQuantity, toBaseQuantity, toSellingUnit } from './selling-unit'
 import { priorKey, type PriorPrice } from './prior-price-shared'
 import { pickUnitPrice } from './pricing'
@@ -18,17 +18,12 @@ export interface SmallestAmount {
   weighs: number
 }
 
-/** The least that can be bought in any of the units in force; one piece of a product without units. */
+/** The least of the default unit, which the product page sells; one piece of a product without units. */
 export function smallestAmount(units: BuyUnitRow[], variantId?: string | null, subVariantId?: string | null): SmallestAmount {
-  let least: SmallestAmount | null = null
-  for (const row of unitsInForce(units, variantId, subVariantId)) {
-    const unit = toSellingUnit(row)
-    if (!unit) continue
-    const quantity = buyableQuantity(1, unit)
-    const pieces = quantity * unit.factor
-    if (!least || pieces < least.pieces) least = { pieces, weighs: toBaseQuantity(quantity, unit) }
-  }
-  return least ?? { pieces: 1, weighs: 1 }
+  const unit = toSellingUnit(unitInForce(units, variantId, subVariantId))
+  if (!unit) return { pieces: 1, weighs: 1 }
+  const quantity = buyableQuantity(1, unit)
+  return { pieces: quantity * unit.factor, weighs: toBaseQuantity(quantity, unit) }
 }
 
 const times = (v: unknown, n: number) => (v == null || v === '' ? v : Math.round(Number(v) * n * 1e4) / 1e4)

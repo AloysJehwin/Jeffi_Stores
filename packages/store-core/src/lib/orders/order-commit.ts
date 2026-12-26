@@ -840,14 +840,16 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
     await attachOrderAttribution(client, created.id, input.attribution ?? null, input.adsConsent ?? null)
     await attachMetaClickIds(client, created.id, input.metaClicks ?? null)
 
-    // Selling-unit snapshot (unit, pieces per unit, total pieces) for packing, shipping, stock and adjustments.
+    // Selling-unit snapshot (unit, pieces per unit, total pieces) for packing, shipping, stock and adjustments: the unit
+    // the line was priced by, so a payment that was open for one piece never hands out a box.
     const soldUnits = await sellingUnitsFor(
       itemRows.map(r => ({
         productId: r.productId,
         variantId: r.variantId,
         subVariantId: r.subVariantId,
-        unit: r.buyUnit,
-      }))
+        unit: r.buyMode,
+      })),
+      'piece'
     )
     const orderItemIds: string[] = []
     for (const [k, r] of itemRows.entries()) {

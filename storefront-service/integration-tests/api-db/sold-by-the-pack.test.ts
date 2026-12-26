@@ -1,8 +1,8 @@
 // @vitest-environment node
 //
-// DB-backed API test (jeffi_test tier): a product sold only in packs goes into the cart and into orders as a pack, also
-// when the request names no unit (a card's quick add, "bought together", the wishlist, the app, a cart from before).
-// A product with a unit of one piece, or without units, is bought by the piece as before.
+// DB-backed API test (jeffi_test tier): a product goes into the cart and into orders in the unit its page sells, the
+// default one, also when the request names no unit (a card's quick add, "bought together", the wishlist, the app, a cart
+// from before). One whose default is a piece, or without units, is bought by the piece as before.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
@@ -25,16 +25,17 @@ const USER = uid(1)
 const BUYER = uid(2)
 // All cost ₹23.60 a piece with 18% GST (₹20.00 without).
 const BOXED = uid(11) // only by the box of 10
-const MIXED = uid(12) // by the box or by the piece
+const MIXED = uid(12) // by the box, the piece is the other unit
 const PLAIN = uid(13) // no units
 const FIVES = uid(14) // only by the pack of 4, at least 5 packs, 5 at a time
 const SHEET = uid(15) // a sheet of 2.5 m², at ₹23.60 a m²
 const OPTIONS = uid(16) // by the piece, one option only by the dozen
+const SINGLES = uid(17) // by the piece, the box is the other unit
 const [BY_DOZEN, BY_PIECE] = [uid(21), uid(22)]
 const ADDRESS = uid(31)
-const PRODUCTS = [BOXED, MIXED, PLAIN, FIVES, SHEET, OPTIONS]
+const PRODUCTS = [BOXED, MIXED, PLAIN, FIVES, SHEET, OPTIONS, SINGLES]
 
-describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () => {
+describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
   let cart: typeof import('@storefront/app/api/(public)/cart/route')
   let create: typeof import('@storefront/app/api/(public)/orders/create/route')
   let direct: typeof import('@storefront/app/api/(public)/orders/create-direct/route')
@@ -111,8 +112,9 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
          ($1, NULL, 'box', 'Box of 10', 10, 'count', TRUE, 1, 1), ($1, NULL, 'case', NULL, 100, 'count', FALSE, 1, 1),
          ($2, NULL, 'box', NULL, 10, 'count', TRUE, 1, 1), ($2, NULL, 'pc', NULL, 1, 'count', FALSE, 1, 1),
          ($3, NULL, 'pack', NULL, 4, 'count', TRUE, 5, 5), ($4, NULL, 'sheet', NULL, 2.5, 'area', TRUE, 1, 1),
-         ($5, $6, 'dozen', NULL, 12, 'count', TRUE, 1, 1)`,
-      [BOXED, MIXED, FIVES, SHEET, OPTIONS, BY_DOZEN]
+         ($5, $6, 'dozen', NULL, 12, 'count', TRUE, 1, 1),
+         ($7, NULL, 'pc', NULL, 1, 'count', TRUE, 1, 1), ($7, NULL, 'box', NULL, 10, 'count', FALSE, 1, 1)`,
+      [BOXED, MIXED, FIVES, SHEET, OPTIONS, BY_DOZEN, SINGLES]
     )
     const auth = await import('@/lib/auth/auth-sessions')
     ;({ sid } = await makeCustomerSession(auth, USER))
@@ -156,13 +158,14 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     expect(await rows(BOXED)).toEqual([[1, 200, 'box', 'box']])
   })
 
-  it('a product with a unit of one piece, or without units, goes in as one piece as before', async () => {
-    for (const body of [{ productId: MIXED }, { productId: PLAIN }, { productId: OPTIONS, variantId: BY_PIECE }]) await add(body)
-    expect(await rows(MIXED)).toEqual([[1, 23.6, 'unit', null]])
+  it('one piece goes in where the page sells pieces or there are no units, the box also where pieces are sold beside it', async () => {
+    for (const body of [{ productId: SINGLES }, { productId: PLAIN }, { productId: OPTIONS, variantId: BY_PIECE }]) await add(body)
+    expect(await rows(SINGLES)).toEqual([[1, 23.6, 'unit', null]])
     expect(await rows(PLAIN)).toEqual([[1, 23.6, 'unit', null]])
     expect(await rows(OPTIONS)).toEqual([[1, 23.6, 'unit', null]])
-    await add({ productId: MIXED, buyMode: 'box', buyUnit: 'box' })
-    expect(await rows(MIXED)).toEqual([[1, 236, 'box', 'box'], [1, 23.6, 'unit', null]])
+    await add({ productId: MIXED })
+    await add({ productId: MIXED, buyMode: 'pc', buyUnit: 'pc' })
+    expect(await rows(MIXED)).toEqual([[1, 236, 'box', 'box'], [1, 23.6, 'pc', 'pc']])
   })
 
   it('a unit the product does not sell in, or two different ones, buys no box at the price of a piece', async () => {
@@ -254,25 +257,26 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     expect(await rows(FIVES)).toEqual([[10, 94.4, 'pack', 'pack']])
   })
 
-  it('an order of one piece stays one of a piece', async () => {
-    const r = await commit.resolveBuyNowItem({ productId: MIXED, qty: 1, gstEnabled: true })
-    expect(r).toMatchObject({ ok: true, item: { qty: 1, buyMode: 'unit', buyUnit: null, price: 23.6 } })
-    expect(await commit.resolveBuyNowItem({ productId: MIXED, qty: 2, buyMode: 'box', buyUnit: 'box', gstEnabled: true })).toMatchObject({
-      item: { qty: 2, buyMode: 'box', buyUnit: 'box', price: 236 },
-    })
+  it('buy now sells the unit it names, or the one the page sells', async () => {
+    const bought = (productId: string, unit?: string) =>
+      commit.resolveBuyNowItem({ productId, qty: 2, gstEnabled: true, ...(unit && { buyMode: unit, buyUnit: unit }) })
+    expect(await bought(MIXED)).toMatchObject({ ok: true, item: { qty: 2, buyMode: 'box', buyUnit: 'box', price: 236 } })
+    expect(await bought(MIXED, 'pc')).toMatchObject({ item: { qty: 2, buyMode: 'pc', buyUnit: 'pc', price: 23.6 } })
+    expect(await bought(SINGLES)).toMatchObject({ item: { qty: 2, buyMode: 'unit', buyUnit: null, price: 23.6 } })
+    expect(await bought(SINGLES, 'box')).toMatchObject({ item: { qty: 2, buyMode: 'box', buyUnit: 'box', price: 236 } })
   })
 
   it('a line from before is shown as boxes without touching it, and is one when a checkout starts', async () => {
     await oldLine(BOXED, 3)
     await oldLine(OPTIONS, 1, 25, { variantId: BY_DOZEN })
-    await oldLine(MIXED, 2)
+    await oldLine(SINGLES, 2)
     const { body } = await call(cart.GET, 'GET', '/api/cart')
     const line = (id: string) => body.items.find((i: any) => i.product_id === id)
     expect(line(BOXED)).toMatchObject({ quantity: 3, price_at_addition: 236, buy_mode: 'box', buy_unit: 'box', cart_item_unit: { unit: 'box', display_label: 'Box of 10' } })
     expect(Number(line(BOXED).unit_factor)).toBe(10)
     // An option keeps the price it was saved at, for each piece of the dozen.
     expect(line(OPTIONS)).toMatchObject({ price_at_addition: 300, buy_mode: 'dozen' })
-    expect(line(MIXED)).toMatchObject({ buy_mode: 'unit', buy_unit: null })
+    expect(line(SINGLES)).toMatchObject({ buy_mode: 'unit', buy_unit: null })
     expect(await rows(BOXED)).toEqual([[3, 23.6, 'unit', null]])
 
     expect((await call(intents.POST, 'POST', '/api/checkout/intents', { mode: 'cart' })).status).toBe(200)
@@ -287,7 +291,7 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)
     const { total, lines } = await lastOrder()
     expect(total).toBe(708 + 300 + 47.2)
-    expect(lines.sort()).toEqual([[BOXED, 3, 236, 708, 'box', 'box'], [MIXED, 2, 23.6, 47.2, 'unit', null], [OPTIONS, 1, 300, 300, 'dozen', 'dozen']].sort())
+    expect(lines.sort()).toEqual([[BOXED, 3, 236, 708, 'box', 'box'], [SINGLES, 2, 23.6, 47.2, 'unit', null], [OPTIONS, 1, 300, 300, 'dozen', 'dozen']].sort())
   })
 
   // On the day of the release: what a page opened before it shows is never charged as something else.
@@ -296,11 +300,11 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     const before = await orders()
     const told = { status: 409, body: { error: 'Cart changed since checkout was started. Please review and try again.', code: 'CART_CHANGED' } }
     await oldLine(BOXED, 1)
-    await oldLine(MIXED, 1)
+    await oldLine(SINGLES, 1)
     expect(await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).toEqual(told)
     expect(await orders()).toBe(before)
     const { body } = await call(cart.GET, 'GET', '/api/cart')
-    expect(body.items.map((i: any) => [i.product_id, Number(i.quantity), Number(i.price_at_addition)]).sort()).toEqual([[BOXED, 1, 236], [MIXED, 1, 23.6]].sort())
+    expect(body.items.map((i: any) => [i.product_id, Number(i.quantity), Number(i.price_at_addition)]).sort()).toEqual([[BOXED, 1, 236], [SINGLES, 1, 23.6]].sort())
     expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)
     expect((await lastOrder()).total).toBe(259.6)
 
@@ -322,13 +326,13 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     const item = { productId: BOXED, qty: 1, buyMode: 'unit', buyUnit: null }
     expect(await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', item })).toMatchObject({ status: 409, body: { code: 'CART_CHANGED' } })
 
-    const mixed = await old(MIXED)
-    expect((await read(mixed)).body).toMatchObject({ qty: 1, buyMode: 'unit', price: 23.6 })
-    expect((await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', intent: mixed })).status).toBe(200)
+    const single = await old(SINGLES)
+    expect((await read(single)).body).toMatchObject({ qty: 1, buyMode: 'unit', price: 23.6 })
+    expect((await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', intent: single })).status).toBe(200)
     expect((await lastOrder()).total).toBe(23.6)
   })
 
-  it('a payment that was open becomes the order it showed, also after a look at the cart', async () => {
+  it('a payment that was open becomes the order it showed, also after a look at the cart, and takes one piece for the price of one', async () => {
     const { commitDraftFromCapture } = await import('@/lib/payments/capture')
     const opened = async (ref: string, draftOf: object) => {
       const token = await drafts.signDraftToken({
@@ -340,11 +344,19 @@ describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () =>
     }
     await oldLine(BOXED, 1)
     const paid = await opened('cart_', { cartHash: drafts.hashCartItems(commit.cartItemsForHash(await commit.loadActiveCart(USER))) })
+    const booked = () =>
+      db.queryOne<any>(
+        `SELECT sold_unit, sold_unit_factor::float AS factor, base_quantity::float AS pieces FROM order_items
+          WHERE order_id = (SELECT id FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1)`,
+        [USER]
+      )
     await call(cart.GET, 'GET', '/api/cart')
     expect(await paid()).toMatchObject({ status: 'committed', order: { total_amount: '23.60' } })
+    expect(await booked()).toEqual({ sold_unit: null, factor: 1, pieces: 1 })
 
     const bought = await opened('now_', { mode: 'buyNow', buyNowItem: { productId: BOXED, variantId: null, subVariantId: null, qty: 1, buyMode: 'unit', buyUnit: null, price: 23.6 } })
     expect(await bought()).toMatchObject({ status: 'committed', order: { total_amount: '23.60' } })
+    expect(await booked()).toEqual({ sold_unit: null, factor: 1, pieces: 1 })
   })
 
   it('a subscription stays by the piece, in what it says and in what it charges', async () => {
