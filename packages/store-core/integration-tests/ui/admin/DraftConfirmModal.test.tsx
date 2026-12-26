@@ -98,6 +98,16 @@ describe('DraftConfirmModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it("is the kit's dialog: its buttons sit in the dialog's foot, and a click beside it leaves like Cancel", async () => {
+    const onClose = vi.fn()
+    setup({ onClose })
+    const cancel = await screen.findByRole('button', { name: 'Cancel' })
+    expect(cancel.closest('.dialog-footer')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Create Draft & Edit' }).closest('.dialog-footer')).not.toBeNull()
+    fireEvent.click(document.querySelector('.bg-black\\/50') as HTMLElement)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   describe('draft held by someone else (423)', () => {
     beforeEach(() => {
       fetchMock.mockImplementation((url: string, init?: any) => {
@@ -120,6 +130,14 @@ describe('DraftConfirmModal', () => {
       expect(screen.getByRole('button', { name: 'Open read-only' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Request access' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Take over' })).toBeInTheDocument()
+    })
+
+    it('has no Cancel there, so its X leaves the way Cancel does', async () => {
+      await openHeld()
+      expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+      push.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      expect(push).toHaveBeenCalledWith('/admin/products')
     })
 
     it('requests access with a note and shows a notice', async () => {
