@@ -1135,6 +1135,9 @@ export function getScopeForPath(pathname: string): string | null {
       }
     }
   }
+  // The page that offers every sales channel, and the 404 of a name no channel has: whoever sees orders. A channel's
+  // own page matched its scope above.
+  if (pathname === '/admin/channels' || pathname.startsWith('/admin/channels/')) return 'orders:read'
 
   if (pathname.startsWith('/api/admin/notifications')) return 'notifications:read'
   if (pathname.startsWith('/api/admin/setup-guide')) return 'setup_guide:read'

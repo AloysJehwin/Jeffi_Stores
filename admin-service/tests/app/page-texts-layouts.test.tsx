@@ -5,6 +5,7 @@ import type { ReactElement } from 'react'
 
 vi.mock('@/components/i18n/IntlProvider', () => ({ default: () => null }))
 
+import Channels from '@admin/app/(admin)/admin/channels/layout'
 import Controls from '@admin/app/(admin)/admin/controls/layout'
 import Mailer from '@admin/app/(admin)/admin/mailer/layout'
 import Orders from '@admin/app/(admin)/admin/orders/layout'
@@ -25,6 +26,7 @@ const sent = (Layout: Segment) => pickNamespaces(english, [...SURFACES.admin.cli
 
 describe('page texts from the segment layouts', () => {
   it.each([
+    ['channels: the console of a channel without pages of its own', Channels, 'admin.marketing.marketplace.console'],
     ['controls: the package types of the bulk change', Controls, 'admin.commerce.productForm.packageTypes'],
     ['mailer: its loading screen', Mailer, 'admin.marketing.messaging'],
     ['orders: the promise of a fast delivery', Orders, 'checkout.speed'],
