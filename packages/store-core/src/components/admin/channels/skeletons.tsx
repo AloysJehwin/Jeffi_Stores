@@ -60,7 +60,7 @@ export function ChannelProductsLoading({ channel }: { channel: ProductChannel })
   return (
     <div className="space-y-4">
       {/* i18n-keys: admin.marketing.channelProducts.cards.* */}
-      <LoadingKpis labels={(['chosen', 'live', 'problem', 'waiting'] as const).map(k => t(`channelProducts.cards.${k}`))} />
+      <LoadingKpis labels={(silent ? ['chosen'] : ['chosen', 'live', 'problem', 'waiting']).map(k => t(`channelProducts.cards.${k}`))} />
       <LoadingTable toolbar={6} numeric={numeric} columns={[t('amazon.cols.product'), t('merchant.cols.brand'), t('merchant.cols.category'), ...numeric, ...state, t('channelProducts.on', { channel: name })]} />
     </div>
   )

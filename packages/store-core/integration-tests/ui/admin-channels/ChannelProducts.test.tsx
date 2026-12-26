@@ -85,6 +85,16 @@ describe('ChannelProducts', () => {
     expect(sw('Glue on Amazon')).not.toBeChecked()
   })
 
+  it('counts only what is chosen for a channel that says nothing about its products', async () => {
+    api({ summary: { live: 0, problem: 0, waiting: 0 }, rows: () => rows.map(p => ({ ...p, states: {}, reason: null, still: 0 })) as unknown as typeof rows })
+    render(<ChannelProducts channel="meta_ads" tab="products" />)
+    expect(await screen.findByText('Drill')).toBeInTheDocument()
+    expect(screen.getByText('84 of 1,240').closest('a')).toHaveAttribute('href', '/admin/amazon?tab=products&listed=true')
+    for (const c of ['Live', 'Problems', 'Waiting to be sent', 'State']) expect(screen.queryByText(c), c).toBeNull()
+    expect(sw('Drill on Meta')).toBeChecked()
+    expect(button('New products')).toBeInTheDocument()
+  })
+
   it('puts a product on the channel, and sends it at once on wish', async () => {
     let glue = 0
     const fetch = api({

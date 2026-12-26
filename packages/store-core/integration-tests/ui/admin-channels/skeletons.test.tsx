@@ -33,6 +33,7 @@ describe('channel skeletons', () => {
     const { rerender } = render(<ChannelProductsLoading channel="amazon" />)
     for (const c of ['Chosen', 'Live', 'Problems', 'Waiting to be sent', 'State', 'On Amazon']) expect(screen.getAllByText(c).length, c).toBeGreaterThan(0)
     rerender(<ChannelProductsLoading channel="meta_ads" />)
-    expect(screen.queryByText('State')).toBeNull()
+    expect(screen.getByText('Chosen')).toBeInTheDocument()
+    for (const c of ['Live', 'Problems', 'Waiting to be sent', 'State']) expect(screen.queryByText(c), c).toBeNull()
   })
 })

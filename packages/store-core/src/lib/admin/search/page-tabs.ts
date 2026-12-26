@@ -9,7 +9,7 @@ const overview = (): AdminPageTab => ({ id: 'overview', label: 'Overview', keywo
 const drafts = (label = 'Drafts'): AdminPageTab => ({ id: 'drafts', label, keywords: ['unsaved', 'pending'] })
 const list = (label: string): AdminPageTab => ({ id: 'list', label })
 // The products a sales channel lists (ChannelProducts).
-const chosenProducts = (id = 'products'): AdminPageTab => ({ id, label: 'Products', keywords: ['choose', 'list', 'take off', 'catalogue'] })
+const chosenProducts = (id = 'products', label = 'Products'): AdminPageTab => ({ id, label, keywords: ['choose', 'list', 'take off', 'catalogue'] })
 
 // Overview / list (/ drafts) pages that share the same tab strip.
 const overviewList = (listLabel: string): AdminPageTab[] => [overview(), list(listLabel)]
@@ -268,6 +268,7 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'ads', label: 'Ads' },
     { id: 'breakdowns', label: 'Audience & placement', keywords: ['audience', 'placements'] },
     { id: 'capi', label: 'Conversions API', keywords: ['capi', 'pixel'] },
+    chosenProducts('products', 'Catalogue products'),
     { id: 'brands', label: 'Catalogue brands', keywords: ['catalog'] },
     { id: 'alerts', label: 'Alerts' },
     { id: 'changes', label: 'Change history', keywords: ['audit'] },

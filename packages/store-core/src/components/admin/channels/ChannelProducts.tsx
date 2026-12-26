@@ -198,9 +198,9 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
 
       <WidgetArea area={`${channel}.products.kpis`} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Kpi key="chosen" label={t('channelProducts.cards.chosen')} value={t('channelProducts.cards.chosenOf', { chosen: f.number(summary.chosen), all: f.number(summary.products) })} href={to('listed=true')} />
-        <Kpi key="live" label={t('channelProducts.cards.live')} value={f.number(summary.live)} href={to('state=live')} />
-        <Kpi key="problem" label={t('channelProducts.cards.problem')} value={f.number(summary.problem)} href={to('state=problem')} />
-        <Kpi key="waiting" label={t('channelProducts.cards.waiting')} value={f.number(summary.waiting)} href={to(missing)} />
+        {!silent && <Kpi key="live" label={t('channelProducts.cards.live')} value={f.number(summary.live)} href={to('state=live')} />}
+        {!silent && <Kpi key="problem" label={t('channelProducts.cards.problem')} value={f.number(summary.problem)} href={to('state=problem')} />}
+        {!silent && <Kpi key="waiting" label={t('channelProducts.cards.waiting')} value={f.number(summary.waiting)} href={to(missing)} />}
       </WidgetArea>
 
       <ListFilters entity={entity} fields={fields} search={SEARCH} noun={t('channelProducts.noun')} tab={tab} exportable>
