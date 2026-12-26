@@ -4,9 +4,9 @@ import { siteData, type SiteData } from '@/lib/site/data'
 
 // A way back in for a shopper who lands on a page that does not exist: a search box (the listing's search), the
 // store's top categories and its main pages. The built-in not-found page shows it under a 404 heading; an AI design
-// (NotFoundContent) writes its own heading and draws it `bare`.
+// (NotFoundContent) writes its own heading and draws it `bare`. The business portal shows it too: `to` maps the paths.
 
-export default async function NotFoundView({ data, bare = false }: { data?: SiteData; bare?: boolean }) {
+export default async function NotFoundView({ data, bare = false, to = path => path }: { data?: SiteData; bare?: boolean; to?: (path: string) => string }) {
   const cats = await (data ?? siteData()).categories({ parent: null, limit: 8 }).catch(() => [])
   const t = await getTranslations('storefront')
   const common = await getTranslations('common.actions')
@@ -25,7 +25,7 @@ export default async function NotFoundView({ data, bare = false }: { data?: Site
           <p className="mt-2 text-sm text-foreground-secondary">{t('notFound.body')}</p>
         </>
       )}
-      <form action="/products" method="get" role="search" className={`${bare ? '' : 'mt-6 '}flex w-full gap-2`}>
+      <form action={to('/products')} method="get" role="search" className={`${bare ? '' : 'mt-6 '}flex w-full gap-2`}>
         <label htmlFor="not-found-search" className="sr-only">
           {t('notFound.searchLabel')}
         </label>
@@ -48,7 +48,7 @@ export default async function NotFoundView({ data, bare = false }: { data?: Site
           <p className="ui-heading text-xs font-semibold uppercase tracking-wider text-foreground-muted">{t('notFound.popularCategories')}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {cats.map(c => (
-              <Link key={c.id} href={c.url} className="ui-btn rounded-full border border-border-default bg-surface-elevated px-4 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:border-accent-400 hover:text-foreground">
+              <Link key={c.id} href={to(c.url)} className="ui-btn flex items-center max-md:min-h-control rounded-full border border-border-default bg-surface-elevated px-4 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:border-accent-400 hover:text-foreground">
                 {c.name}
               </Link>
             ))}
@@ -57,7 +57,7 @@ export default async function NotFoundView({ data, bare = false }: { data?: Site
       )}
       <nav aria-label={t('notFound.mainPages')} className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold">
         {links.map(l => (
-          <Link key={l.href} href={l.href} className="text-accent-600 hover:text-accent-700 dark:text-accent-400">
+          <Link key={l.href} href={to(l.href)} className="flex items-center max-md:min-h-control text-accent-600 hover:text-accent-700 dark:text-accent-400">
             {l.label}
           </Link>
         ))}
