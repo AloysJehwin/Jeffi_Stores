@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mostOffInr, mostOwners, freeAiDesign, type CouponPrices } from '@controller/lib/platform-coupons/cost'
+import { dearestPlan, mostOffInr, mostOwners, freeAiDesign, type CouponPrices } from '@controller/lib/platform-coupons/cost'
 import { CouponInput, asInput, couponProblems, couponState, dayEnd, dayOf, dayStart, makeCode, sameBenefits } from '@controller/lib/platform-coupons/schema'
 import { COUPON_CODE, type CouponBenefit, type PlatformCoupon } from '@controller/lib/platform-coupons/types'
 
@@ -105,7 +105,7 @@ describe('a made-up code', () => {
 describe('what it can cost', () => {
   const prices: CouponPrices = {
     designInr: { ai: 1000, theme: 500 },
-    plans: [{ slug: 'starter', name: 'Starter', monthlyInr: 999 }, { slug: 'pro', name: 'Pro', monthlyInr: 2499 }],
+    plans: [{ slug: 'starter', name: 'Starter', monthlyInr: 999, servers: true }, { slug: 'pro', name: 'Pro', monthlyInr: 2499, servers: true }],
     addonInr: { messaging_addon: 199, ad_free: 500, showcase_site: 200, showcase_multilingual: 99 },
   }
 
@@ -118,6 +118,13 @@ describe('what it can cost', () => {
     expect(mostOffInr(plan({ plans: ['starter'], percentOff: null, amountOffInr: 5000, months: 1 }), prices)).toBe(999)
     expect(mostOffInr({ kind: 'addon', addon: 'messaging_addon', months: 6 }, prices)).toBe(1194)
     expect(mostOffInr({ kind: 'wallet_credit', amountInr: 250 }, prices)).toBe(250)
+  })
+
+  it('names the plan it takes the most off, and none when it fits no plan', () => {
+    expect(dearestPlan(plan(), prices)?.name).toBe('Pro')
+    expect(dearestPlan(plan({ plans: ['starter'] }), prices)?.name).toBe('Starter')
+    expect(dearestPlan(plan({ plans: ['gone'] }), prices)).toBeNull()
+    expect(mostOffInr(plan({ plans: ['gone'] }), prices)).toBe(0)
   })
 
   it('counts owners by the limit or the addresses, whichever is less', () => {

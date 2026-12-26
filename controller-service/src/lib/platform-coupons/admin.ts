@@ -1,6 +1,8 @@
 import 'server-only'
 import type { PoolClient } from 'pg'
 import { controlPlanePool, listPlans } from '@/lib/tenant-registry'
+import { computePlans, getCatalog, type PlanOption } from '@controller/lib/compute/catalog'
+import { planMonth } from '@controller/lib/compute/pricing'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { diffOf } from '@/lib/shared/admin-audit'
 import { AD_FREE_PRICE_INR } from '@/lib/billing/ad-free'
@@ -173,10 +175,18 @@ export async function storeCoupons(tenantId: string): Promise<StoreCoupon[]> {
 
 /** Today's prices of what a coupon can lower. */
 export async function couponPrices(): Promise<CouponPrices> {
-  const [plans, messaging] = await Promise.all([listPlans(), getMessagingAddonPricing()])
+  const [plans, catalog, messaging] = await Promise.all([computePlans(), getCatalog(), getMessagingAddonPricing()])
+  // A platform without server prices yet counts the plan's fee alone.
+  const month = (x: PlanOption) => {
+    try {
+      return { monthlyInr: planMonth(x, catalog).total, servers: true }
+    } catch {
+      return { monthlyInr: x.monthlyPriceInr, servers: false }
+    }
+  }
   return {
     designInr: { ai: DESIGN_PRICES.ai.priceInr, theme: DESIGN_PRICES.theme.priceInr },
-    plans: plans.map(x => ({ slug: x.slug, name: x.name, monthlyInr: Number(x.monthly_price_inr) })),
+    plans: plans.map(x => ({ slug: x.slug, name: x.name, ...month(x) })),
     addonInr: { messaging_addon: messaging.priceInr, ad_free: AD_FREE_PRICE_INR, showcase_site: SHOWCASE_PRICE_INR, showcase_multilingual: SHOWCASE_MULTILINGUAL_PRICE_INR },
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { quoteSpec, monthlyTotal, linesInclGst, chargeFor, marginFor, pausedInrHour } from '@controller/lib/compute/pricing'
+import { quoteSpec, monthlyTotal, linesInclGst, chargeFor, marginFor, pausedInrHour, planMonth } from '@controller/lib/compute/pricing'
 import { PRESETS, presetOf, presetSpec, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
 import { validateSpec, smallestFittingNode, planCompatibilityError, fitOf, fittingServers } from '@/lib/compute/validate'
 import type { Catalog, PlanCompute, PriceRow } from '@/lib/compute/spec'
@@ -53,6 +53,16 @@ const starter: PlanCompute = { slug: 'starter', defaultPreset: 'shared', minPlac
 const pro: PlanCompute = { slug: 'pro', defaultPreset: 'medium', minPlacement: 'dedicated', advanced: true }
 const presetsOnly: PlanCompute = { ...pro, advanced: false }
 const growth: PlanCompute = { slug: 'growth', defaultPreset: 'small', minPlacement: 'dedicated', advanced: true }
+
+describe('planMonth', () => {
+  it('is the plan with the servers it comes with, GST on them included', () => {
+    const month = (p: PlanCompute, monthlyPriceInr: number) => planMonth({ ...p, monthlyPriceInr, infraMargin: 0.2 }, catalog).total
+    // 88 × 1.2 × AWS's price of the large preset × 1.18, and the plan's 2,000.
+    expect(month({ slug: 'enterprise', defaultPreset: 'large', minPreset: 'large', minPlacement: 'dedicated', advanced: true }, 2000)).toBeCloseTo(9495.9, 0)
+    expect(month(growth, 500)).toBe(monthlyTotal(quoteSpec(presetSpec('small'), catalog, { infraMargin: 0.2 }), 500, 0.18).total)
+    expect(month(starter, 999)).toBe(monthlyTotal(quoteSpec(presetSpec('shared'), catalog, { infraMargin: 0.2 }), 999, 0.18).total)
+  })
+})
 
 describe('quoteSpec', () => {
   it('prices each preset as AWS cost × rate × (1 + margin)', () => {
