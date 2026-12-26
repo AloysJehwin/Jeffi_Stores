@@ -431,6 +431,12 @@ function inclToEx(inclVal: string, rate: number): string {
   return String(Math.round((n / (1 + rate / 100)) * 100) / 100)
 }
 
+/** A row's prices at a new GST rate: those before GST stay as typed, those with GST follow. */
+function atGstRate<T extends { mrp?: any; price?: any; mrp_ex_gst?: any; price_ex_gst?: any }>(row: T, rate: number): T {
+  const incl = (ex: unknown, now: unknown) => exToIncl(ex == null ? '' : String(ex), rate) || now
+  return { ...row, mrp: incl(row.mrp_ex_gst, row.mrp), price: incl(row.price_ex_gst, row.price) }
+}
+
 type DetailsTab = 'overview' | 'specs' | 'commercial' | 'compliance' | 'shipping' | 'digital' | 'faqs' | 'internal'
 
 const DETAILS_TABS: DetailsTab[] = [
@@ -668,10 +674,11 @@ export default function ProductForm({
   // Outside India the rate stays 0 whatever the product, a category default or an old draft says, so the form's own
   // sums keep the price as typed.
   const initialRate = !isIndia ? 0 : product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
-  const [gstRate, setGstRateState] = useState<number>(initialRate)
-  const setGstRate = (rate: number) => setGstRateState(isIndia ? rate : 0)
+  const [gstRate, setGstRate] = useState<number>(initialRate)
+  // Set once the rate changed here: sub-variants are saved apart, so their prices then go along with the product.
+  const newGstRateRef = useRef<number | null>(null)
   useEffect(() => {
-    if (!isIndia) setGstRateState(0)
+    if (!isIndia) setGstRate(0)
   }, [isIndia])
 
   const [basePrice, setBasePrice] = useState(() => {
@@ -871,7 +878,7 @@ export default function ProductForm({
       filled.push(`HSN ${d.default_hsn_code}`)
     }
     if (isIndia && d.default_gst_rate != null) {
-      setGstRate(Number(d.default_gst_rate))
+      changeGstRate(Number(d.default_gst_rate))
       filled.push(`GST ${Number(d.default_gst_rate)}%`)
     }
     if (d.default_tax_class) setTaxClass(d.default_tax_class)
@@ -1629,6 +1636,20 @@ export default function ProductForm({
   // input's own onKeyDown Enter advances to the next empty field via
   // bsFocusNextSerial. No global keystroke-capture hook is needed.
 
+  function changeGstRate(rate: number) {
+    // Outside India the price is charged as typed, whatever the tax.
+    if (!isIndia || rate === gstRate) return
+    setGstRate(rate)
+    newGstRateRef.current = rate
+    const own = atGstRate({ mrp, price: basePrice, mrp_ex_gst: mrpExGst, price_ex_gst: salePrice }, rate)
+    setMrp(own.mrp)
+    setBasePrice(own.price)
+    setVariants(vs => vs.map(v => atGstRate(v, rate)))
+    setSubVariantsMap(m => Object.fromEntries(Object.entries(m).map(([id, rows]) => [id, rows.map(sv => atGstRate(sv, rate))])))
+    setSubVariantDrafts(m => Object.fromEntries(Object.entries(m).map(([id, d]) => [id, atGstRate(d, rate)])))
+    setSubVariantEditDraft(d => d && atGstRate(d, rate))
+  }
+
   function restoreDraft() {
     const saved = localStorage.getItem(draftKey)
     if (!saved) return
@@ -1646,6 +1667,8 @@ export default function ProductForm({
       }
       // Outside India the ex side is the typed price; a draft saved before may hold GST on the other.
       const entered = (incl: any, ex: any) => paiseString(!isIndia && ex != null && ex !== '' ? ex : incl, storeCurrency)
+      // The rate first: the prices of the snapshot itself win over the ones it works out.
+      if (snap.gstRate !== undefined) changeGstRate(snap.gstRate)
       if (snap.hasVariants !== undefined) setHasVariants(snap.hasVariants)
       if (snap.variants)
         setVariants(
@@ -1666,7 +1689,6 @@ export default function ProductForm({
       if (snap.discountPct !== undefined) setDiscountPct(snap.discountPct)
       if (snap.topPriceLockSide !== undefined) setTopPriceLockSide(snap.topPriceLockSide)
       if (snap.topMrpLockSide !== undefined) setTopMrpLockSide(snap.topMrpLockSide)
-      if (snap.gstRate !== undefined) setGstRate(snap.gstRate)
       if (snap.isActive !== undefined) setIsActive(snap.isActive)
       // Restore "Assign existing stock" bootstrap fields.
       if (snap.perishable !== undefined) setPerishable(snap.perishable)
@@ -1864,6 +1886,7 @@ export default function ProductForm({
             id: sv.id,
             subscription_price: sv.subscription_price ?? '',
             subscription_prices: priceInputs(sv.subscription_prices),
+            ...(newGstRateRef.current != null && { mrp: sv.mrp, price: sv.price }),
           }))
       )
   }
@@ -1966,7 +1989,8 @@ export default function ProductForm({
               existing?.subscription_price !== undefined ? existing.subscription_price : sv.subscription_price
             const subscription_prices =
               existing?.subscription_prices !== undefined ? existing.subscription_prices : sv.subscription_prices
-            return { ...sv, subscription_price, subscription_prices, product_suppliers: rows }
+            const row = { ...sv, subscription_price, subscription_prices, product_suppliers: rows }
+            return newGstRateRef.current == null ? row : atGstRate(row, newGstRateRef.current)
           })
           return { ...m, [variantId]: merged }
         })
@@ -4403,7 +4427,7 @@ export default function ProductForm({
                     id="gst_percentage"
                     name="gst_percentage"
                     value={String(gstRate)}
-                    onChange={v => setGstRate(parseFloat(v))}
+                    onChange={v => changeGstRate(parseFloat(v))}
                     options={ALLOWED_GST_RATES.map(r => ({ value: String(r), label: `${r}% GST` }))}
                   />
                 </div>

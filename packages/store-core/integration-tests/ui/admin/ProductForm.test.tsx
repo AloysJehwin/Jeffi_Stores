@@ -310,6 +310,113 @@ describe("ProductForm: what a variant's card says about its units", () => {
   })
 })
 
+describe('ProductForm: a new GST rate', () => {
+  const type = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } })
+  const prices = () => ['mrp_ex_gst', 'price_ex_gst', 'mrp', 'base_price'].map(id => (document.getElementById(id) as HTMLInputElement).valueAsNumber)
+  // The walk's own numbers: MRP 100 before GST, 10 % off.
+  const at18 = [100, 90, 118, 106.2]
+  const at5 = [100, 90, 105, 94.5]
+  const typePrices = () => {
+    type('mrp_ex_gst', '100')
+    type('discount_pct', '10')
+  }
+  const cats = [
+    { id: 'c5', name: 'Notebooks', parent_category_id: null, default_gst_rate: '5.00' },
+    { id: 'c18', name: 'Sharpeners', parent_category_id: null, default_gst_rate: '18.00' },
+  ]
+  const posted = async (action: any): Promise<FormData> => {
+    fireEvent.click(screen.getByRole('button', { name: /Draft/i }))
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    return action.mock.calls[0][0]
+  }
+
+  it('picked after the prices: those before GST stay as typed, those with GST follow, both ways', () => {
+    render(<ProductForm {...base} action={vi.fn()} />)
+    typePrices()
+    expect(prices()).toEqual(at18)
+    type('gst_percentage', '5')
+    expect(prices()).toEqual(at5)
+    type('gst_percentage', '18')
+    expect(prices()).toEqual(at18)
+  })
+
+  it('picked before the prices', () => {
+    for (const [rates, expected] of [[['5'], at5], [['5', '18'], at18]] as const) {
+      const { unmount } = render(<ProductForm {...base} action={vi.fn()} />)
+      for (const rate of rates) type('gst_percentage', rate)
+      typePrices()
+      expect(prices()).toEqual(expected)
+      unmount()
+    }
+  })
+
+  it('that comes with the category after the prices, both ways', () => {
+    render(<ProductForm {...base} categories={cats} action={vi.fn()} />)
+    typePrices()
+    type('category_id', 'c5')
+    expect(document.getElementById('gst_percentage')).toHaveValue('5')
+    expect(prices()).toEqual(at5)
+    type('category_id', 'c18')
+    expect(document.getElementById('gst_percentage')).toHaveValue('18')
+    expect(prices()).toEqual(at18)
+  })
+
+  const row = (o: any) => ({ stock_status: 'In Stock', pricing_type: 'unit', is_active: true, sub_variants: [], ...o })
+  const sub = { id: 's1', sub_variant_name: '20 mm', price: 53.1, price_ex_gst: 45, mrp: 59, mrp_ex_gst: 50, stock_status: 'In Stock' }
+  const saved = {
+    name: 'Hex bolt', sku: 'HB-1', category_id: 'c5', base_price: 106.2, price_ex_gst: 90, mrp: 118, mrp_ex_gst: 100, gst_percentage: '18', has_variants: true,
+    product_variants: [
+      row({ id: 'v1', sku: 'HB-M6', variant_name: 'M6', price: 21.24, price_ex_gst: 18, mrp: 23.6, mrp_ex_gst: 20 }),
+      row({ id: 'v2', sku: 'HB-M8', variant_name: 'M8', price: 53.1, price_ex_gst: 45, mrp: 59, mrp_ex_gst: 50, sub_variant_type: 'Length', sub_variants: [sub] }),
+    ],
+  }
+  const options = (fd: FormData) => JSON.parse(String(fd.get('variants_json'))).map((v: any) => [v.mrp_ex_gst, v.price_ex_gst, v.mrp, v.price].map(Number))
+  const subOptions = (fd: FormData) => JSON.parse(String(fd.get('sub_variant_subscription_prices')))
+
+  it('reaches the options and sub-options of a saved product, both ways', async () => {
+    const answer = async (url: string) => ({ ok: true, json: async () => (/sub-variants$/.test(url) ? { sub_variants: url.includes('/v2/') ? [sub] : [] } : { suppliers: [], locations: [], images: [] }) })
+    fetchMock.mockImplementation(answer)
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    render(<ProductForm {...base} categories={cats} action={action} productId="p1" draftId="d1" product={saved} />)
+    type('gst_percentage', '5')
+    let fd = await posted(action)
+    expect([fd.get('mrp_ex_gst'), fd.get('mrp')].map(Number)).toEqual([100, 105])
+    expect(options(fd)).toEqual([
+      [20, 18, 21, 18.9],
+      [50, 45, 52.5, 47.25],
+    ])
+    expect(subOptions(fd)).toEqual([expect.objectContaining({ variant_id: 'v2', id: 's1', mrp: '52.50', price: '47.25' })])
+
+    // The list of sub-variants loads the stored prices again: they come up at the new rate.
+    fireEvent.click(screen.getByRole('tab', { name: /^Sub-variants/ }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => /v2\/sub-variants$/.test(String(c[0])))).toBe(true))
+    expect(await screen.findByText(/47\.25/)).toBeInTheDocument()
+
+    action.mockClear()
+    type('gst_percentage', '18')
+    fd = await posted(action)
+    expect(options(fd)).toEqual([
+      [20, 18, 23.6, 21.24],
+      [50, 45, 59, 53.1],
+    ])
+    expect(subOptions(fd)).toEqual([expect.objectContaining({ id: 's1', mrp: '59.00', price: '53.10' })])
+  })
+
+  it('opening and saving a product whose prices do not fit its rate changes none of them', async () => {
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    const odd = { ...saved, mrp: 105, base_price: 94.5, product_variants: saved.product_variants.map(v => ({ ...v, mrp: 21, price: 18.9 })) }
+    render(<ProductForm {...base} categories={cats} action={action} productId="p1" draftId="d1" product={odd} />)
+    expect(document.getElementById('gst_percentage')).toHaveValue('18')
+    const fd = await posted(action)
+    expect([fd.get('mrp_ex_gst'), fd.get('mrp')].map(Number)).toEqual([100, 105])
+    expect(options(fd).map((v: number[]) => v.slice(2))).toEqual([
+      [21, 18.9],
+      [21, 18.9],
+    ])
+    expect(subOptions(fd)[0]).not.toHaveProperty('price')
+  })
+})
+
 describe('ProductForm outside India', () => {
   beforeEach(() => {
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
@@ -332,6 +439,19 @@ describe('ProductForm outside India', () => {
     fireEvent.change(document.getElementById('discount_pct')!, { target: { value: '0' } })
     fireEvent.change(document.getElementById('mrp_ex_gst')!, { target: { value: '100' } })
     expect(document.getElementById('base_price')).toHaveValue(100)
+  })
+
+  it("a category's GST rate moves neither the price as typed nor its copy without tax", async () => {
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    const categories = [{ id: 'c5', name: 'Notizbücher', parent_category_id: null, default_gst_rate: '5.00' }]
+    render(<ProductForm {...base} categories={categories} action={action} />)
+    fireEvent.change(document.getElementById('mrp_ex_gst')!, { target: { value: '100' } })
+    fireEvent.change(document.getElementById('discount_pct')!, { target: { value: '10' } })
+    fireEvent.change(document.getElementById('category_id')!, { target: { value: 'c5' } })
+    fireEvent.click(screen.getByRole('button', { name: /Draft/i }))
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    const fd: FormData = action.mock.calls[0][0]
+    expect(['mrp', 'mrp_ex_gst', 'base_price', 'price_ex_gst', 'gst_percentage'].map(k => Number(fd.get(k)))).toEqual([100, 100, 90, 90, 0])
   })
 
   it('saves a rate of 0 and the stored HSN code whatever the product held', async () => {
