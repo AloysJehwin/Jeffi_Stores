@@ -24,6 +24,7 @@ import {
   exportFilename,
   ownValues,
   sanitizeOptions,
+  storedOptions,
   type ExportContext,
   type ExportFilter,
   type ExportRequestBody,
@@ -252,7 +253,7 @@ export async function runExport(def: ExportDefinition, admin: AdminJWTPayload, b
   const { ctx } = prepared
   const { options } = ctx
 
-  await savePreset(admin.adminId, def.key, '', options).catch(err => console.error('[export] last-used not saved', err))
+  await savePreset(admin.adminId, def.key, '', storedOptions(prepared.filters, options)).catch(err => console.error('[export] last-used not saved', err))
 
   const { doc, run, rows: rowCount } = await buildDocument(def, admin, prepared)
 

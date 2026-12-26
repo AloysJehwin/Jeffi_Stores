@@ -4,7 +4,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { getExport } from '@/lib/export/registry'
 import { ExportError, countExport, exportSchema, runExport } from '@/lib/export/pipeline'
 import { deletePreset, savePreset } from '@/lib/export/presets'
-import { sanitizeOptions, EXPORT_FORMATS, type ExportRequestBody } from '@/lib/export/types'
+import { sanitizeOptions, storedOptions, EXPORT_FORMATS, type ExportRequestBody } from '@/lib/export/types'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -83,7 +83,7 @@ export async function PUT(request: NextRequest, ctx: Params) {
   try {
     const schema = await exportSchema(r.def, r.admin, new URLSearchParams())
     const options = sanitizeOptions({ ...schema, formats: schema.formats.length ? schema.formats : [...EXPORT_FORMATS] }, body?.options as never)
-    const preset = await savePreset(r.admin.adminId, r.def.key, name, options)
+    const preset = await savePreset(r.admin.adminId, r.def.key, name, storedOptions(schema.filters, options))
     if (!preset) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.export.tooManyPresets') }, { status: 409 })

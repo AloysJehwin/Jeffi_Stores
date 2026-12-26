@@ -128,6 +128,8 @@ export interface ExportOptions {
   filters: FilterValues
   range?: DateRange
   branding: BrandingOptions
+  /** On a saved choice: the values each multi filter offered then, so one added since comes ticked. */
+  offered?: Record<string, string[]>
 }
 
 /** Page state sent with an export: its query string and the row ids for page / selected scopes. */
@@ -223,7 +225,13 @@ export function sanitizeOptions(
     if (f.kind === 'toggle') filters[f.key] = typeof v === 'boolean' ? v : d.filters[f.key]
     else {
       const allowed = new Set((f.options ?? []).map(o => o.value))
-      filters[f.key] = Array.isArray(v) ? v.filter(x => typeof x === 'string' && allowed.has(x)) : d.filters[f.key]
+      if (!Array.isArray(v)) filters[f.key] = d.filters[f.key]
+      else {
+        const kept = v.filter(x => typeof x === 'string' && allowed.has(x))
+        const then = r.offered?.[f.key]
+        const added = Array.isArray(then) ? [...allowed].filter(x => !then.includes(x) && !kept.includes(x)) : []
+        filters[f.key] = added.length ? [...kept, ...added] : kept
+      }
     }
   }
   const branding = { ...DEFAULT_BRANDING }
@@ -237,6 +245,13 @@ export function sanitizeOptions(
     if (typeof r.range.to === 'string' && DAY.test(r.range.to)) range.to = r.range.to
   }
   return { format, scope, columns: cols.length ? cols : d.columns, filters, range: range.from || range.to ? range : undefined, branding }
+}
+
+/** A choice to save: beside each multi filter's ticks, the values it offers now (see `offered`). */
+export function storedOptions(filters: ExportFilter[], options: ExportOptions): ExportOptions {
+  const offered: Record<string, string[]> = {}
+  for (const f of filters) if (f.kind !== 'toggle') offered[f.key] = (f.options ?? []).map(o => o.value)
+  return { ...options, offered }
 }
 
 /** "Channel: Online, Cash sale" lines for the filters a user narrowed (all-ticked multis are no filter). */
