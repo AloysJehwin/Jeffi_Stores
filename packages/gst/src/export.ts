@@ -17,6 +17,9 @@ export const EXPORT_STATE_CODE = '96'
 export const EXPORT_PLACE_OF_SUPPLY = `${EXPORT_STATE_CODE} Other Countries`
 export const EXPORT_PIN = 999999
 
+/** A port on the customs' list has six letters and digits: 'INMAA4'. */
+export const isPortCode = (code: string): boolean => /^[A-Z0-9]{6}$/.test(code)
+
 /** The financial year of a day (YYYY-MM-DD) as a letter names it: '2026-27', 1 April to 31 March. */
 export function lutYearOf(day: string): string {
   const [year, month] = day.split('-').map(Number)

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { EXPORT_PIN, EXPORT_STATE_CODE, isExportType, orderAddressJoinSql, orderAddressSql, round2 } from '@jeffi/gst'
+import { EXPORT_PIN, EXPORT_STATE_CODE, isExportType, orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
+import { INDIA_REGION, zonedToday } from '@jeffi/i18n'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
-import { generateIRN, cancelIRN, EInvoicePayload, EInvoiceItem } from '@/lib/shipping/einvoice'
+import { loadInvoiceLines } from '@/lib/gst/returns'
+import { generateIRN, cancelIRN, EInvoicePayload } from '@/lib/shipping/einvoice'
+import { einvoiceLine, einvoiceTotals } from '@/lib/shipping/einvoice-sums'
 import { orderSupplyParties } from '@/lib/shipping/buyer-state'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
@@ -25,8 +28,6 @@ function failure(err: any): NextResponse {
   if (err instanceof GstApiNotConnectedError) return NextResponse.json({ error: err.message, code: 'not_connected' }, { status: 422 })
   return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
 }
-
-const paise = (amount: unknown) => Math.round(Number(amount || 0) * 100)
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -57,48 +58,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'IRN already generated', irn: order.irn }, { status: 409 })
     }
 
-    const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id', [id])
+    const items = (await loadInvoiceLines(id)).map(einvoiceLine)
 
     const settingsRows = await queryMany("SELECT key, value FROM site_settings WHERE key LIKE 'business_%'", [])
     const s: Record<string, string> = {}
     for (const row of settingsRows) s[row.key] = row.value || ''
 
-    const invoiceDate = new Date(order.invoice_date || order.created_at)
-    const dd = String(invoiceDate.getDate()).padStart(2, '0')
-    const mm = String(invoiceDate.getMonth() + 1).padStart(2, '0')
-    const yyyy = invoiceDate.getFullYear()
+    // The invoice's own day, in India, as dd/mm/yyyy.
+    const day = zonedToday(INDIA_REGION.timeZone, new Date(order.invoice_date || order.created_at))
 
     const abroad = isExportType(order.export_type) ? order.export_type : null
-    const einvoiceItems: EInvoiceItem[] = items.map((item: any, idx: number) => {
-      const taxable = parseFloat(item.taxable_amount || '0')
-      // The portal refuses a line whose CGST and SGST differ (its error 2227); on ours they can be a paisa apart.
-      const half = Math.round((paise(item.cgst_amount) + paise(item.sgst_amount)) / 2) / 100
-      const igst = parseFloat(item.igst_amount || '0')
-      return {
-        slNo: String(idx + 1),
-        productDesc: item.product_name,
-        // Digital lines are supplies of services; hsn_code carries their SAC.
-        isService: (item.is_digital ? 'Y' : 'N') as 'Y' | 'N',
-        hsnCode: item.hsn_code || '9999',
-        qty: item.quantity,
-        unit: item.is_digital ? 'OTH' : 'NOS',
-        // An export's lines bear the delivery charge: their gross amount is their taxable value, as the portal adds up.
-        unitPrice: abroad ? Math.round((taxable / Number(item.quantity)) * 1000) / 1000 : parseFloat(item.unit_price),
-        totalAmount: abroad ? taxable : parseFloat(item.total_price),
-        assAmt: taxable,
-        gstRate: parseFloat(item.gst_rate ?? '18'),
-        igstAmt: igst,
-        cgstAmt: half,
-        sgstAmt: half,
-        totalItemVal: round2(taxable + 2 * half + igst),
-      }
-    })
-    const halves = round2(einvoiceItems.reduce((sum, i) => sum + i.cgstAmt, 0))
-
+    const amounts = (...columns: string[]) => columns.reduce((sum, c) => sum + (parseFloat(order[c]) || 0), 0)
     const { buyer, consignee, pos } = orderSupplyParties(order, s.business_state_code || '')
     const payload: EInvoicePayload = {
       invoiceNumber: order.invoice_number,
-      invoiceDate: `${dd}/${mm}/${yyyy}`,
+      invoiceDate: day.split('-').reverse().join('/'),
       supplyType: order.buyer_gstin ? 'B2B' : 'B2C',
       sellerGstin: s.business_gstin || '',
       sellerLegalName: s.business_legal_name || '',
@@ -124,12 +98,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             },
           }
         : {}),
-      items: einvoiceItems,
-      assVal: parseFloat(order.taxable_amount || '0'),
-      cgstVal: halves,
-      sgstVal: halves,
-      igstVal: parseFloat(order.igst_amount || '0'),
-      totalInvVal: parseFloat(order.total_amount),
+      items,
+      // An export's lines bear its delivery charge and discounts; at home they stand on the order alone.
+      ...einvoiceTotals(items, {
+        total: amounts('total_amount'),
+        charges: abroad ? 0 : amounts('shipping_amount', 'cod_fee_amount'),
+        discounts: abroad ? 0 : amounts('discount_amount', 'business_discount_amount'),
+      }),
       // Abroad: a buyer without a GSTIN (URP), state and place of supply 96, PIN 999999.
       ...(abroad && {
         supplyType: abroad === 'lut' ? 'EXPWOP' : 'EXPWP',
