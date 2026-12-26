@@ -109,6 +109,8 @@ describe.skipIf(!API_DB_ENABLED)('coupons of the platform (real DB)', () => {
     // Still offered to its own payment, to no other.
     expect(await claims.benefitFor(owners[2].id, worth)).toBeNull()
     expect(await claims.benefitFor(owners[2].id, worth, 'order_1')).toMatchObject({ claimId, code, offInr: 1000 })
+    expect(await claims.benefitFor(owners[2].id, worth, ['order_0', 'order_1'])).toMatchObject({ claimId })
+    expect(await claims.benefitFor(owners[2].id, worth, ['order_0'])).toBeNull()
     expect(await hold('order_2', 'order_1')).toBeTruthy()
     expect(await claims.useBenefits('order_1')).toBe(false)
     expect(await claims.releaseBenefits('order_2')).toBe(true)

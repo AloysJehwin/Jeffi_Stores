@@ -181,9 +181,10 @@ export interface FittingBenefit {
   offInr: number
 }
 
-/** The owner's benefit worth most on a purchase (`worth` in rupees, 0 = doesn't fit). One held for `ref` or an open one. */
-export async function benefitFor(ownerId: string, worth: (b: CouponBenefit) => number, ref?: string): Promise<FittingBenefit | null> {
-  const own = ref ? ((await controlPlanePool().query(`SELECT claim_id, benefit FROM platform_coupon_uses WHERE ref = $1 AND state = 'held'`, [ref])).rows as { claim_id: string; benefit: number }[]) : []
+/** The owner's benefit worth most on a purchase (`worth` in rupees, 0 = doesn't fit). One held for `ref` (or one of several) or an open one. */
+export async function benefitFor(ownerId: string, worth: (b: CouponBenefit) => number, ref?: string | readonly string[]): Promise<FittingBenefit | null> {
+  const refs = typeof ref === 'string' ? [ref] : (ref ?? [])
+  const own = refs.length ? ((await controlPlanePool().query(`SELECT claim_id, benefit FROM platform_coupon_uses WHERE ref = ANY($1::text[]) AND state = 'held'`, [refs])).rows as { claim_id: string; benefit: number }[]) : []
   let best: FittingBenefit | null = null
   for (const c of await ownerCoupons(ownerId)) {
     if (!running(c)) continue

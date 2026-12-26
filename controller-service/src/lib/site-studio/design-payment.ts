@@ -8,6 +8,8 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { ownerDraftRegion } from '@controller/lib/region/draft-region'
+import { benefitFor, type FittingBenefit } from '@controller/lib/platform-coupons/claims'
+import { designOffInr } from '@controller/lib/platform-coupons/terms'
 import { DESIGN_PRICES, allowanceOf, designPaid, type DesignKind } from './allowance'
 import {
   addDesignOrder,
@@ -37,6 +39,9 @@ export interface DesignQuoteLine {
   priceInr: number
   /** A theme paid for first counts toward the AI's design. */
   creditInr: number
+  /** What the owner's coupon takes off what is left, and its code; null without one. */
+  couponInr: number | null
+  couponCode: string | null
   /** What is charged, and the GST inside it (India; an export carries none). */
   gstInr: number
   totalInr: number
@@ -60,12 +65,21 @@ const paidFor = (s: StudioSession | null, kind: DesignKind) =>
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
-function line(kind: DesignKind, india: boolean, s: StudioSession | null): DesignQuoteLine {
+/** The orders of this studio nobody paid yet: a benefit one of them holds is this purchase's own. */
+const unpaidOrders = (s: StudioSession | null) => (s?.design_payments ?? []).filter(p => !p.payment).map(p => p.order)
+
+/** What a design costs now, and the benefit of the owner's coupon in it. A coupon waits where nothing is paid here. */
+async function priced(ownerId: string, kind: DesignKind, pay: DesignPay, s: StudioSession | null): Promise<{ line: DesignQuoteLine; fit: FittingBenefit | null }> {
   const { listInr, priceInr } = DESIGN_PRICES[kind]
   const creditInr = kind === 'ai' ? Math.min(priceInr, paidFor(s, 'theme')) : 0
-  const totalInr = priceInr - creditInr
-  // 18% GST inside the price, as in the plan's invoice.
-  return { listInr, priceInr, creditInr, gstInr: india ? r2((totalInr * 18) / 118) : 0, totalInr }
+  const dueInr = priceInr - creditInr
+  const paid = designPaid(s)
+  const nothingDue = pay === 'ask' || paid === 'ai' || paid === kind || !!s?.free_promised_at || !!s?.free_used_at
+  const fit = nothingDue ? null : await benefitFor(ownerId, b => designOffInr(b, kind, { priceInr, dueInr }), unpaidOrders(s))
+  const totalInr = r2(dueInr - (fit?.offInr ?? 0))
+  // 18% GST inside what is left, as in the plan's invoice.
+  const gstInr = pay === 'india' ? r2((totalInr * 18) / 118) : 0
+  return { line: { listInr, priceInr, creditInr, couponInr: fit?.offInr ?? null, couponCode: fit?.code ?? null, gstInr, totalInr }, fit }
 }
 
 const OPEN_MS = 24 * 3600_000
@@ -75,7 +89,8 @@ const openOrder = (s: StudioSession, kind: DesignKind, inr: number) =>
 
 export async function designQuote(ownerId: string, s: StudioSession | null): Promise<DesignQuote> {
   const pay = await designPay(ownerId)
-  return { pay, ai: line('ai', pay === 'india', s), theme: line('theme', pay === 'india', s) }
+  const [ai, theme] = await Promise.all([priced(ownerId, 'ai', pay, s), priced(ownerId, 'theme', pay, s)])
+  return { pay, ai: ai.line, theme: theme.line }
 }
 
 /** Whether a ready-made theme may be applied: paid for (an AI design covers it), promised free, the free generation
@@ -106,7 +121,7 @@ export async function createDesignOrder(
   if (kind === 'ai' && (s.free_used_at || !s.direction)) return no('Pick a look first.', 409, 'not_ready')
   const pay = await designPay(ownerId)
   if (pay === 'ask') return no('Online payment from your country is not open yet.', 409, 'pay_offline')
-  const q = line(kind, pay === 'india', s)
+  const { line: q } = await priced(ownerId, kind, pay, s)
   const amount = Math.round(q.totalInr * 100)
   const keyId = async () => (await centralRazorpay())?.key_id
   // A second click or tab pays the order already open: Razorpay takes one payment an order.

@@ -25,6 +25,7 @@ const m = vi.hoisted(() => ({
   promise: vi.fn(),
   apply: vi.fn(),
   notify: vi.fn(),
+  fit: vi.fn(),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => ({ orders: { create: m.create, fetch: m.fetch, fetchPayments: m.fetchPayments } }) }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => ({ key_id: 'rzp_test', key_secret: 'secret' }) }))
@@ -44,6 +45,7 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
 vi.mock('@controller/lib/site-studio/setup', () => ({ startSavedDesign: m.start }))
 vi.mock('@controller/lib/site-studio/themes', () => ({ applyTheme: m.apply }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: m.notify }))
+vi.mock('@controller/lib/platform-coupons/claims', () => ({ benefitFor: m.fit }))
 
 import {
   confirmDesignPayment,
@@ -55,12 +57,20 @@ import {
   sweepDesignPayments,
   themeAllowed,
 } from '@controller/lib/site-studio/design-payment'
+import type { CouponBenefit } from '@controller/lib/platform-coupons/types'
 
 const session = (over: Record<string, unknown> = {}) =>
   ({ id: 'sess-1', owner_id: 'o-1', product: 'store', direction: { id: 'd-1' }, free_used_at: null, free_promised_at: null, design_paid_at: null, design_kind: null, design_payments: [], tenant_id: null, ...over }) as any
 const sign = (order: string, payment: string) => crypto.createHmac('sha256', 'secret').update(`${order}|${payment}`).digest('hex')
 const themePaid = { order: 'order_t', kind: 'theme', inr: 500, gst: 76.27, at: 'x', payment: 'pay_t', paidAt: 'y' }
 const openAi = (over: Record<string, unknown> = {}) => ({ order: 'order_open', kind: 'ai', inr: 1000, gst: 152.54, at: new Date().toISOString(), ...over })
+const off = (percentOff: number, design = 'ai') => ({ kind: 'design', design, percentOff }) as CouponBenefit
+/** The owner's coupons as claims.ts finds them: the one worth most, open or held by one of these orders (\`ref\`). */
+const owns = (...list: { code: string; benefit: CouponBenefit; ref?: string }[]) =>
+  m.fit.mockImplementation(async (_owner: string, worth: (b: CouponBenefit) => number, refs: string[] = []) => {
+    const fits = list.filter(c => !c.ref || refs.includes(c.ref)).map(c => ({ claimId: `claim-${c.code}`, index: 0, code: c.code, benefit: c.benefit, offInr: worth(c.benefit) }))
+    return fits.filter(f => f.offInr > 0).sort((a, b) => b.offInr - a.offInr)[0] ?? null
+  })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -73,6 +83,7 @@ beforeEach(() => {
   m.open.mockResolvedValue([])
   m.apply.mockImplementation(async (s: object) => ({ ok: true, session: { ...s, status: 'ready' } }))
   m.notify.mockResolvedValue(undefined)
+  owns()
 })
 
 describe('designQuote', () => {
@@ -86,6 +97,33 @@ describe('designQuote', () => {
     expect(await designQuote('o-1', null)).toMatchObject({ pay: 'ask' })
     m.intl.mockResolvedValue(true)
     expect(await designQuote('o-1', session({ design_payments: [themePaid] }))).toMatchObject({ pay: 'card', ai: { creditInr: 500, gstInr: 0, totalInr: 500 } })
+  })
+
+  it('a coupon comes off what is left, the GST inside the rest; the one worth most where several fit', async () => {
+    expect(await designQuote('o-1', null)).toMatchObject({ ai: { couponInr: null, couponCode: null }, theme: { couponInr: null, couponCode: null } })
+    owns({ code: 'START50', benefit: off(50) }, { code: 'ANY20', benefit: off(20, 'any') })
+    expect(await designQuote('o-1', null)).toMatchObject({
+      ai: { priceInr: 1000, creditInr: 0, couponInr: 500, couponCode: 'START50', gstInr: 76.27, totalInr: 500 },
+      theme: { priceInr: 500, couponInr: 100, couponCode: 'ANY20', gstInr: 61.02, totalInr: 400 },
+    })
+    // The theme paid for and the coupon together: nothing is left, never less than nothing.
+    expect(await designQuote('o-1', session({ design_paid_at: 'x', design_kind: 'theme', design_payments: [themePaid] }))).toMatchObject({ ai: { creditInr: 500, couponInr: 500, gstInr: 0, totalInr: 0 } })
+  })
+
+  it('a coupon held by an order of this studio still counts, one held by another purchase does not', async () => {
+    owns({ code: 'START50', benefit: off(50), ref: 'order_open' })
+    expect(await designQuote('o-1', session({ design_payments: [openAi({ inr: 500 })] }))).toMatchObject({ ai: { couponCode: 'START50', totalInr: 500 } })
+    expect(await designQuote('o-1', session({ design_payments: [openAi({ order: 'order_x' })] }))).toMatchObject({ ai: { couponCode: null, totalInr: 1000 } })
+  })
+
+  it('a coupon waits while online payment is off, and is not looked for where nothing is left to pay', async () => {
+    owns({ code: 'START50', benefit: off(50, 'any') })
+    m.region.mockResolvedValue({ isIndia: false })
+    expect(await designQuote('o-1', null)).toMatchObject({ pay: 'ask', ai: { couponInr: null, totalInr: 1000 } })
+    m.region.mockResolvedValue({ isIndia: true })
+    await designQuote('o-1', session({ design_paid_at: 'x', design_kind: 'ai' }))
+    await designQuote('o-1', session({ free_promised_at: 'x' }))
+    expect(m.fit).not.toHaveBeenCalled()
   })
 })
 
