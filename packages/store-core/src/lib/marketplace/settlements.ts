@@ -5,6 +5,7 @@ import type { MarketplaceAdapter, SettlementRow } from './adapter'
 import { cellText, parseAmount, parseDate, suggestColumns, type SheetData } from './sheet'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { marketplaceSpecs } from './channels'
+import { payoutStoreFactor } from './sources'
 import type { MarketplaceChannel, OrderChannel } from './types'
 
 // Settlement reports (uploaded, or pulled where the marketplace has an API): a saved column mapping
@@ -189,12 +190,14 @@ export interface PayoutTotals {
   net: number
   periodStart: string | null
   periodEnd: string | null
+  /** Net in the store's currency for a payout in another one; null when a line lacks it. */
+  storeNet?: number | null
 }
 
 export function groupPayouts(lines: SettlementRow[]): PayoutTotals[] {
   const by = new Map<string, PayoutTotals>()
   for (const l of lines) {
-    const p = by.get(l.settlementRef) ?? { ref: l.settlementRef, lines: 0, gross: 0, commission: 0, fees: 0, taxWithheld: 0, refunds: 0, adjustments: 0, net: 0, periodStart: null, periodEnd: null }
+    const p = by.get(l.settlementRef) ?? { ref: l.settlementRef, lines: 0, gross: 0, commission: 0, fees: 0, taxWithheld: 0, refunds: 0, adjustments: 0, net: 0, storeNet: undefined, periodStart: null, periodEnd: null }
     p.lines++
     if (l.lineType === 'refund') p.refunds += Math.abs(l.gross || l.net)
     else if (l.lineType === 'adjustment' || l.lineType === 'other') p.adjustments += l.net
@@ -203,6 +206,9 @@ export function groupPayouts(lines: SettlementRow[]): PayoutTotals[] {
     p.fees += l.fees
     p.taxWithheld += l.taxWithheld
     p.net += l.net
+    // In the store's currency only when every line has its value there.
+    if (l.storeNet != null && p.storeNet !== null) p.storeNet = (p.storeNet ?? 0) + l.storeNet
+    else if (l.currency) p.storeNet = null
     if (l.postedOn) {
       if (!p.periodStart || l.postedOn < p.periodStart) p.periodStart = l.postedOn
       if (!p.periodEnd || l.postedOn > p.periodEnd) p.periodEnd = l.postedOn
@@ -218,6 +224,7 @@ export function groupPayouts(lines: SettlementRow[]): PayoutTotals[] {
     refunds: r2(p.refunds),
     adjustments: r2(p.adjustments),
     net: r2(p.net),
+    storeNet: p.storeNet == null ? p.storeNet : r2(p.storeNet),
   }))
 }
 
@@ -272,7 +279,7 @@ export async function importSettlementLines(
            tax_withheld = EXCLUDED.tax_withheld, refunds = EXCLUDED.refunds, adjustments = EXCLUDED.adjustments, net_amount = EXCLUDED.net_amount,
            source = EXCLUDED.source, file_name = EXCLUDED.file_name, breakdown = EXCLUDED.breakdown, imported_at = now()
          RETURNING id`,
-        [channel, p.ref, p.periodStart, p.periodEnd, p.gross, p.commission, p.fees, p.taxWithheld, p.refunds, p.adjustments, p.net, meta.source, meta.fileName?.slice(0, 200) ?? null, JSON.stringify({ lines: p.lines })]
+        [channel, p.ref, p.periodStart, p.periodEnd, p.gross, p.commission, p.fees, p.taxWithheld, p.refunds, p.adjustments, p.net, meta.source, meta.fileName?.slice(0, 200) ?? null, JSON.stringify({ lines: p.lines, ...(p.storeNet != null ? { store_net: p.storeNet } : {}) })]
       )
       const id = s.rows[0].id
       const currency = lines.find(l => l.settlementRef === p.ref && l.currency)?.currency
@@ -528,7 +535,7 @@ export interface MarketplaceSettlementsOverview {
 
 // A payout in another currency counts by its value in the store's currency (breakdown.store_net, written by the
 // channel that knows the rate); one without it is left out of the sums and counted.
-const FACTOR = `CASE WHEN currency IS NULL OR upper(currency) = upper($3) THEN 1 ELSE (breakdown->>'store_net')::numeric / NULLIF(net_amount, 0) END`
+const FACTOR = payoutStoreFactor('marketplace_settlements', '$3')
 
 export async function loadMarketplaceSettlementsOverview(range: { from: string; to: string }): Promise<MarketplaceSettlementsOverview> {
   const specs = marketplaceSpecs()

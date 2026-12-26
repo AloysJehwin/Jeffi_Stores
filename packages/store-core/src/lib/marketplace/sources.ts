@@ -1,6 +1,10 @@
 // Order sources that are marketplace sales (client-safe: reads only channels.ts).
 import { salesChannels, type SalesChannelId } from './channels'
 
+/** A payout's factor to the store's currency: 1 in it, by breakdown.store_net in another, NULL (left out) without that. */
+export const payoutStoreFactor = (a: string, storeCurrency = 'public.store_currency()') =>
+  `CASE WHEN ${a}.currency IS NULL OR upper(${a}.currency) = upper(${storeCurrency}) THEN 1 ELSE (${a}.breakdown->>'store_net')::numeric / NULLIF(${a}.net_amount, 0) END`
+
 export type MarketplaceSource = SalesChannelId
 export const MARKETPLACE_SOURCES: readonly MarketplaceSource[] = salesChannels().map(c => c.id as MarketplaceSource)
 

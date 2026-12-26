@@ -139,6 +139,8 @@ export interface SettlementRow {
   postedOn?: string | null
   /** The payout's currency when it is not the store's (eBay pays in the site's or the seller's currency). */
   currency?: string | null
+  /** The line's net in the store's currency, when `currency` is another one (written as breakdown.store_net). */
+  storeNet?: number | null
   raw?: unknown
 }
 

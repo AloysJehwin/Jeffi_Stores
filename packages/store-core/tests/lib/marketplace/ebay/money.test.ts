@@ -58,6 +58,24 @@ describe('eBay payouts and fees', () => {
     expect(call.headers['x-ebay-c-marketplace-id']).toBe('EBAY_US')
   })
 
+  it('a refund\'s fee credit lowers the fees, and tax deducted on its own is tax withheld', async () => {
+    const { transactionRow } = await import('@/lib/marketplace/ebay/money')
+    const fee = (feeType: string, value: string) => ({ feeType, amount: usd(value) })
+    const sale = transactionRow({ transactionType: 'SALE', bookingEntry: 'CREDIT', amount: usd('41.65'), orderLineItems: [{ marketplaceFees: [fee('FINAL_VALUE_FEE', '8.35')] }] }, 'P')
+    const refund = transactionRow({ transactionType: 'REFUND', bookingEntry: 'DEBIT', amount: usd('41.65'), orderLineItems: [{ marketplaceFees: [fee('FINAL_VALUE_FEE', '8.35')] }] }, 'P')
+    expect(sale.commission + refund.commission).toBe(0)
+    expect([refund.gross, refund.net]).toEqual([-50, -41.65])
+    const tds = transactionRow({ transactionType: 'NON_SALE_CHARGE', feeType: 'TAX_DEDUCTION_AT_SOURCE', bookingEntry: 'DEBIT', amount: usd('0.50') }, 'P')
+    expect([tds.lineType, tds.fees, tds.taxWithheld, tds.net]).toEqual(['tax', 0, 0.5, -0.5])
+  })
+
+  it('reads a day from start to end in the store\'s zone, as full times', async () => {
+    const { dayBoundUtc } = await import('@/lib/marketplace/ebay/money')
+    expect(dayBoundUtc('2026-12-26', 'Asia/Kolkata')).toBe('2026-12-25T18:30:00.000Z')
+    expect(dayBoundUtc('2026-12-26', 'Asia/Kolkata', true)).toBe('2026-12-26T18:29:59.999Z')
+    expect(dayBoundUtc('2027-01-01T00:00:00.000Z', 'Asia/Kolkata')).toBe('2027-01-01T00:00:00.000Z')
+  })
+
   it('refuses to read money of a UK or EU seller without signed calls, in words', async () => {
     const fake = withFinances(withTokens(fakeEbay()))
     fake.on('GET', '/commerce/identity/v1/user/', () => ({ userId: 'u', businessAccount: { address: { country: 'DE' } } }))

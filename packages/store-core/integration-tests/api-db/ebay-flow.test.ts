@@ -429,9 +429,13 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
   it('a payout and its fees land in the settlements, in their currency, against the order', async () => {
     const { pullSettlements } = await import('@/lib/marketplace/settlements')
     const usd = (value: string) => ({ value, currency: 'USD' })
-    withTokens(fakeEbay())
+    const fake2 = withTokens(fakeEbay())
+    fake2
       .on('GET', '/commerce/identity/v1/user/', () => ({ userId: 'u-9', businessAccount: { address: { country: 'IN' } } }))
-      .on('GET', '/sell/finances/v1/payout', () => ({ total: 1, payouts: [{ payoutId: PAYOUT_ID, payoutStatus: 'SUCCEEDED', amount: usd('42.40'), payoutDate: '2027-01-05T03:00:00.000Z', transactionCount: 2 }] }))
+      .on('GET', '/sell/finances/v1/payout', () => ({ total: 2, payouts: [
+        { payoutId: PAYOUT_ID, payoutStatus: 'SUCCEEDED', amount: usd('42.40'), payoutDate: '2027-01-05T03:00:00.000Z', transactionCount: 2 },
+        { payoutId: `${PAYOUT_ID}F`, payoutStatus: 'REVERSED', amount: usd('10.00'), payoutDate: '2027-01-06T03:00:00.000Z', transactionCount: 1 },
+      ] }))
       .on('GET', '/sell/finances/v1/transaction', () => ({
         total: 2,
         transactions: [
@@ -441,9 +445,16 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
         ],
       }))
     const out = await pullSettlements('ebay', await adapter(), { from: '2026-12-01', to: '2027-01-10' })
+    // A reversed payout is left out; the paid one counts in rupees by the day's rate (13.49 USD × 84).
     expect(out).toMatchObject({ settlements: 1 })
-    const s = await db.queryOne<any>(`SELECT id, currency FROM marketplace_settlements WHERE channel = 'ebay' AND settlement_ref = $1`, [PAYOUT_ID])
-    expect(s.currency).toBe('USD')
+    const s = await db.queryOne<any>(`SELECT id, currency, breakdown->>'store_net' AS store_net FROM marketplace_settlements WHERE channel = 'ebay' AND settlement_ref = $1`, [PAYOUT_ID])
+    expect([s.currency, s.store_net]).toEqual(['USD', '1133.16'])
+    // The dashboard and the bank match read it in rupees too.
+    const { payoutStoreFactor } = await import('@/lib/marketplace/sources')
+    expect((await db.queryOne<any>(`SELECT round(ms.net_amount * (${payoutStoreFactor('ms')}), 2)::text AS v FROM marketplace_settlements ms WHERE ms.id = $1`, [s.id])).v).toBe('1133.16')
+    const pull = fake2.callsTo('GET', '/sell/finances/v1/payout')[0].url.searchParams.get('filter')
+    // Day start and end in India's time, sent as full UTC times.
+    expect(pull).toBe('payoutDate:[2026-11-30T18:30:00.000Z..2027-01-10T18:29:59.999Z]')
     const lines = await db.queryMany<{ external_order_id: string; order_id: string | null; line_type: string; net_amount: string; commission: string }>(
       `SELECT external_order_id, order_id::text, line_type, net_amount::text, commission::text FROM marketplace_settlement_lines WHERE settlement_id = $1 ORDER BY net_amount`, [s.id])
     expect(lines.map(l => [l.line_type, l.net_amount, l.commission])).toEqual([['refund', '-28.91', '0.00'], ['sale', '42.40', '9.40']])

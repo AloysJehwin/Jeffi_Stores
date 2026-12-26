@@ -66,26 +66,30 @@ export function transactionRow(t: Obj, payoutId: string): EbaySettlementRow {
   let withheld = 0
   // A NON_SALE_CHARGE is itself the fee: its amount is the line.
   const standalone = String(t.transactionType) === 'NON_SALE_CHARGE'
+  // A refund gives its fees back: they lower the fees, not add to them.
+  const feeSign = String(t.transactionType) === 'REFUND' ? -1 : 1
   if (!standalone)
     for (const f of fees) {
-      const c = cents(f.amount)
+      const c = feeSign * cents(f.amount)
       if (COMMISSION.has(String(f.feeType))) commission += c
       else if (WITHHELD.has(String(f.feeType))) withheld += c
       else other += c
     }
   const net = sign * cents(t.amount)
   const lineType = LINE_TYPE[String(t.transactionType)] ?? 'other'
-  const feeSum = commission + other + withheld
+  // Tax deducted at source charged on its own is tax withheld, not a fee.
+  const standaloneTax = standalone && WITHHELD.has(String(t.feeType))
+  const feeSum = Math.abs(commission + other + withheld)
   const amount = t.amount ?? {}
   return {
     settlementRef: payoutId,
     externalOrderId: t.orderId ?? null,
     externalLineId: arr(t.orderLineItems)[0]?.lineItemId ?? null,
-    lineType: standalone ? 'fee' : lineType,
+    lineType: standaloneTax ? 'tax' : standalone ? 'fee' : lineType,
     gross: (standalone ? 0 : net + sign * feeSum) / 100,
     commission: commission / 100,
-    fees: (standalone ? Math.abs(net) : other) / 100,
-    taxWithheld: withheld / 100,
+    fees: (standalone ? (standaloneTax ? 0 : Math.abs(net)) : other) / 100,
+    taxWithheld: (standaloneTax ? Math.abs(net) : withheld) / 100,
     net: net / 100,
     postedOn: t.transactionDate ?? null,
     currency: String(amount.currency ?? ''),
@@ -96,6 +100,19 @@ export function transactionRow(t: Obj, payoutId: string): EbaySettlementRow {
 }
 
 const PAGE = 200
+
+/** A day's start (or end) in the store's time zone, as eBay wants it: a full UTC time. Full times pass through. */
+export function dayBoundUtc(day: string, timeZone: string, end = false): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return new Date(day).toISOString()
+  const wall = Date.parse(`${day}T${end ? '23:59:59.999' : '00:00:00.000'}Z`)
+  // The zone's offset at that moment, read back from how the zone writes it.
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(wall)).map(p => [p.type, p.value]))
+  const asZone = Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`)
+  return new Date(wall - (asZone - Math.floor(wall / 1000) * 1000)).toISOString()
+}
+
+/** Only a payout that reached the seller counts as settled; failed, reversed or on the way are left out. */
+export const paidOut = (p: EbayPayout) => p.status === 'SUCCEEDED'
 
 export function ebayMoney(client: EbayClient, site: string) {
   const get = (path: string, query: Record<string, string | number>) => client.json({ api: 'finances', path: `/sell/finances/v1${path}`, query, site })

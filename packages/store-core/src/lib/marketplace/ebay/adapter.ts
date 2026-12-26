@@ -12,7 +12,7 @@ import { pushPriceQuantity, type PriceStockRow } from './pricing'
 import type { SkuRow } from './listing'
 import { CANCEL_REASONS, ebayAfterSale, returnEvent, returnInfoOf, type AfterSale, type CancelReason, type EbayReturn } from './after-sale'
 import { parseSites } from './config'
-import { assertNoSigningNeeded, ebayMoney, type EbaySettlementRow } from './money'
+import { assertNoSigningNeeded, dayBoundUtc, ebayMoney, paidOut, type EbaySettlementRow } from './money'
 import { limitLeft, sellerIdentity, sellingLimit, type SellingLimit } from './limits'
 
 // eBay as a marketplace: the store's own app keys, orders polled (notices only make it sooner), our own
@@ -23,6 +23,8 @@ type Obj = Record<string, any>
 export interface StoreStanding {
   storeCurrency: string
   storeCountry: string
+  /** For the payout pull's day bounds. */
+  timeZone?: string
 }
 
 export interface EbayAdapterOptions {
@@ -208,8 +210,15 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
       // Only a seller registered outside the UK and EU can read money without signed calls.
       assertNoSigningNeeded((await sellerIdentity(client).catch(() => null))?.country ?? null)
       const m = ebayMoney(client, mainSite)
+      const s = await standing()
+      const zone = s.timeZone ?? 'UTC'
       const rows: EbaySettlementRow[] = []
-      for (const p of await m.payouts(range)) rows.push(...(await m.transactions(p.payoutId)))
+      const payouts = await m.payouts({ from: dayBoundUtc(range.from, zone), to: dayBoundUtc(range.to, zone, true) })
+      for (const p of payouts.filter(paidOut)) {
+        // In the store's currency at the payout day's rate (or the typed one); without it the payout is left out of the sums.
+        const rate = p.currency && p.currency !== s.storeCurrency ? await rateSource(p.currency, s.storeCurrency).catch(() => null) : null
+        for (const r of await m.transactions(p.payoutId)) rows.push(rate ? { ...r, storeNet: Math.round(r.net * rate * 100) / 100 } : r)
+      }
       return rows
     },
 
