@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // DB-backed API test (jeffi_test tier) — storefront (public) transactions route.
-// Single GET handler: payments JOIN orders WHERE o.user_id = <authed customer>, paginated.
+// Single GET handler: the payments of the customer's own orders and those paid without one, paginated.
 // Exercises real auth (401), ownership scoping, payment shape mapping, and pagination.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
@@ -142,6 +142,72 @@ describe.skipIf(!API_DB_ENABLED)('storefront transactions API (real DB)', () => 
       expect(JSON.stringify(transactions)).not.toContain('SEPA-7')
     } finally {
       await db.query(`DELETE FROM orders WHERE user_id = $1`, [buyer])
+      await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 OR id = $2`, [buyer, admin.id])
+      await db.query(`DELETE FROM users WHERE id = $1`, [buyer])
+    }
+  })
+
+  it('GET lists an order paid without a payment of ours: its day, way and amount, and the refund given by hand', async () => {
+    const { makeAdminSession } = await import('../../../packages/store-core/integration-tests/db/helpers')
+    const auth = await import('@/lib/auth/auth-sessions')
+    const refund = (await import('@storefront/app/api/(public)/orders/[id]/refund/route')).POST as (req: any, ctx: any) => Promise<Response>
+    const admin = await makeAdminSession(auth, FIXTURES.adminId, ['orders:write'])
+    const buyer = `00000000-0000-4000-d777-${sfx.slice(0, 12)}`
+    const mail = `hand-txn-${sfx}@jeffi.test`
+    const phone = `9${String(Date.now()).slice(-9)}`
+    await db.query(`INSERT INTO users (id, email, phone, is_active) VALUES ($1, $2, $3, true)`, [buyer, mail, phone])
+    const { sid: mine } = await makeCustomerSession(auth, buyer)
+    const ids: Record<string, string> = {}
+    const order = async (k: string, cols: Record<string, unknown> = {}) => {
+      const row = {
+        order_number: `ORD-HAND-${sfx}-${k}`, user_id: buyer, customer_email: mail, customer_name: 'Hand Paid', status: 'confirmed', payment_status: 'paid',
+        source: 'offline', subtotal: 899, total_amount: 899, paid_at: '2026-12-03T06:30:00Z', ...cols,
+      }
+      const names = Object.keys(row)
+      const made = await db.queryOne<{ id: string }>(
+        `INSERT INTO orders (${names.join(', ')}) VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`,
+        Object.values(row)
+      )
+      return (ids[k] = made!.id)
+    }
+    try {
+      await order('BACK', { paid_via: 'bank_transfer' })
+      // Placed at the checkout and still waited for there, when staff said the money came by cheque.
+      await seedPayment(await order('WAIT', { source: 'online', payment_mode: 'bank_transfer', paid_via: 'cheque' }), `BANK-${sfx}-WAIT`, 899, 'pending', 'bank_transfer', 'bank_transfer')
+      // Cash at the door: that day, not the one the courier paid the store on.
+      await order('DOOR', { source: 'online', payment_mode: 'cod', paid_via: 'bank_transfer', paid_at: '2026-12-20T06:30:00Z', delivered_at: '2026-12-08T06:30:00Z' })
+      // Typed with its invoice, and made out to them without an account.
+      await order('BILL', { user_id: null, customer_phone: phone, payment_mode: 'cash', paid_at: null, invoice_date: '2026-11-28T06:30:00Z' })
+      // Lines added and paid for later: the first payment was the rest.
+      await seedPayment(await order('MORE', { paid_via: 'upi' }), `TOP-${sfx}`, 99, 'completed', 'razorpay', 'razorpay')
+      await db.query(`UPDATE payments SET gateway_response = '{"purpose":"order_adjustment"}' WHERE transaction_id = $1`, [`TOP-${sfx}`])
+      // Refunded, with nothing written down of it.
+      await order('GONE', { payment_status: 'refunded', paid_via: 'cash' })
+      // No row of their own: one not paid, a marketplace's money, a replacement, one with a payment, somebody else's.
+      await order('OPEN', { payment_status: 'pending', paid_at: null })
+      await order('SHOP', { source: 'amazon', payment_mode: 'marketplace' })
+      await order('SWAP', { original_order_id: ids.BACK })
+      await seedPayment(await order('PAID', { source: 'online' }), `PAY-${sfx}`, 899, 'completed')
+      await order('ELSE', { user_id: otherUserId })
+      const req = await apiRequest('POST', 'http://localhost/api/test', { sid: admin.sid, body: { amount: 799, notify: false, external: { method: 'bank_transfer', reference: 'SEPA-9' } } })
+      const res = await refund(req, { params: Promise.resolve({ id: ids.BACK }) })
+      expect(res.status, JSON.stringify(await res.clone().json())).toBe(200)
+
+      const { transactions, total } = await (await GET((await apiRequest('GET', 'http://localhost/api/transactions', { sid: mine })) as any)).json()
+      const of = (k: string) => transactions.filter((t: any) => t.orderNumber.endsWith(`-${k}`)).map((t: any) => [t.status, t.amount, t.paymentMethod, String(t.createdAt).slice(0, 10)])
+      const today = new Date().toISOString().slice(0, 10)
+      expect(of('BACK')).toEqual([['refunded', 799, 'bank_transfer', today], ['completed', 899, 'bank_transfer', '2026-12-03']])
+      expect(of('WAIT')).toEqual([['completed', 899, 'cheque', '2026-12-03']])
+      expect(of('DOOR')).toEqual([['completed', 899, 'cod', '2026-12-08']])
+      expect(of('BILL')).toEqual([['completed', 899, 'cash', '2026-11-28']])
+      expect(of('MORE')).toEqual([['completed', 99, 'razorpay', today], ['completed', 800, 'upi', '2026-12-03']])
+      expect(of('GONE')).toEqual([['refunded', 899, 'cash', '2026-12-03']])
+      expect(of('PAID')).toEqual([['completed', 899, 'card', today]])
+      expect(transactions).toHaveLength(9)
+      expect(total).toBe(9)
+      expect(JSON.stringify(transactions)).not.toContain('SEPA-9')
+    } finally {
+      await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [Object.values(ids)])
       await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 OR id = $2`, [buyer, admin.id])
       await db.query(`DELETE FROM users WHERE id = $1`, [buyer])
     }

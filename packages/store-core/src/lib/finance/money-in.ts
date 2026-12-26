@@ -1,7 +1,7 @@
 import { fromZonedWallTime } from '@jeffi/i18n'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { istToday } from '@/lib/overview/period'
-import { ORDER_CHANGE, SOLD } from './money-back'
+import { ORDER_CHANGE, SOLD, moneyBack } from './money-back'
 
 // Money that came in on sales, on the day it came in and by the way it was paid. An order's day is orders.paid_at, kept
 // by the order_paid_day() trigger for every place that marks one paid; without one, its invoice's day, else its own. What
@@ -48,3 +48,22 @@ export const moneyIn = () => `
   UNION ALL
   SELECT NULL, cs.id, 'cash_sale', cs.created_at, cs.total_amount, ${named("COALESCE(NULLIF(cs.payment_mode, ''), 'cash')")}
     FROM cash_sales cs WHERE cs.payment_status = 'paid' AND cs.total_amount > 0`
+
+/**
+ * The orders of `whose` (SQL over the orders `o`) paid without a payment of ours, as their shopper paid them: staff set
+ * one to paid, or the courier took the cash, on that day whenever the store gets it. order_id, order_number, at, amount
+ * (what was paid then: a later change is a payment or a refund of its own), method (null where nobody said) and refunded
+ * (marked so, with no record of the refund). A replacement's money sits on the order it replaced.
+ */
+export const paidWithoutPayment = (whose: string) => `
+  SELECT o.id AS order_id, o.order_number,
+         CASE WHEN o.payment_mode = 'cod' THEN COALESCE(o.delivered_at, o.paid_at, o.created_at) ELSE COALESCE(o.paid_at, o.invoice_date, o.created_at) END AS at,
+         o.total_amount - COALESCE(${LATER('o')}, 0)
+           + (SELECT COALESCE(SUM(mi_b.amount), 0) FROM (${moneyBack('o.id')}) mi_b WHERE mi_b.purpose IN ${ORDER_CHANGE}) AS amount,
+         CASE WHEN o.payment_mode = 'cod' THEN 'cod' ELSE NULLIF(NULLIF(${paidVia('o')}, 'unknown'), 'online') END AS method,
+         EXISTS (SELECT 1 FROM (${moneyBack('o.id')}) mi_b WHERE mi_b.payment_id IS NULL) AS refunded
+    FROM orders o
+   WHERE ${whose} AND o.payment_status IN ('paid', 'cod_collected', 'refunded') AND o.total_amount > 0 AND o.original_order_id IS NULL
+     AND o.payment_mode <> 'marketplace' AND o.source NOT IN ${MARKETPLACE_SOURCES_SQL}
+     AND NOT EXISTS (SELECT 1 FROM payments mi_p WHERE mi_p.order_id = o.id AND mi_p.status NOT IN ('pending', 'failed')
+                        AND COALESCE(mi_p.payment_gateway, '') <> 'manual' AND NOT ${ON_TOP('mi_p')})`

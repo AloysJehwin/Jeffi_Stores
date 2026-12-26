@@ -56,6 +56,8 @@ function getMethodLabel(method: string, gateway: string) {
 const METHOD_KEYS: Record<string, string> = {
   'Cash on Delivery': 'cod',
   'Bank Transfer': 'bankTransfer',
+  Cash: 'cash',
+  Cheque: 'cheque',
   'N/A': 'unknown',
   Card: 'card',
   Netbanking: 'netbanking',
