@@ -11,6 +11,7 @@ import { tenantLogoBuffer } from '@/lib/documents/store-logo'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import { unitConversion } from '@/lib/orders/unit-conversion'
 import { nameTranslations, withLocalName } from '@/lib/documents/item-names'
+import { withSlipExtras } from '@/lib/documents/packing-slip-extras'
 import { docText, documentLocale, type DocText, type LocaleFields } from '@jeffi/i18n/documents'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn, type ScriptFont } from '@jeffi/i18n/pdf-fonts'
 
@@ -37,6 +38,8 @@ export interface PackingSlipItem {
   sgst_amount?: number | null
   igst_amount?: number | null
   image_url?: string | null
+  /** A paid service or warranty: nothing to pick, so no picture and a bare count. */
+  is_service?: boolean
 }
 
 function conversionText(item: PackingSlipItem, t: DocText['t']): string | null {
@@ -71,6 +74,7 @@ export interface PackingSlipOrder extends LocaleFields {
   discount_amount?: number
   business_discount_amount?: number
   shipping_amount?: number
+  cod_fee_amount?: number
   taxable_amount?: number
   cgst_amount?: number
   sgst_amount?: number
@@ -347,7 +351,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     let contentH = nameH + ROW_V_PAD
     if (item.variant_name) contentH += varLineH + 2
     if (conversionText(item, t)) contentH += varLineH + 2
-    return Math.max(contentH, IMG_SIZE + ROW_V_PAD)
+    return item.is_service ? contentH + 4 : Math.max(contentH, IMG_SIZE + ROW_V_PAD)
   })
 
   const TOTAL_BAR_H = 22
@@ -358,11 +362,13 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   const hasOrderDiscount = (order.discount_amount || 0) > 0
   const hasBizDiscount = (order.business_discount_amount || 0) > 0
   const hasShipping = (order.shipping_amount || 0) > 0
+  const hasCodFee = (order.cod_fee_amount || 0) > 0
   const summaryRowH = 14
   let summaryRowCount = hasTax ? (isIgst ? 2 : 3) : 1 // taxable + igst OR cgst+sgst
   if (hasOrderDiscount) summaryRowCount++
   if (hasBizDiscount) summaryRowCount++
   if (hasShipping) summaryRowCount++
+  if (hasCodFee) summaryRowCount++
   const SUMMARY_H = summaryRowCount * summaryRowH + TOTAL_BAR_H
 
   // Bottom limit for flowing content: leave room for the seller/footer/barcode zones.
@@ -463,9 +469,11 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
 
     const isWL = item.buy_mode === 'weight' || item.buy_mode === 'length'
     const unitLabel = item.buy_unit ? item.buy_unit.toUpperCase() : 'NOS'
-    const qtyStr = isWL
-      ? `${Number(item.quantity).toFixed(3)} ${unitLabel}`
-      : `${Math.round(Number(item.quantity))} ${unitLabel}`
+    const qtyStr = item.is_service
+      ? String(Number(item.quantity))
+      : isWL
+        ? `${Number(item.quantity).toFixed(3)} ${unitLabel}`
+        : `${Math.round(Number(item.quantity))} ${unitLabel}`
 
     // MRP is per piece while quantity is in selling units (a set of 10 → factor 10).
     const factor = !isWL && Number(item.sell_unit_factor) > 0 ? Number(item.sell_unit_factor) : 1
@@ -496,7 +504,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       } catch {
         /* image render failed */
       }
-    } else {
+    } else if (!item.is_service) {
       doc
         .rect(tblX, iy + 4, IMG_SIZE, IMG_SIZE)
         .lineWidth(0.3)
@@ -612,6 +620,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   if (hasOrderDiscount) summaryRow(t('packingSlip.discount'), `-${rs(order.discount_amount!)}`, false, '#166534')
   if (hasBizDiscount) summaryRow(t('packingSlip.businessDiscount'), `-${rs(order.business_discount_amount!)}`, false, '#166534')
   if (hasShipping) summaryRow(t('packingSlip.delivery'), rs(order.shipping_amount!))
+  if (hasCodFee) summaryRow(t('page.codFee'), rs(order.cod_fee_amount!))
 
   // Total bar (flows right after the summary rows)
   const totalBarY = iy
@@ -696,7 +705,8 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
 
 // The slip goes in the parcel: its words and line names are in the buyer's language, or in English where that
 // language's font is not installed (readable, where the script would print blank).
-async function prepare(order: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ order: PackingSlipOrder; text: DocText }> {
+async function prepare(row: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ order: PackingSlipOrder; text: DocText }> {
+  const order = await withSlipExtras(row)
   const locale = drawableLocale(documentLocale(order), fonts)
   const [text, names] = await Promise.all([docText(locale), nameTranslations(order.items.map(i => i.product_name), locale)])
   if (!names.size) return { order, text }

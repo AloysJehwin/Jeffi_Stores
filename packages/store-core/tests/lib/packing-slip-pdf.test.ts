@@ -23,6 +23,8 @@ vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(),
 }))
 
+vi.mock('@/lib/catalog/product-addons', () => ({ loadOrderAddons: vi.fn(async () => []), addonLineName: (a: { name: string }) => a.name }))
+
 // #486: loadStoreSettings now falls back to the CURRENT store's identity (tenant-aware) instead of
 // a hardcoded 'JEFFI STORES' / 'jeffistores.in'. Mock it to the platform default for determinism.
 vi.mock('@/lib/catalog/site-controls', () => ({

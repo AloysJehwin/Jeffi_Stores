@@ -1536,6 +1536,7 @@
   "packages/store-core/src/lib/documents/label-sizes.ts": ["admin"],
   "packages/store-core/src/lib/documents/label-text.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/order-documents.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/documents/packing-slip-extras.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/packing-slip-pdf.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/documents/policy-pdf.ts": ["controller","storefront"],
   "packages/store-core/src/lib/documents/print-scaling.ts": ["controller","storefront","admin","business","showcase"],
