@@ -12,14 +12,12 @@ import Agenda from './Agenda'
 import { CalendarGridLoading } from './loading-parts'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useIsMobile } from '@/hooks/useIsMobile'
-import { STATUS_TONE, dayKey, groupPosts, label, type Post } from './shared'
+import { STATUS_TONE, WEEKDAYS, dayKey, groupPosts, label, postsWeek, type Post } from './shared'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 
-const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
-
-/** Monday-start grid covering the month. */
-function monthGrid(month: Date): Date[] {
-  const offset = (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7
+/** Whole weeks covering the month. */
+function monthGrid(month: Date, week: readonly number[]): Date[] {
+  const offset = week.indexOf(new Date(month.getFullYear(), month.getMonth(), 1).getDay())
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells = offset + days <= 35 ? 35 : 42
   return Array.from({ length: cells }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - offset + i))
@@ -28,7 +26,9 @@ function monthGrid(month: Date): Date[] {
 export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAdd?: (at: string) => void }) {
   const t = useTranslations('admin.marketing')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
+  const week = postsWeek(region)
   const phone = useIsMobile()
   const [view, setView] = useState<'month' | 'list'>('month')
   const [month, setMonth] = useState(() => {
@@ -47,7 +47,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
     reload()
   })
 
-  const cells = useMemo(() => monthGrid(month), [month])
+  const cells = useMemo(() => monthGrid(month, week), [month, week])
 
   useEffect(() => {
     const from = cells[0]
@@ -127,10 +127,10 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
         <div className="space-y-4">
           <div className="overflow-x-auto">
             <div className="grid grid-cols-7 sm:min-w-[700px] border-s border-t border-border-default">
-              {WEEKDAYS.map(w => (
-                <div key={w} className="min-w-0 px-1 sm:px-2 py-1 text-center sm:text-start text-xs text-foreground-muted border-e border-b border-border-default bg-surface-secondary">
+              {week.map(d => (
+                <div key={d} className="min-w-0 px-1 sm:px-2 py-1 text-center sm:text-start text-xs text-foreground-muted border-e border-b border-border-default bg-surface-secondary">
                   {/* i18n-keys: admin.marketing.socialPosts.weekdays.* */}
-                  {t(`socialPosts.weekdays.${w}`)}
+                  {t(`socialPosts.weekdays.${WEEKDAYS[d]}`)}
                 </div>
               ))}
               {cells.map(c => {

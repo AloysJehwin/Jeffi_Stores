@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
-  createFormatters, formatDate, formatList, formatMoney, formatNumber, formatPercent, formatRelativeTime, pluralCategory,
+  LOCALES, createFormatters, dateHint, formatDate, formatList, formatMoney, formatNumber, formatPercent, formatRelativeTime, pluralCategory,
   ibanIn, shownAccount,
 } from '../src'
 
@@ -22,6 +22,20 @@ describe('formatters', () => {
     expect(formatDate(AT, 'mr')).toContain('05')
     expect(formatDate(AT, 'en', { day: 'numeric' }, 'UTC')).toBe('4')
     expect(formatDate('not a date')).toBe('')
+  })
+
+  it("shows how a date is written in the reader's letters and order", () => {
+    const hints = Object.fromEntries(LOCALES.map(l => [l, dateHint(l)]))
+    expect(hints).toMatchObject({ de: 'TT.MM.JJJJ', fr: 'jj/mm/aaaa', es: 'dd/mm/aaaa', pt: 'dd/mm/aaaa', id: 'hh/bb/tttt' })
+    // English, and the languages with letters of their own.
+    for (const l of ['en', 'hi', 'ta', 'te', 'kn', 'ml', 'mr', 'bn', 'gu', 'ar']) expect(hints[l], l).toBe('dd/mm/yyyy')
+    expect(dateHint()).toBe('dd/mm/yyyy')
+  })
+
+  it('keeps the English hint in a browser that cannot name the fields', () => {
+    const names = vi.spyOn(Intl, 'DisplayNames').mockImplementation(function () { throw new RangeError('type') })
+    expect(dateHint('de')).toBe('dd/mm/yyyy')
+    names.mockRestore()
   })
 
   it('prints a calendar day as that day in every zone', () => {

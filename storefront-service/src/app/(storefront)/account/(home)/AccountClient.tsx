@@ -714,7 +714,7 @@ export default function AccountClient() {
                       value={formData.dob}
                       onChange={val => setFormData({ ...formData, dob: val })}
                       max={new Date().toISOString().slice(0, 10)}
-                      placeholder="dd/mm/yyyy"
+                      showFormat
                       className="w-full"
                     />
                     {formData.dob.length > 0 && !isValidDob(formData.dob) && (

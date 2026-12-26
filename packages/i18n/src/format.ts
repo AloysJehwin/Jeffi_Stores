@@ -71,6 +71,22 @@ export function formatDate(
   return new Intl.DateTimeFormat(intlTag(locale), { timeZone: zone, ...options }).format(date)
 }
 
+/** The date format an empty field shows, in the reader's letters and order: "TT.MM.JJJJ" in German, "jj/mm/aaaa" in French.
+ *  "dd/mm/yyyy" in English and where a language isn't written in Latin letters. */
+export function dateHint(locale: string = DEFAULT_LOCALE): string {
+  try {
+    const names = new Intl.DisplayNames(intlTag(locale), { type: 'dateTimeField' })
+    const hint = new Intl.DateTimeFormat(intlTag(locale), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
+      .formatToParts(0)
+      .map(p => (p.type === 'literal' ? p.value : names.of(p.type)![0].repeat(p.value.length)))
+      .join('')
+    if (/^[\x20-\u024f]+$/.test(hint)) return hint
+  } catch {
+    // An older browser without the names.
+  }
+  return 'dd/mm/yyyy'
+}
+
 export function formatRelativeTime(value: DateInput, locale: string = DEFAULT_LOCALE, now: DateInput = Date.now()): string {
   const date = toDate(value)
   const from = toDate(now)

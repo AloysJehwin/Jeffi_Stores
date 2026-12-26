@@ -16,7 +16,7 @@ vi.mock('@/components/i18n/PreferredLanguageField', () => ({ default: () => null
 vi.mock('@/components/visitor/AccountMobileHeader', () => ({ AccountMobileTabBar: () => null }))
 vi.mock('@/components/visitor/account/BuyAgainRow', () => ({ default: () => null }))
 vi.mock('@/components/visitor/PhoneVerifyModal', () => ({ default: () => null }))
-vi.mock('@/components/ui/DatePicker', () => ({ default: () => null }))
+vi.mock('@/components/ui/DatePicker', () => ({ default: ({ showFormat }: any) => (showFormat ? <p>how a date is written</p> : null) }))
 vi.mock('@/hooks/useStoreFlags', () => ({ useStoreFlag: () => false }))
 vi.mock('@/components/admin/kit/skeleton', () => ({ Sk: () => null }))
 vi.mock('@/components/visitor/skeletons/account', () => ({ AccountHomeSkeleton: () => <p>skeleton</p>, DefaultAddressSkeleton: () => null, RecentOrderRowSkeleton: () => null }))
@@ -49,6 +49,7 @@ describe('account home data link and phone field by region', () => {
     const country = screen.getByRole('combobox', { name: 'Country code' }) as HTMLSelectElement
     expect(country.value).toBe('DE')
     expect(screen.getByDisplayValue('30123456')).toBeInTheDocument()
+    expect(screen.getByText('how a date is written')).toBeInTheDocument()
     expect(screen.queryByText('+91')).not.toBeInTheDocument()
   })
 })

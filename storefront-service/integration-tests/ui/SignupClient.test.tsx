@@ -27,7 +27,9 @@ vi.mock('@/components/visitor/PhoneVerifyModal', () => ({
 }))
 vi.mock('@/components/visitor/skeletons/auth', () => ({ StoreAuthSkeleton: () => <div>skeleton</div> }))
 vi.mock('@/components/ui/DatePicker', () => ({
-  default: ({ value, onChange }: any) => <input aria-label="Date of birth" value={value} onChange={e => onChange(e.target.value)} />,
+  default: ({ value, onChange, showFormat }: any) => (
+    <input aria-label="Date of birth" placeholder={showFormat ? 'how a date is written' : ''} value={value} onChange={e => onChange(e.target.value)} />
+  ),
 }))
 vi.mock('@/components/auth/OAuthEmailField', () => ({
   default: ({ email, onEmail, onVerified }: any) => (
@@ -84,6 +86,7 @@ describe('SignupClient', () => {
     expect(screen.getByRole('heading', { name: 'Create Account' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Login here' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign up with Google' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Date of birth')).toHaveAttribute('placeholder', 'how a date is written')
   })
 
   it('drops the heading when bare', () => {
@@ -274,6 +277,7 @@ describe('SignupClient', () => {
     expect(screen.getByLabelText('Email Address')).toBeDisabled()
     const go1 = screen.getByRole('button', { name: 'Continue' })
     expect(go1).toBeDisabled()
+    expect(screen.getByLabelText('Date of birth')).toHaveAttribute('placeholder', 'how a date is written')
     field('First Name *', 'Gita')
     field(/Mobile Number/, '9876543210')
     field('Date of birth', '1990-05-17')

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { COUNTRIES, countryInfo, isSupportedStoreCurrency, isValidTimeZone } from '../src'
+import { COUNTRIES, calendarWeek, countryInfo, isSupportedStoreCurrency, isValidTimeZone } from '../src'
 
 const DINARS = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND'])
 const PILOT = ['US', 'GB', 'CA', 'AU', 'NZ', 'IE', 'DE', 'FR', 'NL', 'ES', 'IT', 'AE', 'SG', 'MY']
@@ -68,6 +68,21 @@ describe('countries', () => {
     expect(countryInfo('')).toBeNull()
     expect(countryInfo(null)).toBeNull()
     expect(countryInfo(undefined)).toBeNull()
+  })
+
+  it("orders the week as a country's calendars do", () => {
+    const first = (codes: string[]) => [...new Set(codes.map(c => calendarWeek(c)[0]))]
+    expect(calendarWeek('DE')).toEqual([1, 2, 3, 4, 5, 6, 0])
+    expect(first(Object.keys(COUNTRIES).filter(c => COUNTRIES[c].eu))).toEqual([1])
+    expect(first(['GB', 'CH', 'NO', 'AU', 'NZ', 'CN', 'AE', 'MY', 'NG', 'AR'])).toEqual([1])
+    expect(first(['IN', 'US', 'CA', 'BR', 'MX', 'JP', 'SG', 'ID', 'SA', 'ZA'])).toEqual([0])
+    expect(first(['EG', 'KW', 'QA', 'IR'])).toEqual([6])
+  })
+
+  it("keeps India's week where no country is known, and the same array each time", () => {
+    expect(calendarWeek(undefined)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(calendarWeek('')).toBe(calendarWeek('IN'))
+    expect(calendarWeek('DE')).toBe(calendarWeek('FR'))
   })
 
   it('cannot be changed by a caller', () => {

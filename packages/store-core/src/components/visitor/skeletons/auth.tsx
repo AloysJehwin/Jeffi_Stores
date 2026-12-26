@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { dateHint } from '@jeffi/i18n'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 import ByRegion from '@/components/visitor/ByRegion'
@@ -53,6 +54,7 @@ function Submit({ children }: { children: string }) {
 export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
   const login = kind === 'login'
   const t = useTranslations('storefront.skeleton.auth')
+  const locale = useLocale()
   const tc = useTranslations('common')
   const store = () => <Sk className="inline-block h-4 w-20" />
   const link = (chunks: ReactNode) => <span className="text-accent-600 dark:text-accent-400 font-medium">{chunks}</span>
@@ -122,7 +124,7 @@ export function StoreAuthSkeleton({ kind }: { kind: 'login' | 'signup' }) {
               </div>
               <div>
                 <Label>{t('dob')}</Label>
-                <div className={INPUT}>{t('dobPlaceholder')}</div>
+                <div className={INPUT}>{dateHint(locale)}</div>
               </div>
               <Submit>{t('sendCode')}</Submit>
             </div>
