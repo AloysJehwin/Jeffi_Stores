@@ -87,6 +87,7 @@ describe('einvoice route', () => {
       const payload = vi.mocked(generateIRN).mock.calls[0][0]
       expect(payload).toMatchObject({ invoiceNumber: 'INV-1', invoiceDate: '04/03/2025', supplyType: 'B2C', sellerGstin: '33AAAAA', totalInvVal: 118 })
       expect(payload.items[0]).toMatchObject({ hsnCode: '1234', qty: 2, totalItemVal: 118 })
+      expect(payload).not.toHaveProperty('consignee')
       const upd = vi.mocked(queryOne).mock.calls[1]
       expect(upd[0]).toMatch(/UPDATE orders SET/)
       expect((upd[1] as unknown[])[0]).toBe('IRN9')
@@ -103,6 +104,26 @@ describe('einvoice route', () => {
       vi.mocked(generateIRN).mockResolvedValue({ irn: 'IRN9', status: 'generated' } as never)
       expect((await post()).status).toBe(200)
       expect(vi.mocked(generateIRN).mock.calls[0][0]).toMatchObject({ buyerStateCode: code, buyerPos: code })
+    })
+
+    // A store in Karnataka sends goods to Mysuru for a buyer in Chennai.
+    const APART = {
+      ...order, full_name: 'Ravi Kumar', address_line1: '4 Lake View Road', city: 'Mysuru', state: 'Karnataka', postal_code: '570001',
+      address_phone: '9000000001',
+      billing_address: { full_name: 'Asha Traders', address_line1: '4 Mount Road', city: 'Chennai', state: 'Tamil Nadu', postal_code: '600002', phone: '9000000002' },
+    }
+    it.each([
+      ['with a GSTIN, in its state', '33AAAPS1234S1ZH', '33'],
+      ['without one, where the goods go', null, '29'],
+    ])('names a buyer billed apart, %s, and the consignee apart', async (_how, gstin, pos) => {
+      vi.mocked(queryOne).mockResolvedValueOnce({ ...APART, buyer_gstin: gstin }).mockResolvedValueOnce(null)
+      vi.mocked(queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([{ key: 'business_state_code', value: '29' }])
+      vi.mocked(generateIRN).mockResolvedValue({ irn: 'IRN9', status: 'generated' } as never)
+      expect((await post()).status).toBe(200)
+      expect(vi.mocked(generateIRN).mock.calls[0][0]).toMatchObject({
+        buyerLegalName: 'Asha Traders', buyerAddress1: '4 Mount Road', buyerCity: 'Chennai', buyerStateCode: '33', buyerPincode: 600002, buyerPos: pos,
+        consignee: { legalName: 'Ravi Kumar', address1: '4 Lake View Road', city: 'Mysuru', pincode: 570001, stateCode: '29' },
+      })
     })
 
     it('returns 422 with code when the GST API is not connected', async () => {

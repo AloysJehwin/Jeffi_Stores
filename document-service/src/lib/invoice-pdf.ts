@@ -106,6 +106,8 @@ export interface InvoiceOrder extends LocaleFields {
   igst_amount: number
   is_igst: boolean
   buyer_gstin: string | null
+  /** One place of supply for both blocks (placeOfSupplyOf); unset, each prints its own state. */
+  place_of_supply?: string
   order_date?: string
   payment_mode?: string
   /** India: the documents key naming how it was paid or is to be paid (invoiceDispatch), printed over payment_mode. */
@@ -214,7 +216,8 @@ function renderAddressBlock(
   pw: number,
   startY: number,
   gst = true,
-  home: string = INDIA_REGION.country
+  home: string = INDIA_REGION.country,
+  place = ''
 ): number {
   let y = startY
   doc
@@ -271,7 +274,7 @@ function renderAddressBlock(
     doc.text(field(text, text.t('tally.phone'), '            ', addr.phone), LM + 3, y, { width: pw * 0.55 - 6 })
     y += text.local ? 11 : 9
   }
-  doc.text(field(text, text.both('tally.placeOfSupply'), '  ', addr.state), LM + 3, y, { width: pw * 0.55 - 6 })
+  doc.text(field(text, text.both('tally.placeOfSupply'), '  ', place || addr.state), LM + 3, y, { width: pw * 0.55 - 6 })
   y += text.local ? 13 : 11
   drawRect(doc, LM, startY, pw, y - startY)
   return y
@@ -508,11 +511,11 @@ export async function generateInvoicePDF(
 
     // An all-digital order is never shipped, so it has no consignee — only the bill-to party.
     if (!allDigital) {
-      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y, gst, region.country)
+      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y, gst, region.country, order.place_of_supply)
     }
 
     const billAddr = billingAddress || buyerAddress
-    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y, gst, region.country)
+    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y, gst, region.country, order.place_of_supply)
 
     const pageH = 841.89
     const bottomMargin = 28
