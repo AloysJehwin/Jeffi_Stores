@@ -1,5 +1,5 @@
 import type { MarketplaceCreds } from '@/lib/integrations/resolve'
-import type { DeliverOrderInput, DocumentKind, InventoryResult, InventoryUpdate, MarketplaceAdapter, MarketplaceDocument, OrderActionInput, OrderActionResult, PushEvent, ShipOrderInput } from '../adapter'
+import type { DeliverOrderInput, DocumentKind, InventoryResult, InventoryUpdate, MarketplaceAdapter, MarketplaceDocument, OrderActionInput, OrderActionResult, PushEvent, ReturnActionInput, ShipOrderInput } from '../adapter'
 import { eventKey } from '../adapter'
 import { ebayEnvOf, ebayKeys, ebayAppToken, ebayUserToken } from './auth'
 import { EbayError, ebayClient, type EbayClient } from './client'
@@ -9,6 +9,8 @@ import { defaultRateSource, type RateSource } from './rates'
 import { shipEbayParcel } from './shipping'
 import { pushPriceQuantity } from './pricing'
 import type { SkuRow } from './listing'
+import { CANCEL_REASONS, ebayAfterSale, returnEvent, returnInfoOf, type AfterSale, type CancelReason, type EbayReturn } from './after-sale'
+import { parseSites } from './config'
 
 // eBay as a marketplace: the store's own app keys, orders polled (notices only make it sooner), our own
 // courier, listing through the Inventory API, after-sale through GraphQL, money through Finances.
@@ -38,6 +40,8 @@ export type EbayAdapter = Omit<MarketplaceAdapter, 'channel' | 'normalize'> & {
   normalize(event: PushEvent): EbayNormalizedOrder | null
   /** The signature of a notice, checked against eBay's public key (kept an hour). */
   verifyNotice(rawBody: string, signatureHeader: string | null): Promise<boolean>
+  /** Cancellations and returns on a site (the store's first site when none is named). */
+  afterSale(site?: string): AfterSale
 }
 
 const defaultStanding = async (): Promise<StoreStanding> => ({ storeCurrency: 'USD', storeCountry: 'US', lutOnFile: false })
@@ -51,6 +55,10 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
   const paceKey = `ebay:${env}:${keys.clientId}`
   const client = ebayClient({ env, getToken: force => ebayUserToken(env, f, force), paceKey, perSecond: opts.perSecond, retryDelays: opts.retryDelays, sleep: opts.sleep })
   const appClient = ebayClient({ env, getToken: force => ebayAppToken(env, keys, force), paceKey: `${paceKey}:app`, perSecond: opts.perSecond, retryDelays: opts.retryDelays, sleep: opts.sleep })
+
+  const sites = parseSites(f.sites)
+  const mainSite = sites[0]?.id ?? 'EBAY_US'
+  const afterSale = (site?: string) => ebayAfterSale(client, site ?? mainSite)
 
   const context = async (order: Obj): Promise<OrderContext> => {
     const s = await standing()
@@ -101,6 +109,17 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
     },
 
     async hydrate(event) {
+      if (event.type === 'return' || event.type === 'return_notice') {
+        const p = event.payload as Obj
+        const id = String(p.orderReturn?.returnId ?? '')
+        if (!id) return event
+        const ret = event.type === 'return' ? p.orderReturn : await afterSale().returnById(id)
+        const orderId = ret.orderId ?? event.externalOrderId
+        if (!orderId) throw new EbayError(`eBay names no order for return ${id}.`, 404)
+        const order = await readEbayOrder(client, String(orderId))
+        return { ...event, type: 'return', externalOrderId: String(orderId), payload: { order, ctx: await context(order), orderReturn: ret } }
+      }
+      if (event.type === 'cancel_notice' && event.externalOrderId) return adapter.hydrate!({ ...event, type: 'order_notice' })
       if (event.type !== 'order' && event.type !== 'order_notice') return event
       const p = event.payload as Obj
       const order = event.type === 'order' ? p : await readEbayOrder(client, String(event.externalOrderId))
@@ -109,15 +128,42 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
     },
 
     normalize(event) {
-      if (event.type !== 'order') return null
+      if (event.type !== 'order' && event.type !== 'return') return null
       const p = event.payload as Obj
       if (!p?.ctx) throw new Error('eBay order read without its context; hydrate first')
-      return normalizeEbayOrder(p.order, p.ctx, event.occurredAt)
+      const o = normalizeEbayOrder(p.order, p.ctx, event.occurredAt)
+      if (!o || event.type !== 'return') return o
+      const ret = p.orderReturn as EbayReturn | undefined
+      return ret?.returnId ? { ...o, status: 'returned', eventAt: ret.requestedAt ?? o.eventAt, returnInfo: returnInfoOf(ret) } : o
     },
 
     async pollOrders(since: Date) {
-      return pollEbayOrders(client, since)
+      const events = await pollEbayOrders(client, since)
+      // Returns run through GraphQL per site; a failure there never holds the orders back.
+      for (const site of sites.length ? sites.map(x => x.id) : [mainSite]) {
+        try {
+          for (const r of await afterSale(site).returns()) events.push(returnEvent(r))
+        } catch (e) {
+          console.warn('[ebay] returns poll failed', site, e instanceof Error ? e.message : 'unknown')
+        }
+      }
+      return events
     },
+
+    async returnAction(input: ReturnActionInput) {
+      try {
+        const a = afterSale()
+        if (input.action === 'approve') await a.approveReturn(input.externalReturnId, input.note)
+        else if (input.action === 'reject') await a.declineReturn(input.externalReturnId, input.note ?? '')
+        else if (input.action === 'receive') await a.returnReceived(input.externalReturnId)
+        else return { ok: false, message: 'eBay has no such step for a return.' }
+        return { ok: true }
+      } catch (e) {
+        return { ok: false, message: e instanceof Error ? e.message : 'eBay refused this.' }
+      }
+    },
+
+    afterSale,
 
     async ack() {},
 
@@ -146,6 +192,16 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
 
     async orderAction(input: OrderActionInput): Promise<OrderActionResult> {
       if (input.action === 'accept') return { ok: true, status: 'accepted', message: 'A paid eBay order is binding; nothing to accept.' }
+      if (input.action === 'cancel') {
+        const reason = (CANCEL_REASONS as readonly string[]).includes(String(input.reason)) ? (input.reason as CancelReason) : null
+        if (!reason) return { ok: false, message: 'Choose why the order is cancelled: the buyer asked, out of stock, address problems, or not paid. Out of stock counts against your eBay standing.' }
+        try {
+          await afterSale().cancelOrder(input.externalOrderId, reason)
+          return { ok: true, status: 'cancelled' }
+        } catch (e) {
+          return { ok: false, message: e instanceof Error ? e.message : 'eBay refused the cancellation.' }
+        }
+      }
       return { ok: false, message: 'eBay has no such step for an order.' }
     },
 
