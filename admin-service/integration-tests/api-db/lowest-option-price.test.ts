@@ -1,8 +1,8 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): staff see a product with options at its lowest option's price, "From …" where they differ, and
-// never what its own row still holds: the scanner, the mails' picker, the brochure, the Team hub, the product list and
-// the dashboard. Each case runs in a transaction that is rolled back.
+// never what its own row still holds: the scanner, the mails' picker, the brochure, the Team hub, a social post, the product
+// list and the dashboard. Each case runs in a transaction that is rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
 import { exportQuery, normalizeQuery } from '@jeffi/list-filters'
@@ -26,6 +26,13 @@ vi.mock('@/lib/shared/db', async importOriginal => {
       tx.client ? Number(Object.values((await rows(tx.client, sql, params))[0] ?? { n: 0 })[0]) : real.queryCount(sql, params),
   }
 })
+const drawn = vi.hoisted(() => [] as Array<{ slug: string; displayPrice: number; originalPrice: number | null }>)
+vi.mock('@/lib/social/card', () => ({ renderProductCard: async ({ product }: any) => (drawn.push(product), Buffer.from('png')) }))
+vi.mock('@/lib/catalog/brand', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/catalog/brand')>()),
+  currentBrandNameAsync: async () => 'Shop',
+  storeBaseUrlAsync: async () => 'https://shop.example',
+}))
 const scopes = ['products:read', 'inventory:read', 'quick_scan:write', 'mailer:write']
 vi.mock('@/lib/auth/jwt', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/auth/jwt')>()),
@@ -134,6 +141,20 @@ describe.skipIf(!API_DB_ENABLED)("a product with options at its lowest option's 
     const { resolveRecords } = await import('@/lib/team-hub/records')
     const cards = await resolveRecords({ id: 'price-admin', role: 'manager', scopes }, Object.values(ids).map(i => ({ kind: 'product' as const, id: i })))
     expect(Object.fromEntries(cards.map(r => [short(r.title!), [r.price, r.from]]))).toEqual({ mug: [100, true], tea: [60, true], pin: [30, false], cup: [25, false] })
+  })
+
+  it("a social post: its composer's price, and the shop card's price and MRP in its picture", async () => {
+    const { GET: ofProduct } = await import('@admin/app/api/(admin)/admin/products/[id]/ad-image/route')
+    const { getProduct } = await import('@/lib/queries/catalog')
+    await sql(`INSERT INTO product_units (product_id, unit, factor, dimension, is_base) VALUES ($1, 'six', 6, 'count', true)`, [ids.cup])
+    const composed = await each(async (_, productId) => {
+      const p = await getProduct(productId)
+      return [num(p.sold_price), p.price_varies, p.sold_pack]
+    })
+    expect(composed).toEqual({ mug: [100, true, null], tea: [60, true, null], pin: [30, false, null], cup: [150, false, 'six'] })
+    drawn.length = 0
+    for (const productId of Object.values(ids)) await ofProduct(await apiRequest('GET', 'http://localhost/x'), { params: Promise.resolve({ id: productId }) })
+    expect(Object.fromEntries(drawn.map(p => [short(p.slug), [p.displayPrice, p.originalPrice]]))).toEqual({ mug: [100, 140], tea: [60, 1100], pin: [30, null], cup: [150, 240] })
   })
 
   it('the product list: its order, its price and MRP filters, its export', async () => {

@@ -6,11 +6,13 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
 vi.mock('@/lib/channels/route', () => ({ readJson: vi.fn() }))
 vi.mock('@/lib/social/data', () => ({ listTemplates: vi.fn() }))
 vi.mock('@/lib/social/library', async (orig) => ({ ...(await orig<any>()), saveTemplate: vi.fn() }))
+vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: vi.fn(async () => ({ defaultLocale: 'en', enabled: ['en'] })) }))
 
 import { GET, POST } from '@admin/app/api/(admin)/admin/social/templates/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
+import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { listTemplates } from '@/lib/social/data'
 import { saveTemplate } from '@/lib/social/library'
 
@@ -32,9 +34,10 @@ describe('GET /api/admin/social/templates', () => {
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'social:read')
   })
 
-  it('lists templates for the tenant', async () => {
+  it("lists templates for the tenant, with the words for a price in the store's language", async () => {
+    vi.mocked(getStoreLocales).mockResolvedValue({ defaultLocale: 'de', enabled: ['de'] })
     vi.mocked(listTemplates).mockResolvedValue([{ id: 'x' }] as any)
-    expect(await (await GET(req('GET'))).json()).toEqual({ templates: [{ id: 'x' }] })
+    expect(await (await GET(req('GET'))).json()).toEqual({ templates: [{ id: 'x' }], fromPrice: 'Ab {price}' })
     expect(listTemplates).toHaveBeenCalledWith('t1')
   })
 })

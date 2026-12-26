@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { getTranslator } from '@jeffi/i18n/load'
+import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { PLATFORMS } from './posts'
 import type { SocialPlatform } from '@/lib/tenant-registry'
@@ -22,6 +24,12 @@ export async function saveTemplate(tenantId: string | null, t: z.infer<typeof Te
   }
   const r = await pool.query(`INSERT INTO social_templates (tenant_id, name, caption, hashtags) VALUES ($1,$2,$3,$4) RETURNING *`, [tenantId, t.name, t.caption, t.hashtags ?? null])
   return r.rows[0]
+}
+
+/** "From {price}" in the store's language, for the {price} of a product whose options cost differently. */
+export async function fromPriceWords(): Promise<string> {
+  // i18n-keys: ui.productCard.fromPrice
+  return (await getTranslator((await getStoreLocales()).defaultLocale, 'ui.productCard'))('fromPrice', { price: '{price}' })
 }
 
 export async function deleteTemplate(tenantId: string | null, id: string): Promise<boolean> {

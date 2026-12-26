@@ -1,6 +1,6 @@
 // @vitest-environment node
 //
-// DB-backed (jeffi_test): the mails a store sends say what the shop asks. "From …" where a product's options cost differently,
+// DB-backed (jeffi_test): the mails and posts a store sends say what the shop asks. "From …" where a product's options cost differently,
 // a whole pack's price where only packs are sold, and for a cart line the price of the unit that lies in the cart.
 // Each case runs in a transaction that is rolled back; no mail leaves.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
@@ -32,6 +32,11 @@ vi.mock('@/lib/shared/mail-audit', async importOriginal => ({
     tx.mails.push(mail)
     return { messageId: 'kept-here' }
   },
+}))
+
+vi.mock('@/lib/tenant-registry/shared', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/tenant-registry/shared')>()),
+  controlPlanePool: () => ({ query: (sql: string, params?: unknown[]) => tx.client!.query(sql, params) }),
 }))
 
 describe.skipIf(!API_DB_ENABLED)('the prices in the mails a store sends (real DB)', () => {
@@ -222,6 +227,39 @@ describe.skipIf(!API_DB_ENABLED)('the prices in the mails a store sends (real DB
     expect(await found()).toEqual([])
     await sql('UPDATE product_variants SET price = 60 WHERE product_id = $1 AND price = 80', [ids.mug])
     expect((await found()).map((r: any) => [name(r), r.current_price])).toEqual([['mug', '60.00']])
+  })
+
+  it('the posts it sends by itself about a price drop', async () => {
+    const { runAutopost } = await import('@/lib/social/jobs')
+    const template = await id(`INSERT INTO social_templates (name, caption) VALUES ($1, 'Now {price}, was {old_price}')`, [tag])
+    await sql(`UPDATE social_autopost_rules SET enabled = false`)
+    await sql(`INSERT INTO social_autopost_rules (trigger, platforms, template_id, min_drop_pct) VALUES ('price_drop', '{fb}', $1, 10)`, [template])
+    for (const [, pid] of goods()) await sql(`INSERT INTO product_images (product_id, image_url, file_name) VALUES ($1, 'https://cdn.example/a.jpg', 'a.jpg')`, [pid])
+    const run = async () => {
+      await sql('DELETE FROM scheduled_social_posts WHERE product_id = ANY($1::uuid[])', [Object.values(ids)])
+      const { posted } = await runAutopost(null)
+      const posts = await sql(`SELECT title, caption FROM scheduled_social_posts WHERE product_id = ANY($1::uuid[])`, [Object.values(ids)])
+      // The clock stands still within the transaction: what is recorded so far moves back, as before the next run.
+      await sql(`UPDATE product_price_history SET recorded_at = recorded_at - INTERVAL '1 day' WHERE product_id = ANY($1::uuid[])`, [Object.values(ids)])
+      expect(posted).toBe(posts.length)
+      return Object.fromEntries(posts.map(p => [p.title.replace(`-${tag}`, ''), p.caption]))
+    }
+    expect(await run()).toEqual({}) // The first run only looks.
+    // A cheaper option that is new is no price drop.
+    await option('mug', 'small', 5)
+    expect(await run()).toEqual({})
+
+    await sql(`UPDATE product_variants SET price = price * 0.8 WHERE product_id = ANY($1::uuid[])`, [[ids.mug, ids.pin]])
+    await sql(`UPDATE product_sub_variants SET price = price * 0.8 WHERE product_id = $1`, [ids.tea])
+    await sql(`UPDATE products SET base_price = base_price * 0.8 WHERE id = ANY($1::uuid[])`, [[ids.nails, ids.cup]])
+    expect(await run()).toEqual({
+      mug: 'Now from Rs 4, was Rs 5',
+      tea: 'Now from Rs 48, was Rs 60',
+      pin: 'Now Rs 24, was Rs 30',
+      nails: 'Now Rs 189 / box, was Rs 236',
+      cup: 'Now Rs 20, was Rs 25',
+    })
+    expect(await run()).toEqual({})
   })
 
   it("a merchant's own campaign, saved before or built today", async () => {

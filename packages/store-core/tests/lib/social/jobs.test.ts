@@ -37,6 +37,15 @@ describe('fillTemplate', () => {
     expect(postPrice(123456, 'USD')).toBe('$123,456')
     expect(postPrice(123456)).toBe('Rs 1,23,456')
   })
+  it('says "from" where the options cost differently, as its place in the text needs it, and the pack a price is for', () => {
+    const mug = { name: 'Mug', price: 80, oldPrice: 100, varies: true, url: '' }
+    expect(fillTemplate('{name}, now {price} (was {old_price})', mug)).toBe('Mug, now from Rs 80 (was Rs 100)')
+    expect(fillTemplate('{name} {price}! Price: {price}\n{price}', mug)).toBe('Mug from Rs 80! Price: From Rs 80\nFrom Rs 80')
+    // In the store's own words; where the amount comes first nothing is made small.
+    expect(fillTemplate('{name}, jetzt {price}', { ...mug, price: 19.6 }, 'EUR', 'Ab {price}')).toBe('Mug, jetzt ab €20')
+    expect(fillTemplate('{name} अब {price}', mug, 'INR', '{price} से')).toBe('Mug अब Rs 80 से')
+    expect(fillTemplate('{name} {price}, was {old_price}', { name: 'Nails', price: 200, oldPrice: 236, pack: 'box', url: '' })).toBe('Nails Rs 200 / box, was Rs 236')
+  })
 })
 
 describe('evaluateSocial', () => {

@@ -5,7 +5,10 @@ import {
   queryCount,
   entityOrderBy,
   OPTION_ORDER_SQL,
+  PRICE_VARIES_SQL,
   PRIOR_PRICE_SQL,
+  SOLD_PACK_SQL,
+  SOLD_PRICE_SQL,
   SUB_OPTION_ORDER_SQL,
   VARIANT_MIN_MRP_SQL,
   VARIANT_MIN_PRICE_SQL,
@@ -63,6 +66,7 @@ export async function getProduct(id: string) {
     `
     SELECT
       p.*,
+      (${SOLD_PRICE_SQL})::numeric(12,2) AS sold_price, ${SOLD_PACK_SQL} AS sold_pack, ${PRICE_VARIES_SQL} AS price_varies,
       json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) AS categories,
       json_build_object('id', b.id, 'name', b.name, 'slug', b.slug) AS brands,
       COALESCE(
