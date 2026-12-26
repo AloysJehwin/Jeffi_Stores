@@ -205,6 +205,13 @@ describe('ScanClient', () => {
     expect(await screen.findByText('Point at a QR code or barcode')).toBeInTheDocument()
   })
 
+  it("says From where the product's options cost differently", async () => {
+    productRes = json(true, { item: { ...item, variant_id: null, variant_name: null, price_ex_gst: null, price_varies: true } })
+    render(asAdmin(<ScanClient />))
+    await scan('DR-18')
+    expect(await screen.findByText('From Rs. 1180.00')).toBeInTheDocument()
+  })
+
   it('shows "Not assigned to any shelf" when the stock lookup fails', async () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url.startsWith('/api/admin/products/by-sku')) return productRes

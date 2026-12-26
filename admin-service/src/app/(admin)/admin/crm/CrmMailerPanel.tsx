@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { Mail, Tag, Package, X, Wand2 } from 'lucide-react'
@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
 import { productUrl } from '@/lib/social/product-url'
+import { useMailProducts, type MailProduct } from '@/components/admin/email-composer/useMailProducts'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -24,13 +25,6 @@ interface Coupon {
   discount_type: 'percentage' | 'fixed'
   discount_value: number
   description: string | null
-}
-
-interface Product {
-  id: string
-  name: string
-  base_price: number
-  slug: string | null
 }
 
 type AttachMode = 'none' | 'coupon' | 'product'
@@ -180,6 +174,7 @@ const inputCls =
 
 export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName = segmentLabel, recipientCount, onClose }: Props) {
   const t = useTranslations('admin.customers')
+  const tk = useTranslations('admin.kit')
   const sf = useStoreFormatters()
   const india = useStoreIsIndia()
   const [templateKey, setTemplateKey] = useState<'promotion' | 'announcement'>('promotion')
@@ -192,11 +187,14 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
   const [couponsLoading, setCouponsLoading] = useState(false)
   const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null)
 
+  const cost = (p: MailProduct) => {
+    const price = india ? `₹${formatNumber(Math.round(p.amount))}` : sf.money(Math.round(p.amount), { fractionDigits: 0 })
+    return p.from ? tk('abroad.fromPrice', { price }) : price
+  }
+
   const [productQuery, setProductQuery] = useState('')
-  const [products, setProducts] = useState<Product[]>([])
-  const [productsLoading, setProductsLoading] = useState(false)
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
-  const productDebounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { products, loading: productsLoading } = useMailProducts(productQuery, attachMode === 'product')
+  const [selectedProduct, setSelectedProduct] = useState<MailProduct | null>(null)
 
   const [tab, setTab] = useState<'compose' | 'preview'>('compose')
   const [previewHtml, setPreviewHtml] = useState('')
@@ -230,50 +228,13 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
       .finally(() => setCouponsLoading(false))
   }, [attachMode])
 
-  useEffect(() => {
-    if (attachMode !== 'product') return
-    if (productDebounce.current) clearTimeout(productDebounce.current)
-    productDebounce.current = setTimeout(
-      async () => {
-        setProductsLoading(true)
-        try {
-          const qs = productQuery.trim() ? `?q=${encodeURIComponent(productQuery)}&limit=6` : `?featured=true&limit=6`
-          const res = await fetch(`/api/admin/quotations/products${qs}`, { credentials: 'include' })
-          const d = await res.json()
-          const rows: Array<{ product_id: string; name: string; base_price: number; slug: string | null }> =
-            Array.isArray(d.products) ? d.products : []
-          const seen = new Set<string>()
-          const deduped: Product[] = []
-          for (const row of rows) {
-            if (!seen.has(row.product_id)) {
-              seen.add(row.product_id)
-              deduped.push({
-                id: row.product_id,
-                name: row.name,
-                base_price: row.base_price || 0,
-                slug: row.slug || null,
-              })
-            }
-          }
-          setProducts(deduped.slice(0, 6))
-        } catch {
-          setProducts([])
-        } finally {
-          setProductsLoading(false)
-        }
-      },
-      productQuery.trim() ? 300 : 0
-    )
-  }, [productQuery, attachMode])
-
   const buildTemplateData = useCallback((): Record<string, string> => {
     const data: Record<string, string> = { headline, body }
     if (attachMode === 'product' && selectedProduct) {
-      const link = selectedProduct.slug ? productUrl(selectedProduct.slug) : null
       data.body = [
         body,
         // i18n-ignore sent to the customer
-        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${india ? `₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}` : sf.money(Math.round(selectedProduct.base_price), { fractionDigits: 0 })}${link ? `\n<a href="${link}" style="color:#e07b3f;">View Product →</a>` : ''}`,
+        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${india ? `₹${Math.round(selectedProduct.amount).toLocaleString('en-IN')}` : sf.money(Math.round(selectedProduct.amount), { fractionDigits: 0 })}\n<a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a>`,
       ]
         .filter(Boolean)
         .join('\n')
@@ -630,14 +591,14 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                   ) : (
                     products.map(p => (
                       <button
-                        key={p.id}
+                        key={p.slug}
                         type="button"
                         onClick={() => setSelectedProduct(p)}
                         className="w-full text-start px-3 py-2 max-md:min-h-control text-xs [overflow-wrap:anywhere] hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
                         <span className="ms-2 text-foreground-muted">
-                          {india ? <>₹{formatNumber(Math.round(p.base_price))}</> : sf.money(Math.round(p.base_price), { fractionDigits: 0 })}
+                          {cost(p)}
                         </span>
                       </button>
                     ))

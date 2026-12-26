@@ -36,6 +36,8 @@ interface ProductInfo {
   mrp: number
   price_ex_gst: number | null
   base_price: number
+  /** Its options cost differently: the price is the lowest of them. */
+  price_varies?: boolean
   gst_percentage: number
   brand_name: string | null
   category_name: string | null
@@ -485,7 +487,7 @@ export default function ScanClient() {
                 )}
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-foreground-muted">{t('scan.product.sellingPrice')}</span>
-                  <span className="text-base font-bold text-secondary-400">{price(selling)}</span>
+                  <span className="text-base font-bold text-secondary-400">{product.price_varies ? t('products.abroad.fromPrice', { price: price(selling) }) : price(selling)}</span>
                 </div>
                 {india && product.gst_percentage > 0 && (
                   <div className="flex justify-between items-center border-t border-border-default pt-1.5">

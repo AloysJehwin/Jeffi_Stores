@@ -16,6 +16,8 @@ interface ScannedProduct {
   variant_name: string | null
   sku: string
   base_price: number | null
+  /** Its options cost differently: the price is the lowest of them. */
+  price_varies?: boolean
   mrp: number | null
   inventory_quantity: number | null
   brand_name: string | null
@@ -176,7 +178,7 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
               <div className="mt-3 grid grid-cols-3 gap-2 text-center [overflow-wrap:anywhere]">
                 <div>
                   <p className="text-[11px] text-foreground-muted">{t('shared.scanPopup.price')}</p>
-                  <p className="text-sm font-semibold text-foreground">{money(product.base_price)}</p>
+                  <p className="text-sm font-semibold text-foreground">{product.price_varies ? t('products.abroad.fromPrice', { price: money(product.base_price) }) : money(product.base_price)}</p>
                 </div>
                 <div>
                   <p className="text-[11px] text-foreground-muted">{india ? 'MRP' : t('scan.abroad.listPrice')}</p>

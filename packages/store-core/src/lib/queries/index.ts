@@ -16,6 +16,8 @@ export {
   EFFECTIVE_STOCK_SQL,
   PRODUCT_IN_STOCK_SQL,
   EFFECTIVE_PRICE_SQL,
+  EFFECTIVE_MRP_SQL,
+  PRICE_VARIES_SQL,
   type AnalyticsRange,
   type RevenuePeriod,
 } from './shared'

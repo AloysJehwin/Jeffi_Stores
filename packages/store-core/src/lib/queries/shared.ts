@@ -187,4 +187,10 @@ export const PRODUCT_IN_STOCK_SQL = `
   END)
 `
 
-export const EFFECTIVE_PRICE_SQL = `COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price, 0)`
+/** One piece's price on staff pages, in mails and posts: the lowest option's where `p` has options, its own otherwise. */
+export const EFFECTIVE_PRICE_SQL = `COALESCE(CASE WHEN p.has_variants THEN NULLIF(${VARIANT_MIN_PRICE_SQL}, 0) END, p.base_price, 0)`
+/** The MRP beside it: `p`'s own, else the lowest among its options, null without one. */
+export const EFFECTIVE_MRP_SQL = `COALESCE(NULLIF(p.mrp, 0), CASE WHEN p.has_variants THEN ${VARIANT_MIN_MRP_SQL} END)`
+/** Whether the options of `p` cost differently, so that its price reads "From …". */
+export const PRICE_VARIES_SQL = `(p.has_variants AND COALESCE(
+  (SELECT MIN(${PRICE}) < MAX(${PRICE}) FROM ${OPTIONS} WHERE pv.product_id = p.id AND pv.is_active = true), false))`

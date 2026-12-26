@@ -74,6 +74,12 @@ describe('RecordCardView', () => {
     expect(screen.getByText('Out of stock')).toBeTruthy()
   })
 
+  it("says From where the product's options cost differently", async () => {
+    stubFetch([['POST /api/t/records/resolve', { cards: [{ kind: 'product', id: P1, access: 'ok', title: 'Drill', price: 2499, from: true, stock: 12 }] }]])
+    wrap(<RecordCardView record={{ kind: 'product', id: P1 }} />)
+    expect(await screen.findByText('From ₹2,499')).toBeTruthy()
+  })
+
   it('treats a failed lookup as unavailable without caching it', async () => {
     stubFetch([['POST /api/t/records/resolve', { error: 'boom' }, 500]])
     wrap(<RecordCardView record={{ kind: 'order', id: O1 }} />)

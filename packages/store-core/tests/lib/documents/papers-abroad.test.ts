@@ -237,6 +237,21 @@ describe('brochure', () => {
     expect(germany).toEqual(expect.arrayContaining(['EUR 1,000.00', 'EUR 1,200.00', 'Unter den Linden 1, 10117 Berlin, Germany']))
     expect(germany.filter(s => /GSTIN|Rs\./.test(s))).toEqual([])
   })
+
+  it("says From where a product's options cost differently, in its column at any price", async () => {
+    const of = (id: string, name: string, base_price: number) => ({ id, name, slug: id, sku: id, mrp: null, base_price, price_varies: true })
+    // The second size of a name goes to the list pages, with their narrow price column.
+    const sizes = [of('p1', 'Steel Pipe 10mm', 1000), of('p2', 'Steel Pipe 12mm', 12345678)]
+    const said: { text: string; right: number }[] = []
+    const text = vi.spyOn(PDFDocument.prototype, 'text').mockImplementation(function (this: any, s: string, _x: number, _y: number, o?: { width?: number }) {
+      if (String(s).startsWith('From ')) said.push({ text: String(s), right: (o?.width ?? 0) - this.widthOfString(String(s)) })
+      return this
+    })
+    await generateBrochurePDF(sizes, { store, showPrices: true })
+    text.mockRestore()
+    expect(said.map(s => s.text)).toEqual(['From Rs.1,000.00', 'From Rs.1,23,45,678.00'])
+    expect(said.every(s => s.right >= -0.01)).toBe(true)
+  })
 })
 
 describe('policy', () => {

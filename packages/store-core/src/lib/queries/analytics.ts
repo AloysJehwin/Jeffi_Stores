@@ -1,5 +1,5 @@
 import type { FilterScope } from '@jeffi/list-filters'
-import { queryOne, queryMany, type RevenuePeriod } from './shared'
+import { queryOne, queryMany, EFFECTIVE_PRICE_SQL, type RevenuePeriod } from './shared'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { getStockValuation } from '@/lib/orders/inventory'
 import { customerTotals } from '@/lib/crm/customer-orders'
@@ -99,7 +99,7 @@ export interface ProductStats {
   byCategory: BreakdownSlice[]
   byBrand: BreakdownSlice[]
   byStock: BreakdownSlice[]
-  byInventoryValue: BreakdownSlice[] // Σ base_price split by stock status, in the store's currency
+  byInventoryValue: BreakdownSlice[] // the dearest products by their price, in the store's currency
 }
 
 // Categorical palette for the product breakdown bars (brand-neutral, light/dark safe).
@@ -161,11 +161,12 @@ export async function getProductBreakdowns(): Promise<ProductStats> {
         FROM products WHERE is_active
        GROUP BY 1 ORDER BY 2 DESC
     `),
-    // Top products by catalog value (base_price) — the "Inventory Value" breakdown.
+    // Top products by catalog value (their price) — the "Inventory Value" breakdown.
     queryMany<{ label: string | null; count: number }>(`
-      SELECT name AS label, COALESCE(base_price, 0)::float AS count
-        FROM products WHERE is_active AND base_price > 0
-       ORDER BY base_price DESC
+      SELECT label, count FROM (
+        SELECT p.name AS label, (${EFFECTIVE_PRICE_SQL})::float AS count FROM products p WHERE p.is_active
+      ) priced WHERE count > 0
+       ORDER BY count DESC
        LIMIT 10
     `),
   ])

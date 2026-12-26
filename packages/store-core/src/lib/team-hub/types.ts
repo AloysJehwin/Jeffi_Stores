@@ -84,6 +84,8 @@ export interface RecordCard extends RecordRef {
   date?: string | null
   image?: string | null
   price?: number | null
+  /** The options of the product cost differently: `price` is the lowest. */
+  from?: boolean
   stock?: number | null
   /** Admin path such as /admin/orders/<id>/view; the client maps it with ap(). */
   href?: string | null

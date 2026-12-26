@@ -90,7 +90,9 @@ const inputCls =
 // Search the catalogue and keep a snapshot of each pick (name, link, image, price) in the block.
 function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (items: EmailProduct[]) => void }) {
   const t = useTranslations('admin.customers')
+  const tk = useTranslations('admin.kit')
   const sign = signOf(useStoreConfig().region?.currency)
+  const cost = (p: EmailProduct) => (p.from ? tk('abroad.fromPrice', { price: `${sign}${p.price}` }) : `${sign}${p.price}`)
   const [q, setQ] = useState('')
   const [results, setResults] = useState<EmailProduct[]>([])
   const [loading, setLoading] = useState(false)
@@ -132,7 +134,7 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {r.image ? <img src={r.image} alt="" className="w-9 h-9 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-9 h-9 shrink-0 rounded bg-surface-secondary" />}
                 <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={r.name}>{r.name}</span>
-                {r.price && <span className="shrink-0 text-xs text-foreground-muted">{sign}{r.price}</span>}
+                {r.price && <span className="shrink-0 text-xs text-foreground-muted">{cost(r)}</span>}
                 <span className="shrink-0 text-xs text-accent-500">{picked ? t('composer.products.added') : t('composer.products.add')}</span>
               </button>
             )
@@ -146,7 +148,7 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {it.image ? <img src={it.image} alt="" className="w-8 h-8 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-8 h-8 shrink-0 rounded bg-surface-secondary" />}
               <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={it.name}>{it.name}</span>
-              {it.price && <span className="shrink-0 text-xs text-foreground-muted">{sign}{it.price}</span>}
+              {it.price && <span className="shrink-0 text-xs text-foreground-muted">{cost(it)}</span>}
               <button type="button" aria-label={t('composer.products.remove')} onClick={() => onChange(items.filter((_, x) => x !== i))} className="shrink-0 text-foreground-muted hover:text-red-500">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

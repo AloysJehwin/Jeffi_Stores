@@ -181,6 +181,16 @@ describe('BrochureModal', () => {
     expect(screen.getByText('More Products')).toBeInTheDocument()
   })
 
+  it("says From where a product's options cost differently, on tiles and in lists", async () => {
+    products = [product('p1', 'Steel Pipe 10mm', { price_varies: true }), product('p2', 'Steel Pipe 12mm', { base_price: 120, price_varies: true }), product('p3', 'Hex Bolt')]
+    mount()
+    fireEvent.click(await screen.findByLabelText('Pipes'))
+    await screen.findAllByText('Steel Pipe 12mm')
+    expect(screen.getByText('From Rs.100.00')).toBeInTheDocument()
+    expect(screen.getByText('From Rs.120.00')).toBeInTheDocument()
+    expect(screen.getByText('Rs.100.00')).toBeInTheDocument()
+  })
+
   it('posts the selected products and options and saves with the server filename', async () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     wire(url => (url === '/api/admin/brochure' ? J({}, true, { 'Content-Disposition': 'attachment; filename="brochure-123.pdf"' }) : undefined))

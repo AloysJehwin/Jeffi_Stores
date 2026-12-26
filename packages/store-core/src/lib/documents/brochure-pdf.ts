@@ -21,6 +21,8 @@ export interface BrochureProductInput {
   short_description?: string | null
   mrp?: number | null
   base_price?: number | null
+  /** Its options cost differently: the price is the lowest of them. */
+  price_varies?: boolean | null
   discount_pct?: number | null
   brand_name?: string | null
   category_name?: string | null
@@ -112,6 +114,15 @@ const TILE_W = Math.floor((CW - TILE_GAP * (MATRIX_COLS - 1)) / MATRIX_COLS)
 // Rows must fit under the header down to the footer.
 const MATRIX_TOP = HEADER_H + 14
 const TILE_H = Math.floor((PAGE_H - FOOTER_H - 8 - MATRIX_TOP - TILE_GAP * (MATRIX_ROWS - 1)) / MATRIX_ROWS)
+
+/** The price line, set in its font; "From …" is made smaller where it is wider than its column. */
+function priceLine(doc: any, text: string, size: number, maxW: number, varies?: boolean | null): string {
+  const line = varies ? `From ${text}` : text
+  doc.font('Helvetica-Bold').fontSize(size).fillColor(GREEN_DARK)
+  const w = varies ? doc.widthOfString(line) : 0
+  if (w > maxW) doc.fontSize((size * maxW) / w)
+  return line
+}
 
 /** Display discount % off MRP (0 when no positive discount). Mirrors mrpDiscountPct. */
 function discountPct(mrp: number | null, price: number | null): number {
@@ -688,8 +699,7 @@ function drawListRow(
       doc.text(money(mrp!), priceColX, py, { width: PRICE_W, align: 'right', lineBreak: false })
       py += 11
     }
-    doc.font('Helvetica-Bold').fontSize(10).fillColor(GREEN_DARK)
-    doc.text(price != null ? money(price) : mrp != null ? money(mrp) : '—', priceColX, py, {
+    doc.text(priceLine(doc, price != null ? money(price) : mrp != null ? money(mrp) : '—', 10, PRICE_W, p.price_varies), priceColX, py, {
       width: PRICE_W,
       align: 'right',
       lineBreak: false,
@@ -792,8 +802,7 @@ function drawTile(
       }
       py += 11
     }
-    doc.font('Helvetica-Bold').fontSize(11).fillColor(GREEN_DARK)
-    doc.text(price != null ? money(price) : mrp != null ? money(mrp) : '—', x + pad, py, {
+    doc.text(priceLine(doc, price != null ? money(price) : mrp != null ? money(mrp) : '—', 11, priceMaxW, p.price_varies), x + pad, py, {
       width: priceMaxW,
       lineBreak: false,
     })

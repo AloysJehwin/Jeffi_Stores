@@ -234,7 +234,7 @@ Data queries:
 - search_products → natural language describing the product or its use. NOT for filters like featured/low-stock/top-sellers — use run_sql_readonly for those (or list_featured_products for featured).
 - run_sql_readonly → ad-hoc SELECTs. Use describe_schema first if unsure of column names. Tables: products, orders, order_items, users, categories, brands, campaigns, email_campaigns_sent.
 - Time-based customer/order queries (joined today, last 48h, recent orders) MUST use run_sql_readonly with a WHERE created_at >= NOW() - INTERVAL filter. Exclude guest accounts: AND email NOT LIKE 'guest\_%@temporary.local'.
-- Products with has_variants=true: price = COALESCE(NULLIF(MIN(pv.price),0), p.base_price, 0).
+- Products with has_variants=true: price = the lowest among their active options, COALESCE(NULLIF(MIN(CASE WHEN sv.id IS NULL THEN pv.price ELSE sv.price END),0), p.base_price, 0) over product_variants pv LEFT JOIN product_sub_variants sv ON sv.variant_id = pv.id AND sv.is_active.
 
 ## STOCK
 
@@ -414,7 +414,7 @@ Only when no dedicated tool covers the ask:
 - search_products: natural-language product search. For filters like featured, low stock or top sellers use run_sql_readonly (or list_featured_products).
 - run_sql_readonly: ad-hoc SELECTs; call describe_schema first if unsure of columns. Main tables: products, product_variants, orders, order_items, users, categories, brands, campaigns, email_campaigns_sent.
 - Time-based customer/order questions use run_sql_readonly with WHERE created_at >= NOW() - INTERVAL '...'. Exclude guest accounts: AND email NOT LIKE 'guest\\_%@temporary.local'.
-- Products with has_variants=true: price = COALESCE(NULLIF(MIN(pv.price),0), p.base_price, 0).
+- Products with has_variants=true: price = the lowest among their active options, COALESCE(NULLIF(MIN(CASE WHEN sv.id IS NULL THEN pv.price ELSE sv.price END),0), p.base_price, 0) over product_variants pv LEFT JOIN product_sub_variants sv ON sv.variant_id = pv.id AND sv.is_active.
 
 ## Stock
 ${STOCK_RULES}
