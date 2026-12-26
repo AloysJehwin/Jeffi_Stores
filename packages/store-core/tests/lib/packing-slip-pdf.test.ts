@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('qrcode', () => ({
@@ -63,9 +64,10 @@ import {
   type StoreSettings,
 } from '@/lib/documents/packing-slip-pdf'
 
-import { queryMany } from '@/lib/shared/db'
+import { queryMany, queryOne } from '@/lib/shared/db'
 import { loadOrderAddons } from '@/lib/catalog/product-addons'
 import { scriptFonts } from '@jeffi/i18n/pdf-fonts'
+import { defaultsForCountry } from '@/lib/region/store-region'
 const mockQueryMany = vi.mocked(queryMany)
 
 // ---------------------------------------------------------------------------
@@ -544,6 +546,26 @@ describe('generatePackingSlipPDF — additional branches', () => {
 })
 
 describe('generatePackingSlipPDF — what the lines alone do not say', () => {
+  // The slip loads pdfkit through eval('require'), out of vi.mock's reach: what it prints is read off the real class.
+  const PDFDocument = createRequire(__filename)('pdfkit')
+  async function printed(draw: () => Promise<unknown>): Promise<string[]> {
+    const text = vi.spyOn(PDFDocument.prototype, 'text')
+    try {
+      await draw()
+      return text.mock.calls.map(call => String(call[0]))
+    } finally {
+      text.mockRestore()
+    }
+  }
+  const lamp: PackingSlipOrder = {
+    ...mockOrder,
+    currency: 'USD',
+    items: [{ product_name: 'Lamp', variant_name: null, quantity: 1, buy_mode: 'unit', buy_unit: null, unit_price: 100, total_price: 100 }],
+    subtotal: 100,
+    shipping_amount: 5,
+    total_amount: 113.25,
+  }
+
   it('chooses its fonts from the slip as printed: a service named only in Tamil asks for the Tamil font, alone and in bulk', async () => {
     const wrap = { kind: 'service', name: 'பரிசுப் பொதி', product_name: 'M6 Hex Bolt', variant_name: null, quantity: 1, unit_price: 50, total_price: 50, hsn_code: null, gst_rate: 0, taxable_amount: 50 }
     vi.mocked(loadOrderAddons).mockResolvedValueOnce([wrap] as never)
@@ -553,5 +575,20 @@ describe('generatePackingSlipPDF — what the lines alone do not say', () => {
     vi.mocked(loadOrderAddons).mockResolvedValueOnce([]).mockResolvedValueOnce([wrap] as never)
     await generateBulkPackingSlipPDF([mockOrder, { ...mockOrder, id: 'order-2', order_number: 'ON-002' }], mockStore)
     expect(vi.mocked(scriptFonts)).toHaveBeenCalledWith(['Tamil'])
+  })
+
+  it('prints a tax that comes on top of the prices above the total, as the invoice does; one the prices hold adds no line', async () => {
+    const US = { country: 'US', isIndia: false, ...defaultsForCountry('US') }
+    vi.mocked(queryOne).mockResolvedValueOnce({ cod_fee_amount: 0, business_discount_amount: 0, currency: 'USD', tax_lines: [{ name: 'Sales tax', rate: 8.25, taxable: 100, amount: 8.25 }], prices_include_tax: false })
+    const us = await printed(() => generatePackingSlipPDF(lamp, { ...mockStore, gstin: '', region: US }))
+    const at = us.indexOf('Sales tax 8.25%')
+    expect(at).toBeGreaterThan(us.indexOf('Delivery Charges'))
+    expect(us[at + 1]).toBe('USD 8.25')
+    expect(us.indexOf('TOTAL')).toBeGreaterThan(at)
+    expect(us).toContain('USD 113.25')
+    const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    vi.mocked(queryOne).mockResolvedValueOnce({ cod_fee_amount: 0, business_discount_amount: 0, currency: 'EUR', tax_lines: [{ name: 'VAT', rate: 19, taxable: 88.24, amount: 16.76 }], prices_include_tax: true })
+    const de = await printed(() => generatePackingSlipPDF({ ...lamp, currency: 'EUR', total_amount: 105 }, { ...mockStore, gstin: '', region: GERMANY }))
+    expect(de.some(l => /VAT/.test(l))).toBe(false)
   })
 })
