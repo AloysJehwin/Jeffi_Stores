@@ -65,7 +65,8 @@ async function shell(to: Recipient, kicker: string, title: string, content: stri
   return { brand, html: mailShell({ brand, ...to.lang, kicker, title, content: content + (contact ? `<p>${contact}</p>` : ''), footerLines: [address] }) }
 }
 
-export async function sendInvoiceFinalizedEmail(toEmail: string, customerName: string, invoiceNumber: string, totalAmount: number, orderNumber?: string, viewUrl?: string, reply?: ReplyTarget | null): Promise<Result> {
+/** `paid`: the amount is what was paid, and nobody is asked to pay. */
+export async function sendInvoiceFinalizedEmail(toEmail: string, customerName: string, invoiceNumber: string, totalAmount: number, orderNumber?: string, viewUrl?: string, reply?: ReplyTarget | null, { paid = false } = {}): Promise<Result> {
   const to = await recipient(toEmail)
   const { t, locale, money } = to
   const { brand, html } = await shell(to, t('mail.invoice.kicker'), t('mail.invoice.title', { number: invoiceNumber }), `
@@ -74,10 +75,10 @@ export async function sendInvoiceFinalizedEmail(toEmail: string, customerName: s
     <div class="success">
       <p style="margin:0 0 6px"><strong>${t('mail.invoiceNo')}</strong> ${invoiceNumber}</p>
       ${orderNumber ? `<p style="margin:0 0 6px"><strong>${t('mail.orderNo')}</strong> ${orderNumber}</p>` : ''}
-      <p style="margin:0"><strong>${t('mail.totalAmount')}</strong> ${money(totalAmount)}</p>
+      <p style="margin:0"><strong>${t(paid ? 'mail.amountPaid' : 'mail.totalAmount')}</strong> ${money(totalAmount)}</p>
     </div>
     ${viewUrl ? `<div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">${t('mail.viewInvoice')}</a></div>` : ''}
-    <p>${reply ? t('mail.replyToPay') : t('mail.invoice.contactUs')}</p>`)
+    <p>${reply && !paid ? t('mail.replyToPay') : t('mail.invoice.contactUs')}</p>`)
   return send(toEmail, t('mail.invoice.subject', { number: invoiceNumber, brand }), html, 'invoice_finalized', { invoiceNumber, orderNumber: orderNumber ?? null, totalAmount, locale }, reply)
 }
 
@@ -130,7 +131,7 @@ export async function sendPurchaseOrderEmail(
   return send(toEmail, t('mail.po.subject', { number: poNumber, brand }), html, 'purchase_order', { poNumber, supplierName, totalAmount, locale })
 }
 
-export async function sendBusinessInvoiceGeneratedEmail(toEmail: string, name: string, invoiceNumber: string, orderNumber: string, totalAmount: number, viewUrl: string, reply?: ReplyTarget | null): Promise<Result> {
+export async function sendBusinessInvoiceGeneratedEmail(toEmail: string, name: string, invoiceNumber: string, orderNumber: string, totalAmount: number, viewUrl: string, reply?: ReplyTarget | null, { paid = false } = {}): Promise<Result> {
   const to = await recipient(toEmail)
   const { t, locale, money } = to
   const { brand, html } = await shell(to, t('mail.invoice.kicker'), t('mail.invoice.title', { number: invoiceNumber }), `
@@ -139,10 +140,10 @@ export async function sendBusinessInvoiceGeneratedEmail(toEmail: string, name: s
     <div class="info">
       <p style="margin:0 0 6px"><strong>${t('mail.invoiceNo')}</strong> ${invoiceNumber}</p>
       <p style="margin:0 0 6px"><strong>${t('mail.orderNo')}</strong> ${orderNumber}</p>
-      <p style="margin:0"><strong>${t('mail.amountDue')}</strong> ${money(totalAmount)}</p>
+      <p style="margin:0"><strong>${t(paid ? 'mail.amountPaid' : 'mail.amountDue')}</strong> ${money(totalAmount)}</p>
     </div>
     <div class="cta"><a href="${viewUrl}" class="button" style="color:#ffffff;">${t('mail.viewInvoice')}</a></div>
-    ${reply ? `<p>${t('mail.replyToPay')}</p>` : ''}`)
+    ${reply && !paid ? `<p>${t('mail.replyToPay')}</p>` : ''}`)
   return send(toEmail, t('mail.businessInvoice.subject', { number: invoiceNumber, brand }), html, 'business_invoice_generated', { invoiceNumber, orderNumber, totalAmount, locale }, reply)
 }
 

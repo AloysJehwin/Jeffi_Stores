@@ -459,7 +459,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                   result.order_number,
                   result.total,
                   invoiceViewUrl,
-                  reply
+                  reply,
+                  { paid: isPaid }
                 )
               : sendInvoiceFinalizedEmail(
                   customerEmail,
@@ -468,7 +469,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                   result.total,
                   result.order_number,
                   invoiceViewUrl,
-                  reply
+                  reply,
+                  { paid: isPaid }
                 )
           })
         : null
