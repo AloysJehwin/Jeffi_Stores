@@ -1,5 +1,5 @@
 import { withTransaction } from '@jeffi/tenancy'
-import { productLabel } from './product-label'
+import { grainsOnce, productLabel } from './product-label'
 import type { PoolClient } from 'pg'
 import { logStockMovement, recomputeStockStatusForProduct } from './inventory'
 import { decrementNonPerishableShelfStock, syncPerishableStock } from './shelf'
@@ -263,7 +263,7 @@ export async function checkLineStock(
     if (baseQty <= 1e-6) continue
     const available = await readAvailableStock(client, { ...line, product_id: line.product_id })
     const s = buildShortfall(
-      productLabel(line),
+      productLabel(grainsOnce(line)),
       unit?.unit ?? line.buy_unit ?? line.sold_unit ?? null,
       factor,
       baseQty,
@@ -316,7 +316,7 @@ async function deductItems(
 
     const manualBatches = (opts.batchAssignments ?? []).filter(a => a.order_item_id === item.id)
     const manualSerials = (opts.serialAssignments ?? []).filter(a => a.order_item_id === item.id)
-    const label = `${productLabel(item)}`
+    const label = `${productLabel(grainsOnce(item))}`
 
     if (isSerialized) {
       const needed = serialCountForBaseQuantity(baseQty, unit)
