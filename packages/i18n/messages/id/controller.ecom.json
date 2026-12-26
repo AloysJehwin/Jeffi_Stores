@@ -8116,5 +8116,52 @@
     "title": "Halaman tidak ditemukan",
     "body": "Halaman ini telah dipindahkan atau tidak pernah ada. Berikut beberapa halaman yang bisa Anda kunjungi.",
     "home": "Buka halaman beranda"
+  },
+  "coupons": {
+    "label": "Kode kupon",
+    "apply": "Terapkan",
+    "remove": "Hapus kupon {code}",
+    "until": "Gunakan paling lambat {date}",
+    "failed": "Kupon tidak dapat diperiksa. Coba lagi.",
+    "notHere": "Disimpan untuk nanti, di sini tidak mengubah apa pun. Anda mendapat: {gives}",
+    "gives": {
+      "design": {
+        "ai": {
+          "free": "Desain situs oleh AI gratis",
+          "off": "Diskon {percent}% untuk desain situs oleh AI"
+        },
+        "theme": {
+          "free": "Tema siap pakai gratis",
+          "off": "Diskon {percent}% untuk tema siap pakai"
+        },
+        "any": {
+          "free": "Desain situs gratis: oleh AI atau tema siap pakai",
+          "off": "Diskon {percent}% untuk desain situs Anda: oleh AI atau tema siap pakai"
+        }
+      },
+      "plan": {
+        "free": "Paket Anda gratis selama {months, plural, other {{months} bulan}}",
+        "percent": "Diskon {percent}% untuk paket Anda selama {months, plural, other {{months} bulan}}",
+        "amount": "Potongan {amount} per bulan untuk paket Anda selama {months, plural, other {{months} bulan}}"
+      },
+      "addon": {
+        "messaging_addon": "Add-on SMS & WhatsApp, gratis selama {months, plural, other {{months} bulan}}",
+        "ad_free": "Toko Anda tanpa iklan, gratis selama {months, plural, other {{months} bulan}}",
+        "showcase_site": "Situs Showcase, gratis selama {months, plural, other {{months} bulan}}",
+        "showcase_multilingual": "Lebih banyak bahasa untuk situs Showcase Anda, gratis selama {months, plural, other {{months} bulan}}"
+      },
+      "wallet": "{amount} untuk dompet Anda"
+    },
+    "refused": {
+      "unknown": "Kami tidak mengenal kode ini. Periksa ejaannya.",
+      "notStarted": "Kupon ini belum berlaku.",
+      "ended": "Kupon ini sudah berakhir.",
+      "usedUp": "Kupon ini sudah habis diambil.",
+      "notForYou": "Kupon ini untuk akun lain.",
+      "notNew": "Kupon ini hanya untuk toko baru.",
+      "region": "Kupon ini bukan untuk toko di negara Anda.",
+      "taken": "Anda sudah memakai kupon ini.",
+      "tooManyTries": "Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi."
+    }
   }
 }

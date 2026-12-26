@@ -76,11 +76,4 @@ export interface PlanCoupon {
   thenPaise: number
 }
 
-// The portal's API (owner session):
-//   GET    /api/ecom/coupons            → { coupons: OwnerCoupon[]; offer: { code: string; benefits: CouponBenefit[]; endsAt: string | null } | null }
-//   POST   /api/ecom/coupons            { code, from: CouponSource } → { coupon: OwnerCoupon } | { error, reason: CouponRefusal } (404/409/429)
-//   DELETE /api/ecom/coupons/[claimId]  → { ok: true }, only while nothing of it is held or used
-//   design quote lines carry couponInr and couponCode; paying a design that costs nothing answers { paid: true } without a checkout
-//   plan and add-on quotes carry coupon: PlanCoupon | null
-// The console's API (scope marketing):
-//   GET/POST /api/controller/coupons, GET/PATCH/DELETE /api/controller/coupons/[id] (delete only while nobody took it)
+// The portal's API (owner session): /api/ecom/coupons, /api/ecom/coupons/[claimId]. The console's: /api/controller/marketing/coupons.

@@ -8146,5 +8146,52 @@
     "title": "পেজটি পাওয়া যায়নি",
     "body": "এই পেজটি সরানো হয়েছে বা কখনও ছিলই না। শুরু করার জন্য এগুলো ভালো জায়গা।",
     "home": "হোম পেজে যান"
+  },
+  "coupons": {
+    "label": "কুপন কোড",
+    "apply": "প্রয়োগ করুন",
+    "remove": "কুপন {code} সরান",
+    "until": "{date}-এর মধ্যে ব্যবহার করুন",
+    "failed": "কুপনটি যাচাই করা যায়নি। আবার চেষ্টা করুন।",
+    "notHere": "পরে ব্যবহারের জন্য রাখা হলো, এখানে এতে কিছু বদলায় না। এতে আপনি পাবেন: {gives}",
+    "gives": {
+      "design": {
+        "ai": {
+          "free": "AI সাইট ডিজাইন বিনামূল্যে",
+          "off": "AI সাইট ডিজাইনে {percent}% ছাড়"
+        },
+        "theme": {
+          "free": "একটি তৈরি থিম বিনামূল্যে",
+          "off": "তৈরি থিমে {percent}% ছাড়"
+        },
+        "any": {
+          "free": "সাইট ডিজাইন বিনামূল্যে: AI দিয়ে বা তৈরি থিম",
+          "off": "আপনার সাইট ডিজাইনে {percent}% ছাড়: AI দিয়ে বা তৈরি থিম"
+        }
+      },
+      "plan": {
+        "free": "আপনার প্ল্যান {months, plural, one {{months} মাস} other {{months} মাস}} বিনামূল্যে",
+        "percent": "আপনার প্ল্যানে {months, plural, one {{months} মাস} other {{months} মাস}} {percent}% ছাড়",
+        "amount": "আপনার প্ল্যানে {months, plural, one {{months} মাস} other {{months} মাস}} প্রতি মাসে {amount} ছাড়"
+      },
+      "addon": {
+        "messaging_addon": "SMS ও WhatsApp অ্যাড-অন, {months, plural, one {{months} মাস} other {{months} মাস}} বিনামূল্যে",
+        "ad_free": "আপনার স্টোরে বিজ্ঞাপন নেই, {months, plural, one {{months} মাস} other {{months} মাস}} বিনামূল্যে",
+        "showcase_site": "একটি Showcase সাইট, {months, plural, one {{months} মাস} other {{months} মাস}} বিনামূল্যে",
+        "showcase_multilingual": "আপনার Showcase সাইটের জন্য আরও ভাষা, {months, plural, one {{months} মাস} other {{months} মাস}} বিনামূল্যে"
+      },
+      "wallet": "আপনার ওয়ালেটের জন্য {amount}"
+    },
+    "refused": {
+      "unknown": "এই কোডটি আমরা পাইনি। বানান দেখে নিন।",
+      "notStarted": "এই কুপন এখনও শুরু হয়নি।",
+      "ended": "এই কুপনের মেয়াদ শেষ হয়ে গেছে।",
+      "usedUp": "এই কুপন যতবার নেওয়া যায়, ততবার নেওয়া হয়ে গেছে।",
+      "notForYou": "এই কুপন অন্য অ্যাকাউন্টের জন্য।",
+      "notNew": "এই কুপন শুধু নতুন স্টোরের জন্য।",
+      "region": "এই কুপন আপনার দেশের স্টোরের জন্য নয়।",
+      "taken": "আপনি এই কুপন আগেই ব্যবহার করেছেন।",
+      "tooManyTries": "অনেকবার চেষ্টা হয়েছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।"
+    }
   }
 }

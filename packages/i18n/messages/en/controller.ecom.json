@@ -8165,5 +8165,52 @@
     "title": "Page not found",
     "body": "This page has moved or never existed. These are good places to start.",
     "home": "Go to the home page"
+  },
+  "coupons": {
+    "label": "Coupon code",
+    "apply": "Apply",
+    "remove": "Remove coupon {code}",
+    "until": "Use it by {date}",
+    "failed": "The coupon could not be checked. Try again.",
+    "notHere": "Saved for later, it changes nothing here. It gives you: {gives}",
+    "gives": {
+      "design": {
+        "ai": {
+          "free": "A free site design by AI",
+          "off": "{percent}% off the site design by AI"
+        },
+        "theme": {
+          "free": "A free ready-made theme",
+          "off": "{percent}% off a ready-made theme"
+        },
+        "any": {
+          "free": "A free site design: by AI or a ready-made theme",
+          "off": "{percent}% off your site design: by AI or a ready-made theme"
+        }
+      },
+      "plan": {
+        "free": "Your plan free for {months, plural, one {{months} month} other {{months} months}}",
+        "percent": "{percent}% off your plan for {months, plural, one {{months} month} other {{months} months}}",
+        "amount": "{amount} a month off your plan for {months, plural, one {{months} month} other {{months} months}}"
+      },
+      "addon": {
+        "messaging_addon": "SMS & WhatsApp add-on, free for {months, plural, one {{months} month} other {{months} months}}",
+        "ad_free": "No ads in your store, free for {months, plural, one {{months} month} other {{months} months}}",
+        "showcase_site": "A Showcase site, free for {months, plural, one {{months} month} other {{months} months}}",
+        "showcase_multilingual": "More languages for your Showcase site, free for {months, plural, one {{months} month} other {{months} months}}"
+      },
+      "wallet": "{amount} for your wallet"
+    },
+    "refused": {
+      "unknown": "We don’t know this code. Check how it is spelled.",
+      "notStarted": "This coupon hasn’t started yet.",
+      "ended": "This coupon has ended.",
+      "usedUp": "This coupon has been taken as often as it can be.",
+      "notForYou": "This coupon is for another account.",
+      "notNew": "This coupon is for new stores only.",
+      "region": "This coupon isn’t for stores in your country.",
+      "taken": "You have used this coupon already.",
+      "tooManyTries": "Too many tries. Wait a minute and try again."
+    }
   }
 }

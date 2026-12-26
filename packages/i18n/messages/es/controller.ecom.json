@@ -8116,5 +8116,52 @@
     "title": "Página no encontrada",
     "body": "Esta página se ha movido o nunca existió. Estos son buenos lugares para empezar.",
     "home": "Ir a la página de inicio"
+  },
+  "coupons": {
+    "label": "Código de cupón",
+    "apply": "Aplicar",
+    "remove": "Quitar el cupón {code}",
+    "until": "Úsalo hasta el {date}",
+    "failed": "No se ha podido comprobar el cupón. Inténtalo de nuevo.",
+    "notHere": "Guardado para más tarde: aquí no cambia nada. Te da: {gives}",
+    "gives": {
+      "design": {
+        "ai": {
+          "free": "Un diseño del sitio con IA gratis",
+          "off": "{percent} % de descuento en el diseño del sitio con IA"
+        },
+        "theme": {
+          "free": "Un tema predefinido gratis",
+          "off": "{percent} % de descuento en un tema predefinido"
+        },
+        "any": {
+          "free": "Un diseño del sitio gratis: con IA o un tema predefinido",
+          "off": "{percent} % de descuento en el diseño de tu sitio: con IA o un tema predefinido"
+        }
+      },
+      "plan": {
+        "free": "Tu plan gratis durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}}",
+        "percent": "{percent} % de descuento en tu plan durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}}",
+        "amount": "{amount} menos al mes en tu plan durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}}"
+      },
+      "addon": {
+        "messaging_addon": "Complemento de SMS y WhatsApp, gratis durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}}",
+        "ad_free": "Tu tienda sin anuncios, gratis durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}}",
+        "showcase_site": "Un sitio Showcase, gratis durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}}",
+        "showcase_multilingual": "Más idiomas para tu sitio Showcase, gratis durante {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}}"
+      },
+      "wallet": "{amount} para tu monedero"
+    },
+    "refused": {
+      "unknown": "No conocemos este código. Comprueba cómo está escrito.",
+      "notStarted": "Este cupón todavía no ha empezado.",
+      "ended": "Este cupón ha terminado.",
+      "usedUp": "Este cupón ya se ha usado el máximo de veces.",
+      "notForYou": "Este cupón es para otra cuenta.",
+      "notNew": "Este cupón es solo para tiendas nuevas.",
+      "region": "Este cupón no es para tiendas de tu país.",
+      "taken": "Ya has usado este cupón.",
+      "tooManyTries": "Demasiados intentos. Espera un minuto e inténtalo de nuevo."
+    }
   }
 }

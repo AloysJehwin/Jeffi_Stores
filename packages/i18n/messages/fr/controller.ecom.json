@@ -8116,5 +8116,52 @@
     "title": "Page introuvable",
     "body": "Cette page a été déplacée ou n'a jamais existé. Voici quelques pages utiles pour commencer.",
     "home": "Aller à la page d'accueil"
+  },
+  "coupons": {
+    "label": "Code de réduction",
+    "apply": "Appliquer",
+    "remove": "Retirer le bon de réduction {code}",
+    "until": "À utiliser jusqu'au {date}",
+    "failed": "Le bon de réduction n'a pas pu être vérifié. Réessayez.",
+    "notHere": "Conservé pour plus tard, il ne change rien ici. Il vous donne : {gives}",
+    "gives": {
+      "design": {
+        "ai": {
+          "free": "Une conception de site par IA offerte",
+          "off": "{percent} % de réduction sur la conception du site par IA"
+        },
+        "theme": {
+          "free": "Un thème prêt à l'emploi offert",
+          "off": "{percent} % de réduction sur un thème prêt à l'emploi"
+        },
+        "any": {
+          "free": "Une conception de site offerte : par IA ou un thème prêt à l'emploi",
+          "off": "{percent} % de réduction sur la conception de votre site : par IA ou un thème prêt à l'emploi"
+        }
+      },
+      "plan": {
+        "free": "Votre forfait offert pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}}",
+        "percent": "{percent} % de réduction sur votre forfait pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}}",
+        "amount": "{amount} de moins par mois sur votre forfait pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}}"
+      },
+      "addon": {
+        "messaging_addon": "Option SMS et WhatsApp, offerte pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}}",
+        "ad_free": "Votre boutique sans publicité, offert pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}}",
+        "showcase_site": "Un site Showcase, offert pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}}",
+        "showcase_multilingual": "Davantage de langues pour votre site Showcase, offert pendant {months, plural, one {{months} mois} many {{months} mois} other {{months} mois}}"
+      },
+      "wallet": "{amount} pour votre portefeuille"
+    },
+    "refused": {
+      "unknown": "Nous ne connaissons pas ce code. Vérifiez son orthographe.",
+      "notStarted": "Ce bon de réduction n'est pas encore valable.",
+      "ended": "Ce bon de réduction n'est plus valable.",
+      "usedUp": "Ce bon de réduction a déjà été pris le nombre maximal de fois.",
+      "notForYou": "Ce bon de réduction est destiné à un autre compte.",
+      "notNew": "Ce bon de réduction est réservé aux nouvelles boutiques.",
+      "region": "Ce bon de réduction n'est pas destiné aux boutiques de votre pays.",
+      "taken": "Vous avez déjà utilisé ce bon de réduction.",
+      "tooManyTries": "Trop d'essais. Attendez une minute et réessayez."
+    }
   }
 }

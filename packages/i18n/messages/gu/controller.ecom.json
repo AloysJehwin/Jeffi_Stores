@@ -8146,5 +8146,52 @@
     "title": "પેજ મળ્યું નહીં",
     "body": "આ પેજ ખસેડાયું છે અથવા ક્યારેય હતું જ નહીં. શરૂઆત માટે આ સારી જગ્યાઓ છે.",
     "home": "હોમ પેજ પર જાઓ"
+  },
+  "coupons": {
+    "label": "કૂપન કોડ",
+    "apply": "લાગુ કરો",
+    "remove": "કૂપન {code} દૂર કરો",
+    "until": "{date} સુધીમાં વાપરો",
+    "failed": "કૂપન તપાસી શકાયું નહીં. ફરી પ્રયાસ કરો.",
+    "notHere": "પછી માટે સાચવ્યું, અહીં તેનાથી કંઈ બદલાતું નથી. તેનાથી તમને મળે છે: {gives}",
+    "gives": {
+      "design": {
+        "ai": {
+          "free": "AI સાઇટ ડિઝાઇન મફત",
+          "off": "AI સાઇટ ડિઝાઇન પર {percent}% છૂટ"
+        },
+        "theme": {
+          "free": "એક તૈયાર થીમ મફત",
+          "off": "તૈયાર થીમ પર {percent}% છૂટ"
+        },
+        "any": {
+          "free": "સાઇટ ડિઝાઇન મફત: AI દ્વારા અથવા તૈયાર થીમ",
+          "off": "તમારી સાઇટ ડિઝાઇન પર {percent}% છૂટ: AI દ્વારા અથવા તૈયાર થીમ"
+        }
+      },
+      "plan": {
+        "free": "તમારો પ્લાન {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે મફત",
+        "percent": "તમારા પ્લાન પર {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે {percent}% છૂટ",
+        "amount": "તમારા પ્લાન પર {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે દર મહિને {amount} છૂટ"
+      },
+      "addon": {
+        "messaging_addon": "SMS અને WhatsApp ઍડ-ઑન, {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે મફત",
+        "ad_free": "તમારા સ્ટોરમાં જાહેરાતો નહીં, {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે મફત",
+        "showcase_site": "એક Showcase સાઇટ, {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે મફત",
+        "showcase_multilingual": "તમારી Showcase સાઇટ માટે વધુ ભાષાઓ, {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે મફત"
+      },
+      "wallet": "તમારા વૉલેટ માટે {amount}"
+    },
+    "refused": {
+      "unknown": "આ કોડ અમને મળ્યો નહીં. તેની જોડણી તપાસો.",
+      "notStarted": "આ કૂપન હજી શરૂ થયું નથી.",
+      "ended": "આ કૂપન પૂરું થઈ ગયું છે.",
+      "usedUp": "આ કૂપન જેટલી વાર લઈ શકાય તેટલી વાર લેવાઈ ગયું છે.",
+      "notForYou": "આ કૂપન બીજા ખાતા માટે છે.",
+      "notNew": "આ કૂપન ફક્ત નવા સ્ટોર માટે છે.",
+      "region": "આ કૂપન તમારા દેશના સ્ટોર માટે નથી.",
+      "taken": "તમે આ કૂપન વાપરી ચૂક્યા છો.",
+      "tooManyTries": "ઘણા પ્રયાસ થયા. એક મિનિટ રાહ જુઓ અને ફરી પ્રયાસ કરો."
+    }
   }
 }
