@@ -848,7 +848,7 @@ function StockTab({ view }: { view: StockView }) {
                         </tr>
                       )
                     })}
-                    {!p.perishable && parseFloat(p.inventory_quantity || '0') > 0 && (
+                    {!p.perishable && !p.serialized && parseFloat(p.inventory_quantity || '0') > 0 && (
                       <tr key="default-stock" className="border-t border-border-default/50">
                         <td className="py-1.5 pe-4 text-foreground-muted italic">{t('inventory.valuation.defaultStock')}</td>
                         <td className="py-1.5 pe-4 text-foreground-muted">—</td>

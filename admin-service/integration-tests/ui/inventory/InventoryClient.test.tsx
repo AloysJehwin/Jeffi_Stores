@@ -232,6 +232,16 @@ describe('InventoryClient', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/inventory/batches/b1', { method: 'DELETE' })
   })
 
+  it('counts goods with serial numbers once: their stock is in the batches', async () => {
+    valuation = { products: [valRow({ serialized: true })], total: 1, totalValue: 1000 }
+    sp = new URLSearchParams('tab=valuation')
+    render(asAdmin(<InventoryClient />))
+    await screen.findByRole('link', { name: 'Power Drill' })
+    fireEvent.click(screen.getByRole('button', { name: 'Expand batch details' }))
+    expect(await screen.findByText('LOT-9')).toBeInTheDocument()
+    expect(screen.queryByText('Default stock')).not.toBeInTheDocument()
+  })
+
   it('shows the no-batches note and toasts a failed batch removal', async () => {
     batches = []
     sp = new URLSearchParams('tab=valuation')
