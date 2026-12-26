@@ -208,7 +208,11 @@ describe('InvoiceView outside India', () => {
       expect(page).toContain('>Online</span>')
       expect(page).not.toContain('manual_method')
     }
-    expect(render({ ...typed, payment_mode: 'cod' }, oneItem)).toContain('>cod</span>')
+    // A kind of payment in the PDF's words, a shop order's default cash by its status.
+    expect(render({ ...typed, payment_mode: 'cod' }, oneItem)).toContain('>Cash on Delivery</span>')
+    expect(render({ ...typed, payment_mode: 'bank_transfer', source: 'admin' }, oneItem)).toContain('>Bank Transfer</span>')
+    expect(render({ ...typed, payment_mode: 'cash', source: 'admin' }, oneItem)).toContain('>Cash</span>')
+    expect(render({ ...typed, payment_mode: 'cash', source: 'online', payment_status: 'pending' }, oneItem)).toContain('>Pending</span>')
     expect(render(typed, oneItem)).not.toContain('00340434161094000001')
   })
 

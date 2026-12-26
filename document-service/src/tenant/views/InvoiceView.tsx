@@ -184,7 +184,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               <span>
                 {text.t('page.mode')}{' '}
                 <span className="font-medium">
-                  {paymentModeText(order) || (order.payment_status === 'paid' ? text.t('page.online') : text.t('page.pending'))}
+                  {paymentModeText(order, text.t) || (order.payment_status === 'paid' ? text.t('page.online') : text.t('page.pending'))}
                 </span>
               </span>
               <span>
