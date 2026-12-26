@@ -60,6 +60,7 @@ export async function generatePurchaseOrderPDF(
   const gst = chargesGst(region)
   const currency = po.currency || region.currency
   const numbers = numberLocale(text.locale, region.country)
+  const wordsForUnits = numbers === 'en' ? null : text.units
   // The PDF font has no ₹ (it prints as ¹), so rupees go by Rs. and other currencies by their code.
   const money = paperMoney(currency, currency === INDIA_REGION.currency ? 'Rs.' : currency, numbers)
   // As typed on English and Indian papers; in another language with its decimal mark (2,5).
@@ -89,7 +90,7 @@ export async function generatePurchaseOrderPDF(
     doc
       .fontSize(9)
       .font('Helvetica')
-      .text(addressLine(business.address, region.country), 50, company ? 54 : 46)
+      .text(addressLine(business.address, region.country, numbers), 50, company ? 54 : 46)
       .text(gst ? `GSTIN: ${business.gstin}  |  ${t('po.phone')}: ${business.phone}` : `${t('po.phone')}: ${business.phone}`, 50, company ? 65 : 58)
 
     doc.fillColor(blue).fontSize(22).font('Helvetica-Bold').text(t('po.title'), 50, 100)
@@ -139,7 +140,7 @@ export async function generatePurchaseOrderPDF(
 
     for (const item of items) {
       const label = poLineName(item)
-      const units = poLineUnits(item, t('page.pieces'))
+      const units = poLineUnits(item, t('page.pieces'), wordsForUnits)
       // Under the name: the packs it is ordered in, its HSN and the supplier's own code for it.
       const small = [
         poPackNote(units, qtyText),
@@ -156,12 +157,15 @@ export async function generatePurchaseOrderPDF(
         y = 50
       }
 
+      const ordered = `${qtyText(item.quantity)} ${units.piece}`
       doc
         .fillColor('#374151')
         .fontSize(9)
         .font('Helvetica')
         .text(label, 60, y + 6, { width: nameW })
-        .text(`${qtyText(item.quantity)} ${units.piece}`, qtyX, y + 6, right(62))
+        .fontSize(wordsForUnits ? fittedSize(doc, ordered, 62, 9) : 9)
+        .text(ordered, qtyX, y + 6, right(62))
+        .fontSize(9)
         .text(money(item.unit_cost), qtyX + 64, y + 6, right(74))
         .text(money(poLineNet(item)), 428, y + 6, right(112))
       if (taxed) doc.text(Number(item.tax_rate) ? `${Number(item.tax_rate)}%` : '-', 392, y + 6, right(34))

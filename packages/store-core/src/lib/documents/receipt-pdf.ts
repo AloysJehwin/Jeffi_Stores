@@ -3,7 +3,7 @@ import { paperTax } from '@jeffi/gst'
 import { DATE_FORMAT, formatDate, taxLineName } from '@jeffi/i18n'
 import { fmtQty } from '@/lib/shared/number-display'
 import { INDIA_REGION } from '@/lib/region/store-region'
-import { addressLine, amountFormat, chargesGst, companyBehind, documentDay, priceText, type DocumentRegion } from '@/lib/documents/doc-region'
+import { addressLine, amountFormat, chargesGst, companyBehind, documentDay, fittedSize, numberLocale, priceText, quantityFormat, unitIn, type DocumentRegion } from '@/lib/documents/doc-region'
 import { docText, documentLocale, type LocaleFields } from '@jeffi/i18n/documents'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from '@jeffi/i18n/pdf-fonts'
 const PDFDocument = eval('require')('pdfkit')
@@ -118,12 +118,8 @@ export async function generateReceiptPDF(
   const tax = gst ? null : paperTax(order)
   const currency = order.currency || region.currency
   const inr = currency === INDIA_REGION.currency
-  const fmtAmt = amountFormat(currency)
-  // The PDF font has no ₹.
-  const money = priceText(currency, 'Rs. ')
   // The sale's moment shows the day it fell on in the store's zone.
   const saleDay = documentDay(order.invoice_date, region.timeZone)
-  const address = addressLine(business.address, region.country)
   const company = companyBehind(business, region.country)
   const W = 226
   const MARGIN = 10
@@ -138,6 +134,15 @@ export async function generateReceiptPDF(
   // Without its script's font the receipt goes in English: readable, where the language would print blank.
   const text = await docText(drawableLocale(wanted, fonts, { mirrored: true }))
   const { t, local } = text
+  // Amounts, units and the country in the receipt's language, as on the invoice; English and Indian ones as they were.
+  const numbers = numberLocale(text.locale, region.country)
+  const units = numbers === 'en' ? null : text.units
+  const address = addressLine(business.address, region.country, numbers)
+  const fmtAmt = amountFormat(currency, numbers)
+  // The PDF font has no ₹.
+  const money = priceText(currency, 'Rs. ', numbers)
+  const quantity = quantityFormat(currency, numbers)
+  const qtyText = (n: number) => (units ? quantity(Number(n)) : fmtQty(n))
   // MRP is India's printed price; elsewhere a discounted line shows its price before the discount.
   const discountLine = (price: string, discount: string) =>
     region.country === INDIA_REGION.country ? t('receipt.mrpDiscount', { mrp: price, discount }) : t('receipt.priceDiscount', { price, discount })
@@ -323,7 +328,7 @@ export async function generateReceiptPDF(
       const mrpTotal = hasDiscount ? item.unit_price * item.quantity : 0
       const nameH = doc.heightOfString(item.product_name, { width: colW.item })
       const discH = hasDiscount ? FS_SM * tall + 1 : 0
-      const qtyStr = item.buy_unit ? `${fmtQty(item.quantity)} ${item.buy_unit}` : fmtQty(item.quantity)
+      const qtyStr = item.buy_unit ? `${qtyText(item.quantity)} ${unitIn(item.buy_unit, units)}` : qtyText(item.quantity)
       doc.text(item.product_name, col.item, ry, { width: colW.item, lineGap: 0 })
       if (hasDiscount) {
         doc
@@ -347,7 +352,10 @@ export async function generateReceiptPDF(
         doc.font('Helvetica').fontSize(FS)
       }
       const ny = ry + Math.max(0, (nameH - FS) / 2)
+      // Another language's word may be longer than the column.
+      if (units) doc.fontSize(fittedSize(doc, qtyStr, colW.qty, FS))
       doc.text(qtyStr, col.qty, ny, { width: colW.qty, align: 'right', lineGap: 0 })
+      doc.fontSize(FS)
       doc.text(fmtAmt(item.unit_price), col.rate, ny, { width: colW.rate, align: 'right', lineGap: 0 })
       doc.text(fmtAmt(item.total_price), col.amt, ny, { width: colW.amt, align: 'right', lineGap: 0 })
       y = ry + nameH + discH + rateH + 2

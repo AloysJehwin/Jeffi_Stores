@@ -3,8 +3,8 @@ import type { RenderDocumentRequest, DocumentType } from '@jeffi/api-contracts'
 import { DATE_FORMAT, INDIA_REGION, formatDate, formatMoney } from '@jeffi/i18n'
 import type { Totals } from '../totals.js'
 import { ENGLISH_TEXT, type DocText } from '../lib/doc-text.js'
-import { countryName, localityLine } from '../lib/address-lines.js'
-import { documentDay } from '../lib/doc-region.js'
+import { localityLine } from '../lib/address-lines.js'
+import { countryName, documentDay, numberLocale, quantityFormat, unitIn } from '../lib/doc-region.js'
 import { documentGst } from '../regime.js'
 
 // One normalised view of a document; every design renders from this, so per-type rules live here once.
@@ -55,6 +55,8 @@ export interface DocModel {
   gst: boolean
   /** An amount in the document's currency. */
   money: (n: number) => string
+  /** A quantity in the document's language. */
+  qty: (n: number) => string
   totals: Totals
   /** Empty outside INR. */
   amountWords: string
@@ -116,7 +118,7 @@ function party(p: RenderDocumentRequest['seller'] | undefined, gst: boolean, hom
     lines: [
       p.address,
       india ? [p.city, p.state, p.pincode].filter(Boolean).join(', ') : localityLine(country, p.city, p.state, p.pincode),
-      india && country === home ? undefined : countryName(country),
+      india && country === home ? undefined : countryName(country, numberLocale(text.locale, home)),
       p.tax_id && !india ? text.t('page.taxId', { id: p.tax_id }) : undefined,
       p.phone, p.email,
     ].filter(Boolean) as string[],
@@ -133,6 +135,8 @@ export async function buildModel(
   const home = req.seller.country ?? INDIA_REGION.country
   // The server fills in the store's currency (withRegionDefaults); a request without one reads India's, as the seller does.
   const currency = req.currency ?? INDIA_REGION.currency
+  const numbers = numberLocale(text.locale, home)
+  const units = numbers === 'en' ? null : text.units
   const day = (s?: string) => {
     const d = documentDay(s, timeZone)
     return text.date(d, () => fmtDate(d, timeZone))
@@ -153,13 +157,14 @@ export async function buildModel(
       ship: t('design.shipTo'),
     },
     lines: totals.lines.map(l => ({
-      description: l.description, hsn: l.hsn, quantity: l.quantity, unit: l.unit,
+      description: l.description, hsn: l.hsn, quantity: l.quantity, unit: l.unit && unitIn(l.unit, units),
       rate: l.unit_price, gstRate: l.gst_rate, discount: l.discount, discountPct: l.discount_pct, taxable: l.taxable, total: l.total,
     })),
     showPrices: type !== 'packing_slip' && type !== 'label',
     showTax: gst && (type === 'invoice' || type === 'quotation' || type === 'receipt' || type === 'purchase_order'),
     gst,
     money: moneyIn(currency, text.locale),
+    qty: units ? quantityFormat(currency, numbers) : String,
     totals,
     amountWords: currency === INDIA_REGION.currency ? amountInWords(totals.total) : '',
     notes: req.notes,

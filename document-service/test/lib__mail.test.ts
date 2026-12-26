@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // mail.ts POSTs to the messaging service via fetch; every dep is mocked.
 vi.mock('@jeffi/service-auth', () => ({ signServiceToken: vi.fn(() => 'signed-token') }))
-vi.mock('@jeffi/tenancy', () => ({ currentTenant: vi.fn(), PLATFORM_TENANT_ID: 'platform' }))
+vi.mock('@jeffi/tenancy', () => ({ currentTenant: vi.fn(), queryOne: vi.fn(async () => null), PLATFORM_TENANT_ID: 'platform' }))
 vi.mock('../src/lib/mail-template', () => ({
   applyMailTheme: vi.fn((html: string) => `themed:${html}`),
   mailShell: vi.fn(() => '<shell/>'),
@@ -27,7 +27,7 @@ import {
   sendBusinessInvoiceGeneratedEmail,
   sendPOReceiveNotificationEmail,
 } from '../src/lib/mail.js'
-import { currentTenant } from '@jeffi/tenancy'
+import { currentTenant, queryOne } from '@jeffi/tenancy'
 import { dropUnasked, recordEmailSend } from '../src/lib/reply-context'
 import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
 import { mailShell } from '../src/lib/mail-template'
@@ -177,6 +177,7 @@ describe("mails in the store's currency, with the phone for suppliers only", () 
   beforeEach(() => {
     globalThis.fetch = okFetch()
     vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
+    vi.mocked(queryOne).mockResolvedValue(null)
     vi.mocked(storeContactLine).mockImplementation(async (o?: { phone?: boolean }) => (o?.phone ? '99999 | a@b.test' : 'a@b.test'))
   })
 
@@ -214,6 +215,32 @@ describe("mails in the store's currency, with the phone for suppliers only", () 
       expect(content).not.toContain('₹')
     }
     expect(getStoreRegion).toHaveBeenCalledTimes(mails.length)
+  })
+
+  it("writes amounts, quantities, units and the store's country as the paper itself does for a German reader; an Indian store's mail keeps its own", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue(DE)
+    vi.mocked(queryOne).mockResolvedValue({ recipient_locale: 'de' })
+    const lines = [
+      { product_name: 'Stift', quantity: 1200, unit_cost: 10.5, base_unit: 'pcs', purchase_unit: 'box', purchase_unit_factor: '50' },
+      { product_name: 'Draht', quantity: 2.5, unit_cost: 80, base_unit: 'm', base_unit_factor: '1', base_unit_dimension: 'length' },
+    ]
+    for (const send of [
+      () => sendInvoiceFinalizedEmail('c@x.test', 'Jo', 'INV/1', 1234.5, 'ORD/1', 'https://v'),
+      () => sendQuotationFinalizedEmail('c@x.test', 'Jo', 'Q/1', 1234.5, 'https://v'),
+      () => sendBusinessInvoiceGeneratedEmail('c@x.test', 'Jo', 'INV/B', 'ORD/B', 1234.5, 'https://v'),
+      () => sendPurchaseOrderEmail('s@x.test', 'Sam', 'Supplier Co', 'PO/1', 1234.5, lines),
+    ]) {
+      await send()
+      expect(shellArgs().content).toContain('</strong> 1.234,50\u00a0€</p>')
+      expect(shellArgs().content).not.toMatch(/€\d|1,234\.50/)
+      expect(shellArgs().footerLines).toEqual(['1 Main St, Deutschland'])
+    }
+    for (const word of ['24 Karton (1 Karton = 50 Stück)', '>1.200 Stück</td>', '>10,50\u00a0€</td>', '>2,5 m</td>']) expect(shellArgs().content).toContain(word)
+
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
+    await sendPurchaseOrderEmail('s@x.test', 'Sam', 'Supplier Co', 'PO/1', 1234.5, lines)
+    for (const word of ['</strong> ₹1,234.50</p>', '>1,200 pcs</td>', '>2.5 m</td>']) expect(shellArgs().content).toContain(word)
+    expect(shellArgs().footerLines).toEqual(['1 Main St'])
   })
 
   it('prints whole yen, without decimals', async () => {

@@ -3,7 +3,7 @@ import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION, numberTagFor, taxLineName } from '@jeffi/i18n'
 import { localityLine } from './address-lines'
 import { numberToWords } from './format'
-import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, fittedSize, numberLocale, paperMoney, roundStoreMoney, tallyDate, withCountry, type DocumentRegion } from './doc-region'
+import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, fittedSize, numberLocale, paperMoney, paperPercent, roundStoreMoney, tallyDate, unitIn, withCountry, type DocumentRegion } from './doc-region'
 import { tenantLogoBuffer } from './store-logo'
 import PDFDocument from 'pdfkit'
 import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
@@ -160,6 +160,7 @@ export async function generateQuotationPDF(
   const currency = data.currency || region.currency
   const inr = currency === INDIA_REGION.currency
   const numbers = numberLocale(text.locale, region.country)
+  const units = numbers === 'en' ? null : text.units
   const fmt2 = amountFormat(currency, numbers)
   const qtyTag = numberTagFor(currency, numbers)
   const india = region.country === INDIA_REGION.country
@@ -222,7 +223,8 @@ export async function generateQuotationPDF(
         .split(',')
         .map((s: string) => s.trim())
         .filter(Boolean),
-      region.country
+      region.country,
+      numbers
     )
     const addrLines: string[] = []
     let cur = ''
@@ -559,7 +561,9 @@ export async function generateQuotationPDF(
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
-      const disc = item.discount_pct > 0 ? `${Number(Number(item.discount_pct).toFixed(2))} %` : ''
+      const pct = Number(item.discount_pct)
+      const disc = pct > 0 ? (numbers === 'en' ? `${Number(pct.toFixed(2))} %` : paperPercent(pct, 2, numbers)) : ''
+      const unit = unitIn(item.unit, units)
       const descCol = cols[1]
       const descH = Math.max(
         rowH,
@@ -576,9 +580,9 @@ export async function generateQuotationPDF(
         String(i + 1),
         item.description,
         ...(gst ? [item.hsn_code || ''] : []),
-        `${fmtQty(item.quantity, qtyTag)} ${item.unit}`,
+        `${fmtQty(item.quantity, qtyTag)} ${unit}`,
         fmt2(item.rate),
-        item.unit,
+        unit,
         disc,
         fmt2(item.amount),
       ]
@@ -586,6 +590,8 @@ export async function generateQuotationPDF(
         const col = cols[j]
         const bold = j === 1 || j === qtyCol || j === cols.length - 1
         doc.font(bold ? FB : F).fontSize(7)
+        // Another language's unit may be longer than its narrow column.
+        if (units && j !== 1) doc.fontSize(fittedSize(doc, row[j], col.w - 4, 7))
         doc.text(row[j], cx + 2, y + 3, { width: col.w - 4, align: col.align, lineBreak: j === 1 })
         cx += col.w
       }

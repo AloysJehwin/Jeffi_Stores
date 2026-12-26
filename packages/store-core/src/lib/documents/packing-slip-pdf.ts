@@ -1,13 +1,13 @@
 import 'server-only'
 import { paperTax } from '@jeffi/gst'
-import { DATE_FORMAT, formatDate, taxLineName } from '@jeffi/i18n'
+import { DATE_FORMAT, formatDate, paperPercent, taxLineName } from '@jeffi/i18n'
 import { queryMany } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 import { countryLine, localityLine } from '@/lib/site/address-lines'
-import { addressLine, chargesGst, documentDay, priceText, type DocumentRegion } from '@/lib/documents/doc-region'
+import { addressLine, chargesGst, documentDay, fittedSize, numberLocale, paperUnit, priceText, quantityFormat, unitIn, type DocumentRegion } from '@/lib/documents/doc-region'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import { unitConversion } from '@/lib/orders/unit-conversion'
@@ -43,8 +43,8 @@ export interface PackingSlipItem {
   is_service?: boolean
 }
 
-function conversionText(item: PackingSlipItem, t: DocText['t']): string | null {
-  const c = unitConversion(item.quantity, item.sell_unit || item.buy_unit, item.sell_unit_factor)
+function conversionText(item: PackingSlipItem, t: DocText['t'], write: Parameters<typeof unitConversion>[3]): string | null {
+  const c = unitConversion(item.quantity, item.sell_unit || item.buy_unit, item.sell_unit_factor, write)
   return c ? t('packingSlip.toPack', { perUnit: c.perUnit, total: c.total }) : null
 }
 
@@ -178,10 +178,19 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   // Outside Indian GST: no GSTIN, HSN or GST columns, no tax rows; amounts in the order's currency.
   const region = store.region ?? INDIA_REGION
   const gst = chargesGst(region)
-  const rs = priceText(order.currency || region.currency, 'Rs.')
+  const india = region.country === INDIA_REGION.country
+  const currency = order.currency || region.currency
+  // Amounts, units and the country in the paper's language, as on the invoice; English and Indian slips as they were.
+  const numbers = numberLocale(text.locale, region.country)
+  const units = numbers === 'en' ? null : text.units
+  const quantity = quantityFormat(currency, numbers)
+  const conversionWords = units ? { unit: (u: string) => unitIn(u, units), number: (n: number) => quantity(n) } : undefined
+  const rs = priceText(currency, 'Rs.', numbers)
   // The order's moment shows the day it fell on in the store's zone.
   const placed = documentDay(order.created_at, region.timeZone)
-  const storeAddress = addressLine([store.address, store.city].filter(Boolean).join(', '), region.country)
+  // Abroad an address saved whole, up to its country, holds the region already.
+  const whole = !india && !!store.address && addressLine(store.address, region.country) === store.address
+  const storeAddress = addressLine([store.address, whole ? '' : store.city].filter(Boolean).join(', '), region.country, numbers)
   let qrBuf: Buffer | null = null
   let barBuf: Buffer | null = null
   try {
@@ -354,7 +363,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     const nameH = doc.font('Helvetica').fontSize(8).heightOfString(item.product_name, { width: nameColW })
     let contentH = nameH + ROW_V_PAD
     if (item.variant_name) contentH += varLineH + 2
-    if (conversionText(item, t)) contentH += varLineH + 2
+    if (conversionText(item, t, conversionWords)) contentH += varLineH + 2
     return item.is_service ? contentH + 4 : Math.max(contentH, IMG_SIZE + ROW_V_PAD)
   })
 
@@ -384,6 +393,13 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   const BAR_ZONE_H = 52
   const SELLER_BLOCK_H = 90 // seller details + handling instructions + rule/padding
   const CONTENT_BOTTOM = PAGE_H - FOOTER_H - BAR_ZONE_H - SELLER_BLOCK_H
+
+  // Abroad a figure too long for its column prints smaller instead of breaking onto a second line.
+  function figure(value: string, x: number, atY: number, width: number, size: number, align: 'center' | 'right') {
+    if (!india) doc.fontSize(fittedSize(doc, value, width, size))
+    doc.text(value, x, atY, { width, align, lineBreak: false })
+    doc.fontSize(size)
+  }
 
   // Two-line column header — repeated at the top of the items table on every page.
   function drawItemsHeader(atY: number): number {
@@ -476,12 +492,13 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     }
 
     const isWL = item.buy_mode === 'weight' || item.buy_mode === 'length'
-    const unitLabel = item.buy_unit ? item.buy_unit.toUpperCase() : 'NOS'
+    const unitLabel = paperUnit(item.buy_unit, india, units)
+    const count = Number(item.quantity)
     const qtyStr = item.is_service
-      ? String(Number(item.quantity))
+      ? units ? quantity(count) : String(count)
       : isWL
-        ? `${Number(item.quantity).toFixed(3)} ${unitLabel}`
-        : `${Math.round(Number(item.quantity))} ${unitLabel}`
+        ? `${units ? quantity(count, 3) : count.toFixed(3)} ${unitLabel}`
+        : `${units ? quantity(Math.round(count)) : Math.round(count)} ${unitLabel}`
 
     // MRP is per piece while quantity is in selling units (a set of 10 → factor 10).
     const factor = !isWL && Number(item.sell_unit_factor) > 0 ? Number(item.sell_unit_factor) : 1
@@ -495,7 +512,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       discPct = gross > 0 ? (item.discount_amount / gross) * 100 : 0
     }
     // An MRP with no markdown is a real 0% — show it rather than leave the column looking unfilled.
-    const discStr = discPct >= 0.01 ? `${discPct.toFixed(1)}%` : hasMrp || item.discount_amount != null ? '0%' : ''
+    const discStr = discPct >= 0.01 ? paperPercent(discPct, 1, numbers) : hasMrp || item.discount_amount != null ? paperPercent(0, 0, numbers) : ''
 
     // Rate per selling unit, before discount.
     const rateInclTax = hasMrp
@@ -530,7 +547,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       doc.text(item.variant_name, tblX + COL_IMG + 4, afterName, { width: COL_PROD - 4, lineBreak: false })
     }
 
-    const conv = conversionText(item, t)
+    const conv = conversionText(item, t, conversionWords)
     if (conv) {
       const afterPrev = doc.y + 2
       doc.font('Helvetica-Bold').fontSize(7).fillColor(TEXT_DARK)
@@ -548,21 +565,13 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       })
       doc.text(gstStr, tblX + COL_IMG + COL_PROD + COL_HSN, midY, { width: COL_GST, align: 'center', lineBreak: false })
     }
-    doc.text(qtyStr, tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST, midY, {
-      width: COL_QTY,
-      align: 'center',
-      lineBreak: false,
-    })
+    figure(qtyStr, tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST, midY, COL_QTY, 7.5, 'center')
     // Rate per piece (the unit stock is counted in); the note below gives the total pieces.
-    doc.text(rs(rateInclTax / factor), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, midY, {
-      width: COL_RATE,
-      align: 'right',
-      lineBreak: false,
-    })
+    figure(rs(rateInclTax / factor), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, midY, COL_RATE, 7.5, 'right')
     // What the rate is for: pieces in a set/box (with the per-piece rate), or the length/weight unit.
     const rateNote =
       factor > 1
-        ? t('packingSlip.pieces', { count: String(Number((Number(item.quantity) * factor).toFixed(3))) })
+        ? t('packingSlip.pieces', { count: units ? quantity(count * factor) : String(Number((count * factor).toFixed(3))) })
         : isWL
           ? t('packingSlip.per', { unit: unitLabel })
           : ''
@@ -577,12 +586,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       lineBreak: false,
     })
     doc.font('Helvetica-Bold').fontSize(7.5)
-    doc.text(
-      rs(item.total_price),
-      tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC,
-      midY,
-      { width: COL_AMT, align: 'right', lineBreak: false }
-    )
+    figure(rs(item.total_price), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC, midY, COL_AMT, 7.5, 'right')
 
     iy += rowH
     hRule(doc, tblX, iy, tblX + CW - 16, '#eeeeee', 0.3)
@@ -611,7 +615,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       .fontSize(7.5)
       .fillColor(color)
     doc.text(label, summaryLabelX, iy + 3, { width: summaryLabelW, align: 'right', lineBreak: false })
-    doc.text(value, summaryAmtX, iy + 3, { width: summaryAmtW, align: 'right', lineBreak: false })
+    figure(value, summaryAmtX, iy + 3, summaryAmtW, 7.5, 'right')
     iy += summaryRowH
   }
 
@@ -636,7 +640,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   box(doc, ML + 1, totalBarY, CW - 2, TOTAL_BAR_H, GREEN_MAIN)
   doc.font('Helvetica-Bold').fontSize(9).fillColor('#ffffff')
   doc.text(t('packingSlip.total'), tblX, totalBarY + 7, { width: CW - 16 - COL_AMT - 4, align: 'right', lineBreak: false })
-  doc.text(rs(order.total_amount), summaryAmtX, totalBarY + 7, { width: summaryAmtW, align: 'right', lineBreak: false })
+  figure(rs(order.total_amount), summaryAmtX, totalBarY + 7, summaryAmtW, 9, 'right')
   iy += TOTAL_BAR_H
 
   // Close the final page's table border around all rows + summary on this page.

@@ -277,7 +277,12 @@ describe('InvoiceView outside India', () => {
   it('in German: the amounts and quantities as the shop writes them there; an Indian store keeps its rupees', async () => {
     const text = await docText('de')
     const screws = { product_name: 'Screws', quantity: 1500, unit: 'pcs', total_price: 0, unit_price: 0, mrp: 0, discount_amount: 0 }
-    const html = renderToStaticMarkup(InvoiceView({ order, items: [...items, screws], settings: deSettings, token: 'tok-1', region: DE, text } as any) as any)
+    const cut = { product_name: 'Bolts', quantity: 1, unit: 'pcs', total_price: 110, unit_price: 110, mrp: 120, discount_amount: 10 }
+    const html = renderToStaticMarkup(InvoiceView({ order: { ...order, business_discount_amount: 0 }, items: [...items, screws, cut], settings: deSettings, token: 'tok-1', region: DE, text } as any) as any)
+    expect(html).toContain('Friedrichstraße 1, 10117 Berlin, Deutschland')
+    expect(html).toContain('>Deutschland<')
+    expect(html).toContain('8,33\u00a0%')
+    expect(html).not.toMatch(/Germany|8\.33%/)
     expect(html).toContain('130,00\u00a0€')
     expect(html).toContain('-10,00\u00a0€')
     expect(html).toContain('1.500')

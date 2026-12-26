@@ -1,8 +1,7 @@
 import { EXPORT_PLACE_OF_SUPPLY, calculateGST, isExportType, round2, type ExportType } from '@jeffi/gst'
 import type { InvoiceOrder, InvoiceOrderItem } from './invoice-pdf'
 import type { DocText } from './doc-text'
-import { amountFormat, columnDay } from './doc-region'
-import { countryName } from './address-lines'
+import { amountFormat, columnDay, countryName } from './doc-region'
 
 // What an Indian store's invoice says of a sale abroad beyond one at home (rule 46 of the CGST Rules), on the PDF and the
 // buyer's page alike. orders.export_type makes it one.

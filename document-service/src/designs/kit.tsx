@@ -98,7 +98,7 @@ export function columns(m: DocModel): Col[] {
   const { money } = m
   const idx: Col = { key: 'i', label: '#', w: 0.05, align: 'left', get: (_l, i) => String(i + 1) }
   const desc = (w: number): Col => ({ key: 'd', label: tr('design.item'), w, align: 'left', get: l => l.description })
-  const qty: Col = { key: 'q', label: tr('design.qty'), w: 0.08, align: 'right', get: l => `${l.quantity}${l.unit ? ' ' + l.unit : ''}` }
+  const qty: Col = { key: 'q', label: tr('design.qty'), w: 0.08, align: 'right', get: l => `${m.qty(l.quantity)}${l.unit ? ' ' + l.unit : ''}` }
   // HSN is a GST code: only Indian GST documents print it, and the description takes its width elsewhere.
   const hsn = (w: number): Col[] => (m.gst ? [{ key: 'h', label: 'HSN', w, align: 'left', get: l => l.hsn ?? '—' }] : [])
   if (!m.showPrices) {
@@ -267,7 +267,7 @@ export function LabelPage({ m, t, header }: { m: DocModel; t: Theme; header: Rea
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ fontSize: 6.5, color: t.muted, textTransform: 'uppercase', letterSpacing: track(t, 1) }}>{tr('design.items')}</Text>
-          <Text style={{ fontSize: 11, fontWeight: 700 }}>{m.lines.reduce((s, l) => s + l.quantity, 0)}</Text>
+          <Text style={{ fontSize: 11, fontWeight: 700 }}>{m.qty(m.lines.reduce((s, l) => s + l.quantity, 0))}</Text>
         </View>
       </View>
     </Page>

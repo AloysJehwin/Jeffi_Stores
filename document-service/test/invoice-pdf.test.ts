@@ -674,8 +674,9 @@ describe('invoice-pdf', () => {
       const goods = { ...mockItems[0], gst_rate: 0, taxable_amount: 1000, cgst_amount: 0, sgst_amount: 0, buy_unit: 'unit' }
       const service = { ...goods, product_name: 'Montage', quantity: 1, unit_price: 50, total_price: 50, taxable_amount: 50, buy_unit: null, is_addon: true }
       const euro = { ...mockOrder, currency: 'EUR', tax_amount: 0, taxable_amount: 1050, cgst_amount: 0, sgst_amount: 0, subtotal: 1050, total_amount: 1050 }
-      const german = await render({ ...euro, recipient_locale: 'de' }, [goods, service], { ...mockBusiness, region: DE }, mockBuyer)
-      expect(lines(german)).toEqual(expect.arrayContaining(['Einzelpreis', '2 Stk.', '1 Stk.', 'Stk.']))
+      const german = await render({ ...euro, recipient_locale: 'de' }, [{ ...goods, mrp: 600 }, service], { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE }, { ...mockBuyer, city: 'Wien', state: '', postal_code: '1010', country_code: 'AT' })
+      expect(lines(german)).toEqual(expect.arrayContaining(['Einzelpreis', '2 Stk.', '1 Stk.', 'Stk.', '16,67\u00a0%', 'Hauptstraße 5,\n10115 Berlin,\nDeutschland']))
+      expect(has(lines(german), /\n1010 Wien\nÖsterreich$/)).toBe(true)
       expect(has(lines(german), /^Satz$|UNIT/)).toBe(false)
       expect(german.find(c => c[0] === 'Gesamtsumme')?.[3]).toMatchObject({ width: 44 })
       const english = await render(euro, [goods, service], { ...mockBusiness, region: DE }, mockBuyer)

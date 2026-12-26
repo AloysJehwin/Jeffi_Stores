@@ -174,13 +174,17 @@ describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
     vi.mocked(PDFDocument).mockImplementationOnce(patched).mockImplementationOnce(patched)
     const euro = { ...order, cgst_amount: 0, sgst_amount: 0, currency: 'EUR', total_amount: 1234.5, tax_lines: [{ name: 'VAT', rate: 19, taxable: 1037.39, amount: 197.11 }], prices_include_tax: true }
     const kilos = { ...item, quantity: 2.5, buy_unit: 'kg', unit_price: 493.8, discount_amount: 0, total_price: 1234.5 }
-    await generateReceiptPDF({ ...euro, recipient_locale: 'de' }, [kilos], { ...business, region: DE })
+    const boxes = { ...item, quantity: 3, buy_unit: 'box', discount_amount: 0 }
+    const shop = { ...business, address: 'Hauptstraße 5, 10115 Berlin', region: DE }
+    await generateReceiptPDF({ ...euro, recipient_locale: 'de' }, [kilos, boxes], shop)
     const german = texts.flatMap(t => t.mock.calls as any[][]).map(c => String(c[0]))
     expect(german).toEqual(expect.arrayContaining(['2,5 kg', '493,80', '1.234,50', '1.234,50\u00a0€', '197,11']))
+    // The store's country and the units in German too.
+    expect(german).toEqual(expect.arrayContaining(['Hauptstraße 5, 10115 Berlin, Deutschland', '3 Karton']))
     expect(german.some(l => /EUR|1,234\.50/.test(l))).toBe(false)
     vi.mocked(PDFDocument).mockClear()
-    await generateReceiptPDF(euro, [kilos], { ...business, region: DE })
-    expect(printed()).toEqual(expect.arrayContaining(['2.5 kg', '1,234.50', 'EUR 1,234.50']))
+    await generateReceiptPDF(euro, [kilos, boxes], shop)
+    expect(printed()).toEqual(expect.arrayContaining(['2.5 kg', '1,234.50', 'EUR 1,234.50', 'Hauptstraße 5, 10115 Berlin, Germany', '3 box']))
   })
 
   it('names the tax in a German receipt under the total, and adds an American one above it', async () => {

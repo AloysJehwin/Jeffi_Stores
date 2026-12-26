@@ -31,7 +31,7 @@ function Thermal({ m, t }: { m: DocModel; t: Theme }) {
       {m.lines.map((l, i) => (
         <View key={i} style={{ marginBottom: 3 }}>
           <Text style={{ fontSize: 7.5 }}>{l.description}</Text>
-          {m.showPrices && row(`${l.quantity} × ${money(l.rate)}`, money(l.total))}
+          {m.showPrices && row(`${m.qty(l.quantity)} × ${money(l.rate)}`, money(l.total))}
         </View>
       ))}
       {m.showPrices && <>

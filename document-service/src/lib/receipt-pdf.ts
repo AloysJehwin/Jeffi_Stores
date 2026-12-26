@@ -1,7 +1,7 @@
 import { paperTax } from '@jeffi/gst'
 import { DATE_FORMAT, INDIA_REGION, formatDate, taxLineName } from '@jeffi/i18n'
 import { fmtQty } from './number-display'
-import { addressLine, amountFormat, chargesGst, companyBehind, documentDay, numberLocale, paperMoney, quantityFormat, type DocumentRegion } from './doc-region'
+import { addressLine, amountFormat, chargesGst, companyBehind, documentDay, fittedSize, numberLocale, paperMoney, quantityFormat, unitIn, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
@@ -118,7 +118,6 @@ export async function generateReceiptPDF(
   const inr = currency === INDIA_REGION.currency
   // The sale's moment shows the day it fell on in the store's zone.
   const saleDay = documentDay(order.invoice_date, region.timeZone)
-  const address = addressLine(business.address, region.country)
   const company = companyBehind(business, region.country)
   const W = 226
   const MARGIN = 10
@@ -134,6 +133,8 @@ export async function generateReceiptPDF(
   const text = await docText(drawableLocale(wanted, fonts, { mirrored: true }))
   const { t, local } = text
   const numbers = numberLocale(text.locale, region.country)
+  const units = numbers === 'en' ? null : text.units
+  const address = addressLine(business.address, region.country, numbers)
   const fmtAmt = amountFormat(currency, numbers)
   // The PDF font has no ₹.
   const money = paperMoney(currency, inr ? 'Rs.' : currency, numbers)
@@ -324,7 +325,7 @@ export async function generateReceiptPDF(
       const mrpTotal = hasDiscount ? item.unit_price * item.quantity : 0
       const nameH = doc.heightOfString(item.product_name, { width: colW.item })
       const discH = hasDiscount ? FS_SM * tall + 1 : 0
-      const qtyStr = item.buy_unit ? `${qtyText(item.quantity)} ${item.buy_unit}` : qtyText(item.quantity)
+      const qtyStr = item.buy_unit ? `${qtyText(item.quantity)} ${unitIn(item.buy_unit, units)}` : qtyText(item.quantity)
       doc.text(item.product_name, col.item, ry, { width: colW.item, lineGap: 0 })
       if (hasDiscount) {
         doc
@@ -348,7 +349,10 @@ export async function generateReceiptPDF(
         doc.font('Helvetica').fontSize(FS)
       }
       const ny = ry + Math.max(0, (nameH - FS) / 2)
+      // Another language's word may be longer than the column.
+      if (units) doc.fontSize(fittedSize(doc, qtyStr, colW.qty, FS))
       doc.text(qtyStr, col.qty, ny, { width: colW.qty, align: 'right', lineGap: 0 })
+      doc.fontSize(FS)
       doc.text(fmtAmt(item.unit_price), col.rate, ny, { width: colW.rate, align: 'right', lineGap: 0 })
       doc.text(fmtAmt(item.total_price), col.amt, ny, { width: colW.amt, align: 'right', lineGap: 0 })
       y = ry + nameH + discH + rateH + 2

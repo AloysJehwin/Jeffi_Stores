@@ -58,3 +58,23 @@ export function normUnit(w: unknown): string {
   const s = String(w ?? '').trim().toLowerCase().replace(/\.$/, '')
   return UNIT_WORD.get(s) ?? s
 }
+
+/** The `ui.units` messages of a language other than English. */
+export type UnitWords = { (key: string): string; has(key: string): boolean }
+
+/** A unit as a paper prints it beside a number: as it is kept, or in another language (`words`) the shop's word for it
+ *  (Stk., ud., pce; none counts pieces). Area and volume symbols and the store's own words stay as written. */
+export function unitIn(unit: string | null | undefined, words?: UnitWords | null): string {
+  if (!words) return unit ?? ''
+  if (isUnitSymbol(unit)) return unitSymbol(unit)
+  const key = normUnit(unit || 'pc')
+  // i18n-keys: ui.units.*
+  return /^[a-z]+$/.test(key) && words.has(key) ? words(key) : (unit ?? '')
+}
+
+/** A line's unit on an invoice or a packing slip: India's codes (NOS, KG) and English ones in capitals; in another
+ *  language as unitIn. */
+export function paperUnit(unit: string | null | undefined, india: boolean, words?: UnitWords | null): string {
+  if (india || !words) return unit ? unit.toUpperCase() : india ? 'NOS' : 'UNIT'
+  return unitIn(unit, words)
+}

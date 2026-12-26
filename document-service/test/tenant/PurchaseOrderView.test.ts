@@ -207,7 +207,8 @@ describe('PurchaseOrderView outside India', () => {
     const html = renderToStaticMarkup(PurchaseOrderView({ po, items, settings: deSettings, token: 'po-1', grns: [], region: DE, text } as any) as any)
     expect(html).toContain('2,00\u00a0€')
     expect(html).toContain('3.000,00\u00a0€')
-    expect(html).toContain('1.500')
+    expect(html).toMatch(/>1\.500<span[^>]*>Stück<\/span>/)
+    expect(html).toContain('Friedrichstraße 1, 10115 Berlin, Deutschland')
     expect(html).not.toContain('€3,000.00')
   })
 

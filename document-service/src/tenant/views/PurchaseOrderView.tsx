@@ -25,8 +25,10 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
   const gst = chargesGst(region)
   const india = region.country === INDIA_REGION.country
   const currency = po.currency || region.currency
-  const money = pageMoney(currency, numberLocale(text.locale, region.country))
-  const fmt = quantityFormat(currency, numberLocale(text.locale, region.country))
+  const numbers = numberLocale(text.locale, region.country)
+  const units = numbers === 'en' ? null : text.units
+  const money = pageMoney(currency, numbers)
+  const fmt = quantityFormat(currency, numbers)
 
   const tradeName = settings.business_trade_name || settings.business_legal_name || ''
 
@@ -87,7 +89,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
-              {settings.business_address && <p className="text-gray-500 mt-0.5"><bdi>{addressLine(settings.business_address, region.country)}</bdi></p>}
+              {settings.business_address && <p className="text-gray-500 mt-0.5"><bdi>{addressLine(settings.business_address, region.country, numbers)}</bdi></p>}
               {gst && settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
               {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(settings.business_phone), text.locale) })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
@@ -120,7 +122,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {items.map((item, i) => {
-                  const { piece, packed, purchase, selling } = poLineUnits(item, text.t('page.pieces'))
+                  const { piece, packed, purchase, selling } = poLineUnits(item, text.t('page.pieces'), units)
                   const lineTotal = Number(item.total_cost) || Number(item.quantity) * Number(item.unit_cost)
                   const taxRate = Number(item.tax_rate) || 0
                   return (
@@ -215,7 +217,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                           const recvBase = Number(gi.quantity_received) || 0
                           const recvPu = factor > 1 ? Math.round((recvBase / factor) * 1000) / 1000 : recvBase
                           const pieces = text.t('page.pieces')
-                          const puLabel = matchItem ? poLineUnits(matchItem, pieces).purchase.unit : pieces
+                          const puLabel = matchItem ? poLineUnits(matchItem, pieces, units).purchase.unit : pieces
                           const productLabel = matchItem ? poLineName(matchItem) : text.t('page.itemNumber', { number: idx + 1 })
                           const taxRate = Number(gi.tax_rate ?? matchItem?.tax_rate) || 0
                           const costPerPu = gi.unit_cost ? Number(gi.unit_cost) * factor * (1 + taxRate / 100) : null

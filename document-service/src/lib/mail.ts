@@ -7,7 +7,7 @@ import { applyMailTheme, mailShell } from './mail-template'
 import { dropUnasked, recordEmailSend, type ReplyTarget } from './reply-context'
 import { documentLocale, localeColumns, type LocaleFields } from './doc-text'
 import { currentBrandNameAsync, customerMailFromAsync, storeAddressLine, storeContactLine, storeMailTheme } from './brand'
-import { pageMoney, quantityFormat } from './doc-region'
+import { addressLine, numberLocale, pageMoney, quantityFormat } from './doc-region'
 import { poLineName, poLineUnits, poPackNote, type PoNames, type PoUnits } from './po-paper'
 import { getStoreRegion } from './store-region'
 
@@ -42,7 +42,8 @@ async function send(to: string, subject: string, html: string, templateName: str
 }
 
 /** The words for whoever the mail is addressed to: their account's language, else the store's. The store's region
- *  gives the amounts (its currency, sign and digits) and, abroad, the neutral wording. */
+ *  gives the amounts (its currency, sign and digits) and, abroad, the neutral wording; amounts, units and the store's
+ *  country read there as on the paper itself. */
 async function recipient(email: string) {
   let locale: Locale = DEFAULT_LOCALE
   try {
@@ -51,8 +52,19 @@ async function recipient(email: string) {
     // A mail is never lost over its language.
   }
   const region = await getStoreRegion()
-  const [t, footer] = await Promise.all([getTranslator(locale, 'documents', region), getTranslator(locale, 'email.shell', region)])
-  return { locale, t, money: pageMoney(region.currency), quantity: quantityFormat(region.currency), lang: { lang: locale, replyHintText: footer('replyHint') } }
+  const numbers = numberLocale(locale, region.country)
+  const [t, footer, units] = await Promise.all([
+    getTranslator(locale, 'documents', region),
+    getTranslator(locale, 'email.shell', region),
+    numbers === DEFAULT_LOCALE ? null : getTranslator(locale, 'ui.units'),
+  ])
+  return {
+    locale, t, units,
+    money: pageMoney(region.currency, numbers),
+    quantity: quantityFormat(region.currency, numbers),
+    address: (saved: string) => (numbers === DEFAULT_LOCALE ? saved : addressLine(saved, region.country, numbers)),
+    lang: { lang: locale, replyHintText: footer('replyHint') },
+  }
 }
 
 type Recipient = Awaited<ReturnType<typeof recipient>>
@@ -61,7 +73,7 @@ type Recipient = Awaited<ReturnType<typeof recipient>>
 async function shell(to: Recipient, kicker: string, title: string, content: string, { phone = false } = {}) {
   const brand = await currentBrandNameAsync()
   const contact = await storeContactLine({ phone })
-  const address = await storeAddressLine()
+  const address = to.address(await storeAddressLine())
   return { brand, html: mailShell({ brand, ...to.lang, kicker, title, content: content + (contact ? `<p>${contact}</p>` : ''), footerLines: [address] }) }
 }
 
@@ -101,8 +113,8 @@ export async function sendQuotationFinalizedEmail(toEmail: string, consigneeName
 interface PoMailLine extends PoNames, PoUnits { quantity: number; unit_cost: number; supplier_sku?: string | null }
 
 /** The lines as the paper prints them: the pieces, and under the name the packs and the supplier's own code. */
-const poRows = ({ t, money, quantity }: Recipient, items: PoMailLine[]) => items.map(it => {
-  const units = poLineUnits(it, t('page.pieces'))
+const poRows = ({ t, units: words, money, quantity }: Recipient, items: PoMailLine[]) => items.map(it => {
+  const units = poLineUnits(it, t('page.pieces'), words)
   const small = [poPackNote(units, quantity), it.supplier_sku && t('mail.supplierCode', { code: it.supplier_sku })].filter(Boolean)
   const cell = 'padding:8px 12px;border-bottom:1px solid #e5e7eb'
   return `<tr>
