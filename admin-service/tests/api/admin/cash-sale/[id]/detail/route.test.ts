@@ -95,6 +95,15 @@ describe('GET /api/admin/cash-sale/[id]/detail', () => {
     expect(body.items).toEqual(items)
   })
 
+  it('does not tell what the goods cost the store', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ id: 'sale-1' })
+    mockQueryMany.mockResolvedValue([{ id: 'item-1', product_name: 'Bolt', quantity: 10, cost_amount: '120.0000' }])
+    const res = await GET(makeGetReq(), { params })
+    expect((await res.json()).items).toEqual([{ id: 'item-1', product_name: 'Bolt', quantity: 10 }])
+  })
+
   it('returns empty items array when no items exist', async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)

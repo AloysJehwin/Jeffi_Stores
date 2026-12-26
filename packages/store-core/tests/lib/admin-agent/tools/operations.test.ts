@@ -18,6 +18,9 @@ const mockQueryMany = vi.mocked(db.queryMany)
 const mockQueryOne = vi.mocked(db.queryOne)
 const mockQuery = vi.mocked(db.query)
 
+// The P&L's first query: one month's sales of one source.
+const plRow = (r: Record<string, unknown>) => ({ month: '2024-10', source: 'online', revenue: '0', cogs: '0', tax_collected: '0', order_count: 0, ...r })
+
 function getTool(name: string) {
   return OPERATIONS_TOOLS.find(t => t.name === name)!
 }
@@ -109,17 +112,29 @@ describe('admin-agent/tools/operations', () => {
   })
 
   describe('get_pl_summary', () => {
-    it('returns P&L summary', async () => {
-      mockQueryOne.mockResolvedValueOnce({ revenue: '200000', cogs: '120000', tax: '0', orders: 10 })
-      const result = await getTool('get_pl_summary').handler({})
-      expect((result as any).revenue).toBe(200000)
-      expect((result as any).gross_profit).toBe(80000)
+    it('tells the P&L of the month: refunds, cost of goods and the bills paid come off', async () => {
+      mockQueryMany
+        .mockResolvedValueOnce([plRow({ revenue: '200000', cogs: '120000', order_count: 10 })])
+        .mockResolvedValueOnce([{ month: '2024-10', refunds: '5000' }])
+        .mockResolvedValueOnce([{ month: '2024-10', operating_expenses: '15000' }])
+      const result = await getTool('get_pl_summary').handler({ month: '2024-10' })
+      expect(result).toMatchObject({ revenue: 200000, refunds: 5000, net_revenue: 195000, cogs: 120000, gross_profit: 75000, operating_expenses: 15000, operating_profit: 60000, order_count: 10 })
     })
 
     it('accepts month parameter', async () => {
-      mockQueryOne.mockResolvedValueOnce({ revenue: '150000', cogs: '90000', tax: '0', orders: 8 })
       const result = await getTool('get_pl_summary').handler({ month: '2024-10' })
-      expect((result as any).month).toBe('2024-10')
+      expect(result).toMatchObject({ month: '2024-10', from: '2024-10-01', to: '2024-10-31' })
+      expect(mockQueryMany.mock.calls[0][1]).toEqual(['2024-10-01', '2024-10-31'])
+    })
+
+    it('counts the tax on its sales for a store abroad, GST on the invoices in India', async () => {
+      const taxOf = async () => {
+        mockQueryMany.mockResolvedValueOnce([plRow({ revenue: '119', tax_collected: '19' })])
+        return ((await getTool('get_pl_summary').handler({ month: '2024-10' })) as any).tax_collected
+      }
+      expect(await taxOf()).toBe(0)
+      region.getStoreRegion.mockResolvedValue({ country: 'DE', currency: 'EUR', isIndia: false })
+      expect(await taxOf()).toBe(19)
     })
   })
 
@@ -546,19 +561,18 @@ describe('admin-agent/tools/operations', () => {
 
   describe('get_pl_summary', () => {
     it('returns gross_margin_pct=0 when revenue is zero', async () => {
-      mockQueryOne.mockResolvedValueOnce({ revenue: '0', cogs: '0', tax: '0', orders: 0 })
+      mockQueryMany.mockResolvedValueOnce([plRow({ revenue: '0' })])
       const result = await getTool('get_pl_summary').handler({})
       expect((result as any).gross_margin_pct).toBe(0)
     })
 
     it('computes gross_margin_pct correctly', async () => {
-      mockQueryOne.mockResolvedValueOnce({ revenue: '100000', cogs: '60000', tax: '0', orders: 5 })
+      mockQueryMany.mockResolvedValueOnce([plRow({ revenue: '100000', cogs: '60000', order_count: 5 })])
       const result = await getTool('get_pl_summary').handler({})
       expect((result as any).gross_margin_pct).toBe(40)
     })
 
-    it('handles null row from DB gracefully', async () => {
-      mockQueryOne.mockResolvedValueOnce(null)
+    it('reads a month without sales as zero', async () => {
       const result = await getTool('get_pl_summary').handler({})
       expect((result as any).revenue).toBe(0)
       expect((result as any).order_count).toBe(0)

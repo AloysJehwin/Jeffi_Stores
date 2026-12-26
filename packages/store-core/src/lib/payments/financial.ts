@@ -2,7 +2,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { buildSearchClause, buildVectorSearchClause } from '@/lib/catalog/search'
 import { round2 } from '@/lib/catalog/gst'
 import { isMarketplaceSource } from '@/lib/marketplace/sources'
-import { RETURNED_COST, SALES_REFUNDS, SOLD } from '@/lib/finance/money-back'
+import { LIVE_PAYOUT, RETURNED_COST, SALES_REFUNDS, SOLD, counterCost } from '@/lib/finance/money-back'
 import { inStoreDays, storeMonth } from '@/lib/finance/store-days'
 import { gstInvoices } from '@/lib/gst/invoice-set'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
@@ -315,7 +315,7 @@ export interface PLOptions {
 
 // Sales in the store's days [$1, $2], by its month: orders that count as sales (lib/finance/money-back.ts) and paid counter
 // sales. A sale stays one when money goes back on it: the refund comes off in the month it went back. `cost` adds each
-// order's cost of goods: a paid order's lines carry it, a refunded one's when its stock ledger shows what it took.
+// sale's cost of goods: a paid order's lines carry it, a refunded one's when its stock ledger shows what it took.
 const salesByMonth = (cost: boolean) => `
   SELECT ${storeMonth('COALESCE(o.invoice_date, o.created_at)')} AS month, o.source, o.total_amount AS amount,
     CASE WHEN o.payment_status = 'paid' THEN o.tax_amount ELSE 0 END AS tax${cost ? `,
@@ -327,7 +327,7 @@ const salesByMonth = (cost: boolean) => `
   FROM orders o
   WHERE ${SOLD('o')} AND ${inStoreDays('COALESCE(o.invoice_date, o.created_at)', '$1', '$2')}
   UNION ALL
-  SELECT ${storeMonth('cs.created_at')}, 'cash_sale', cs.total_amount, cs.tax_amount${cost ? ', 0' : ''}
+  SELECT ${storeMonth('cs.created_at')}, 'cash_sale', cs.total_amount, cs.tax_amount${cost ? `, ${counterCost('cs.id')}` : ''}
   FROM cash_sales cs
   WHERE cs.payment_status = 'paid' AND ${inStoreDays('cs.created_at', '$1', '$2')}`
 
@@ -351,15 +351,19 @@ export async function getPLReport(from: string, to: string, opts: PLOptions = {}
     // Refunds: what went back on sales, in the month it went back
     queryMany<any>(`SELECT r.month, r.amount AS refunds FROM (${REFUNDS_BY_MONTH}) r`, [from, to]),
 
-    // Operating expenses: actual supplier/PO payments made
+    // Operating expenses: the bills paid that bought no goods. Goods bought on a purchase order count as cost of goods
+    // when they are sold, so paying the supplier for them is no second cost.
     queryMany<any>(
       `
       SELECT
         TO_CHAR(DATE_TRUNC('month', ep.payment_date::timestamp), 'YYYY-MM') AS month,
         COALESCE(SUM(ep.amount), 0) AS operating_expenses
       FROM expense_payments ep
+      JOIN expenses e ON e.id = ep.expense_id
       WHERE ep.payment_date >= $1::date
         AND ep.payment_date <= $2::date
+        AND e.po_id IS NULL
+        AND ${LIVE_PAYOUT}
       GROUP BY 1
     `,
       [from, to]
