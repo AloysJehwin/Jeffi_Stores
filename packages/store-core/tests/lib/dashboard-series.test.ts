@@ -97,6 +97,14 @@ describe('getDashboardAnalytics: DashboardSeries fields', () => {
     expect(r.trendBucket).toBe('month')
   })
 
+  it('shifts the month before by its days, so its last days keep a place of their own', async () => {
+    setup({ trend })
+    await getDashboardAnalytics('month')
+    const sql = mockQueryMany.mock.calls.map(c => String(c[0])).find(s => s.includes('prev_bucket'))!
+    const shift = /created_at AT TIME ZONE \(SELECT public\.store_tz\(\)\)\) \+ (.*)\), 'YYYY-MM-DD'\) AS bucket/.exec(sql)![1]
+    expect(shift).toMatch(/^\(date_trunc\('day', .* - date_trunc\('day', .*INTERVAL '1 month'.*\)$/)
+  })
+
   it("cuts the trend, the period before and the conversion on the store's clock, named by its day", async () => {
     setup({ trend })
     await getDashboardAnalytics('today')

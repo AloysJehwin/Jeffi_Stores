@@ -363,6 +363,8 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
   // Buckets are cut on the store's clock and named by its day ('2026-12-26', '2026-12-26T15:00' by the hour).
   const cut = (col: string) => `date_trunc('${bucket}', ${col} AT TIME ZONE ${TZ})`
   const name = (local: string) => `to_char(${local}, '${bucket === 'hour' ? 'YYYY-MM-DD"T"HH24:MI' : 'YYYY-MM-DD'}')`
+  // One period on. A month by its days: a calendar month on, the last days of a longer one would all land on the 28th or 30th.
+  const onePeriod = range === 'month' ? `(${cut(`(${startExpr})`)} - ${cut(`(${prevStartExpr})`)})` : `INTERVAL '${interval}'`
 
   const kpiPromise = queryOne<Record<string, string>>(`
       SELECT
@@ -506,7 +508,7 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
       getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr }, paidRevenue),
       // Previous-period trend, shifted forward by one period so each row lands on the current bucket it compares to.
       queryMany<Record<string, string>>(`
-      SELECT ${name(`date_trunc('${bucket}', ${cut('created_at')} + INTERVAL '${interval}')`)} AS bucket,
+      SELECT ${name(`date_trunc('${bucket}', ${cut('created_at')} + ${onePeriod})`)} AS bucket,
              ${name(`MIN(${cut('created_at')})`)} AS prev_bucket,
              COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue,
              COUNT(*) AS orders
