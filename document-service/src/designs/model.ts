@@ -90,8 +90,9 @@ const three = (n: number) => [n >= 100 ? `${ONES[Math.floor(n / 100)]} Hundred` 
 
 /** 125000.5 → "Rupees One Lakh Twenty Five Thousand and Fifty Paise Only" (Indian grouping). */
 export function amountInWords(amount: number): string {
-  const rupees = Math.floor(Math.abs(amount))
-  const paise = Math.round((Math.abs(amount) - rupees) * 100)
+  const hundredths = Math.round(Math.abs(amount) * 100)
+  const rupees = Math.floor(hundredths / 100)
+  const paise = hundredths % 100
   const parts: string[] = []
   const crore = Math.floor(rupees / 1e7), lakh = Math.floor((rupees % 1e7) / 1e5)
   const thousand = Math.floor((rupees % 1e5) / 1e3), rest = rupees % 1e3

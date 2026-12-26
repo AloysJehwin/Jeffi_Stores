@@ -19,25 +19,24 @@ describe('QuotationView', () => {
   it('GST quotation with aggregate columns renders subtotal, CGST/SGST, total, validity and discount col', () => {
     const qt = {
       quote_number: 'Q/1', quote_date: '2026-01-01', valid_until: '2026-02-01', status: 'sent',
-      subtotal: 1000, cgst_amount: 90, sgst_amount: 90, total_amount: 1180,
+      subtotal: 900, cgst_amount: 81, sgst_amount: 81, total_amount: 1062,
       consignee_name: 'Acme', consignee_addr1: 'Addr 1', consignee_addr2: 'Addr 2',
       consignee_city: 'Pune', consignee_state: 'MH', consignee_pincode: '411001',
       consignee_gstin: '27AAAAA0000A1Z5', consignee_phone: '777', consignee_email: 'a@acme.test',
       notes: 'Pay in 30 days',
     }
     const items = [
-      { description: 'Service A', hsn_code: '9983', quantity: 2, unit: 'hr', rate: 500, amount: 1180, gst_rate: 18, discount_pct: 10 },
+      { description: 'Service A', hsn_code: '9983', quantity: 2, unit: 'hr', rate: 500, amount: 900, gst_rate: 18, discount_pct: 10 },
     ]
     const html = render(qt, items)
     expect(html).toContain('QUOTATION')
     expect(html).toContain('#Q/1')
     expect(html).toContain('Valid until:')
-    expect(html).toContain('Subtotal')
-    expect(html).toContain(`₹${inr(1000)}`)
-    expect(html).toContain('>CGST<')
-    expect(html).toContain('>SGST<')
-    expect(html).toContain(`₹${inr(90)}`)
-    expect(html).toContain(`₹${inr(1180)}`) // total
+    // The rows add up: the subtotal is saved after the discount, and prints before it.
+    expect([...html.matchAll(/<span>(Discount|CGST|SGST|Total)<\/span><span[^>]*>([^<]+)</g)].map(m => `${m[1]} ${m[2]}`)).toEqual([
+      `Discount −₹${inr(100)}`, `CGST ₹${inr(81)}`, `SGST ₹${inr(81)}`, `Total ₹${inr(1062)}`,
+    ])
+    expect(html).toMatch(/Subtotal<\/span><span[^>]*>₹1,000\.00</)
     expect(html).toContain('Disc%') // discount column header (an item has discount_pct > 0)
     expect(html).toContain('10%')
     expect(html).toContain('Notes')

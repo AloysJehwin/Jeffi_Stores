@@ -77,6 +77,12 @@ describe('numberToWords', () => {
     expect(numberToWords(0)).toBe('Zero')
   })
 
+  it('rounds to the paisa before it splits rupees and paise', () => {
+    expect(numberToWords(659.9976)).toBe('Six Hundred and Sixty')
+    expect(numberToWords(1000.004)).toBe('One Thousand')
+    expect(numberToWords(0.48)).toBe('Zero and Forty Eight paise')
+  })
+
   it('names sub-hundred values', () => {
     expect(numberToWords(7)).toBe('Seven')
     expect(numberToWords(15)).toBe('Fifteen')

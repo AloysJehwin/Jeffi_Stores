@@ -329,6 +329,18 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     expect(await quoted({})).toEqual({ rate: 0, discount: 10, amount: 0 })
   })
 
+  it('saves its total to the paisa, as a typed quotation: three boxes at an accepted 220.00', async () => {
+    vi.mocked(lineItemExGst).mockImplementation((qty, rate, pct) => Math.round(qty * rate * (1 - pct / 100) * 100) / 100)
+    vi.mocked(queryOne).mockReset()
+    vi.mocked(queryOne).mockResolvedValueOnce(BASE_RFQ as any).mockResolvedValueOnce(null as any).mockResolvedValueOnce({ max_seq: '0' } as any).mockResolvedValueOnce(QUOTATION_ROW as any)
+    vi.mocked(queryMany).mockReset()
+    vi.mocked(queryMany).mockResolvedValueOnce([] as any)
+      .mockResolvedValueOnce([{ ...RFQ_ITEMS[0], quantity: '3', requested_price: '220', product_mrp: '23.60', product_price: '20', product_discount_pct: '0', product_gst: '18', unit_factor: '10' }] as any)
+    expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+    const saved = vi.mocked(queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotations'))![1] as unknown[]
+    expect(saved.slice(12, 16)).toEqual(['559.3200', '50.3388', '50.3388', '660.0000'])
+  })
+
   it('handles address without pincode', async () => {
     vi.mocked(queryOne).mockReset()
     vi.mocked(queryOne)

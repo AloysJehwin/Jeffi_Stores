@@ -208,7 +208,8 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
             <div className="w-64 text-sm divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden">
               <div className="flex justify-between px-4 py-2.5 bg-gray-50">
                 <span className="text-gray-500">{text.t('page.subtotal')}</span>
-                <span className="text-gray-700 font-medium">{money(subtotal)}</span>
+                {/* Saved after the discounts; with their row below it is the sum before them. */}
+                <span className="text-gray-700 font-medium">{money(subtotal + totalDiscount)}</span>
               </div>
               {totalDiscount > 0 && (
                 <div className="flex justify-between px-4 py-2 text-green-600">

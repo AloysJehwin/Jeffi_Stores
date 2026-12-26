@@ -107,4 +107,9 @@ describe('numberToWords', () => {
   it('omits paise when none', () => {
     expect(numberToWords(1000)).toBe('One Thousand')
   })
+  it('rounds to the paisa before it splits rupees and paise', () => {
+    expect(numberToWords(659.9976)).toBe('Six Hundred and Sixty')
+    expect(numberToWords(1000.004)).toBe('One Thousand')
+    expect(numberToWords(0.48)).toBe('Zero and Forty Eight paise')
+  })
 })

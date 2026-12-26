@@ -3,7 +3,7 @@ import { requireAdminScope } from '../../auth'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
 import { taxPaperRows } from '@jeffi/gst'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
-import { roundStoreLine } from '../../lib/doc-region'
+import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { lockNewDraft } from '../../lib/draft-locks'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts'
 import { chargesGst, getStoreRegion, quoteNumberPrefix } from '../../lib/store-region'
@@ -239,7 +239,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
   })
 
-  const total = subtotal + cgst + sgst
+  // As on a typed quotation: the net and its unrounded tax, rounded once.
+  const total = roundStoreMoney(subtotal + cgst + sgst, region.currency)
 
   const qt = await queryOne<any>(
     `INSERT INTO quotations (

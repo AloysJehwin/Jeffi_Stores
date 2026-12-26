@@ -88,9 +88,10 @@ function toWords(n: number): string {
     return convert(Math.floor(num / 10000000)) + 'Crore ' + convert(num % 10000000)
   }
 
-  const rupees = Math.floor(n)
-  const paise = Math.round((n - rupees) * 100)
-  let result = convert(rupees).trim() + ' Rupees'
+  const hundredths = Math.round(n * 100)
+  const rupees = Math.floor(hundredths / 100)
+  const paise = hundredths % 100
+  let result = (convert(rupees).trim() || 'Zero') + ' Rupees'
   if (paise > 0) result += ' and ' + convert(paise).trim() + ' Paise'
   return result + ' Only'
 }
@@ -213,7 +214,7 @@ export async function generateReceiptPDF(
     FS_SM +
     6 +
     notesH +
-    8 +
+    20 +
     footerH +
     MARGIN * 2
 
@@ -261,7 +262,8 @@ export async function generateReceiptPDF(
           .lineWidth(0.5)
           .stroke('#000')
       }
-      y += gap
+      // A point more below: the next line's letters reach up to its top.
+      y += gap + 1.5
     }
 
     doc.font('Helvetica')

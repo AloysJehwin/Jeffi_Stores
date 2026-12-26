@@ -527,7 +527,7 @@ export async function generateQuotationPDF(
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
-      const disc = item.discount_pct > 0 ? `${Number(item.discount_pct).toFixed(0)} %` : ''
+      const disc = item.discount_pct > 0 ? `${Number(Number(item.discount_pct).toFixed(2))} %` : ''
       const descCol = cols[1]
       const descH = Math.max(
         rowH,
