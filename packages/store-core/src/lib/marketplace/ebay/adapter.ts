@@ -36,10 +36,11 @@ export interface EbayAdapterOptions {
   sleep?: (ms: number) => Promise<void>
 }
 
-export type EbayAdapter = Omit<MarketplaceAdapter, 'channel' | 'normalize'> & {
+export type EbayAdapter = Omit<MarketplaceAdapter, 'channel' | 'normalize' | 'afterOrder'> & {
   readonly channel: 'ebay'
   readonly client: EbayClient
   normalize(event: PushEvent): EbayNormalizedOrder | null
+  afterOrder(orderId: string, order: Pick<EbayNormalizedOrder, 'ebay'>): Promise<void>
   /** The signature of a notice, checked against eBay's public key (kept an hour). */
   verifyNotice(rawBody: string, signatureHeader: string | null): Promise<boolean>
   /** Cancellations and returns on a site (the store's first site when none is named). */
@@ -242,6 +243,17 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
 
     async document(_kind: DocumentKind): Promise<MarketplaceDocument> {
       throw new EbayError('eBay makes no label or invoice for this store: print them here with your own courier.', 0)
+    },
+
+    async handleEvent(event) {
+      if (event.type !== 'account_deletion') return false
+      const ref = (event.payload as Obj)?.buyerRef
+      if (typeof ref === 'string' && ref) await (await import('./store')).forgetBuyer(ref)
+      return true
+    },
+
+    async afterOrder(orderId, order) {
+      if (order?.ebay) await (await import('./store')).recordOrderExtras(orderId, order)
     },
 
     async verifyNotice(rawBody, signatureHeader) {
