@@ -62,3 +62,14 @@ describe('links of the ready-made themes', () => {
     expect(unknown).toEqual([])
   })
 })
+
+describe('the sort menu of the ready-made themes', () => {
+  it('stands without a "Sort by" of the theme beside it, as it names itself ("Sort by:")', () => {
+    const doubled = Object.entries(STORE_TEMPLATES).flatMap(([style, file]) =>
+      Object.entries((file as { pages: Record<string, { sections?: { source?: string }[] }> }).pages).flatMap(([page, p]) =>
+        (p.sections ?? []).filter(sec => /Sort by<\/span>\s*<SortMenu/.test(sec.source ?? '')).map(() => `${style} ${page}`)
+      )
+    )
+    expect(doubled).toEqual([])
+  })
+})
