@@ -118,7 +118,7 @@ export function useUnitWords() {
   const packPrice = (u: ProductUnitRow | undefined, perOne: unknown, from = false): string | null => {
     if (!u || Number(u.factor) === 1 || !(Number(perOne) > 0)) return null
     const { unit } = price(u, Number(perOne))
-    return from ? t('unitWords.fromPrice', { price: unit }) : unit
+    return from ? t('products.abroad.fromPrice', { price: unit }) : unit
   }
 
   /** Least, most and steps; nothing where there is no limit. */

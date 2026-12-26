@@ -27,7 +27,7 @@ export default function SellingUnits({ units, price, from = false, stock, compac
   if (!units.length) return <p className="text-xs text-foreground-muted">{t('units.noneConfigured')}</p>
 
   const perOne = Number(price) > 0 ? Number(price) : null
-  const cost = (text: string) => (from ? t('unitWords.fromPrice', { price: text }) : text)
+  const cost = (text: string) => (from ? t('products.abroad.fromPrice', { price: text }) : text)
   const lines = units.map((u, i) => ({
     key: u.id ?? u.unit,
     first: i === 0,

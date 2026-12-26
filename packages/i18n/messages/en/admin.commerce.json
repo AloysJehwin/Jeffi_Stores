@@ -1099,7 +1099,7 @@
       "printLabel": "Print label",
       "deleteProduct": "Delete product",
       "openProduct": "Open {name}",
-        "differentUnits": "The variants sell in different units",
+      "differentUnits": "The variants sell in different units",
       "actions": "Actions",
       "inv": "Inv",
       "listed": "Listed"
@@ -8066,7 +8066,6 @@
       "other": "{quantity} × {unit}"
     },
     "price": "{price} per {unit}",
-    "fromPrice": "From {price}",
     "atLeast": "At least {amount}",
     "atMost": "At most {amount}",
     "steps": "In steps of {amount}",
