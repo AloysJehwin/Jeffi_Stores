@@ -136,7 +136,8 @@ describe('ReturnReview', () => {
 
   it('says that the delivery costs are in the refund after a withdrawal from the whole order', () => {
     region = GERMANY
-    const lamp = { ...valued, items: [{ id: 'i1', product_name: 'Lamp', quantity: 1, unit_price: 908.3, refund_amount: 908.3 }] }
+    // Asked on the order page as a withdrawal: the card names the reason.
+    const lamp = { ...valued, reason: 'withdrawal', items: [{ id: 'i1', product_name: 'Lamp', quantity: 1, unit_price: 908.3, refund_amount: 908.3 }] }
     render(
       <ReturnReview
         orderId="o1"
@@ -147,6 +148,7 @@ describe('ReturnReview', () => {
       />
     )
     expect(screen.getByText('€913.20 refund')).toBeInTheDocument()
+    expect(screen.getByText('Withdrawal, no reason given')).toBeInTheDocument()
     expect(screen.getByText('The customer withdrew from the whole order, so everything they paid goes back, the €4.90 delivery costs included.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Close the return' }).previousElementSibling!.textContent).toBe(
       'Close the return, then refund €913.20 to the customer directly, the way they paid, and record it on this order.'

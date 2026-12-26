@@ -17,7 +17,18 @@ vi.mock('@/contexts/CartContext', () => ({ useCart: () => ({ refreshCart: vi.fn(
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }))
 vi.mock('@/lib/tenancy/forms-host', () => ({ documentUrlForLocation: () => 'https://docs.test/doc' }))
 vi.mock('@/components/visitor/AccountMobileHeader', () => ({ default: () => null }))
-vi.mock('@/components/visitor/CustomSelect', () => ({ default: () => null }))
+vi.mock('@/components/visitor/CustomSelect', () => ({
+  default: ({ id, value, options, placeholder, onChange }: any) => (
+    <select id={id} value={value} onChange={e => onChange(e.target.value)}>
+      <option value="">{placeholder}</option>
+      {options.map((o: any) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}))
 vi.mock('@/components/DelhiveryTracking', () => ({ default: () => null }))
 vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null }))
 vi.mock('@/components/shared/OrderAddressChange', () => ({ default: () => null }))
@@ -46,13 +57,16 @@ const order = (shippingAddress: Record<string, any>) => ({
     products: { slug: 'halo-speaker', product_images: [{ thumbnail_url: '/t.png', image_url: '/i.png', is_primary: true }] },
   }],
 })
-const load = (o: any, ret: Record<string, unknown> = {}) =>
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: any) => {
+const load = (o: any, ret: Record<string, unknown> = {}) => {
+  const fetchMock = vi.fn(async (url: string, init?: any) => {
     if (url === '/api/orders/o1') return { ok: true, json: async () => ({ order: o }) }
     if (url.startsWith('/api/reviews')) return { ok: true, json: async () => ({ reviews: [] }) }
     if (url === '/api/orders/o1/return' && !init?.method) return { ok: true, json: async () => ({ returnRequest: null, monthlyLimitReached: false, ...ret }) }
     return { ok: true, json: async () => ({}) }
-  }))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
 const mount = () => render(<OrderDetailClient params={{ id: 'o1' } as any} />)
 
 describe('OrderDetailClient shipping address by country', () => {
@@ -115,6 +129,64 @@ describe('OrderDetailClient shipping address by country', () => {
     mount()
     expect((await screen.findAllByText(/ORD-1001/)).length).toBeGreaterThan(0)
     expect(screen.queryByText('pay card')).not.toBeInTheDocument()
+  })
+
+  const GERMANY_ADDRESS = { address_line1: 'Invalidenstr. 1', city: 'Berlin', postal_code: '10115', country_code: 'DE' }
+  const reason = () => screen.getByRole('combobox') as HTMLSelectElement
+  const reasons = () => Array.from(reason().options).map(o => o.textContent)
+
+  it('in the 14 days money back is a withdrawal: no reason or photo needed, everything paid for every line, a link to the withdrawal page', async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const sent = { ...order(GERMANY_ADDRESS), status: 'delivered', deliveredAt: new Date().toISOString(), totalAmount: 905.4, shippingAmount: 4.9 }
+    sent.items[0].unitPrice = 450.25
+    const fetchMock = load(sent, { returnableLines: { i1: 900.5 }, returnCharge: 0, wholeRefund: null, withdrawalUntil: '2099-01-01T00:00:00.000Z', withdrawalRefund: 905.4 })
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
+    expect(reason().value).toBe('withdrawal')
+    expect(reasons()[1]).toBe('Withdrawal, no reason given')
+    expect(screen.getByRole('link', { name: 'withdrawal form' })).toHaveAttribute('href', expect.stringMatching(/\/withdrawal$/))
+    // Photos and the description are both optional.
+    expect(screen.getAllByText('(optional)')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.getByText('Refund: €905.40')).toBeInTheDocument()
+    expect(screen.getByText(/delivery included/)).toBeInTheDocument()
+    // Another reason is a claim: a photo again, and the button says so.
+    fireEvent.change(reason(), { target: { value: 'defective' } })
+    expect(screen.getByText('Refund: €900.50')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a photo of the item to send' })).toBeDisabled()
+    fireEvent.change(reason(), { target: { value: 'withdrawal' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Request' }))
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/orders/o1/return', expect.objectContaining({ method: 'POST' })))
+    const post = fetchMock.mock.calls.find(([url, init]) => url === '/api/orders/o1/return' && init?.method === 'POST')!
+    expect(JSON.parse(post[1].body)).toMatchObject({ type: 'refund', reason: 'withdrawal', image_urls: [], items: [{ order_item_id: 'i1', quantity: 2 }] })
+  })
+
+  it('an exchange is no withdrawal, and an Indian store offers none: a photo is needed and the grey button says so', async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const sent = { ...order(GERMANY_ADDRESS), status: 'delivered', deliveredAt: new Date().toISOString() }
+    sent.items[0].replacementAllowed = true
+    sent.items[0].replacementWindowDays = 7
+    load(sent, { returnableLines: { i1: 2000 }, returnCharge: 0, withdrawalUntil: '2099-01-01T00:00:00.000Z', withdrawalRefund: 2000 })
+    const { unmount } = mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Request Return / Replacement' }))
+    expect(reason().value).toBe('withdrawal')
+    fireEvent.click(screen.getByRole('radio', { name: 'replacement' }))
+    expect(reason().value).toBe('')
+    expect(reasons()).not.toContain('Withdrawal, no reason given')
+    expect(screen.queryByRole('link', { name: 'withdrawal form' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a photo of the item to send' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('radio', { name: 'refund' }))
+    expect(reason().value).toBe('withdrawal')
+    unmount()
+
+    store.region = INDIA_REGION
+    load({ ...sent, items: [{ ...sent.items[0], replacementAllowed: false }] }, { returnableLines: { i1: 2000 }, returnCharge: 0, withdrawalUntil: null, withdrawalRefund: null })
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
+    expect(reason().value).toBe('')
+    expect(reasons()).not.toContain('Withdrawal, no reason given')
+    expect(screen.queryByRole('link', { name: 'withdrawal form' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a photo of the item to send' })).toBeDisabled()
   })
 
   it('after a withdrawal the form gives back everything paid once every line goes back, and the return names what really went back', async () => {

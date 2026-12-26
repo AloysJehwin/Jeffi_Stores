@@ -24,6 +24,7 @@ export const RETURN_REASON_OPTIONS = opts([
   ['not_as_described', 'Not as described'],
   ['damaged', 'Damaged in transit'],
   ['other', 'Other'],
+  ['withdrawal', 'Withdrawal, no reason given'],
 ])
 
 const requestFields = (amountLabel: string) =>

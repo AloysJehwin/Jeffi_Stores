@@ -79,11 +79,13 @@ const REASON_KEYS: Record<string, string> = {
   not_as_described: 'notAsDescribed',
   damaged: 'damaged',
   other: 'other',
+  withdrawal: 'withdrawal',
   Defective: 'defective',
   'Wrong item': 'wrongItem',
   'Not as described': 'notAsDescribed',
   'Damaged in transit': 'damaged',
   Other: 'other',
+  'Withdrawal, no reason given': 'withdrawal',
 }
 const OPEN_STATUS_KEYS: Record<string, string> = { pending_approval: 'pendingApproval', approved: 'approved', received: 'received' }
 const CONDITION_COLORS: Record<string, string> = {

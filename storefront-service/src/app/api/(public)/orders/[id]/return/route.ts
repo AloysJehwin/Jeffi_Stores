@@ -2,15 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { returnChargeFor } from '@/lib/orders/return-charge'
-import { createReturnRequest, monthlyLimitApplies } from '@/lib/orders/returns'
+import { createReturnRequest, monthlyLimitApplies, WITHDRAWAL_REASON, withdrawalUntil } from '@/lib/orders/returns'
 import { presignStoredUrl } from '@/lib/shared/s3'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { orderErrorText } from '../../_lib/order-error-text'
 import { returnableLineSums } from '../../_lib/return-lines'
 import { isPaid } from '@/lib/orders/unpaid'
 import { refundedFor, wholeWithdrawal } from '@/lib/payments/refund'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { isEuropeanStore } from '@/lib/legals/europe'
+import { recordReturnWithdrawal } from '@/lib/orders/withdrawal'
 
 const europe = async () => isEuropeanStore((await getStoreRegion()).country)
 
@@ -91,6 +92,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const refundTotal = back > 0 ? back : (whole?.amount ?? null)
     // The form's refund when every line goes back after a withdrawal on record: everything paid, the delivery included.
     const wholeRefund = returnableLines && order ? ((await wholeWithdrawal(order, null).catch(() => null))?.amount ?? null) : null
+    // A store in Europe's 14 days: the form offers a withdrawal (no reason, no photo); every line back is everything paid.
+    const withdrawalOpen = returnableLines && order ? await withdrawalUntil(order.id).catch(() => null) : null
+    const withdrawalRefund = withdrawalOpen && order ? ((await wholeWithdrawal(order, null, true).catch(() => null))?.amount ?? null) : null
 
     return NextResponse.json({
       returnRequest: returnRequest || null,
@@ -103,6 +107,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       returnCharge: returnableLines ? returnStandardCharge : null,
       refundTotal,
       wholeRefund,
+      withdrawalUntil: withdrawalOpen,
+      withdrawalRefund,
     })
   } catch (err) {
     return NextResponse.json({ error: t('errors.orders.failed') }, { status: 500 })
@@ -118,6 +124,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const r = await createReturnRequest(authUser.userId, id, await request.json())
     if (!r.ok) return NextResponse.json({ error: await orderErrorText(r.error) }, { status: r.status })
+    // Asked as a withdrawal: recorded and confirmed as the withdrawal page does; the request stands either way.
+    if (r.returnRequest?.reason === WITHDRAWAL_REASON)
+      await recordReturnWithdrawal(String(r.returnRequest.id), await getLocale(), await getStoreRegion()).catch(err => console.error('[return] withdrawal', err))
     return NextResponse.json({ returnRequest: r.returnRequest }, { status: 201 })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || t('errors.orders.returnCreateFailed') }, { status: 500 })

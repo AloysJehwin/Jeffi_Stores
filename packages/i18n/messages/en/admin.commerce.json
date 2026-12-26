@@ -3918,7 +3918,8 @@
         "wrongItem": "Wrong item sent",
         "notAsDescribed": "Not as described",
         "damaged": "Damaged in transit",
-        "other": "Other"
+        "other": "Other",
+        "withdrawal": "Withdrawal, no reason given"
       },
       "types": {
         "refund": "refund",
@@ -7160,7 +7161,8 @@
       "wrongItem": "Wrong item",
       "notAsDescribed": "Not as described",
       "damaged": "Damaged in transit",
-      "other": "Other"
+      "other": "Other",
+      "withdrawal": "Withdrawal, no reason given"
     },
     "conditionChart": {
       "good": "Good (restockable)",

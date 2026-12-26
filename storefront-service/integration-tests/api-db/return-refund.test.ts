@@ -6,11 +6,13 @@
 // came in another way than through Razorpay goes back by hand, an order already refunded just closes. In a store in Europe
 // a withdrawal from the whole order gives back everything paid, the first delivery included (§ 357 BGB), the same sum on
 // the order page, in the route, in the refund still owed and on the shopper's page; outside Europe nothing changes.
+// There, in the 14 days, money back asked on the order page as a withdrawal needs no reason or photo and is kept and
+// confirmed as the withdrawal page does, once.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeAdminSession, makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
-const store = vi.hoisted(() => ({ charge: 0, razorpay: false }))
+const store = vi.hoisted(() => ({ charge: 0, razorpay: false, confirmations: [] as Array<{ to: string; items: string | null; order: string }> }))
 vi.mock('@/lib/catalog/site-controls', async orig => {
   const real = await orig<typeof import('@/lib/catalog/site-controls')>()
   return {
@@ -21,6 +23,12 @@ vi.mock('@/lib/catalog/site-controls', async orig => {
 })
 vi.mock('@/lib/email', async orig => ({ ...(await orig<any>()), sendReturnStatusEmail: async () => {}, sendPaymentStatusUpdate: async () => {} }))
 vi.mock('@/lib/google-ads/conversions/queue', () => ({ queueAdsConversion: async () => {} }))
+vi.mock('@/lib/email/withdrawal', async orig => ({
+  ...(await orig<any>()),
+  sendWithdrawalConfirmation: async (m: { to: string; items: string | null; order: string }) => {
+    store.confirmations.push(m)
+  },
+}))
 
 describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page says it (real DB)', () => {
   let db: typeof import('@/lib/shared/db')
@@ -122,6 +130,16 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     expect(res.status).toBe(200)
     return res.json()
   }
+  /** The shopper asks for a return on the order page: `back` as [line, quantity], every line in full when left out. */
+  const askReturn = async (orderId: string, body: { type: string; reason: string; back?: [number, number][] }) => {
+    const lines = await db.queryMany<{ id: string; quantity: string }>(`SELECT id, quantity FROM order_items WHERE order_id = $1 ORDER BY unit_price`, [orderId])
+    const items = body.back ? body.back.map(([line, quantity]) => ({ order_item_id: lines[line].id, quantity })) : lines.map(l => ({ order_item_id: l.id, quantity: Number(l.quantity) }))
+    const req = await apiRequest('POST', `http://localhost/api/orders/${orderId}/return`, { sid: shopperSid, body: { type: body.type, reason: body.reason, image_urls: [], items } })
+    const res = await shop.POST(req, { params: Promise.resolve({ id: orderId }) })
+    return { status: res.status, body: await res.json() }
+  }
+  const withdrawals = (orderId: string) =>
+    db.queryMany<any>(`SELECT full_name, order_reference, items, email, locale, user_id::text AS user_id FROM withdrawal_requests WHERE order_id = $1`, [orderId])
   const GERMANY = { store_country: 'DE', store_currency: 'EUR', store_time_zone: 'Europe/Berlin' }
   /** Runs `fn` in a store in Germany; the store's own settings come back after. */
   const inGermany = async (fn: () => Promise<void>) => {
@@ -164,6 +182,7 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
   beforeEach(() => {
     store.charge = 0
     store.razorpay = false
+    store.confirmations = []
   })
   afterAll(async () => {
     const remove = (table: string, column: string, ids: string[]) =>
@@ -287,6 +306,66 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
       const not = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 4.9, status: 'delivered' })
       expect((await shopReturn(not.orderId)).wholeRefund).toBe(null)
     })
+  })
+
+  it('in the 14 days a refund asked as a withdrawal needs no photo, is kept and confirmed once, and every line back gives everything paid', async () => {
+    await inGermany(async () => {
+      const r = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 4.9, status: 'delivered' })
+      const form = await shopReturn(r.orderId)
+      // Delivered two days ago: twelve days left, and the form's sum for every line is everything paid.
+      expect((new Date(form.withdrawalUntil).getTime() - Date.now()) / 86_400_000).toBeCloseTo(12, 1)
+      expect([form.withdrawalRefund, form.wholeRefund]).toEqual([913.2, null])
+      const asked = await askReturn(r.orderId, { type: 'refund', reason: 'withdrawal' })
+      expect(asked.status).toBe(201)
+      const { order_number } = (await db.queryOne<any>(`SELECT order_number FROM orders WHERE id = $1`, [r.orderId]))!
+      expect(await withdrawals(r.orderId)).toEqual([
+        { full_name: 'API Customer', order_reference: order_number, items: null, email: 'apitest-customer@jeffi.test', locale: 'en', user_id: FIXTURES.customerId },
+      ])
+      expect(store.confirmations).toEqual([expect.objectContaining({ to: 'apitest-customer@jeffi.test', order: order_number, items: null })])
+      // Staff and shopper: everything paid goes back, the delivery included.
+      const order = await orderRow(r.orderId)
+      expect(await refunds.wholeWithdrawal(order, await requestRow(r.orderId))).toEqual({ amount: 913.2, delivery: 4.9 })
+      expect((await shopReturn(r.orderId)).refundBreakdown).toEqual({ grossRefund: 913.2, charge: 0, netRefund: 913.2 })
+    })
+  })
+
+  it('a withdrawal already declared on the page is not kept or confirmed twice; a part names its lines and leaves the delivery out', async () => {
+    await inGermany(async () => {
+      const declared = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 4.9, status: 'delivered', withdrew: true })
+      expect((await askReturn(declared.orderId, { type: 'refund', reason: 'withdrawal' })).status).toBe(201)
+      expect(await withdrawals(declared.orderId)).toHaveLength(1)
+      expect(store.confirmations).toEqual([])
+      const part = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 4.9, status: 'delivered' })
+      expect((await askReturn(part.orderId, { type: 'refund', reason: 'withdrawal', back: [[1, 1]] })).status).toBe(201)
+      expect((await withdrawals(part.orderId)).map(w => w.items)).toEqual(['1 × Lamp'])
+      expect(store.confirmations).toEqual([expect.objectContaining({ items: '1 × Lamp' })])
+      expect(await refunds.wholeWithdrawal(await orderRow(part.orderId), await requestRow(part.orderId))).toBe(null)
+      expect((await shopReturn(part.orderId)).refundBreakdown).toEqual({ grossRefund: 458.3, charge: 0, netRefund: 458.3 })
+    })
+  })
+
+  it('a withdrawal is money back in the 14 days, for a consumer: not an exchange, not later, not a business buyer', async () => {
+    await inGermany(async () => {
+      const r = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 4.9, status: 'delivered' })
+      expect((await askReturn(r.orderId, { type: 'replacement', reason: 'withdrawal' })).status).toBe(400)
+      await db.query(`UPDATE orders SET delivered_at = now() - interval '15 days' WHERE id = $1`, [r.orderId])
+      expect([(await shopReturn(r.orderId)).withdrawalUntil, (await shopReturn(r.orderId)).withdrawalRefund]).toEqual([null, null])
+      expect((await askReturn(r.orderId, { type: 'refund', reason: 'withdrawal' })).status).toBe(400)
+      const business = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', status: 'delivered' })
+      await db.query(`UPDATE orders SET user_id = (SELECT id FROM users WHERE email = 'uitest-business@jeffi.test') WHERE id = $1`, [business.orderId])
+      const { withdrawalUntil } = await import('@/lib/orders/returns')
+      expect(await withdrawalUntil(business.orderId)).toBe(null)
+      expect(await withdrawals(r.orderId)).toEqual([])
+      expect(await db.queryOne(`SELECT 1 FROM return_requests WHERE order_id = $1`, [r.orderId])).toBe(null)
+    })
+  })
+
+  it('outside Europe there is no withdrawal reason: refused as before, and the form offers none', async () => {
+    const r = await returned({ payment: 'paid', lines: LAMPS, back: [], paidBy: 'manual', shipping: 49, status: 'delivered' })
+    const form = await shopReturn(r.orderId)
+    expect([form.withdrawalUntil, form.withdrawalRefund]).toEqual([null, null])
+    expect((await askReturn(r.orderId, { type: 'refund', reason: 'withdrawal' })).status).toBe(400)
+    expect(await withdrawals(r.orderId)).toEqual([])
   })
 
   it('outside Europe a withdrawal on record changes nothing: the lines are refunded and the delivery stays out', async () => {

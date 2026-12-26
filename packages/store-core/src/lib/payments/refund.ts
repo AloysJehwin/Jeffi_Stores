@@ -75,7 +75,9 @@ export async function releaseRefund(orderId: string): Promise<void> {
  */
 export async function wholeWithdrawal(
   order: { id?: string | null; original_order_id?: string | null; total_amount: number | string; currency?: string | null },
-  request: { id?: string | null; created_at?: string | Date | null } | null
+  request: { id?: string | null; created_at?: string | Date | null } | null,
+  // The withdrawal comes with this request (the return form's in the 14 days): none on record yet.
+  declared = false
 ): Promise<{ amount: number; delivery: number } | null> {
   if (!order.id || order.original_order_id) return null
   const { getStoreRegion } = await import('@/lib/region/store-region-server')
@@ -88,13 +90,13 @@ export async function wholeWithdrawal(
             o.shipping_amount AS delivery
        FROM orders o
       WHERE o.id = $1
-        AND EXISTS (SELECT 1 FROM withdrawal_requests w WHERE w.order_id = o.id)
+        AND ($4::boolean OR EXISTS (SELECT 1 FROM withdrawal_requests w WHERE w.order_id = o.id))
         AND ($2::uuid IS NULL OR NOT EXISTS (
           SELECT 1 FROM order_items oi
            WHERE oi.order_id = o.id
              AND COALESCE((SELECT SUM(ri.quantity) FROM return_request_items ri JOIN return_requests rr ON rr.id = ri.return_request_id
                             WHERE ri.order_item_id = oi.id AND rr.type = 'refund' AND (rr.id = $2 OR rr.status = 'completed')), 0) < oi.quantity - 0.0001))`,
-    [order.id, request?.id ?? null, request?.created_at ? new Date(request.created_at).toISOString() : null]
+    [order.id, request?.id ?? null, request?.created_at ? new Date(request.created_at).toISOString() : null, declared]
   )
   if (!row) return null
   const total = parseFloat(String(order.total_amount)) || 0

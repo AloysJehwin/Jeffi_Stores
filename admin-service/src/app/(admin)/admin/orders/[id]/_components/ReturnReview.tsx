@@ -70,6 +70,7 @@ const REASON_LABELS: Record<string, string> = {
   not_as_described: 'Not as described',
   damaged: 'Damaged in transit',
   other: 'Other',
+  withdrawal: 'Withdrawal, no reason given',
 }
 
 // Where an unpaid order is marked paid: the unpaid invoices on Finance → Receivables.
@@ -96,6 +97,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
     not_as_described: t('orders.returnReview.reasons.notAsDescribed'),
     damaged: t('orders.returnReview.reasons.damaged'),
     other: t('orders.returnReview.reasons.other'),
+    withdrawal: t('orders.returnReview.reasons.withdrawal'),
   }
   const typeLabels: Record<string, string> = {
     refund: t('orders.returnReview.types.refund'),

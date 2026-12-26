@@ -30,6 +30,7 @@ export const RETURN_REASON_LABELS: Record<string, string> = {
   not_as_described: 'Not as described',
   damaged: 'Damaged in transit',
   other: 'Other',
+  withdrawal: 'Withdrawal, no reason given',
 }
 
 export const CONDITION_LABELS: Record<string, string> = {

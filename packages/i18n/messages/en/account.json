@@ -178,6 +178,7 @@
       "refundTotal": "Refund: {amount}",
       "refundLessCharge": "Refund: {gross} less a return charge of {charge}: {net}",
       "wholeWithdrawal": "You are withdrawing from the whole order, so everything you paid comes back, delivery included.",
+      "withdrawalNote": "Within the 14 days you can withdraw from your purchase without giving a reason or adding a photo. You can also use our <link>withdrawal form</link>.",
       "reason": "Reason",
       "reasonPlaceholder": "Select a reason…",
       "reasons": {
@@ -185,7 +186,8 @@
         "wrongItem": "Wrong item sent",
         "notAsDescribed": "Not as described",
         "damaged": "Damaged in transit",
-        "other": "Other"
+        "other": "Other",
+        "withdrawal": "Withdrawal, no reason given"
       },
       "description": "Description",
       "optional": "(optional)",
@@ -195,6 +197,7 @@
       "add": "Add",
       "uploading": "Uploading photos...",
       "submit": "Submit Request",
+      "photoMissing": "Add a photo of the item to send",
       "cancel": "Cancel",
       "removePhoto": "Remove photo"
     },

@@ -933,6 +933,12 @@ describe('email.ts', () => {
       expect(html).not.toContain('wrong_item')
     })
 
+    it('names a withdrawal asked on the order page in words for the staff', async () => {
+      await sendReturnStatusEmail('admin@example.com', 'Admin', 'ORD-010', 'id-10', 'requested_admin', { returnType: 'refund', reason: 'withdrawal' })
+      const { html } = mockSendAuditedMail.mock.calls[0][0]
+      expect(html).toContain('</strong> Withdrawal, no reason given</p>')
+    })
+
     it('omits Hi greeting for requested_admin event', async () => {
       await sendReturnStatusEmail('admin@example.com', 'Admin', 'ORD-010', 'id-10', 'requested_admin')
       const { html } = mockSendAuditedMail.mock.calls[0][0]
