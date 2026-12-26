@@ -30,7 +30,9 @@ export interface TenantLegalInfo {
   city?: string
   logoUrl?: string
   sealUrl?: string
-  /** Company register number and VAT id: printed on a store in Europe's legal notice when set. */
+  /** Who acts for the company, its register and number there, and its VAT id: printed on a store in Europe's legal notice when set. */
+  representative?: string
+  register?: string
   registrationNumber?: string
   vatId?: string
   /** The return charge kept back from each return's refund, priced in the store's currency; set only when above zero. */
@@ -135,7 +137,7 @@ export function buildTenantPolicies(info: TenantLegalInfo, region?: Pick<StoreRe
   const terms = region?.isIndia === false ? legalTerms(region, info.city, info.phone, info.messages) : null
   const list = terms ? internationalPolicies(policies, terms) : policies
   const source = terms?.europe
-    ? [...list, legalNotice({ registration: info.registrationNumber, vatId: info.vatId, phone: terms.phone })]
+    ? [...list, legalNotice({ representative: info.representative, register: info.register, registration: info.registrationNumber, vatId: info.vatId, phone: terms.phone })]
     : list
   const built = source
     .filter(p => !TENANT_HIDDEN_POLICIES.has(p.slug))

@@ -445,13 +445,16 @@ function complaints(p: Policy, t: LegalTerms): Policy {
   }
 }
 
-/** A store in Europe's legal notice (§ 5 DDG, Art. 5 of Directive 2000/31/EC): who runs it and how to reach it. The
- *  flagship's details are swapped for the store's by applyReplacements; each number only when the store has one, the
- *  phone only for a store in the EU (LegalTerms.phone). */
-export function legalNotice(numbers: { registration?: string; vatId?: string; phone?: string } = {}): Policy {
-  const registration = numbers.registration?.trim()
-  const vatId = numbers.vatId?.trim()
-  const phone = numbers.phone?.trim()
+/** A store in Europe's legal notice (§ 5 DDG, Art. 5 of Directive 2000/31/EC): who runs it, who acts for it, how to
+ *  reach it and where it is registered. The flagship's details are swapped for the store's by applyReplacements; the
+ *  rest only as far as the store has it, the phone only for a store in the EU (LegalTerms.phone). */
+export function legalNotice(facts: { representative?: string; register?: string; registration?: string; vatId?: string; phone?: string } = {}): Policy {
+  const representative = facts.representative?.trim()
+  const register = facts.register?.trim()
+  const registration = facts.registration?.trim()
+  const vatId = facts.vatId?.trim()
+  const phone = facts.phone?.trim()
+  const entry = [...(register ? [`Register: ${register}`] : []), ...(registration ? [`Registration number: ${registration}`] : [])]
   return {
     slug: LEGAL_NOTICE,
     title: 'Legal Notice',
@@ -459,8 +462,9 @@ export function legalNotice(numbers: { registration?: string; vatId?: string; ph
     lastUpdated: UPDATED,
     sections: [
       { heading: 'Operator', body: 'Jeffi Stores, Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092' },
+      ...(representative ? [{ heading: 'Represented by', body: representative }] : []),
       { heading: 'Contact', body: ['Email: support@jeffistores.in', ...(phone ? [`Phone: ${phone}`] : []), 'Support page: jeffistores.in/support'] },
-      ...(registration ? [{ heading: 'Register', body: `Registration number: ${registration}` }] : []),
+      ...(entry.length ? [{ heading: 'Register', body: entry.length > 1 ? entry : entry[0] }] : []),
       ...(vatId ? [{ heading: 'VAT', body: `VAT identification number: ${vatId}` }] : []),
     ],
   }

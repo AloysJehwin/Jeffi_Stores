@@ -5259,14 +5259,18 @@
       "taxId": "Número de identificación fiscal",
       "taxIdHint": "Opcional. Tu número de IVA u otro número de registro fiscal. Una tienda en Europa lo muestra en su aviso legal.",
       "registration": "Número de registro",
-      "registrationHint": "Opcional. El registro y el número con los que está inscrita tu empresa. Se muestra en tu aviso legal.",
+      "registrationHint": "Opcional. El número de tu empresa en ese registro. Se muestra en tu aviso legal.",
       "phoneNeeded": "Una tienda en la UE debe mostrar un número de teléfono en su aviso legal. Añádelo aquí; los compradores solo lo verán en tus páginas legales.",
       "emailNeeded": "Tu aviso legal necesita una dirección de correo electrónico a la que puedan escribir los compradores. Hasta que añadas una, se mostrará una dirección de no respuesta.",
       "orderPending": "Los pedidos pagados esperan a que los confirmes.",
       "orderConfirmed": "Los pedidos se confirman cuando apruebas el pago; luego los pasas a procesamiento, que comprueba y descuenta el stock.",
       "delivery": "Pesos predeterminados para los productos que no tienen uno propio.",
       "warehouse": "Los pedidos se envían desde el almacén predeterminado y las devoluciones vuelven a él.",
-      "bankOnPapers": "Opcional. La cuenta bancaria que se imprime en tus facturas y presupuestos. Lo que ven los clientes al finalizar la compra se configura en Pagos e impuestos."
+      "bankOnPapers": "Opcional. La cuenta bancaria que se imprime en tus facturas y presupuestos. Lo que ven los clientes al finalizar la compra se configura en Pagos e impuestos.",
+      "representative": "Representante",
+      "representativeHint": "Opcional. Quién puede firmar en nombre de tu empresa, como sus administradores. Tu aviso legal muestra sus nombres.",
+      "register": "Registro",
+      "registerHint": "Opcional. El juzgado o la oficina que lleva tu inscripción, como Amtsgericht München. Se muestra en tu aviso legal."
     }
   },
   "homepage": {

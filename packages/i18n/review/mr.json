@@ -43540,5 +43540,9 @@
   "admin.commerce.gst.refunds.full": "claude (session translation)",
   "admin.commerce.gst.refunds.notInTotals": "claude (session translation)",
   "admin.commerce.invoices.detail.registeredNote": "claude (session translation)",
-  "storefront.listing.viewAs": "claude (session translation)"
+  "storefront.listing.viewAs": "claude (session translation)",
+  "admin.core.siteControls.abroad.representative": "claude (session translation)",
+  "admin.core.siteControls.abroad.representativeHint": "claude (session translation)",
+  "admin.core.siteControls.abroad.register": "claude (session translation)",
+  "admin.core.siteControls.abroad.registerHint": "claude (session translation)"
 }

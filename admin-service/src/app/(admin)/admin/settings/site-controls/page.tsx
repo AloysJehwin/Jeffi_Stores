@@ -311,12 +311,26 @@ export default async function SiteControlsPage({
                         />
                       )}
                       {europe && (
-                        <TextControl
-                          settingKey="business_reg_number"
-                          label={t('siteControls.abroad.registration')}
-                          hint={t('siteControls.abroad.registrationHint')}
-                          initial={inv.business_reg_number || ''}
-                        />
+                        <>
+                          <TextControl
+                            settingKey="business_representative"
+                            label={t('siteControls.abroad.representative')}
+                            hint={t('siteControls.abroad.representativeHint')}
+                            initial={inv.business_representative || ''}
+                          />
+                          <TextControl
+                            settingKey="business_register"
+                            label={t('siteControls.abroad.register')}
+                            hint={t('siteControls.abroad.registerHint')}
+                            initial={inv.business_register || ''}
+                          />
+                          <TextControl
+                            settingKey="business_reg_number"
+                            label={t('siteControls.abroad.registration')}
+                            hint={t('siteControls.abroad.registrationHint')}
+                            initial={inv.business_reg_number || ''}
+                          />
+                        </>
                       )}
                       <FullSpan>
                         <TextAreaControl

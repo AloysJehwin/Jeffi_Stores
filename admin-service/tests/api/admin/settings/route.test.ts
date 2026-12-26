@@ -283,11 +283,12 @@ describe('PATCH /api/admin/settings', () => {
       expect(await refusal()).toContain('+91 98765 43210')
     })
 
-    it('saves the tax ID and register entry a European legal notice prints', async () => {
+    it('saves what a European legal notice prints', async () => {
       region.current = GERMANY
-      const res = await PATCH(makeRequest({ updates: [{ key: 'business_vat_id', value: 'DE123456789' }, { key: 'business_reg_number', value: 'HRB 12345' }] }))
+      const typed = [['business_vat_id', 'DE123456789'], ['business_representative', 'Lena Beispiel'], ['business_register', 'Amtsgericht München'], ['business_reg_number', 'HRB 12345']]
+      const res = await PATCH(makeRequest({ updates: typed.map(([key, value]) => ({ key, value })) }))
       expect(res.status).toBe(200)
-      expect(mockQuery.mock.calls.map(c => c[1])).toEqual([['business_vat_id', 'DE123456789'], ['business_reg_number', 'HRB 12345']])
+      expect(mockQuery.mock.calls.map(c => c[1])).toEqual(typed)
     })
 
     it('keeps an IBAN and a BIC in capitals, and an Indian account as it was typed', async () => {

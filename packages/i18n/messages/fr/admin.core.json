@@ -5259,14 +5259,18 @@
       "taxId": "Numéro d'identification fiscale",
       "taxIdHint": "Facultatif. Votre numéro de TVA ou un autre numéro d'identification fiscale. Une boutique située en Europe l'affiche dans ses mentions légales.",
       "registration": "Numéro d’enregistrement",
-      "registrationHint": "Facultatif. Le registre et le numéro sous lesquels votre entreprise est immatriculée. Vos mentions légales l'affichent.",
+      "registrationHint": "Facultatif. Le numéro de votre entreprise dans ce registre. Vos mentions légales l'affichent.",
       "phoneNeeded": "Une boutique située dans l'UE doit afficher un numéro de téléphone dans ses mentions légales. Ajoutez-en un ici ; les clients ne le voient que sur vos pages légales.",
       "emailNeeded": "Vos mentions légales doivent indiquer une adresse e-mail à laquelle les clients peuvent écrire. Tant que vous n'en avez pas ajouté, une adresse no-reply est affichée.",
       "orderPending": "Les commandes payées attendent votre confirmation.",
       "orderConfirmed": "Les commandes sont confirmées dès que vous approuvez le paiement ; vous les passez ensuite en traitement, ce qui vérifie et déduit le stock.",
       "delivery": "Poids par défaut pour les produits qui n'en ont pas.",
       "warehouse": "Les commandes sont expédiées depuis l'entrepôt par défaut, et les retours y sont renvoyés.",
-      "bankOnPapers": "Facultatif. Le compte bancaire imprimé sur vos factures et vos devis. Ce que voient les clients au moment de payer se règle dans Paiements et taxes."
+      "bankOnPapers": "Facultatif. Le compte bancaire imprimé sur vos factures et vos devis. Ce que voient les clients au moment de payer se règle dans Paiements et taxes.",
+      "representative": "Représentée par",
+      "representativeHint": "Facultatif. Les personnes habilitées à signer pour votre entreprise, comme ses gérants. Vos mentions légales les nomment.",
+      "register": "Registre",
+      "registerHint": "Facultatif. Le tribunal ou l'organisme qui tient votre immatriculation, comme Amtsgericht München. Vos mentions légales l'affichent."
     }
   },
   "homepage": {
