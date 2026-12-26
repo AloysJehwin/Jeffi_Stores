@@ -1598,7 +1598,6 @@
     },
     "quiet": {
       "grossMargin": "ग्रॉस मार्जिन",
-      "ofRevenue": "महसुलाच्या {percent}",
       "noRevenue": "अजून पेमेंट मिळालेला महसूल नाही",
       "paidOrders": "पेमेंट झालेल्या ऑर्डर",
       "prev": "मागील: {value}",

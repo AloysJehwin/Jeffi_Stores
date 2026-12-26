@@ -1608,7 +1608,6 @@
     },
     "quiet": {
       "grossMargin": "Marge brute",
-      "ofRevenue": "{percent} du chiffre d’affaires",
       "noRevenue": "Aucun chiffre d’affaires encaissé pour le moment",
       "paidOrders": "Commandes payées",
       "prev": "Préc. : {value}",

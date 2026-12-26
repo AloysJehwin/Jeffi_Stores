@@ -1598,7 +1598,6 @@
     },
     "quiet": {
       "grossMargin": "ഗ്രോസ് മാർജിൻ",
-      "ofRevenue": "വരുമാനത്തിന്റെ {percent}",
       "noRevenue": "ഇതുവരെ അടച്ച വരുമാനമില്ല",
       "paidOrders": "പണമടച്ച ഓർഡറുകൾ",
       "prev": "മുമ്പ്: {value}",

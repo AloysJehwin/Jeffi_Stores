@@ -1598,7 +1598,6 @@
     },
     "quiet": {
       "grossMargin": "গ্রস মার্জিন",
-      "ofRevenue": "আয়ের {percent}",
       "noRevenue": "এখনও কোনও পরিশোধিত আয় নেই",
       "paidOrders": "পরিশোধিত অর্ডার",
       "prev": "আগে: {value}",

@@ -5,6 +5,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne } from '@/lib/shared/db'
 import BrandForm from '@/components/admin/BrandForm'
+import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import MobileEditBlock from '@/components/admin/MobileEditBlock'
 import { Badge, FormPage, PageHeader } from '@/components/admin/kit'
 import { getAdminSession } from '@/lib/auth/admin-auth'
@@ -39,8 +40,8 @@ export default async function EditBrandPage({
 
   const host = await getHost()
 
-  // Editing ALWAYS goes through a draft (?draft=<id>). Without one, open the admin's own draft;
-  // otherwise the detail page lists the open drafts and starts a new one.
+  // Editing ALWAYS goes through a draft (?draft=<id>). Without one, open the admin's own draft; otherwise ask whether
+  // to start one, as the lists do. Who may not write sees the brand's page.
   let draftRow = draft ? await getDraftRow(brandDrafts, draft) : null
   if (draftRow && draftRow.brand_id !== id) draftRow = null
   const isDraft = !!draftRow
@@ -49,8 +50,10 @@ export default async function EditBrandPage({
   const session = await getAdminSession()
   if (!isDraft && !isCreateDraft) {
     const mine = session ? (await draftsOf(brandDrafts, id)).find(d => d.authorId === session.adminId) : null
-    const qs = new URLSearchParams({ ...(back ? { back } : {}), ...(mine ? { draft: mine.id } : {}) }).toString()
-    redirect(ap(mine ? `/admin/brands/${id}/edit?${qs}` : `/admin/brands/${id}/view${back ? `?back=${encodeURIComponent(back)}` : ''}`, host))
+    if (mine) redirect(ap(`/admin/brands/${id}/edit?${new URLSearchParams({ ...(back ? { back } : {}), draft: mine.id })}`, host))
+    if (!session || !hasScope(session.role, session.scopes, 'brands:write'))
+      redirect(ap(`/admin/brands/${id}/view${back ? `?back=${encodeURIComponent(back)}` : ''}`, host))
+    return <DraftConfirmModal entity="brands" productId={id} productName={brand.name} productSku={null} existingDraftId={null} backUrl={back} />
   }
 
   const brandForForm = draftRow?.fields ? { ...brand, ...draftRow.fields } : brand

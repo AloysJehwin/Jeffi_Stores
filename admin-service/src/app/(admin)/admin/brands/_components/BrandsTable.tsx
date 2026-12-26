@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import HoverCard from '@/components/ui/HoverCard'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -96,6 +97,7 @@ export default function BrandsTable({
   const router = useRouter()
   const { showToast } = useToast()
   const [open, setOpen] = useState<Brand | null>(null)
+  const [editing, setEditing] = useState<Brand | null>(null)
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const viewHref = (b: Brand) => ap(`/admin/brands/${b.id}?back=${encodeURIComponent(backUrl)}`)
@@ -208,7 +210,7 @@ export default function BrandsTable({
             key: 'edit',
             kind: 'edit',
             label: t('brands.actions.edit'),
-            href: ap(`/admin/brands/${b.id}/edit?back=${encodeURIComponent(backUrl)}`),
+            onSelect: () => setEditing(b),
             scope: 'brands:write',
           },
           {
@@ -226,6 +228,18 @@ export default function BrandsTable({
           },
         ]}
       />
+
+      {editing && (
+        <DraftConfirmModal
+          entity="brands"
+          productId={editing.id}
+          productName={editing.name}
+          productSku={null}
+          existingDraftId={null}
+          backUrl={backUrl}
+          onClose={() => setEditing(null)}
+        />
+      )}
 
       <Dialog
         open={!!open}

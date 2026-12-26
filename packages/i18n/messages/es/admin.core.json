@@ -1608,7 +1608,6 @@
     },
     "quiet": {
       "grossMargin": "Margen bruto",
-      "ofRevenue": "{percent} de los ingresos",
       "noRevenue": "Aún no hay ingresos pagados",
       "paidOrders": "Pedidos pagados",
       "prev": "Anterior: {value}",

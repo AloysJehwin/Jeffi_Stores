@@ -1598,7 +1598,6 @@
     },
     "quiet": {
       "grossMargin": "ગ્રોસ માર્જિન",
-      "ofRevenue": "આવકના {percent}",
       "noRevenue": "હજી કોઈ ચૂકવાયેલી આવક નથી",
       "paidOrders": "ચૂકવાયેલા ઑર્ડર",
       "prev": "પાછલું: {value}",

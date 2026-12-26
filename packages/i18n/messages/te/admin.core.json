@@ -1598,7 +1598,6 @@
     },
     "quiet": {
       "grossMargin": "స్థూల మార్జిన్",
-      "ofRevenue": "ఆదాయంలో {percent}",
       "noRevenue": "ఇంకా చెల్లింపు ఆదాయం లేదు",
       "paidOrders": "చెల్లించిన ఆర్డర్లు",
       "prev": "మునుపు: {value}",

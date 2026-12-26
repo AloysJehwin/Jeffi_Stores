@@ -1598,7 +1598,6 @@
     },
     "quiet": {
       "grossMargin": "ग्रॉस मार्जिन",
-      "ofRevenue": "कमाई का {percent}",
       "noRevenue": "अभी कोई पेमेंट वाली कमाई नहीं",
       "paidOrders": "पेड ऑर्डर",
       "prev": "पिछला: {value}",

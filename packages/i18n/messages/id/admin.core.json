@@ -1608,7 +1608,6 @@
     },
     "quiet": {
       "grossMargin": "Margin kotor",
-      "ofRevenue": "{percent} dari pendapatan",
       "noRevenue": "Belum ada pendapatan yang dibayar",
       "paidOrders": "Pesanan dibayar",
       "prev": "Sebelumnya: {value}",
