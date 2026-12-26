@@ -201,6 +201,18 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
       expect(await line()).toEqual([{ product_id: OPTIONS, variant_id: BY_DOZEN, sub_variant_id: SMALL, buy_unit: 'dozen', price: 283.2 }])
       expect((await direct1({ productId: OPTIONS, subVariantId: SMALL, buyMode: 'dozen', buyUnit: 'dozen' })).status).toBe(200)
       expect((await lastOrder()).total).toBe(283.2)
+      // Staff see the size sold, bought at once as from the cart.
+      const sold = () =>
+        db.queryOne<any>(
+          `SELECT i.variant_id, i.sub_variant_id, i.product_name, i.variant_name, i.product_sku
+             FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.user_id = $1 ORDER BY o.created_at DESC LIMIT 1`,
+          [USER]
+        )
+      const direct2 = await sold()
+      expect(direct2).toMatchObject({ variant_id: BY_DOZEN, sub_variant_id: SMALL, product_sku: `PACK-${SMALL}` })
+      expect(direct2.variant_name).toMatch(/ \/ Small$/)
+      expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)
+      expect(await sold()).toEqual(direct2)
 
       await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
       expect((await add({ productId: PLAIN, subVariantId: SMALL })).status).toBe(404)
@@ -307,6 +319,29 @@ describe.skipIf(!API_DB_ENABLED)('a product sold by the pack (real DB)', () => {
     await oldLine(FIVES, 7)
     await prices.refreshCartPrices(USER, true)
     expect(await rows(FIVES)).toEqual([[5, 94.4, 'pack', 'pack']])
+  })
+
+  it('buy now holds a pack that is named to its least, step and most, as the cart does', async () => {
+    const everywhere = async (qty: number, item: object = { productId: FIVES, buyMode: 'pack', buyUnit: 'pack' }) => {
+      const answers = [
+        await add({ ...item, quantity: qty }),
+        await call(intents.POST, 'POST', '/api/checkout/intents', { mode: 'buyNow', ...item, qty }),
+        await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'buyNow', item: { ...item, qty } }),
+        await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', item: { ...item, qty } }),
+      ]
+      await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
+      return answers.map(a => (a.status === 200 ? 200 : a.body.error))
+    }
+    expect(await everywhere(1)).toEqual(Array(4).fill('Minimum quantity is 5 pack.'))
+    expect(await everywhere(7)).toEqual(Array(4).fill('Quantity must be in multiples of 5 pack.'))
+    expect(await everywhere(5)).toEqual(Array(4).fill(200))
+    expect(await everywhere(1.5, { productId: PLAIN })).toEqual(Array(4).fill('Quantity must be a whole number.'))
+    await db.query('UPDATE product_units SET max_qty = 10 WHERE product_id = $1', [FIVES])
+    try {
+      expect((await everywhere(15)).slice(1)).toEqual(Array(3).fill('Maximum quantity is 10 pack.'))
+    } finally {
+      await db.query('UPDATE product_units SET max_qty = NULL WHERE product_id = $1', [FIVES])
+    }
   })
 
   it('buy now sells the unit it names, or the one the page sells', async () => {

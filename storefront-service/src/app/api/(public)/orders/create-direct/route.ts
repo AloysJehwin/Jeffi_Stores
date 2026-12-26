@@ -174,6 +174,7 @@ async function post(request: NextRequest) {
       buyUnit: item.buyUnit ?? null,
       addonIds: item.addonIds ?? null,
       checkStock: true,
+      checkQuantity: true,
       gstEnabled: isGSTEnabled,
     })
     if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
@@ -207,6 +208,13 @@ async function post(request: NextRequest) {
     const variant = resolved.item.variantId
       ? await queryOne<any>('SELECT * FROM product_variants WHERE id = $1', [resolved.item.variantId])
       : null
+    const subVariant = resolved.item.subVariantId
+      ? await queryOne<any>('SELECT sub_variant_name, sku, mrp FROM product_sub_variants WHERE id = $1', [resolved.item.subVariantId])
+      : null
+    // The line is named as in an order from the cart: option and size.
+    const chosen = [variant?.variant_name, subVariant?.sub_variant_name].filter(Boolean)
+    const lineName = [product.name, ...chosen].join(' - ')
+    const lineSku = subVariant?.sku || variant?.sku || product.sku
 
     const unitPrice = resolved.item.price
     const qty = resolved.item.qty
@@ -483,19 +491,20 @@ async function post(request: NextRequest) {
       const itemProductDiscount = productDiscPct > 0 ? roundStoreMoney((mrpUnitPrice - unitPrice) * qty, region.currency) : 0
       const totalItemDiscount = roundStoreMoney(businessDiscountAmount + itemProductDiscount, region.currency)
 
-      const itemMrp = variant?.mrp != null ? Number(variant.mrp) : product.mrp != null ? Number(product.mrp) : null
+      const mrp = subVariant?.mrp ?? variant?.mrp ?? product.mrp
+      const itemMrp = mrp != null ? Number(mrp) : null
 
       const inserted = await client.query(
-        `INSERT INTO order_items (order_id, product_id, variant_id, product_name, product_sku, variant_name, quantity, unit_price, total_price, discount_amount, tax_amount, hsn_code, gst_rate, taxable_amount, cgst_amount, sgst_amount, igst_amount, buy_mode, buy_unit, mrp, is_digital, is_returnable)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+        `INSERT INTO order_items (order_id, product_id, variant_id, product_name, product_sku, variant_name, quantity, unit_price, total_price, discount_amount, tax_amount, hsn_code, gst_rate, taxable_amount, cgst_amount, sgst_amount, igst_amount, buy_mode, buy_unit, mrp, is_digital, is_returnable, sub_variant_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
          RETURNING id`,
         [
           createdOrder.id,
           item.productId,
-          item.variantId || null,
-          variant ? `${product.name} - ${variant.variant_name}` : product.name,
-          variant?.sku || product.sku,
-          variant?.variant_name || null,
+          resolved.item.variantId,
+          lineName,
+          lineSku,
+          chosen.join(' / ') || null,
           qty,
           unitPrice,
           itemTotal,
@@ -512,6 +521,7 @@ async function post(request: NextRequest) {
           itemMrp,
           product.is_digital === true,
           product.is_digital !== true,
+          resolved.item.subVariantId,
         ]
       )
       const added = await insertOrderAddons(client, {
@@ -546,8 +556,8 @@ async function post(request: NextRequest) {
       {
         order_id: order.id,
         product_id: item.productId,
-        product_name: variant ? `${product.name} - ${variant.variant_name}` : product.name,
-        product_sku: variant?.sku || product.sku,
+        product_name: lineName,
+        product_sku: lineSku,
         quantity: qty,
         unit_price: unitPrice,
         total_price: itemTotal,

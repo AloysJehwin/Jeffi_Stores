@@ -16,7 +16,7 @@ import { grantOrderEntitlements } from '@/lib/orders/entitlements'
 import { digitalUnitError } from '@/lib/catalog/digital-units'
 import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
 import { boughtUnit } from '@/lib/catalog/bought-unit'
-import { buyableQuantity } from '@/lib/catalog/selling-unit'
+import { buyableQuantity, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
 import { attachMetaClickIds, attachOrderAttribution } from '@/lib/orders/attribution'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import type { Attribution } from '@/lib/shared/attribution'
@@ -179,6 +179,8 @@ export async function resolveBuyNowItem(input: {
   gstEnabled?: boolean
   /** Customer checkout: refuse more than is on hand when orders go straight to processing with stock checks. */
   checkStock?: boolean
+  /** Customer checkout: refuse a quantity the unit isn't sold in (least, step, most), as the cart does. */
+  checkQuantity?: boolean
   /** Picked services / warranty; ids not offered on this leaf are dropped. */
   addonIds?: string[] | null
 }): Promise<
@@ -297,6 +299,10 @@ export async function resolveBuyNowItem(input: {
   if (unit) price = roundStoreMoney(sellingUnitPrice(price, unit.factor), currency)
   // Whoever named no unit didn't see its least quantity either.
   if (unit && chosen) qty = buyableQuantity(qty, unit)
+  if (input.checkQuantity && !isDigital) {
+    const held = validatePurchaseQuantity(qty, unit)
+    if (!held.ok) return { ok: false, error: held.reason! }
+  }
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: 'Could not resolve price for this product' }
   price = roundStoreMoney(price, currency)
 

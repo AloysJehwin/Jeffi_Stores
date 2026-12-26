@@ -72,6 +72,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     qty: intent.qty,
     buyMode: intent.buyMode,
     buyUnit: intent.buyUnit,
+    checkQuantity: true,
     gstEnabled,
     addonIds: intent.addonIds ?? [],
   })

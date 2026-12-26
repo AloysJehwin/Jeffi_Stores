@@ -70,6 +70,7 @@ async function post(req: NextRequest) {
     buyMode: parsed.data.buyMode ?? undefined,
     buyUnit: parsed.data.buyUnit ?? null,
     checkStock: true,
+    checkQuantity: true,
     gstEnabled,
     addonIds: parsed.data.addonIds ?? [],
   })

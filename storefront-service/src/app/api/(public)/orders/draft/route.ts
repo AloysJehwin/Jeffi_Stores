@@ -174,7 +174,7 @@ async function post(req: NextRequest) {
         addonIds: Array.isArray(item.addonIds) ? item.addonIds.map(String) : [],
       }
     }
-    const resolved = await resolveBuyNowItem({ ...resolveInput, gstEnabled })
+    const resolved = await resolveBuyNowItem({ ...resolveInput, checkQuantity: true, gstEnabled })
     if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
     if (resolveInput.buyMode && resolveInput.buyMode !== resolved.item.buyMode) {
       return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
