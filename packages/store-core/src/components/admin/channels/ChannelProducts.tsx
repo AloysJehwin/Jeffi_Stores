@@ -23,6 +23,7 @@ import { channelProductsKey } from '@/lib/filters/fields/channel-products'
 import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
 import { NewProductsDialog, standingOf, useChannelChoice, type Picked } from './ChannelChoice'
 import { OptionList, Price, ProductCard, ProductCell, StateCell, Stock, type UnitSwitch } from './ChannelProductParts'
+import PickedBar, { pickedCls } from './PickedBar'
 import { ChannelProductsLoading } from './skeletons'
 
 // The tab "Products" of a seller console: every product of the store that could be sold there, with the Products page's
@@ -145,6 +146,11 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
     pick(NONE)
   }
   const selected = useMemo(() => new Set(all ? rows.map(p => p.id) : ticked), [all, ticked, rows])
+  const many = (what: 'on' | 'off' | 'send') =>
+    void hold('many', async () => {
+      const target: Picked = all ? { filter: filters } : { ids: [...ticked] }
+      if (await (what === 'send' ? choice.send(target) : choice.choose(target, what === 'on'))) pick(NONE)
+    })
 
   // ── The table ──
   const toggle = useCallback(
@@ -202,19 +208,19 @@ export default function ChannelProducts({ channel, tab }: { channel: ProductChan
       </ListFilters>
 
       {canWrite && selected.size > 0 && (
-        <SelectionBar
-          name={name}
-          all={all}
-          number={all ? total : ticked.size}
-          total={total}
-          sends={sends}
-          onAll={() => setAll(true)}
-          onClear={() => pick(NONE)}
-          run={async what => {
-            const target: Picked = all ? { filter: filters } : { ids: [...ticked] }
-            if (await (what === 'send' ? choice.send(target) : choice.choose(target, what === 'on'))) pick(NONE)
-          }}
-        />
+        <PickedBar all={all} number={all ? total : ticked.size} total={total} busy={busy.has('many')} onAll={() => setAll(true)} onClear={() => pick(NONE)}>
+          <button type="button" onClick={() => many('on')} disabled={busy.has('many')} className={pickedCls}>
+            {t('channelProducts.pick.on', { channel: name })}
+          </button>
+          <button type="button" onClick={() => many('off')} disabled={busy.has('many')} className={pickedCls}>
+            {t('channelProducts.pick.off', { channel: name })}
+          </button>
+          {sends && (
+            <button type="button" onClick={() => many('send')} disabled={busy.has('many')} className={pickedCls}>
+              {t('channelProducts.send', { channel: name })}
+            </button>
+          )}
+        </PickedBar>
       )}
 
       <DataTable
@@ -263,64 +269,5 @@ function LoadFailed({ error, retry }: { error: string; retry: () => void }) {
         </button>
       }
     />
-  )
-}
-
-const barCls = 'control-md whitespace-nowrap border border-border-default text-foreground hover:bg-surface-secondary disabled:opacity-50 max-md:px-2'
-
-/** What to do with the ticked products; it stays in view while the list scrolls. */
-function SelectionBar({
-  name,
-  all,
-  number,
-  total,
-  sends,
-  onAll,
-  onClear,
-  run,
-}: {
-  name: string
-  all: boolean
-  number: number
-  total: number
-  sends: boolean
-  onAll: () => void
-  onClear: () => void
-  run: (what: 'on' | 'off' | 'send') => Promise<void>
-}) {
-  const t = useTranslations('admin.marketing.channelProducts')
-  const tk = useTranslations('admin.kit')
-  const f = useStoreFormatters()
-  const [busy, setBusy] = useState(false)
-  const act = async (what: 'on' | 'off' | 'send') => {
-    setBusy(true)
-    await run(what)
-    setBusy(false)
-  }
-  return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-accent-500/50 bg-surface-elevated px-4 py-3 shadow-sm max-md:px-3">
-      <p className="text-sm font-medium text-foreground">{all ? t('pick.all', { count: f.number(number) }) : tk('filters.selected', { count: f.number(number) })}</p>
-      {!all && total > number && (
-        <button type="button" onClick={onAll} disabled={busy} className="text-start text-sm font-medium text-accent-600 hover:underline max-md:min-h-control dark:text-accent-400">
-          {t('pick.matching', { count: f.number(total) })}
-        </button>
-      )}
-      <div className="ms-auto flex flex-wrap items-center gap-2 max-md:ms-0 max-md:grid max-md:w-full max-md:grid-cols-2">
-        <button type="button" onClick={() => void act('on')} disabled={busy} className={barCls}>
-          {t('pick.on', { channel: name })}
-        </button>
-        <button type="button" onClick={() => void act('off')} disabled={busy} className={barCls}>
-          {t('pick.off', { channel: name })}
-        </button>
-        {sends && (
-          <button type="button" onClick={() => void act('send')} disabled={busy} className={barCls}>
-            {t('send', { channel: name })}
-          </button>
-        )}
-        <button type="button" onClick={onClear} disabled={busy} className="control-md whitespace-nowrap text-foreground-muted hover:text-foreground max-md:px-2">
-          {tk('table.clearSelection')}
-        </button>
-      </div>
-    </div>
   )
 }

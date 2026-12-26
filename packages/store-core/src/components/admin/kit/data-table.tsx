@@ -95,8 +95,9 @@ export interface DataTableProps<T> {
   /** Extra controls at the right end of the toolbar. */
   toolbar?: ReactNode
   selectable?: boolean
-  /** The list holds the ticks itself (its own bar, ticks on its phone cards); without it the table does. */
-  selection?: { selected: Set<string>; onChange: (next: Set<string>) => void }
+  /** The list holds the ticks itself (its own bar, ticks on its phone cards); without it the table does. With `all` every
+   *  row has one, also those loaded later. */
+  selection?: { selected: Set<string>; all?: boolean; onChange: (next: Set<string>) => void }
   bulkActions?: BulkAction<T>[]
   rowActions?: (r: T) => RowAction[]
   onRowClick?: (r: T) => void
@@ -329,8 +330,6 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const [q, setQ] = useState('')
   const [own, setOwn] = useState<Set<string>>(new Set())
   const held = useRef(props.selection)
-  held.current = props.selection
-  const selected = props.selection?.selected ?? own
   const setSelected = useCallback((next: (prev: Set<string>) => Set<string>) => {
     if (held.current) held.current.onChange(next(held.current.selected))
     else setOwn(next)
@@ -393,6 +392,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
     [setSelected]
   )
   const keys = visible.map(rowKey)
+  const selected = props.selection?.all ? new Set(keys) : (props.selection?.selected ?? own)
+  held.current = props.selection && { ...props.selection, selected }
   const allOn = keys.length > 0 && keys.every(k => selected.has(k))
   const selectedRows = loadedRows.filter(r => selected.has(rowKey(r)))
   useExportRows(props.exportKey, keys, selectable ? [...selected] : undefined)

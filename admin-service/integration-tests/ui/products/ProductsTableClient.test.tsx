@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { asAdmin, asMember } from '../_support'
 
+const address = vi.hoisted(() => ({ query: '' }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/admin/products',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(address.query),
 }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 const showToast = vi.fn<(...a: any[]) => any>()
@@ -120,5 +121,76 @@ describe('ProductsTableClient', () => {
     expect(screen.queryByText('feature-toggle')).not.toBeInTheDocument()
     expect(screen.getAllByText('Active')[0].closest('button')).toBeDisabled()
     expect(screen.getAllByText('View Details')).toHaveLength(2)
+  })
+})
+
+describe('many products on the sales channels', () => {
+  const NONE = { connected: false, sends: false, takesOff: false }
+  const posted = () => fetchMock.mock.calls.filter(c => c[1]?.method === 'POST').map(c => [c[0], JSON.parse(c[1].body)])
+  const ticks = () => screen.getAllByRole('checkbox', { name: 'Select row' }) as HTMLInputElement[]
+  const button = (name: string) => screen.getByRole('button', { name })
+
+  beforeEach(() => {
+    address.query = ''
+    showToast.mockReset()
+    fetchMock.mockReset()
+    fetchMock.mockImplementation(async (url: string) =>
+      json(true, String(url).endsWith('/channels/products') ? { channels: [{ channel: 'amazon', ...NONE }, { channel: 'gmc', ...NONE }] } : { ok: true, chosen: 2, changed: 2, batch: 'B' })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  it('puts the ticked products on a channel, for who may choose its products', async () => {
+    render(asMember(<ProductsTableClient {...base} />, ['products:read', 'amazon:write', 'merchant_sync:write', 'flipkart:read']))
+    expect(screen.queryByText('Clear selection')).not.toBeInTheDocument()
+    fireEvent.click(ticks()[1])
+    // The tick opens no product.
+    expect(screen.queryByText('detail:Paint Set')).not.toBeInTheDocument()
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
+    fireEvent.click(button('Sales channels'))
+    const dialog = await screen.findByRole('dialog', { name: 'Sales channels' })
+    expect(dialog).toHaveTextContent('1 selected')
+    expect(within(dialog).getAllByRole('listitem').map(l => l.textContent)).toEqual(['AmazonList on AmazonTake off Amazon', 'GoogleList on GoogleTake off Google'])
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'List on Amazon' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('2 products are chosen for Amazon.', 'success', expect.objectContaining({ sub: 'Nothing is sent before the account is connected.' })))
+    expect(posted()).toEqual([['/api/admin/channels/amazon/products', { action: 'choose', listed: true, ids: ['p2'] }]])
+    // One channel after the other; the ticks go with the dialog.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument()
+    expect(ticks().map(b => b.checked)).toEqual([false, false])
+  })
+
+  it('takes everything the filters match, not only what is loaded, and keeps the ticks when nothing was changed', async () => {
+    address.query = 'tab=list&stock=low'
+    fetchMock.mockImplementation(async (_url: string, init?: any) => json(true, init ? { products: 40, there: 0, theirs: 0, ok: true, chosen: 40, changed: 40, batch: 'B' } : { channels: [] }))
+    render(asMember(<ProductsTableClient {...base} total={40} />, ['products:read', 'amazon:write']))
+    fireEvent.click(ticks()[0])
+    fireEvent.click(button('Select all 40 that match the filters'))
+    expect(ticks().map(b => b.checked)).toEqual([true, true])
+    expect(screen.getByText('All 40 that match the filters are selected')).toBeInTheDocument()
+    fireEvent.click(button('Sales channels'))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }))
+    expect(ticks().map(b => b.checked)).toEqual([true, true])
+    fireEvent.click(button('Sales channels'))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Take off Amazon' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/^40 products/), 'success', expect.anything()))
+    // First how many are on sale there: none, so there is no question.
+    expect(posted().map(([, b]) => b)).toEqual([
+      { action: 'choose', listed: false, preview: true, filter: 'tab=list&stock=low' },
+      { action: 'choose', listed: false, filter: 'tab=list&stock=low' },
+    ])
+    // One tick away: the others that are loaded stay.
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    fireEvent.click(ticks()[0])
+    fireEvent.click(button('Select all 40 that match the filters'))
+    fireEvent.click(ticks()[0])
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
+    expect(ticks().map(b => b.checked)).toEqual([false, true])
+  })
+
+  it('has no ticks for who may change no channel', () => {
+    render(asMember(<ProductsTableClient {...base} />, ['products:write', 'amazon:read']))
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 })

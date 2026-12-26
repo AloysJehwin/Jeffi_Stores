@@ -2,7 +2,7 @@
 
 import { pageHrefFrom, type PageUrls } from '@/lib/admin/page-urls'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
@@ -18,6 +18,8 @@ import ProductDetailModal from '@/components/admin/product-preview/ProductPrevie
 import ProductLabelModal from './_components/ProductLabelModal'
 import ProductsMobileList from './_components/ProductsMobileList'
 import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
+import PickedBar, { pickedCls } from '@/components/admin/channels/PickedBar'
+import SalesChannelsDialog, { useMyChannels } from '@/components/admin/channels/SalesChannelsDialog'
 import HoverCard from '@/components/ui/HoverCard'
 import CopySku from '@/components/ui/CopySku'
 import { DataTable, badgeCls, useActionToast, type DataCol, type LoadPage } from '@/components/admin/kit'
@@ -159,6 +161,22 @@ export default function ProductsTableClient({
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const router = useRouter()
   const [gone, setGone] = useState<Set<string>>(new Set())
+
+  // Ticked for the sales channels; `all` is what the filters match, loaded or not. A change of the filters starts over.
+  const tn = useTranslations('admin.core')
+  const tk = useTranslations('admin.kit')
+  const tp = useTranslations('admin.marketing.channelProducts')
+  const f = useStoreFormatters()
+  const filters = useSearchParams().toString()
+  const pickable = useMyChannels().length > 0
+  const [ticked, setTicked] = useState<Set<string>>(new Set())
+  const [all, setAll] = useState(false)
+  const [choosing, setChoosing] = useState(false)
+  const pick = (next: Set<string>) => {
+    setAll(false)
+    setTicked(next)
+  }
+  const picked = all ? total : ticked.size
 
   async function handleToggleActive(productId: string, currentActive: boolean) {
     const next = !currentActive
@@ -313,8 +331,17 @@ export default function ProductsTableClient({
 
   return (
     <>
+      {picked > 0 && (
+        <PickedBar all={all} number={picked} total={total} onAll={() => setAll(true)} onClear={() => pick(new Set())} className="mb-3">
+          <button type="button" onClick={() => setChoosing(true)} aria-haspopup="dialog" className={pickedCls}>
+            {tn('nav.groups.salesChannels')}
+          </button>
+        </PickedBar>
+      )}
       <DataTable<any>
         mode="server"
+        selectable={pickable}
+        selection={{ selected: ticked, all, onChange: pick }}
         loadPage={loadPage}
         rows={products}
         cols={cols}
@@ -385,6 +412,16 @@ export default function ProductsTableClient({
         ]}
       />
 
+      {choosing && (
+        <SalesChannelsDialog
+          what={all ? { filter: filters } : { ids: [...ticked] }}
+          picked={all ? tp('pick.all', { count: f.number(picked) }) : tk('filters.selected', { count: f.number(picked) })}
+          onClose={changed => {
+            setChoosing(false)
+            if (changed) pick(new Set())
+          }}
+        />
+      )}
       <ProductDetailModal product={selected} onClose={() => setSelected(null)} />
       <ProductLabelModal product={labelProduct} onClose={() => setLabelProduct(null)} />
       {draftProduct && (

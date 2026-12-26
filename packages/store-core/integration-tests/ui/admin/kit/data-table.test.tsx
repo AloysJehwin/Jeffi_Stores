@@ -200,6 +200,18 @@ describe('DataTable selection and bulk actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'None' }))
     expect(boxes.map(b => (b as HTMLInputElement).checked)).toEqual([false, false, false])
   })
+
+  it('ticks every row with `all`, also those loaded later, and one tick away leaves the others', () => {
+    const onChange = vi.fn()
+    const list = (some: typeof rows) => <DataTable rows={some} cols={cols} rowKey={r => r.id} selectable selection={{ selected: new Set(['2']), all: true, onChange }} />
+    const { rerender } = render(list(rows.slice(0, 2)))
+    const checked = () => screen.getAllByRole('checkbox', { name: 'Select row' }).map(b => (b as HTMLInputElement).checked)
+    expect(checked()).toEqual([true, true])
+    rerender(list(rows))
+    expect(checked()).toEqual([true, true, true])
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select row' })[2])
+    expect([...onChange.mock.calls[0][0]].sort()).toEqual(['1', '2'])
+  })
 })
 
 describe('DataTable detail', () => {
