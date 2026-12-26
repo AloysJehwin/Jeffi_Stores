@@ -102,9 +102,11 @@ export async function submitToEbay(rows: ListingRow[], d: SubmitDeps): Promise<{
         continue
       }
       const setup: EbaySiteSetup = { site, categoryId: choice.ebayCategoryId, condition: choice.condition ?? 'NEW', policies, locationKey: location, aspects: choice.aspects as EbayAspect[], regulatory: site.gpsr ? cat?.regulatory ?? null : null }
-      const r = await listOnSite(d.client, productId, setup, { rate, rule: rules[site.id] }).catch(e => {
-        if (e instanceof EbayError) return { listingId: null, warnings: [], refused: e.message }
-        throw e
+      const r = await listOnSite(d.client, productId, setup, { rate, rule: rules[site.id] }).catch(async e => {
+        if (!(e instanceof EbayError)) throw e
+        // No rate for the site's currency, or a product without a price: said on that site's row.
+        await refuseOnSite(productId, site.id, e.message)
+        return { listingId: null, warnings: [], refused: e.message }
       })
       if (r.refused) refused.push(`${cat?.name ?? productId} on ${site.name}: ${r.refused}`)
     }
@@ -126,10 +128,12 @@ export async function ebayTaskResult(taskId: string): Promise<ListingTaskResult>
   for (const o of offers) bySku.set(o.sku, [...(bySku.get(o.sku) ?? []), o])
   const rows = [...bySku].map(([sku, list]) => {
     const placed = list.filter(o => o.site)
+    // Live while one site lists it; a site that refused, or refused a later change, is a note on the row.
+    const onEbay = placed.filter(o => o.status === 'listed' || o.listing_id)
     const bad = placed.filter(o => o.status !== 'listed')
     return {
       sku,
-      ok: placed.length > 0 && !bad.length,
+      ok: onEbay.length > 0,
       listingRef: placed.find(o => o.listing_id)?.listing_id ?? null,
       issues: placed.length ? bad.flatMap(o => (o.issues ?? []).map(i => `${o.site}: ${i}`)) : ['Not listed on any eBay site: check the eBay settings.'],
     }

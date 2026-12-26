@@ -233,9 +233,12 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     expect(offers[0].merchantLocationKey).toBe('main')
 
     expect(await pollListingTasks('ebay', a)).toMatchObject({ completed: 1 })
-    const rejected = await status()
-    expect(rejected.map(r => r.status)).toEqual(['rejected', 'rejected'])
-    expect(rejected[0].issues).toEqual([expect.stringMatching(/^EBAY_DE: Confirm eBay's category/)])
+    // Live while eBay US lists it; Germany's refusal is a note and doesn't stop the stock.
+    const partly = await status()
+    expect(partly.map(r => r.status)).toEqual(['live', 'live'])
+    expect(partly[0].issues).toEqual([expect.stringMatching(/^EBAY_DE: Confirm eBay's category/)])
+    const { marketStockRows } = await import('@/lib/marketplace/stock')
+    expect((await marketStockRows('ebay', '')).filter(r => r.product_id === productId)).toHaveLength(2)
 
     const { categoriesToConfirm, confirmCategory } = await import('@/lib/marketplace/ebay/categories')
     const { parseSites } = await import('@/lib/marketplace/ebay/config')
