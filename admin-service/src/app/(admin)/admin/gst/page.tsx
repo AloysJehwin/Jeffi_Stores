@@ -301,10 +301,11 @@ export default function GSTPage() {
   const [refunds, setRefunds] = useState<RefundRow[]>([])
   const [gstr3b, setGstr3b] = useState<GSTR3BData | null>(null)
   const [itcData, setItcData] = useState<ITCData | null>(null)
-  // Revenue sources the report covers (null = all) and the period it was fetched for: the export uses both.
+  // Revenue sources the report covers (null = all), every source a period has shown so far, and what was fetched last.
   const [sources, setSources] = useState<string[] | null>(null)
+  const seen = useRef<string[]>([])
   const [bySource, setBySource] = useState<SourceRow[]>([])
-  const [applied, setApplied] = useState({ from: initial.from, to: initial.to })
+  const [applied, setApplied] = useState({ from: initial.from, to: initial.to, sources })
 
   // Only the latest fetch lands: a quick source toggle drops the older answer.
   const fetchSeq = useRef(0)
@@ -322,6 +323,14 @@ export default function GSTPage() {
       if (n !== fetchSeq.current) return
       if (!r1.ok) throw new Error(d1.error || t('gst.gstr1Failed'))
       if (!r3b.ok) throw new Error(d3b.error || t('gst.gstr3bFailed'))
+      // A source that shows for the first time was never unticked: it is in.
+      const fresh = ((d1.bySource || []) as SourceRow[]).map(b => b.source).filter(s => !seen.current.includes(s))
+      seen.current = [...seen.current, ...fresh]
+      if (src && fresh.length) {
+        const wider = [...src, ...fresh]
+        setSources(wider)
+        return void fetchAll(start, end, wider, quiet)
+      }
       setGstr1Summary(d1.summary)
       setGstr1B2B(d1.b2b || [])
       setGstr1B2C(d1.b2c || [])
@@ -329,8 +338,12 @@ export default function GSTPage() {
       setRefunds(d1.refunds || [])
       setBySource(d1.bySource || [])
       setGstr3b(d3b)
-      setApplied({ from: start, to: end })
+      setApplied({ from: start, to: end, sources: src })
       if (itc.ok) setItcData(ditc)
+      else if (!quiet) {
+        setItcData(null)
+        toast.error(ditc.error || t('gst.noItc'))
+      }
     } catch (e: any) {
       if (n === fetchSeq.current && !quiet) toast.error(e.message)
     } finally {
@@ -347,12 +360,12 @@ export default function GSTPage() {
   })
 
   function toggleSource(s: string) {
-    const all = bySource.map(b => b.source)
+    const all = seen.current
     const cur = sources ?? all
     const next = cur.includes(s) ? cur.filter(x => x !== s) : [...cur, s]
     const src = all.every(x => next.includes(x)) ? null : next
     setSources(src)
-    fetchAll(applied.from, applied.to, src)
+    fetchAll(from, to, src)
   }
 
   function applyPreset(p: string) {
@@ -361,6 +374,7 @@ export default function GSTPage() {
       const range = getPresetRange(p)
       setFrom(range.from)
       setTo(range.to)
+      fetchAll(range.from, range.to, sources)
     }
   }
 
@@ -376,6 +390,9 @@ export default function GSTPage() {
   ]
 
   const allInvoices = [...gstr1B2B, ...gstr1B2C]
+  // Typed dates wait for Fetch Report; until then the figures are the old ones.
+  const stale = !loading && (from !== applied.from || to !== applied.to || sources !== applied.sources)
+  const figures = `transition-opacity ${stale ? 'opacity-60' : ''}`
 
   return (
     <PageBody>
@@ -385,7 +402,7 @@ export default function GSTPage() {
         actions={
           <>
             <span data-tour="gst.export" className="inline-flex">
-              <ExportButton exportKey={EXPORT_KEY[tab]} range={applied} filters={sources && tab !== 'itc' ? { sources } : undefined} />
+              <ExportButton exportKey={EXPORT_KEY[tab]} range={{ from, to }} filters={tab === 'itc' ? undefined : { sources: sources ?? undefined }} />
             </span>
             <span data-tour="gst.credentials" className="inline-flex">
               <TaxCredentialsGear />
@@ -428,9 +445,10 @@ export default function GSTPage() {
           {loading ? t('gst.fetching') : t('gst.fetch')}
         </button>
       </div>
+      {stale && <p role="status" className="text-xs text-foreground-muted">{t('gst.selectRange')}</p>}
 
-      {bySource.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('gst.revenueSources')}>
+      {(bySource.length > 1 || sources) && (
+        <div className={`flex flex-wrap items-center gap-1.5 ${figures}`} role="group" aria-label={t('gst.revenueSources')}>
           <span className="me-1 text-xs font-medium text-foreground-muted">{t('gst.revenueSources')}</span>
           {bySource.map(b => {
             const on = !sources || sources.includes(b.source)
@@ -448,7 +466,7 @@ export default function GSTPage() {
             )
           })}
           {sources && (
-            <button type="button" disabled={loading} onClick={() => { setSources(null); fetchAll(applied.from, applied.to, null) }} className="relative hit-44 text-xs text-accent-600 hover:underline">
+            <button type="button" disabled={loading} onClick={() => { setSources(null); fetchAll(from, to, null) }} className="relative hit-44 text-xs text-accent-600 hover:underline">
               {t('gst.allSources')}
             </button>
           )}
@@ -458,7 +476,7 @@ export default function GSTPage() {
       {loading && <GstKpisSkeleton />}
 
       {gstr1Summary && !loading && (
-        <div data-tour="gst.summary">
+        <div data-tour="gst.summary" className={figures}>
         <WidgetArea area="gst.returns.kpis">
           <Kpi label={t('gst.kpi.invoices')} value={String(gstr1Summary.totalInvoices)} sub={t('gst.kpi.b2bB2c', { b2b: gstr1Summary.b2bCount, b2c: gstr1Summary.b2cCount })} highlight />
           <Kpi label={t('gst.kpi.taxableValue')} value={INR(gstr1Summary.totalTaxable)} />
@@ -478,7 +496,7 @@ export default function GSTPage() {
       {loading && <GstTabSkeleton tab={tab} />}
 
       {!loading && tab === 'gstr1' && (
-        <div className="space-y-4">
+        <div className={`space-y-4 ${figures}`}>
           {!gstr1Summary ? (
             <EmptyState title={t('gst.selectRange')} />
           ) : (
@@ -503,7 +521,7 @@ export default function GSTPage() {
       )}
 
       {!loading && tab === 'gstr3b' && (
-        <div className="space-y-4">
+        <div className={`space-y-4 ${figures}`}>
           {gstr3b ? (
             <>
               <Card title={t('gst.gstr3bSummary')}>
@@ -543,6 +561,7 @@ export default function GSTPage() {
       )}
 
       {!loading && tab === 'irn' && (
+        <div className={figures}>
         <Card
           title={t('gst.irnStatusTitle')}
           hint={allInvoices.length > 0 ? t('gst.irnHint', { generated: allInvoices.filter(r => r.irn).length, pending: allInvoices.filter(r => !r.irn && r.buyer_gstin).length }) : undefined}
@@ -569,10 +588,11 @@ export default function GSTPage() {
             )}
           />
         </Card>
+        </div>
       )}
 
       {!loading && tab === 'itc' && (
-        <div className="space-y-4">
+        <div className={`space-y-4 ${figures}`}>
           {itcData ? (
             <>
               <Card title={t('gst.itcLedger')}>

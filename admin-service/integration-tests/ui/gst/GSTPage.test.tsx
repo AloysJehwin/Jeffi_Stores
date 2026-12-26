@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { asAdmin } from '../_support'
 
 const nav = vi.hoisted(() => ({ tab: 'gstr1' }))
@@ -10,6 +10,11 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('@admin/app/(admin)/admin/gst/_components/TaxCredentialsGear', () => ({ default: () => null }))
+vi.mock('@/components/ui/DatePicker', () => ({ default: ({ value, onChange }: any) => <input data-testid="day" value={value} onChange={e => onChange(e.target.value)} /> }))
+const exported = vi.hoisted(() => ({ props: {} as Record<string, unknown> }))
+vi.mock('@/components/admin/export/ExportButton', () => ({ ExportButton: (p: Record<string, unknown>) => ((exported.props = p), null) }))
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }))
+vi.mock('@/components/admin/kit/toast', async orig => ({ ...(await orig<any>()), useActionToast: () => toast }))
 
 import GSTPage from '@admin/app/(admin)/admin/gst/page'
 
@@ -24,18 +29,51 @@ const ITC = {
   rows: [line('PO-1', null, false, '40.00', '7.20'), line('PO-2', '33AABCU9603R1ZX', true, '500.00', '90.00'), line('PO-3', '33AABCU9603', false, '40.00', '7.20')],
 }
 
+const GSTR3B = {
+  legalName: 'Store', gstin: '33AABCU9603R1ZX',
+  table31: { outwardTaxable: { taxableValue: 0, integratedTax: 0, centralTax: 0, stateTax: 0 } },
+  summary: { totalInvoices: 0, totalTaxable: 0, totalCgst: 0, totalSgst: 0, totalIgst: 0, totalTax: 0, byGstRate: [] },
+}
+
 const fetchMock = vi.fn()
-const answer = (body: unknown) => Promise.resolve({ ok: true, json: async () => body })
+const answer = (body: unknown, ok = true) => Promise.resolve({ ok, json: async () => body })
 /** The value of a figure card, by its label. */
 const figure = (label: string) => screen.getByText(label).closest('.kpi-card') as HTMLElement
+/** What each GSTR-1 request asked for: 'from to sources'. */
+const asked = () => fetchMock.mock.calls.map(c => new URL(String(c[0]), 'http://x')).filter(u => u.pathname.endsWith('/gstr1')).map(u => ['from', 'to', 'sources'].map(k => u.searchParams.get(k)).filter(v => v != null).join(' '))
+const SOURCES: Record<string, string[]> = { '2026-12-01': ['online', 'cash_sale'], '2026-11-01': ['online', 'business'] }
+/** GSTR-1 of the period and sources asked for: one invoice of 100 per source. */
+const gstr1 = (url: string) => {
+  const q = new URL(url, 'http://x').searchParams
+  const all = SOURCES[q.get('from')!] ?? ['online']
+  const n = all.filter(s => !q.get('sources') || q.get('sources')!.split('|').includes(s)).length
+  return {
+    summary: { totalInvoices: n, totalTaxable: n * 100, totalCgst: 0, totalSgst: 0, totalIgst: 0, totalTax: 0, b2bCount: 0, b2cCount: n, totalInvoiceValue: n * 118 },
+    bySource: all.map(s => ({ source: s, label: `From ${s}`, invoices: 1, total: 118 })),
+  }
+}
 
 describe('the GST page', () => {
   beforeEach(() => {
     nav.tab = 'gstr1'
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T08:00:00Z') })
+    toast.error.mockReset()
     fetchMock.mockReset()
-    fetchMock.mockImplementation((url: string) => answer(url.includes('/gst/itc') ? ITC : {}))
+    fetchMock.mockImplementation((url: string) => answer(url.includes('/gst/itc') ? ITC : url.includes('/gst/gstr1') ? gstr1(url) : GSTR3B))
     vi.stubGlobal('fetch', fetchMock)
   })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  const open = async () => {
+    render(asAdmin(<GSTPage />))
+    await waitFor(() => expect(figure('Invoices')).toHaveTextContent('2'))
+  }
+  const press = async (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name }))
+    await act(async () => {})
+  }
+  const greyed = (label: string) => !!figure(label).closest('.opacity-60')
 
   it('sums what can be claimed, and beside it the tax of suppliers without a GSTIN, whose rows it marks', async () => {
     nav.tab = 'itc'
@@ -49,5 +87,82 @@ describe('the GST page', () => {
     expect(row('GRN-PO-2')).not.toHaveTextContent('Not claimable')
     expect(row('No GSTIN')).toHaveTextContent('Supplier of PO-1')
     expect(row('Not a valid GSTIN')).toHaveTextContent('Supplier of PO-333AABCU9603')
+  })
+
+  it('loads a period at its button, and exports the one shown', async () => {
+    await open()
+    expect(asked()).toEqual(['2026-12-01 2026-12-26'])
+    expect(exported.props).toMatchObject({ exportKey: 'gst.gstr1', range: { from: '2026-12-01', to: '2026-12-26' } })
+    await press('Last Month')
+    expect(asked()).toEqual(['2026-12-01 2026-12-26', '2026-11-01 2026-11-30'])
+    expect(exported.props.range).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+    await waitFor(() => expect(screen.getByRole('button', { name: /From business/ })).toBeInTheDocument())
+    expect(greyed('Invoices')).toBe(false)
+  })
+
+  it('greys the old figures under typed dates until the report is fetched; the export writes the typed ones', async () => {
+    await open()
+    fireEvent.change(screen.getAllByTestId('day')[0], { target: { value: '2026-10-05' } })
+    expect(asked()).toHaveLength(1)
+    expect(greyed('Invoices')).toBe(true)
+    expect(screen.getByRole('status')).toHaveTextContent('Select a date range and click Fetch Report.')
+    expect(exported.props.range).toEqual({ from: '2026-10-05', to: '2026-12-26' })
+    await press('Fetch Report')
+    expect(asked()).toEqual(['2026-12-01 2026-12-26', '2026-10-05 2026-12-26'])
+    await waitFor(() => expect(figure('Invoices')).toHaveTextContent('1'))
+    expect(greyed('Invoices')).toBe(false)
+  })
+
+  it.each([
+    ['gstr1', 'HSN Summary'],
+    ['gstr3b', 'Note (Table 4 — ITC):'],
+    ['irn', 'e-Invoice (IRN) Status'],
+    ['itc', 'Note:'],
+  ])('greys the whole %s tab and its note while typed dates wait, and a source ticked then loads them', async (tab, text) => {
+    nav.tab = tab
+    await open()
+    const old = () => !!screen.getByText(text).closest('.opacity-60')
+    expect(old()).toBe(false)
+    fireEvent.change(screen.getAllByTestId('day')[1], { target: { value: '2026-12-20' } })
+    expect(old()).toBe(true)
+    await press('From cash_sale · 1')
+    expect(asked().at(-1)).toBe('2026-12-01 2026-12-20 online')
+    await waitFor(() => expect(old()).toBe(false))
+  })
+
+  it('exports the sources ticked on the page, all of them when all are', async () => {
+    await open()
+    expect(exported.props.filters).toEqual({ sources: undefined })
+    expect(exported.props.filters).toHaveProperty('sources')
+    await press('From cash_sale · 1')
+    expect(asked().at(-1)).toBe('2026-12-01 2026-12-26 online')
+    expect(exported.props.filters).toEqual({ sources: ['online'] })
+    await press('All sources')
+    expect(exported.props.filters).toEqual({ sources: undefined })
+  })
+
+  it('keeps a source out in another period only where it was unticked', async () => {
+    await open()
+    await press('From cash_sale · 1')
+    await waitFor(() => expect(figure('Invoices')).toHaveTextContent('1'))
+    // Business buyers invoiced in November: no one unticked them.
+    await press('Last Month')
+    await waitFor(() => expect(figure('Invoices')).toHaveTextContent('2'))
+    expect(asked().at(-1)).toBe('2026-11-01 2026-11-30 online|business')
+    expect(exported.props.filters).toEqual({ sources: ['online', 'business'] })
+    await press('This Month')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'From cash_sale · 1' })).toHaveAttribute('aria-pressed', 'false'))
+    expect(figure('Invoices')).toHaveTextContent('1')
+  })
+
+  it('shows no ledger of the month before when the one asked for fails', async () => {
+    nav.tab = 'itc'
+    render(asAdmin(<GSTPage />))
+    await waitFor(() => expect(figure('Total ITC Claimable')).toBeInTheDocument())
+    fetchMock.mockImplementation((url: string) => (url.includes('/gst/itc') ? answer({ error: 'db error' }, false) : answer(url.includes('/gst/gstr1') ? gstr1(url) : GSTR3B)))
+    await press('Last Month')
+    expect(await screen.findByText('No ITC data available.')).toBeInTheDocument()
+    expect(screen.queryByText('Total ITC Claimable')).not.toBeInTheDocument()
+    expect(toast.error).toHaveBeenCalledWith('db error')
   })
 })
