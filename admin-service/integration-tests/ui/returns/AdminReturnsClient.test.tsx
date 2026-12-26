@@ -159,6 +159,15 @@ describe('AdminReturnsClient', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
+  it('after a withdrawal from the whole order names what goes back as the order page does; otherwise never more than the order cost', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ total_amount: '1004.90', currency: 'EUR', withdrawal: { amount: 1004.9, delivery: 4.9 } }), row({ id: 'r2', order_number: 'ORD-10', total_amount: '900.00', currency: 'EUR' })], total: 2 }))
+    render(asAdmin(<AdminReturnsClient />))
+    expect(await screen.findByText('Total refund: €1,004.90')).toBeInTheDocument()
+    expect(screen.getAllByText('The customer withdrew from the whole order, so everything they paid goes back, the €4.90 delivery costs included.')).toHaveLength(1)
+    expect(screen.getByText('Total refund: €900.00')).toBeInTheDocument()
+  })
+
   it('a store in Germany shows the refund in euros', async () => {
     region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
     render(asAdmin(<AdminReturnsClient />, ['returns:write']))
