@@ -120,6 +120,8 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `channel_alerts` | `tables/channels.sql` | writes: admin 5 |
 | `channel_change_log` | `tables/channels.sql` | writes: admin 1 |
 | `channel_conversion_rules` | `tables/channels.sql` | new 2026-12-14: channel product standard, Conversions tab |
+| `channel_enquiries` | `tables/channels.sql` | new 2026-12-26: enquiries from IndiaMART, TradeIndia and JustDial; document-service sets quoted and won |
+| `channel_enquiry_sources` | `tables/channels.sql` | new 2026-12-26: how far each enquiry source is read |
 | `channel_field_maps` | `tables/channels.sql` | new 2026-12-14: channel field maps |
 | `channel_sync_log` | `tables/channels.sql` | writes: admin 2 |
 | `content_translations` | `tables/translations.sql` | new (store content translations; the admin panel and the translation job write it) |
