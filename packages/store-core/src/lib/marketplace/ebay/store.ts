@@ -191,19 +191,13 @@ export async function stoppedSkus(ourSkus: string[]): Promise<Set<string>> {
   return new Set(rows.filter(r => !gate.allows(r.product_id, r.variant_id, r.sub_variant_id)).map(r => r.our_sku))
 }
 
-const SINCE_KEY = 'ebay_orders_since'
-
-export async function ordersSince(): Promise<Date | null> {
-  const row = await queryOne<{ value: string | null }>(`SELECT value FROM site_settings WHERE key = $1`, [SINCE_KEY])
-  const t = row?.value ? Date.parse(row.value) : NaN
-  return Number.isNaN(t) ? null : new Date(t)
-}
-
-export async function setOrdersSince(at: Date): Promise<void> {
-  await query(
-    `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-    [SINCE_KEY, at.toISOString()],
+/** What is listed now, per site: items and their value at the last price eBay took, for the selling limit. */
+export async function listedTotals(): Promise<{ site: string; quantity: number; amount: number }[]> {
+  const rows = await queryMany<{ site: string; quantity: string; amount: string }>(
+    `SELECT site, COALESCE(SUM(sent_quantity), 0)::text AS quantity, COALESCE(SUM(sent_quantity * sent_price), 0)::text AS amount
+       FROM ebay_offers WHERE status = 'listed' AND offer_id IS NOT NULL GROUP BY site`,
   )
+  return rows.map(r => ({ site: r.site, quantity: Number(r.quantity), amount: Number(r.amount) }))
 }
 
 export async function ourSkusFor(ebaySkus: string[]): Promise<Map<string, string>> {
@@ -212,14 +206,15 @@ export async function ourSkusFor(ebaySkus: string[]): Promise<Map<string, string
   return new Map(rows.map(r => [r.ebay_sku, r.our_sku]))
 }
 
-/** The console's listing row of each unit (one per unit, whatever the sites): live once a site listed it. */
+/** The console's listing row of each unit (one per unit, whatever the sites): live once a site listed it. Its
+ *  marketplace SKU is ours, so the shared stock push and order matching go by it; eBay's per-site SKUs map back. */
 export async function saveListingRows(rows: { productId: string; variantId: string | null; subVariantId: string | null; ourSku: string; listingId: string | null; price: number | null; issues: string[] }[]): Promise<void> {
   for (const r of rows) {
     await query(
-      `INSERT INTO marketplace_listings (channel, product_id, variant_id, sub_variant_id, our_sku, listing_ref, status, issues, listed_price, synced_at)
-       VALUES ('ebay', $1, $2, $3, $4, $5, $6, $7::jsonb, $8, now())
+      `INSERT INTO marketplace_listings (channel, product_id, variant_id, sub_variant_id, our_sku, marketplace_sku, listing_ref, status, issues, listed_price, synced_at)
+       VALUES ('ebay', $1, $2, $3, $4, $4, $5, $6, $7::jsonb, $8, now())
        ON CONFLICT (channel, product_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid))
-       DO UPDATE SET our_sku = EXCLUDED.our_sku,
+       DO UPDATE SET our_sku = EXCLUDED.our_sku, marketplace_sku = EXCLUDED.marketplace_sku,
          listing_ref = COALESCE(EXCLUDED.listing_ref, marketplace_listings.listing_ref),
          status = CASE WHEN EXCLUDED.status = 'live' OR marketplace_listings.status <> 'live' THEN EXCLUDED.status ELSE marketplace_listings.status END,
          issues = EXCLUDED.issues, listed_price = COALESCE(EXCLUDED.listed_price, marketplace_listings.listed_price), synced_at = now(), updated_at = now()`,

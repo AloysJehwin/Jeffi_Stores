@@ -7,7 +7,7 @@ import { normalizeEbayOrder, orderCurrency, orderEvent, pollEbayOrders, readEbay
 import { buyerRef, parseNotice, parseSignatureHeader, publicKeyFor, verifyEbaySignature } from './notifications'
 import { defaultRateSource, type RateSource } from './rates'
 import { shipEbayParcel } from './shipping'
-import { pushPriceQuantity } from './pricing'
+import { pushPriceQuantity, type PriceStockRow } from './pricing'
 import type { SkuRow } from './listing'
 import { CANCEL_REASONS, ebayAfterSale, returnEvent, returnInfoOf, type AfterSale, type CancelReason, type EbayReturn } from './after-sale'
 import { parseSites } from './config'
@@ -33,6 +33,8 @@ export interface EbayAdapterOptions {
   skuRows?: (ourSkus: string[]) => Promise<SkuRow[]>
   /** Of these SKUs, the ones the store no longer lists on eBay: sent with stock 0. */
   stopped?: (ourSkus: string[]) => Promise<Set<string>>
+  /** What eBay took from a stock push, kept so only changes go again and the selling limit can be counted. */
+  sent?: (rows: PriceStockRow[]) => Promise<void>
   /** eBay's SKUs (one per site) back to ours, so an order's lines find their product. */
   ourSkus?: (ebaySkus: string[]) => Promise<Map<string, string>>
   perSecond?: number
@@ -246,6 +248,7 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
         rows.filter(r => r.ourSku === u.sku && r.offerId).map(r => ({ ebaySku: r.ebaySku, offerId: r.offerId!, quantity: stopped.has(u.sku) ? 0 : u.quantity }))
       )
       const results = send.length ? await pushPriceQuantity(client, send) : []
+      if (opts.sent) await opts.sent(send.filter(r => results.some(x => x.ebaySku === r.ebaySku && x.ok)))
       return updates.map(u => {
         const mine = rows.filter(r => r.ourSku === u.sku && r.offerId)
         if (!mine.length) return { sku: u.sku, ok: false, error: 'This product is not listed on eBay yet.' }

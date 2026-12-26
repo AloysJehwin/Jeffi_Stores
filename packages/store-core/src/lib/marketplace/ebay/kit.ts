@@ -13,7 +13,7 @@ export const EBAY_FIELDS: MarketplaceKit['fields'] = [
 ]
 
 export function ebayKitAdapter(creds: Parameters<MarketplaceKit['adapter']>[0]): EbayAdapter {
-  return ebayAdapter(creds, {
+  const a = ebayAdapter(creds, {
     standing: async () => {
       const { getStoreRegion } = await import('@/lib/region/store-region-server')
       const region = await getStoreRegion()
@@ -27,6 +27,13 @@ export function ebayKitAdapter(creds: Parameters<MarketplaceKit['adapter']>[0]):
     },
     stopped: async ourSkus => (await import('./store')).stoppedSkus(ourSkus),
     ourSkus: async ebaySkus => (await import('./store')).ourSkusFor(ebaySkus),
+    sent: async rows => (await import('./store')).recordSent(rows),
+  })
+  return Object.assign(a, {
+    afterSync: async () => {
+      const [{ ebayAfterSync }, { getStoreRegion }] = await Promise.all([import('./job'), import('@/lib/region/store-region-server')])
+      return ebayAfterSync(a, creds, (await getStoreRegion()).currency)
+    },
   })
 }
 

@@ -41,6 +41,7 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     requireTestDb()
     db = await import('@/lib/shared/db')
     creds.set('ebay', { mode: 'live', fields: connectedFields({ verification_token: `vt${tag}`.padEnd(40, 'x') }) })
+    await db.query(`INSERT INTO site_settings (key, value, updated_at) VALUES ('ebay_alert_emails', 'false', now()) ON CONFLICT (key) DO UPDATE SET value = 'false'`)
     const p = await db.queryOne<{ id: string }>(
       `INSERT INTO products (sku, name, slug, base_price, description, hsn_code, variant_type, has_variants, is_active)
        VALUES ($1, 'Cotton shirt', $2, 1680, '<p>Soft cotton shirt.</p>', '620520', 'Size', true, true) RETURNING id`,
@@ -63,7 +64,7 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     await db.query(`DELETE FROM marketplace_webhook_events WHERE channel = 'ebay' AND external_order_id = ANY($1::text[])`, [[US_ID, DE_ID]]).catch(() => {})
     await db.query(`DELETE FROM marketplace_orders WHERE channel = 'ebay' AND external_order_id = ANY($1::text[])`, [[US_ID, DE_ID]])
     await db.query(`DELETE FROM marketplace_settlements WHERE channel = 'ebay' AND settlement_ref = $1`, [PAYOUT_ID])
-    await db.query(`DELETE FROM site_settings WHERE key IN ('ebay_orders_since', 'ebay_new_products', 'ebay_settlements_pulled_at')`)
+    await db.query(`DELETE FROM site_settings WHERE key IN ('ebay_new_products', 'ebay_settlements_pulled_at', 'ebay_alert_emails')`)
     await cleanupRows(db, [{ table: 'orders', ids: orderIds }])
     await db.query(`DELETE FROM products WHERE id = $1`, [productId])
     await endPool()
@@ -202,20 +203,29 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     })
   const de = (over: Record<string, any> = {}) => deOrder({ orderId: DE_ID, lineItems: [{ ...deOrder().lineItems[0], sku: ebaySku('M', 'EBAY_DE') }], ...over })
 
+  const updates = (c: any) => ({ responses: c.body.requests.map((r: any) => ({ statusCode: 200, sku: r.sku, offerId: r.offers?.[0]?.offerId })) })
   const orderFake = (orders: Record<string, () => any>) =>
     withTokens(fakeEbay())
       .on('GET', '/sell/fulfillment/v1/order', () => ({ total: Object.keys(orders).length, orders: Object.values(orders).map(f => f()) }))
       .on('GET', /\/sell\/fulfillment\/v1\/order\/[^/]+$/, c => orders[decodeURIComponent(c.url.pathname.split('/').pop()!)]?.() ?? { status: 404, body: { errors: [{ errorId: 32100, message: 'Order not found' }] } })
       .on('POST', '/graphql', () => ({ data: { sellerOrderReturns: { __typename: 'SellerOrderReturns', pagination: { nextCursor: null }, orderReturns: [] } } }))
+      .on('POST', '/sell/inventory/v1/bulk_update_price_quantity', updates)
+      .on('GET', '/sell/account/v1/privilege', () => ({ sellingLimit: { amount: { value: '500.00', currency: 'USD' }, quantity: 28 } }))
+      .on('GET', '/commerce/identity/v1/user/', () => ({ userId: 'u-9', businessAccount: { address: { country: 'IN' } } }))
+      .on('GET', '/sell/finances/v1/payout', () => ({ total: 0, payouts: [] }))
+  // The cron's job for a channel without routes of its own: orders, stock, then eBay's prices and alerts.
+  const sync = async () => (await import('@/lib/marketplace/sync')).runMarketplaceSync('ebay') as Promise<any>
+  const bulk = (f: FakeEbay) => f.callsTo('POST', '/sell/inventory/v1/bulk_update_price_quantity').flatMap(c => c.body.requests)
 
-  it('a USD order comes in once, in the store currency with the original kept, and its stock moves and goes to eBay', async () => {
-    const { pollOrders } = await import('@/lib/marketplace/ebay/job')
-    orderFake({ [US_ID]: () => us() })
-    const a = await adapter()
-    const first = await pollOrders(a.client, new Date('2026-12-20T10:00:00Z'))
-    expect(first.received).toBe(1)
-    const again = await pollOrders(a.client, new Date('2026-12-20T10:10:00Z'))
-    expect(again.duplicates).toBe(1)
+  it('a USD order comes in once, in the store currency with the original kept, its stock moves, and prices go per site', async () => {
+    const rules = JSON.stringify({ EBAY_US: { percent: 0, ending: '.99' }, EBAY_DE: { percent: 10, ending: '.95' } })
+    creds.set('ebay', { ...creds.get('ebay'), fields: { ...creds.get('ebay').fields, price_rules: rules } })
+    const f = orderFake({ [US_ID]: () => us() })
+    const first = await sync()
+    expect(first.status).toBe('success')
+    await sync()
+    const events = await db.queryOne<{ n: number }>(`SELECT count(*)::int AS n FROM marketplace_webhook_events WHERE channel = 'ebay' AND external_order_id = $1`, [US_ID])
+    expect(events!.n).toBe(1)
 
     const o = await db.queryOne<any>(
       `SELECT o.id, o.order_number, o.total_amount::text, o.foreign_currency, o.foreign_total::text, o.exchange_rate::text, o.source, o.external_order_id
@@ -225,46 +235,42 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     expect(o.total_amount).toBe('4351.20')
     expect(o.external_order_id).toBe(US_ID)
     orderIds.push(o.id)
-
     const v = await db.queryOne<{ inventory_quantity: string }>(`SELECT inventory_quantity FROM product_variants WHERE id = $1`, [variants.L])
     expect(Number(v!.inventory_quantity)).toBe(10)
 
-    const sent = withTokens(fakeEbay()).on('POST', '/sell/inventory/v1/bulk_update_price_quantity', c => ({ responses: c.body.requests.map((r: any) => ({ statusCode: 200, sku: r.sku, offerId: r.offers?.[0]?.offerId })) }))
+    // Stock from the shared push, on every site the option is on; prices from eBay's own step, each site by its rule.
+    const sent = bulk(f)
+    const stock = sent.filter((r: any) => r.shipToLocationAvailability).map((r: any) => [r.sku, r.shipToLocationAvailability.quantity]).sort()
+    expect(stock).toEqual([[ebaySku('L', 'EBAY_DE'), 10], [ebaySku('L', 'EBAY_US'), 10], [ebaySku('M', 'EBAY_DE'), 3], [ebaySku('M', 'EBAY_US'), 3]])
+    const prices = sent.filter((r: any) => r.offers[0].price).map((r: any) => [r.sku, r.offers[0].price]).sort()
+    // 1680 / 84 = 20.00 → 20.99; 1680 / 90 × 1.10 = 20.53 → 20.95
+    expect(prices).toEqual([
+      [ebaySku('L', 'EBAY_DE'), { value: '20.95', currency: 'EUR' }],
+      [ebaySku('L', 'EBAY_US'), { value: '20.99', currency: 'USD' }],
+      [ebaySku('M', 'EBAY_DE'), { value: '20.95', currency: 'EUR' }],
+      [ebaySku('M', 'EBAY_US'), { value: '20.99', currency: 'USD' }],
+    ])
+    expect(first.own.counts).toEqual({ prices_sent: 4, prices_refused: 0, prices_held: 0 })
+    // The second run sends nothing new.
+    expect(sent).toHaveLength(8)
+    // 26 of 28 items listed: the limit's warning is up.
+    expect(first.own.findings.map((x: any) => x.rule)).toEqual(['ebay_selling_limit'])
+
+    const off = withTokens(fakeEbay()).on('POST', '/sell/inventory/v1/bulk_update_price_quantity', updates)
     const { setListed } = await import('@/lib/channels/product-choice')
     await setListed('ebay', { units: [{ productId, variantId: variants.M, subVariantId: null }] }, false, { adminId: null, email: 'staff@example.com' })
     await (await adapter()).pushInventory!([{ sku: sku('L'), quantity: 10 }, { sku: sku('M'), quantity: 3 }])
-    const qty = sent.callsTo('POST', '/sell/inventory/v1/bulk_update_price_quantity').flatMap(c => c.body.requests).map((r: any) => [r.sku, r.shipToLocationAvailability.quantity]).sort()
+    const qty = bulk(off).map((r: any) => [r.sku, r.shipToLocationAvailability.quantity]).sort()
     // M was taken off eBay: it goes out as 0 on both sites.
     expect(qty).toEqual([[ebaySku('L', 'EBAY_DE'), 10], [ebaySku('L', 'EBAY_US'), 10], [ebaySku('M', 'EBAY_DE'), 0], [ebaySku('M', 'EBAY_US'), 0]])
     await setListed('ebay', { units: [{ productId, variantId: variants.M, subVariantId: null }] }, true, { adminId: null, email: 'staff@example.com' })
-
-    // The daily run: each site in its own currency by its rule, then only what changed.
-    const { runPriceStock } = await import('@/lib/marketplace/ebay/job')
-    const daily = withTokens(fakeEbay()).on('POST', '/sell/inventory/v1/bulk_update_price_quantity', c => ({ responses: c.body.requests.map((r: any) => ({ statusCode: 200, sku: r.sku, offerId: r.offers?.[0]?.offerId })) }))
-    const rules = JSON.stringify({ EBAY_US: { percent: 0, ending: '.99' }, EBAY_DE: { percent: 10, ending: '.95' } })
-    const c = { fields: { ...creds.get('ebay').fields, price_rules: rules } }
-    const run = await runPriceStock((await adapter()).client, c, 'INR')
-    expect(run.map(r => [r.site, r.sent, r.refused.length])).toEqual([['EBAY_US', 2, 0], ['EBAY_DE', 2, 0]])
-    const sentRows = daily.callsTo('POST', '/sell/inventory/v1/bulk_update_price_quantity').flatMap(x => x.body.requests)
-    // 1680 / 84 = 20.00 → 20.99; 1680 / 90 × 1.10 = 20.53 → 20.95
-    expect(sentRows.map((r: any) => [r.sku, r.shipToLocationAvailability?.quantity, r.offers[0].price]).sort()).toEqual([
-      [ebaySku('L', 'EBAY_DE'), 10, { value: '20.95', currency: 'EUR' }],
-      [ebaySku('L', 'EBAY_US'), 10, { value: '20.99', currency: 'USD' }],
-      [ebaySku('M', 'EBAY_DE'), 3, { value: '20.95', currency: 'EUR' }],
-      [ebaySku('M', 'EBAY_US'), 3, { value: '20.99', currency: 'USD' }],
-    ])
-    const before = daily.callsTo('POST', '/sell/inventory/v1/bulk_update_price_quantity').length
-    expect((await runPriceStock((await adapter()).client, c, 'INR')).map(r => r.sent)).toEqual([0, 0])
-    expect(daily.callsTo('POST', '/sell/inventory/v1/bulk_update_price_quantity')).toHaveLength(before)
   })
 
   it('a EUR order twice, then changed, stays one order and follows the change', async () => {
-    const { pollOrders } = await import('@/lib/marketplace/ebay/job')
     let current = de()
     orderFake({ [DE_ID]: () => current })
-    const a = await adapter()
-    await pollOrders(a.client, new Date('2026-12-21T15:00:00Z'))
-    await pollOrders(a.client, new Date('2026-12-21T15:10:00Z'))
+    await sync()
+    await sync()
     const read = () =>
       db.queryMany<any>(
         `SELECT o.id, o.total_amount::text, o.foreign_currency, o.foreign_total::text, o.status FROM orders o JOIN marketplace_orders m ON m.order_id = o.id WHERE m.channel = 'ebay' AND m.external_order_id = $1`, [DE_ID])
@@ -275,7 +281,7 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     orderIds.push(once[0].id)
 
     current = de({ lastModifiedDate: '2026-12-21T16:00:00.000Z', cancelStatus: { cancelState: 'CANCELED', cancelRequests: [] }, orderFulfillmentStatus: 'NOT_STARTED' })
-    await pollOrders(a.client, new Date('2026-12-21T16:10:00Z'))
+    await sync()
     const after = await read()
     expect(after).toHaveLength(1)
     expect(after[0].id).toBe(once[0].id)

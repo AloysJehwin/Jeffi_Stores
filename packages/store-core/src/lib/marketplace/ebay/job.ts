@@ -1,33 +1,20 @@
 import type { MarketplaceCreds } from '@/lib/integrations/resolve'
 import { loadProductGate } from '@/lib/channels/product-choice'
+import type { Finding } from '@/lib/channels/alerts-engine'
 import { loadSellableUnits } from '../catalog-load'
-import { processEvents, recordEvents } from '../ingest'
+import type { EbayAdapter } from './adapter'
+import { ebayFindings } from './alerts'
 import type { EbayClient } from './client'
-import { parseSites } from './config'
-import { pollEbayOrders } from './orders'
+import { parseSites, siteById } from './config'
+import { limitLeft } from './limits'
 import { parsePriceRules } from './pricing'
 import { defaultRateSource, type RateSource } from './rates'
-import { lastSent, offeredProductIds, ordersSince, recordSent, setOrdersSince, skuRows, typedPrices } from './store'
+import { lastSent, listedTotals, offeredProductIds, recordSent, skuRows, typedPrices } from './store'
 import { planPriceStock, sendPriceStock } from './sync'
 
-// eBay's run every 10 minutes: orders changed since the last run come in and are worked through, then each site gets the
-// price and stock that differ from what eBay last took. A sale moves stock, so the next run sends it; prices follow the
-// day's rate. A notice only makes an order come sooner.
-
-const DAY = 86_400_000
-const FIRST_LOOK_DAYS = 30
-// eBay's last-modified times can trail a few minutes behind.
-const OVERLAP_MS = 5 * 60_000
-const PROCESS_BUDGET_MS = 20_000
-
-export async function pollOrders(client: EbayClient, now = new Date()): Promise<{ received: number; duplicates: number; processed: number }> {
-  const since = (await ordersSince()) ?? new Date(now.getTime() - FIRST_LOOK_DAYS * DAY)
-  const events = await pollEbayOrders(client, since)
-  const stored = events.length ? await recordEvents('ebay', events, 'poll') : { ids: [], duplicates: 0 }
-  const { processed } = stored.ids.length ? await processEvents(stored.ids, PROCESS_BUDGET_MS) : { processed: 0 }
-  await setOrdersSince(new Date(now.getTime() - OVERLAP_MS))
-  return { received: events.length, duplicates: stored.duplicates, processed }
-}
+// eBay's own step at the end of the shared sync (orders, payouts and stock run there): each site gets the prices that
+// differ from what eBay last took, so they follow the day's rate and the store's price; then eBay's alerts (the sign-in
+// that ends, the selling limit).
 
 export interface SiteRun {
   site: string
@@ -54,6 +41,7 @@ export async function runPriceStock(client: EbayClient, creds: Pick<MarketplaceC
       typed: await typedPrices(site.id),
       gate: gate.allows,
       lastSent: await lastSent(site.id),
+      pricesOnly: true,
     })
     const results = await sendPriceStock(client, plan.rows, recordSent)
     out.push({
@@ -64,4 +52,22 @@ export async function runPriceStock(client: EbayClient, creds: Pick<MarketplaceC
     })
   }
   return out
+}
+
+export async function ebayAfterSync(a: Pick<EbayAdapter, 'client' | 'limits'>, creds: Pick<MarketplaceCreds, 'fields'>, storeCurrency: string): Promise<{ counts: Record<string, number>; findings: Finding[] }> {
+  const sites = await runPriceStock(a.client, creds, storeCurrency)
+  const counts = {
+    prices_sent: sites.reduce((t, s) => t + s.sent, 0),
+    prices_refused: sites.reduce((t, s) => t + s.refused.length, 0),
+    prices_held: sites.reduce((t, s) => t + s.held.length, 0),
+  }
+  const { limit } = await a.limits().catch(() => ({ limit: null }))
+  let left = null
+  if (limit) {
+    const totals = await listedTotals()
+    // The limit is in one currency: only sites selling in it count towards its amount.
+    const amount = totals.filter(t => siteById(t.site)?.currency === limit.currency).reduce((n, t) => n + t.amount, 0)
+    left = limitLeft(limit, { quantity: totals.reduce((n, t) => n + t.quantity, 0), amount })
+  }
+  return { counts, findings: ebayFindings({ fields: creds.fields, limit, left }) }
 }

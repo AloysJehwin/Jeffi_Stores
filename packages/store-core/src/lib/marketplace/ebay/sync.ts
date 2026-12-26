@@ -60,6 +60,8 @@ export function planPriceStock(input: {
   typed?: Map<string, number>
   gate: UnitGate
   lastSent?: Map<string, { quantity?: number | null; price?: number | null }>
+  /** Stock is the shared stock push's (it counts reserved units and the buffer): send prices, and 0 for a unit taken off. */
+  pricesOnly?: boolean
 }): PriceStockPlan {
   const bySku = new Map(input.units.filter(u => u.ourSku).map(u => [u.ourSku!, u]))
   const held: PriceStockPlan['held'] = []
@@ -75,8 +77,10 @@ export function planPriceStock(input: {
     let price: PriceStockRow['price'] = null
     if (typed != null) price = { value: typed, currency: input.currency }
     else if (u.price != null && input.rate) price = { value: sitePrice({ storePrice: u.price, rate: input.rate, rule: input.rule, typed: null }), currency: input.currency }
-    else held.push({ ourSku: r.ourSku, reason: u.price == null ? 'It has no price in the store.' : `There is no exchange rate to ${input.currency} today; only its stock is sent.` })
-    rows.push({ ebaySku: r.ebaySku, offerId: r.offerId, quantity: stock(u.quantity), price })
+    else held.push({ ourSku: r.ourSku, reason: u.price == null ? 'It has no price in the store.' : `There is no exchange rate to ${input.currency} today; its price on eBay stays as it was.` })
+    if (input.pricesOnly) {
+      if (price) rows.push({ ebaySku: r.ebaySku, offerId: r.offerId, price })
+    } else rows.push({ ebaySku: r.ebaySku, offerId: r.offerId, quantity: stock(u.quantity), price })
   }
   return { rows: input.lastSent ? changedOnly(rows, input.lastSent) : rows, held }
 }
