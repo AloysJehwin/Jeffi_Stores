@@ -38,10 +38,11 @@ function startsFrom(action: QueueAction, channel: OrderChannel, logistics: Logis
   if (logistics === 'fba') return []
   const self = logistics === 'self'
   switch (action) {
+    // An eBay order is binding once paid, and unpaid it can't be accepted; eBay takes cancelling with a reason, not a reject.
     case 'accept':
-      return channel === 'amazon' ? [] : ['created']
+      return channel === 'amazon' || channel === 'ebay' ? [] : ['created']
     case 'reject':
-      return channel === 'amazon' ? ['accepted'] : ['created', 'accepted']
+      return channel === 'ebay' ? [] : channel === 'amazon' ? ['accepted'] : ['created', 'accepted']
     case 'pack':
       return self || channel === 'amazon' ? [] : ['accepted']
     case 'ready_to_dispatch':

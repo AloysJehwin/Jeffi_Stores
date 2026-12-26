@@ -136,6 +136,25 @@ const BUILT_IN = [
     own: true,
   },
   {
+    id: 'ebay',
+    name: 'eBay',
+    orderPrefix: 'EBY',
+    provider: 'ebay_seller',
+    // Indian stores selling abroad for now; stores abroad need their own currency, VAT and signed payout calls first.
+    countries: 'IN',
+    connection: 'api',
+    brandApproval: false,
+    subOptions: true,
+    couriers: ['self'],
+    orders: ['poll', 'push'],
+    tabs: ['overview', 'products', 'orders', 'returns', 'listings', 'conversions', 'inventory', 'settlements', 'alerts', 'changes', 'runs'],
+    plans: ['pro', 'enterprise'],
+    orderUrl: 'https://www.ebay.com/sh/ord/details?orderid={orderId}',
+    // Longest side at least 500 px, up to 12 MB, 24 pictures (fewer on some sites), on https addresses.
+    images: { width: 500, height: null, minBytes: 1, maxBytes: 12 * 1024 * 1024, maxImages: 24, publicUrls: true },
+    mark: { letters: 'eb', color: '#E53238' },
+  },
+  {
     id: 'jiomart',
     name: 'JioMart (Reliance)',
     orderPrefix: 'JIO',

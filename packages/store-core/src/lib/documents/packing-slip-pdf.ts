@@ -86,6 +86,10 @@ export interface PackingSlipOrder extends LocaleFields {
   /** The order's own columns: the tax of a store abroad that charges one. */
   tax_lines?: unknown
   prices_include_tax?: boolean | null
+  /** Numbers customs needs on the parcel (an eBay sale abroad: IOSS, UK VAT, …). */
+  customs_refs?: { name: string; value: string }[] | null
+  /** The marketplace's warehouse reference to print with the address (eBay International Shipping). */
+  ship_to_reference?: string | null
 }
 
 export interface StoreSettings {
@@ -281,6 +285,11 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   } else {
     addrContentH = 12
   }
+  const parcelLines = [
+    ...(order.ship_to_reference ? [t('packingSlip.shipToReference', { reference: order.ship_to_reference })] : []),
+    ...(order.customs_refs ?? []).filter(c => c?.name && c?.value).map(c => t('packingSlip.customsRef', { name: c.name, value: c.value })),
+  ]
+  addrContentH += 12 * parcelLines.length
   const ADDR_SECTION_H = HDR_ROW_H + INNER_PAD + addrContentH + INNER_PAD
 
   doc.rect(ML, y, CW, ADDR_SECTION_H).lineWidth(0.5).strokeColor(RULE_COLOR).stroke()
@@ -319,10 +328,17 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     if (phone) {
       doc.font('Helvetica-Bold').fontSize(8.5).fillColor(GREEN_DARK)
       doc.text(t('packingSlip.phone', { phone }), ML + 8, addrY, { width: CW - 16, lineBreak: false })
+      addrY += 13
     }
   } else {
     doc.font('Helvetica').fontSize(8.5).fillColor('#999999')
     doc.text(t('packingSlip.noAddress'), ML + 8, addrY, { width: CW - 16, lineBreak: false })
+    addrY += 12
+  }
+  doc.font('Helvetica-Bold').fontSize(8.5).fillColor(TEXT_DARK)
+  for (const line of parcelLines) {
+    doc.text(line, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+    addrY += 12
   }
 
   y += ADDR_SECTION_H + 10

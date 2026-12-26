@@ -2258,3 +2258,12 @@ ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_amount_check CH
 ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_confidence_check CHECK (confidence BETWEEN 0 AND 100);
 ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_source_check CHECK (source IN ('auto','manual'));
 ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_record_type_check CHECK (record_type IN ('razorpay_settlement','route_payout','marketplace_settlement','amazon_settlement','order','bank_transfer_proof','upi_payment','cash_sale','expense_payment','refund','wallet_topup','platform_charge'));
+
+-- eBay
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_sku_site_key UNIQUE (our_sku, site);
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_ebay_sku_key UNIQUE (ebay_sku);
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_ebay_sku_check CHECK (ebay_sku ~ '^[A-Za-z0-9]{1,50}$');
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_status_check CHECK (status IN ('draft','listed','ended','refused'));
+ALTER TABLE ONLY public.ebay_category_choices ADD CONSTRAINT ebay_category_choices_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_pkey PRIMARY KEY (order_id);

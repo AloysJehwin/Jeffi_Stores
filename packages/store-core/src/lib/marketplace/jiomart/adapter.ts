@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import type { MarketplaceCreds } from '@/lib/integrations/resolve'
 import { AdapterUnavailableError, type InventoryResult, type MarketplaceAdapter, type MarketplaceDocument, type OrderActionInput, type OrderActionResult, type PushEvent } from '../adapter'
 import { marketplaceRequest } from '../http'
@@ -163,7 +164,7 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
     // Prices go out with the stock, to the location that carries it; a price above MRP is refused here.
     async pushPrices(updates) {
       const rows = updates.map(u => ({ sku: u.sku, price: u.price, mrp: Number(u.mrp) || 0, location: u.warehouseId ?? null }))
-      const res = await jiomartPushPrices(client, rows, { locations, currency: updates[0]?.currency || opts.currency || 'INR' })
+      const res = await jiomartPushPrices(client, rows, { locations, currency: updates[0]?.currency || opts.currency || DEFAULT_CURRENCY })
       return res.map(r => ({ sku: r.sku, warehouseId: r.location, ok: r.ok, ...(r.error ? { error: r.error } : {}) }))
     },
     async test() {

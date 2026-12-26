@@ -2672,6 +2672,27 @@
             "placeholder": "LOC…"
           }
         },
+        "ebay": {
+          "client_id": {
+            "label": "App ID (Client ID)",
+            "placeholder": "eBay developer account › Application keys"
+          },
+          "client_secret": {
+            "label": "Cert ID (Client Secret)"
+          },
+          "ru_name": {
+            "label": "RuName (eBay Redirect URL name)",
+            "placeholder": "User Tokens › Get a Token from eBay via Your Application"
+          },
+          "sites": {
+            "label": "eBay sites",
+            "placeholder": "EBAY_US,EBAY_GB,EBAY_DE"
+          },
+          "location_key": {
+            "label": "Ship-from location name",
+            "placeholder": "Created on eBay when you first list; letters and digits"
+          }
+        },
         "jiomart": {
           "connect_via": {
             "label": "How to connect",
@@ -3029,6 +3050,10 @@
       },
       "amazon": {
         "needs": "An Amazon Seller Central account and an SP-API app of your own: its LWA client ID and secret, and the app ID."
+      },
+      "ebay": {
+        "description": "eBay orders from every site you sell on, prices in each site's currency, tracking, returns and payouts",
+        "needs": "An eBay seller account and a developer app of your own at developer.ebay.com: its App ID, Cert ID and RuName."
       }
     },
     "offers": {
@@ -3097,6 +3122,102 @@
       "test": "Test",
       "saveAndConnect": "Save and connect",
       "disconnect": "Disconnect",
+      "ebay": {
+        "title": "How eBay connects",
+        "keys": "In your <link>eBay developer account</link>, open Application keys and make a Production keyset (Sandbox to try first). Type its App ID and Cert ID above.",
+        "deletion": "Under Alerts & Notifications, choose Marketplace account deletion and enter this address and token. eBay checks the address at once; live keys work only after it answers.",
+        "deletionAddress": "Deletion notices address",
+        "copyDeletionAddress": "Copy the deletion notices address",
+        "token": "Verification token",
+        "copyToken": "Copy the verification token",
+        "tokenAfterSave": "Save the keys first: the token appears here.",
+        "ruName": "Under User Tokens, add an eBay Redirect URL (RuName). Set its accepted URL to this address, then type the RuName above.",
+        "callback": "Accepted URL",
+        "copyCallback": "Copy the accepted URL",
+        "signIn": "Save, then sign in with eBay. The sign-in lasts about 18 months; you are reminded 30 days before it ends.",
+        "signInButton": "Sign in with eBay",
+        "signInAgain": "Sign in with eBay again",
+        "saveFirst": "Save the keys before signing in.",
+        "choose": "Choose the products that go to eBay. Nothing is listed until you choose.",
+        "signedIn": "Signed in with eBay.",
+        "signedInUntil": "Signed in with eBay until {date}.",
+        "categories": {
+          "title": "eBay categories",
+          "none": "Choose products for eBay first: their categories appear here.",
+          "uncategorised": "Without a category",
+          "notChosen": "Not chosen yet: products of this category are not listed on this site.",
+          "find": "Find eBay's category",
+          "change": "Change",
+          "noSuggestions": "eBay suggests nothing for these words."
+        },
+        "pricing": {
+          "title": "Prices per site",
+          "hint": "Each site's price is the store price in its currency at the day's rate, plus your percentage, rounded to the ending you choose. A typed rate is used on days without a daily rate, for prices and for orders.",
+          "percent": "Add (%)",
+          "ending": "Prices end in",
+          "noRounding": "No rounding",
+          "typedRate": "1 {currency} = … {store}",
+          "typedOn": "Typed on {date}",
+          "dailyRate": "Today's rate: {rate}",
+          "noRate": "No daily rate: type one, or orders in this currency wait",
+          "save": "Save",
+          "saved": "Saved"
+        },
+        "prices": {
+          "title": "eBay prices",
+          "site": "Site",
+          "none": "No product is listed on this site yet.",
+          "byRule": "By the rule: {price} {currency}",
+          "typed": "Typed price ({currency})",
+          "save": "Save",
+          "useRule": "Use the rule"
+        },
+        "refund": {
+          "title": "Refund a return",
+          "return": "Return",
+          "choose": "Choose a return",
+          "withhold": "Hold back (%)",
+          "why": "Why",
+          "reasons": {
+            "RETURNED_ITEM_DAMAGED": "Came back damaged",
+            "RETURNED_ITEM_USED": "Came back used",
+            "RETURNED_ITEM_MISSING_PARTS": "Parts missing",
+            "OTHER": "Other"
+          },
+          "ask": "Refund…",
+          "confirmTitle": "Send this refund?",
+          "confirm": "The buyer gets {amount} {currency} back (about {store} {storeCurrency}). eBay sends it at once; it cannot be taken back.",
+          "confirmNoRate": "The buyer gets {amount} {currency} back. eBay sends it at once; it cannot be taken back.",
+          "send": "Send refund",
+          "sent": "Refund sent to eBay"
+        },
+        "cancel": {
+          "title": "Cancel an eBay order",
+          "order": "Order",
+          "choose": "Choose an order",
+          "reason": "Reason",
+          "chooseReason": "Choose a reason",
+          "reasons": {
+            "BUYER_REQUESTED": "The buyer asked",
+            "OUT_OF_STOCK": "Out of stock",
+            "SHIPPING_ADDRESS_ISSUES": "Address problem",
+            "UNPAID_CONTRACT": "Not paid"
+          },
+          "outOfStock": "Out of stock counts against your eBay seller standing.",
+          "button": "Cancel order",
+          "confirm": "eBay cancels the order and refunds the buyer. This cannot be undone.",
+          "done": "Cancelled at eBay"
+        },
+        "limit": {
+          "title": "Selling limit",
+          "none": "eBay sets no monthly selling limit on this account.",
+          "items": "Items left this month",
+          "ofItems": "of {count}",
+          "value": "Value left ({currency})",
+          "ofValue": "of {amount} {currency}",
+          "reached": "The limit is reached: eBay refuses new listings until next month or a higher limit."
+        }
+      },
       "ajio": {
         "title": "How AJIO connects",
         "intro": "AJIO gives sellers no API, so nothing is sent to or fetched from AJIO. You work with the files in AJIO Seller Central.",

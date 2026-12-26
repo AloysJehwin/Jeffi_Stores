@@ -129,6 +129,8 @@ export interface NormalizedOrder {
   shipment?: ShipmentInfo | null
   /** A customer return or RTO this event reports. */
   returnInfo?: ReturnInfo | null
+  /** Money given back after the goods left: what happened, in words, for the credit-note notice. */
+  creditNote?: string | null
   lines: NormalizedLine[]
   raw?: unknown
 }

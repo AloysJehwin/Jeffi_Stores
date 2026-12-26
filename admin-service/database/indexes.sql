@@ -2109,3 +2109,7 @@ CREATE INDEX idx_bank_transactions_import ON public.bank_transactions USING btre
 CREATE INDEX idx_bank_transactions_status ON public.bank_transactions USING btree (match_status, txn_date DESC);
 CREATE INDEX idx_bank_transactions_utr ON public.bank_transactions USING btree (utr) WHERE (utr IS NOT NULL);
 CREATE INDEX idx_bank_matches_record ON public.bank_matches USING btree (record_type, record_id);
+CREATE INDEX IF NOT EXISTS idx_ebay_offers_product ON public.ebay_offers USING btree (product_id);
+CREATE INDEX IF NOT EXISTS idx_ebay_offers_offer ON public.ebay_offers USING btree (offer_id) WHERE (offer_id IS NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ebay_category_choices_key ON public.ebay_category_choices USING btree (COALESCE(category_id, '00000000-0000-0000-0000-000000000000'::uuid), site);
+CREATE INDEX IF NOT EXISTS idx_ebay_order_contacts_buyer ON public.ebay_order_contacts USING btree (buyer_ref) WHERE (buyer_ref IS NOT NULL);

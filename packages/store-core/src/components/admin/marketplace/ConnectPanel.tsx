@@ -10,6 +10,7 @@ import { Badge, api, btnGhost, btnPrimary, when, type Tone } from '@/components/
 import { fieldInputCls } from '@/components/admin/kit'
 import { useActionToast } from '@/components/admin/kit/toast'
 import OwnAppPanel from '@/components/admin/integrations/OwnAppPanel'
+import EbaySetup from './EbaySetup'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
 import { CHANNEL_LABEL } from '@/lib/marketplace/types'
 import { consoleApiBase } from '@/lib/marketplace/channels'
@@ -253,6 +254,8 @@ export default function ConnectPanel({
         )}
       </div>
 
+      {ch === 'ebay' && <EbaySetup status={status} canWrite={canWrite} />}
+
       {status.connected && byFile && (
         <div data-card="" className="space-y-3 rounded-xl border border-border-default p-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -285,7 +288,8 @@ export default function ConnectPanel({
         </div>
       )}
 
-      {status.connected && !byFile && !jioFiles && (
+      {/* eBay pushes no orders with a token: its deletion address stands in its own steps. */}
+      {status.connected && !byFile && !jioFiles && ch !== 'ebay' && (
         <div data-card="" className="space-y-3 rounded-xl border border-border-default p-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-foreground">{flipkart ? t('marketplace.connect.notifications') : t('marketplace.connect.orderPush')}</p>

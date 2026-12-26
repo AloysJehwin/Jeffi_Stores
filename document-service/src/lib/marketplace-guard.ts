@@ -2,7 +2,7 @@
 // marketplace invoices and mails its own buyer, and moves stock through its own events.
 // AJIO: the order page may generate the invoice (order-invoice route, unguarded here), but it is never
 // finalised from a draft, amended or emailed. GST corrects a cancel or return by credit note, not amendment.
-const NAMES: Record<string, string> = { amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', jiomart: 'JioMart (Reliance)' }
+const NAMES: Record<string, string> = { amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', jiomart: 'JioMart (Reliance)', ebay: 'eBay' }
 
 // AJIO and JioMart: the invoice is generated on the order page, never finalised from a draft, amended or emailed here.
 const ownInvoice = (name: string) =>

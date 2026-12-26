@@ -69,7 +69,7 @@ beforeEach(() => {
 describe('/admin/channels', () => {
   it('offers every channel of the country, with what it does and what the seller needs', async () => {
     const all = await rows()
-    expect(all.map(r => r.id)).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'demo', 'demo_in'])
+    expect(all.map(r => r.id)).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'ebay', 'jiomart', 'demo', 'demo_in'])
     expect(row(all, 'amazon').line).toBe('Listing health, Buy Box, fees and margin, and repricing for your Amazon.in listings')
     expect(row(all, 'flipkart')).toMatchObject({ name: 'Flipkart', mark: { letters: 'F', color: '#2874F0' } })
     expect(row(all, 'flipkart').line).toContain('labels and dispatch')

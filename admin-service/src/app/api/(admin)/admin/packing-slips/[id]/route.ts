@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { orderAddressSql } from '@jeffi/gst'
+import { ebayAddressSql, ebayParcelSql, withEbayAddress } from '@/lib/marketplace/ebay/store'
 import { queryOne } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -15,7 +16,8 @@ async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
             o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
             ${localeColumns('users.id = o.user_id')},
-            ${orderAddressSql('o')} AS shipping_address,
+            ${orderAddressSql('o')} AS shipping_address, ${ebayAddressSql('o')} AS ebay_address,
+            ${ebayParcelSql('o')},
             json_agg(json_build_object(
               'product_name', COALESCE(oi.product_name, p.name, 'Product'),
               'variant_name', oi.variant_name,
@@ -44,7 +46,7 @@ async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
      GROUP BY o.id`,
     [id]
   )
-  return row || null
+  return row ? withEbayAddress(row) : null
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

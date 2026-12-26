@@ -2,6 +2,7 @@ import 'server-only'
 import { NextResponse } from 'next/server'
 import { PDFDocument } from 'pdf-lib'
 import { orderAddressSql } from '@jeffi/gst'
+import { ebayAddressSql, ebayParcelSql, withEbayAddress } from '@/lib/marketplace/ebay/store'
 import { queryMany } from '@/lib/shared/db'
 import { hasScope } from '@/lib/auth/scopes'
 import type { AdminJWTPayload } from '@/lib/auth/jwt'
@@ -61,7 +62,8 @@ async function loadOrders(ids: string[]): Promise<DocOrder[]> {
             o.awb_number, o.shipping_provider, o.invoice_number, o.payment_mode, o.payment_status,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
             ${localeColumns('users.id = o.user_id')},
-            ${orderAddressSql('o')} AS shipping_address,
+            ${orderAddressSql('o')} AS shipping_address, ${ebayAddressSql('o')} AS ebay_address,
+            ${ebayParcelSql('o')},
             json_agg(json_build_object(
               'product_name', COALESCE(oi.product_name, p.name, 'Product'),
               'variant_name', oi.variant_name,
@@ -90,7 +92,7 @@ async function loadOrders(ids: string[]): Promise<DocOrder[]> {
      GROUP BY o.id`,
     [ids]
   )
-  const byId = new Map((rows || []).map(r => [r.id, { ...r, items: (r.items || []).filter(Boolean) }]))
+  const byId = new Map((rows || []).map(r => [r.id, { ...withEbayAddress(r), items: (r.items || []).filter(Boolean) }]))
   return ids.map(id => byId.get(id)).filter(Boolean) as DocOrder[]
 }
 

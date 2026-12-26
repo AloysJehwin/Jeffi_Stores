@@ -65,6 +65,11 @@ describe('the channels with a choice', () => {
     for (const c of PRODUCT_CHANNELS) expect(productChannel(c)).toMatchObject({ path: CHANNEL_INFO[c].path, readScope: CHANNEL_INFO[c].readScope, writeScope: expect.stringMatching(/:write$/) })
     expect([isProductChannel('amazon'), isProductChannel('toString'), isProductChannel(null)]).toEqual([true, false, false])
   })
+
+  it('takes in the sales channels of the description on the shared routes', () => {
+    expect(productChannel('ebay')).toEqual({ name: 'eBay', writeScope: 'ebay:write', subOptions: true, off: 'stock', path: '/channels/ebay', readScope: 'ebay:read' })
+  })
+
   it('each says in words what taking a product off does: its stock goes to 0 where nothing else is said', () => {
     const offs = PRODUCT_CHANNELS.map(c => productChannel(c).off)
     expect(offs.filter(off => !texts.channelProducts.off[off])).toEqual([])

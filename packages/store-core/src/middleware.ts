@@ -964,6 +964,7 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
       '/api/admin/integrations/amazon-ads/callback',
       '/api/admin/integrations/meta-ads/callback',
       '/api/admin/flipkart/oauth/callback',
+      '/api/admin/marketplaces/ebay/oauth/callback',
       '/api/admin/social/callback',
       '/api/admin/social/network/callback',
     ]

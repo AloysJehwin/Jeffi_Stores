@@ -1,3 +1,4 @@
+import { channelScopes, sharedRouteSpecs, type MarketplaceChannelId } from '../marketplace/channels'
 import { CHANNEL_INFO, type Channel } from './types'
 
 // The channels whose products the store chooses (product-choice.ts). One entry here gives a channel the choice: the gate
@@ -22,7 +23,7 @@ interface Entry {
   tab?: string
 }
 
-const ENTRIES = {
+const FIXED = {
   amazon: { name: 'Amazon', writeScope: 'amazon:write', subOptions: true, auto: true },
   flipkart: { name: 'Flipkart', writeScope: 'flipkart:write', subOptions: true, off: 'inactive' },
   myntra: { name: 'Myntra', writeScope: 'myntra:write', subOptions: true },
@@ -33,7 +34,13 @@ const ENTRIES = {
   meta_ads: { name: 'Meta', writeScope: 'meta_ads:write', subOptions: false, off: 'feed', auto: true, silent: true },
 } as const satisfies Partial<Record<Channel, Entry>>
 
-export type ProductChannel = keyof typeof ENTRIES
+export type ProductChannel = keyof typeof FIXED | MarketplaceChannelId
+
+// Sales channels of the description on the shared routes (eBay…) join with their own name and write scope.
+const ENTRIES = {
+  ...FIXED,
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, { name: c.name, writeScope: channelScopes(c.id).write, subOptions: c.subOptions }])),
+} as Record<ProductChannel, Entry>
 
 export const PRODUCT_CHANNELS = Object.keys(ENTRIES) as ProductChannel[]
 

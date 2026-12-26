@@ -1,3 +1,4 @@
+import type { Finding } from '@/lib/channels/alerts-engine'
 import { createHash } from 'crypto'
 import type { PacketDimensions, PickupSlot, TrackingInput } from './fulfilment-contract'
 import { CHANNEL_LABEL, type Logistics, type MarketplaceMode, type MarketStatus, type NormalizedOrder, type OrderChannel, type ShipmentInfo } from './types'
@@ -136,6 +137,10 @@ export interface SettlementRow {
   taxWithheld: number
   net: number
   postedOn?: string | null
+  /** The payout's currency when it is not the store's (eBay pays in the site's or the seller's currency). */
+  currency?: string | null
+  /** The line's net in the store's currency, when `currency` is another one (written as breakdown.store_net). */
+  storeNet?: number | null
   raw?: unknown
 }
 
@@ -156,6 +161,8 @@ export interface MarketplaceAdapter {
   handleEvent?(event: PushEvent): Promise<boolean>
   /** After the order an event describes was written: what the channel keeps beside it (eBay: the currency paid in, the label address). */
   afterOrder?(orderId: string, order: NormalizedOrder): Promise<void>
+  /** The channel's own step at the end of each sync run (prices, limits): counts for the run, findings for its alerts. */
+  afterSync?(): Promise<{ counts?: Record<string, number>; findings?: Finding[] }>
   /** Tokens test() obtained that must be kept with the credentials. */
   session?(): Record<string, string> | null
   /** Tells the marketplace the orders were received, where it expects that: called after polled orders are stored. */

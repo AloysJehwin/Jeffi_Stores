@@ -1,5 +1,5 @@
 import { createAdminNotification } from '@/lib/shared/admin-notify'
-import { flagAjioCreditNote, recordPurchaseOrder } from './purchase-order'
+import { flagAjioCreditNote, flagCreditNote, recordPurchaseOrder } from './purchase-order'
 import { availabilityMoved } from './order-state'
 import { recordMarketplaceReturn } from './returns'
 import { pushStockAfterOrderEvent } from './stock'
@@ -30,5 +30,6 @@ export async function afterOrderEvent(order: NormalizedOrder, outcome: UpsertOut
   await recordPurchaseOrder(order)
   await flagAjioCreditNote(order, outcome)
   await recordMarketplaceReturn(order, outcome)
+  if (order.creditNote && outcome.applied && outcome.orderId) await flagCreditNote(order.channel, outcome.orderId, order.creditNote, outcome.orderNumber)
   if (availabilityMoved(outcome)) pushStockAfterOrderEvent()
 }
