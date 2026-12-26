@@ -59,7 +59,8 @@ export function buildProductFilterClauses(params: ProductFilterParams, paramInde
     i++
   }
   if (params.inStock === '1') conditions.push(`p.stock_status != 'Out of Stock'`)
-  if (params.onSale === '1') conditions.push(`p.discount_pct > 0`)
+  // 'true': what older theme links and push messages wrote.
+  if (params.onSale === '1' || params.onSale === 'true') conditions.push(`p.discount_pct > 0`)
 
   if (params.brand) {
     const brandVals = params.brand

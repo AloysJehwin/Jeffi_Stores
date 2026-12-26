@@ -25,10 +25,11 @@ export const DEFAULT_PRODUCT_SORT: ProductSortId = 'featured'
 // hasOwnProperty, not Object.hasOwn: this file also runs on the app's JS engine.
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
 
-const SORT_ALIASES: Record<string, string> = { base_price: 'price', newest: 'created_at', popular: '', featured: '' }
+// new: the ready-made themes' and the studio's name for it.
+const SORT_ALIASES: Record<string, string> = { base_price: 'price', newest: 'created_at', new: 'created_at', popular: '', featured: '' }
 const DEFAULT_DIR: Record<string, ProductSortDir> = { created_at: 'desc', price: 'asc', name: 'asc' }
 
-/** A sort URL key normalised: `base_price` → `price`, `newest` → `created_at`; '' for featured/unknown aliases. */
+/** A sort URL key normalised: `base_price` → `price`, `newest` and `new` → `created_at`; '' for featured/unknown aliases. */
 export function normalizeProductSort(sort: string | null | undefined): string {
   const s = (sort ?? '').trim().toLowerCase()
   return own(SORT_ALIASES, s) ? SORT_ALIASES[s] : s
