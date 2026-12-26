@@ -195,9 +195,9 @@ export const DeliveryInfo = ({
     },
   ]
 
-  // Abroad with no free-delivery threshold (lib/shipping/delivery-settings) the "free above" tile is left out; an odd
-  // last tile spans the row.
-  const grid = abroad && freeShippingThreshold <= 0 ? items.slice(1, 4) : items.slice(0, 4)
+  // With no free-delivery threshold (lib/shipping/delivery-settings) nothing is free, so the "free above" tile is left
+  // out, as on the front page (honestTrustTiles); an odd last tile spans the row.
+  const grid = freeShippingThreshold <= 0 ? items.slice(1, 4) : items.slice(0, 4)
 
   return (
     <div className="space-y-3">

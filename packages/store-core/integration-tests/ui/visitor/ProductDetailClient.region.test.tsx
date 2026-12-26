@@ -120,9 +120,10 @@ describe('visitor product page payments by store region', () => {
     expect(bullets(GERMANY)).toEqual([true, false, false, false])
   })
 
-  it('leaves the free-delivery tile out abroad when no threshold applies, where India keeps it', () => {
+  it('leaves the free-delivery tile out when no threshold applies, in India too ("On orders above ₹0")', () => {
     const { unmount } = render(<DeliveryInfo {...policy} freeShippingThreshold={0} />)
-    expect(screen.getByText('Free Delivery')).toBeInTheDocument()
+    expect(screen.queryByText('Free Delivery')).not.toBeInTheDocument()
+    expect(screen.queryByText('On orders above ₹0')).not.toBeInTheDocument()
     unmount()
     store.region = GERMANY
     render(<DeliveryInfo {...policy} freeShippingThreshold={0} />)
