@@ -35,4 +35,12 @@ describe('page texts from the segment layouts', () => {
     expect(node(sent(Layout as Segment), group)).toEqual(node(english, group))
     expect(node(pickNamespaces(english, SURFACES.admin.client), group)).toBeUndefined()
   })
+
+  it("the product quick view opens on every page, so the app's client set has all its texts", () => {
+    const source = fs.readFileSync(path.resolve(__dirname, '../../../packages/store-core/src/components/admin/product-preview/ProductPreviewDialog.tsx'), 'utf8')
+    const keys = [...source.matchAll(/\bt\('([\w.]+)'/g)].map(m => `admin.commerce.${m[1]}`)
+    expect(keys.length).toBeGreaterThan(20)
+    const shell = pickNamespaces(english, SURFACES.admin.client)
+    expect(keys.filter(key => node(shell, key) === undefined)).toEqual([])
+  })
 })
