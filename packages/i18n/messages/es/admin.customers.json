@@ -482,10 +482,6 @@
         "drafts": "Borradores"
       }
     },
-    "dispatch": {
-      "send": "Despachar",
-      "sending": "Enviando…"
-    },
     "overview": {
       "series": {
         "sends": "Envíos",
@@ -1174,6 +1170,10 @@
       },
       "propose_export_gstr1": {
         "label": "Exportar GSTR-1"
+      },
+      "propose_bulk_customer_action": {
+        "label": "Cambiar muchos clientes a la vez",
+        "description": "Activar, desactivar, marcar o etiquetar muchos clientes a la vez (requiere aprobación)"
       }
     }
   },

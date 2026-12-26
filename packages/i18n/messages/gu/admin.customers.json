@@ -1032,12 +1032,6 @@
         "drafts": "ડ્રાફ્ટ"
       }
     },
-    "dispatch": {
-      "send": "મોકલો",
-      "sending": "મોકલાય છે…",
-      "sent": "મોકલાઈ ગયું!",
-      "locked": "બીજું કોઈ આ સંદેશ એડિટ કરી રહ્યું છે"
-    },
     "overview": {
       "series": {
         "sends": "મોકલ્યા",
@@ -3088,7 +3082,7 @@
       },
       "get_featured_products": {
         "label": "ફીચર્ડ પ્રોડક્ટ",
-        "description": "is_featured=true વાળી પ્રોડક્ટ"
+        "description": "ફીચર્ડ તરીકે ચિહ્નિત પ્રોડક્ટ"
       },
       "get_low_stock_products": {
         "label": "ઓછા સ્ટોકવાળી પ્રોડક્ટ",
@@ -3489,6 +3483,10 @@
       "propose_delete_task": {
         "label": "કાર્ય કાઢી નાખો",
         "description": "કાર્ય કાયમ માટે કાઢી નાખવાનો પ્રસ્તાવ"
+      },
+      "propose_bulk_customer_action": {
+        "label": "ગ્રાહક બલ્ક અપડેટ",
+        "description": "એકસાથે ઘણા ગ્રાહકોને સક્રિય, નિષ્ક્રિય, ફ્લૅગ કે ટૅગ કરવા (મંજૂરી જરૂરી)"
       }
     }
   },

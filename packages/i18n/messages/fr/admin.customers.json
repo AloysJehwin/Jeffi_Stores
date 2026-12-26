@@ -479,10 +479,6 @@
         "drafts": "Brouillons"
       }
     },
-    "dispatch": {
-      "send": "Expédier",
-      "sending": "Envoi…"
-    },
     "overview": {
       "series": {
         "sends": "Envois",
@@ -1156,6 +1152,10 @@
       },
       "propose_export_gstr1": {
         "label": "Exporter le GSTR-1"
+      },
+      "propose_bulk_customer_action": {
+        "label": "Modifier plusieurs clients à la fois",
+        "description": "Activer, désactiver, signaler ou étiqueter plusieurs clients à la fois (approbation requise)"
       }
     }
   },

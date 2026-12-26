@@ -186,5 +186,7 @@
     "address": "Le client a demandé une autre adresse de livraison. Acceptez-la ou refusez-la d'abord, puis expédiez la commande.",
     "serials": "Cette commande contient des produits à numéro de série. Passez-la d'abord à « En cours de traitement » et choisissez les numéros qui partent.",
     "stock": "Stock insuffisant pour cette commande : {items}. Ajoutez d'abord le stock, puis expédiez la commande."
-  }
+  },
+  "messageNoChannel": "Ce message n’a encore rien à envoyer. Choisissez d’abord un canal et son texte.",
+  "scheduleTimeOver": "Cette heure est passée. Choisissez-en une plus tardive."
 }

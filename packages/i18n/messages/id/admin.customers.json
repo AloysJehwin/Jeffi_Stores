@@ -476,10 +476,6 @@
         "drafts": "Draf"
       }
     },
-    "dispatch": {
-      "send": "Kirim",
-      "sending": "Mengirim…"
-    },
     "overview": {
       "series": {
         "sends": "Pengiriman",
@@ -1153,6 +1149,10 @@
       },
       "propose_export_gstr1": {
         "label": "Ekspor GSTR-1"
+      },
+      "propose_bulk_customer_action": {
+        "label": "Ubah banyak pelanggan sekaligus",
+        "description": "Aktifkan, nonaktifkan, tandai, atau beri tag banyak pelanggan sekaligus (perlu persetujuan)"
       }
     }
   },

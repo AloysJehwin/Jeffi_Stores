@@ -32,11 +32,13 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { useToast } from '@/contexts/ToastContext'
 import MobileEditBlock from '@/components/admin/MobileEditBlock'
 import { useEditSession } from '@/hooks/useEditSession'
+import { useSendMessage } from '@/hooks/useSendMessage'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import { isEuropeanStore } from '@/lib/legals/europe'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { BackLink, DraftLockBanner, FormButton, FormFooter, LockedFieldset, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
@@ -121,10 +123,12 @@ export default function NewMessagePage() {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const locale = useLocale()
-  // Counts in the store's grouping; abroad a schedule time is the store's wall clock, as the mailer routes read it.
+  // Counts in the store's grouping; a schedule time is the store's wall clock, as the mailer routes read it.
   const { number: formatNumber, money: formatMoney } = useStoreFormatters()
   const storeRegion = useStoreConfig().region
   const india = useStoreIsIndia()
+  const zone = storeRegion?.timeZone || INDIA_REGION.timeZone
+  const clockNow = zonedWallTime(zone, new Date())
   // VIP and loyal are cut at 50,000 and 25,000 of the store's own money (filters/entities/customers.ts); abroad the label says so in its currency.
   const shortMoney = (n: number) => formatNumber(n, { style: 'currency', currency: storeRegion?.currency || DEFAULT_CURRENCY, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })
   const segmentLabel = (v: string) =>
@@ -335,8 +339,11 @@ export default function NewMessagePage() {
     [channels.whatsapp, loaded.whatsapp]
   )
 
+  // Opening the page leaves no draft behind: the first one is made once something is entered.
+  const untouched = !title && !subject && !Object.keys(payloadChannels).length && audienceType === 'all' && !couponId && !scheduledAt
+
   const triggerAutoSave = useCallback(() => {
-    if (lockRef.current.readOnly || restoringRef.current) return
+    if (lockRef.current.readOnly || restoringRef.current || (untouched && !draftIdRef.current)) return
     if (autoSaveRef.current) clearTimeout(autoSaveRef.current)
     setSaveState('saving')
     autoSaveRef.current = setTimeout(async () => {
@@ -377,7 +384,7 @@ export default function NewMessagePage() {
         setSaveState('error')
       }
     }, 1500)
-  }, [step, title, subject, payloadChannels, audienceType, buildAudienceFilter, scheduledAt, restoreDone])
+  }, [step, title, subject, payloadChannels, audienceType, buildAudienceFilter, scheduledAt, restoreDone, untouched])
 
   useEffect(() => {
     triggerAutoSave()
@@ -436,14 +443,8 @@ export default function NewMessagePage() {
       if (campaign.audience_filter?.segment) setSegment(campaign.audience_filter.segment)
       if (Array.isArray(campaign.audience_filter?.tags)) setSelectedTags(campaign.audience_filter.tags)
       if (campaign.audience_filter?.userId)
-        setSpecificUser({ id: campaign.audience_filter.userId, label: t('messaging.new.audience.selectedCustomer') })
-      if (campaign.scheduled_at) {
-        const d = new Date(campaign.scheduled_at)
-        const pad = (n: number) => String(n).padStart(2, '0')
-        setScheduledAt(india || !storeRegion?.timeZone
-          ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-          : zonedWallTime(storeRegion.timeZone, d))
-      }
+        setSpecificUser({ id: campaign.audience_filter.userId, label: '' })
+      if (campaign.scheduled_at) setScheduledAt(zonedWallTime(zone, new Date(campaign.scheduled_at)))
       const savedStep = Number(campaign.wizard_step)
       setStep(Number.isFinite(savedStep) ? Math.min(3, Math.max(1, savedStep)) : 2)
     } catch {
@@ -534,6 +535,10 @@ export default function NewMessagePage() {
   })
   const audienceRecipients = audience.rows
   const audienceLoading = audience.loading
+  // A reopened draft knows its customer's id only; the name comes with the recipients.
+  const [first] = audienceType === 'specific_user' ? audienceRecipients : []
+  const specificName =
+    specificUser?.label || (first ? [first.first_name, first.email].filter(Boolean).join(' · ') : '') || t('messaging.new.audience.selectedCustomer')
   const loadAudience = useCallback(() => setAudienceKey(audienceQuery()), [audienceQuery])
 
   useEffect(() => {
@@ -692,13 +697,16 @@ export default function NewMessagePage() {
     }
   }
 
+  const sending = useSendMessage()
+  const emailSubject = subject || (customEmail ? '' : loaded.email?.subject) || title || 'Message'
+  const timeOver = !!scheduledAt && scheduledAt <= clockNow
+
   // draftOnly: save and leave without scheduling (Save as Draft before the last step).
   async function handleSubmit(sendNow: boolean, draftOnly = false) {
     setSubmitting(true)
     setError('')
     try {
       const audienceFilter = buildAudienceFilter()
-      const emailSubject = subject || (customEmail ? '' : loaded.email?.subject) || title || 'Message'
       const fields = {
         title: title || emailSubject,
         template_key: 'library',
@@ -1422,7 +1430,7 @@ export default function NewMessagePage() {
                   {specificUser ? (
                     <div className="flex items-center gap-2">
                       <span className="px-3 h-control min-w-0 inline-flex items-center rounded-lg border border-border-default bg-surface-secondary text-sm">
-                        <span className="truncate" title={specificUser.label}>{specificUser.label}</span>
+                        <span className="truncate" title={specificName}>{specificName}</span>
                       </span>
                       <button
                         type="button"
@@ -1468,9 +1476,12 @@ export default function NewMessagePage() {
                 <DateTimePicker
                   value={scheduledAt}
                   onChange={setScheduledAt}
+                  min={clockNow}
+                  defaultTime="10:00"
                   className="w-full"
                   placeholder={t('messaging.new.schedule.placeholder')}
                 />
+                {timeOver && <p role="alert" className="mt-1 text-xs text-amber-700 dark:text-amber-400">{t('messaging.new.schedule.over')}</p>}
               </div>
               <p className="text-xs text-foreground-muted">{t('messaging.new.optOutNote')}</p>
               {isEuropeanStore(storeRegion?.country) && <p className="text-xs text-foreground-muted">{t('messaging.abroad.europeOptIn')}</p>}
@@ -1489,7 +1500,7 @@ export default function NewMessagePage() {
                   })}
                 </p>
               )}
-              {scheduledAt && (
+              {scheduledAt && !timeOver && (
                 <p className="text-xs text-foreground-muted">
                   {/* the picker's value is a wall-clock time: shown as typed */}
                   {t('messaging.new.schedule.sendingAt', {
@@ -1637,10 +1648,16 @@ export default function NewMessagePage() {
               </>
             ) : (
               <>
-                <FormButton type="button" variant="secondary" onClick={() => handleSubmit(false)} disabled={submitting}>
+                <FormButton type="button" variant="secondary" onClick={() => handleSubmit(false)} disabled={submitting || (!!scheduledAt && (!ready || timeOver))}>
                   {submitting ? '…' : scheduledAt ? t('messaging.new.footer.schedule') : t('messaging.new.footer.saveDraft')}
                 </FormButton>
-                <FormButton type="button" onClick={() => handleSubmit(true)} disabled={submitting || !!scheduledAt || !ready}>
+                <FormButton
+                  type="button"
+                  onClick={async () => {
+                    if (await sending.ask(title || emailSubject, JSON.parse(audienceQuery()))) await handleSubmit(true)
+                  }}
+                  disabled={submitting || sending.busy || !!scheduledAt || !ready}
+                >
                   {submitting ? t('messaging.new.footer.queuing') : t('messaging.new.footer.sendNow')}
                 </FormButton>
               </>

@@ -12,8 +12,11 @@ interface DateTimePickerProps {
   onChange: (val: string) => void
   name?: string
   disabled?: boolean
+  /** 'YYYY-MM-DD', or with 'THH:MM' to limit the hours of that day too. */
   min?: string
   max?: string
+  /** The time of day an empty field offers, 'HH:MM'. */
+  defaultTime?: string
   className?: string
   placeholder?: string
   /** Trigger size, matching AdminSelect: xs / sm for dense panes, md (default) for forms. */
@@ -71,6 +74,9 @@ function fmtDisplay(val: string, locale: string): string {
 
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i)
 const MINUTE_OPTIONS = [0, 15, 30, 45]
+const QUARTERS = HOUR_OPTIONS.flatMap(hour => MINUTE_OPTIONS.map(minute => ({ hour, minute })))
+
+type Day = { year: number; month: number; day: number }
 
 export default function DateTimePicker({
   value,
@@ -79,6 +85,7 @@ export default function DateTimePicker({
   disabled,
   min,
   max,
+  defaultTime = '00:00',
   className = '',
   placeholder,
   size = 'md',
@@ -93,11 +100,12 @@ export default function DateTimePicker({
   const [open, setOpen] = useState(false)
   const [viewYear, setViewYear] = useState(parsed?.year ?? today.getFullYear())
   const [viewMonth, setViewMonth] = useState(parsed?.month ?? today.getMonth())
-  const [selDate, setSelDate] = useState<{ year: number; month: number; day: number } | null>(
+  const [selDate, setSelDate] = useState<Day | null>(
     parsed ? { year: parsed.year, month: parsed.month, day: parsed.day } : null
   )
-  const [selHour, setSelHour] = useState(parsed?.hour ?? 0)
-  const [selMinute, setSelMinute] = useState(parsed?.minute ?? 0)
+  const [firstHour, firstMinute] = defaultTime.split(':').map(Number)
+  const [selHour, setSelHour] = useState(parsed?.hour ?? firstHour)
+  const [selMinute, setSelMinute] = useState(parsed?.minute ?? firstMinute)
   const [mode, setMode] = useState<'day' | 'month' | 'year' | 'time'>('day')
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -115,12 +123,34 @@ export default function DateTimePicker({
     setOpen(true)
   }, [disabled, value])
 
+  const isOut = (d: Day, hour: number, minute: number) => {
+    const at = toDTStr(d.year, d.month, d.day, hour, minute)
+    const [from, to] = [min?.slice(0, 16), max?.slice(0, 16)]
+    return (!!from && at.slice(0, from.length) < from) || (!!to && at.slice(0, to.length) > to)
+  }
+
+  /** The time asked for, or the nearest quarter of that day inside min and max. */
+  function fit(d: Day, hour: number, minute: number) {
+    const far = (q: { hour: number; minute: number }) => Math.abs((q.hour - hour) * 60 + q.minute - minute)
+    return isOut(d, hour, minute)
+      ? (QUARTERS.filter(q => !isOut(d, q.hour, q.minute)).sort((a, b) => far(a) - far(b))[0] ?? { hour, minute })
+      : { hour, minute }
+  }
+
+  function pickTime(d: Day, hour: number, minute: number) {
+    const time = fit(d, hour, minute)
+    setSelHour(time.hour)
+    setSelMinute(time.minute)
+    return time
+  }
+
   function selectDay(day: number) {
     const d = { year: viewYear, month: viewMonth, day }
+    const time = pickTime(d, selHour, selMinute)
     setSelDate(d)
     setMode('time')
     // A field that holds a time takes the day at once, at that time of day: a form saved before "Confirm" keeps it.
-    if (parsed) onChange(toDTStr(d.year, d.month, d.day, selHour, selMinute))
+    if (parsed) onChange(toDTStr(d.year, d.month, d.day, time.hour, time.minute))
   }
 
   function confirmTime() {
@@ -161,12 +191,7 @@ export default function DateTimePicker({
   const yearStart = Math.floor(viewYear / 12) * 12
   const years = Array.from({ length: 12 }, (_, i) => yearStart + i)
 
-  function isDayDisabled(day: number): boolean {
-    const str = toDateStr(viewYear, viewMonth, day)
-    if (min && str < min.slice(0, 10)) return true
-    if (max && str > max.slice(0, 10)) return true
-    return false
-  }
+  const isDayDisabled = (day: number) => QUARTERS.every(q => isOut({ year: viewYear, month: viewMonth, day }, q.hour, q.minute))
 
   const displayVal = fmtDisplay(value, locale)
 
@@ -380,8 +405,9 @@ export default function DateTimePicker({
                         <button
                           key={h}
                           type="button"
-                          onClick={() => setSelHour(h)}
-                          className={`w-full text-center py-1 max-md:min-h-control rounded-md text-sm font-medium transition-colors ${
+                          disabled={MINUTE_OPTIONS.every(m => isOut(selDate, h, m))}
+                          onClick={() => pickTime(selDate, h, selMinute)}
+                          className={`w-full text-center py-1 max-md:min-h-control rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                             selHour === h ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-elevated'
                           }`}
                         >
@@ -397,8 +423,9 @@ export default function DateTimePicker({
                         <button
                           key={m}
                           type="button"
+                          disabled={isOut(selDate, selHour, m)}
                           onClick={() => setSelMinute(m)}
-                          className={`w-full text-center py-1.5 max-md:min-h-control rounded-md text-sm font-medium transition-colors ${
+                          className={`w-full text-center py-1.5 max-md:min-h-control rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                             selMinute === m ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-elevated'
                           }`}
                         >

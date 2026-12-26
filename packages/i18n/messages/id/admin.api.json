@@ -186,5 +186,7 @@
     "address": "Pelanggan meminta alamat pengiriman lain. Setujui atau tolak dulu, lalu kirim pesanan.",
     "serials": "Pesanan ini berisi produk dengan nomor seri. Ubah dulu ke “Diproses” dan pilih nomor yang dikirim.",
     "stock": "Stok untuk pesanan ini tidak cukup: {items}. Tambahkan stoknya dulu, lalu kirim pesanan."
-  }
+  },
+  "messageNoChannel": "Pesan ini belum berisi apa pun untuk dikirim. Pilih dulu saluran dan teksnya.",
+  "scheduleTimeOver": "Waktu ini sudah lewat. Pilih waktu yang lebih akhir."
 }

@@ -168,7 +168,11 @@ export default async function CampaignDetailPage({
         actions={
           <>
             <ShareMenu title={campaign.title} task />
-            {(campaign.status === 'draft' || campaign.status === 'scheduled') && <DispatchCampaignButton id={campaign.id} />}
+            {(campaign.status === 'draft' || campaign.status === 'scheduled') && (
+              <DispatchCampaignButton
+                message={{ id: campaign.id, title: campaign.title, template_key: campaign.template_key, channels: campaign.channels }}
+              />
+            )}
           </>
         }
       />

@@ -177,7 +177,7 @@ export default function MessagingTable({
       render: c => (
         <div className="flex items-center justify-end gap-3" onClick={e => e.stopPropagation()}>
           {(c.status === 'draft' || c.status === 'scheduled') && (
-            <DispatchCampaignButton id={c.id} scheduledAt={c.scheduled_at} />
+            <DispatchCampaignButton message={c} />
           )}
           <MailerRowActions id={c.id} title={c.title} viewHref={viewHref(c)} canDelete={c.status !== 'sending'} />
         </div>

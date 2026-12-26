@@ -1032,12 +1032,6 @@
         "drafts": "मसुदे"
       }
     },
-    "dispatch": {
-      "send": "पाठवा",
-      "sending": "पाठवत आहे…",
-      "sent": "पाठवले!",
-      "locked": "दुसरे कोणीतरी हा संदेश संपादित करत आहे"
-    },
     "overview": {
       "series": {
         "sends": "पाठवणी",
@@ -3088,7 +3082,7 @@
       },
       "get_featured_products": {
         "label": "वैशिष्ट्यीकृत उत्पादने",
-        "description": "is_featured=true असलेली उत्पादने"
+        "description": "वैशिष्ट्यीकृत म्हणून चिन्हांकित उत्पादने"
       },
       "get_low_stock_products": {
         "label": "कमी साठा असलेली उत्पादने",
@@ -3489,6 +3483,10 @@
       "propose_delete_task": {
         "label": "काम हटवा",
         "description": "काम कायमचे हटवण्याचा प्रस्ताव"
+      },
+      "propose_bulk_customer_action": {
+        "label": "ग्राहकांचे बल्क अपडेट",
+        "description": "एकाच वेळी अनेक ग्राहक सक्रिय, निष्क्रिय, फ्लॅग किंवा टॅग करणे (मंजुरी आवश्यक)"
       }
     }
   },
