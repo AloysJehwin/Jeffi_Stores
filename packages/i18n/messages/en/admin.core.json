@@ -1612,6 +1612,8 @@
     "quiet": {
       "grossMargin": "Gross margin",
       "ofRevenue": "{percent} of revenue",
+      "costedLines": "{percent} ex-GST, costed lines",
+      "costCoverage": "Cost price is set on {percent}% of units sold",
       "noRevenue": "No paid revenue yet",
       "paidOrders": "Paid orders",
       "prev": "Prev: {value}",

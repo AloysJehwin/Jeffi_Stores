@@ -273,6 +273,7 @@ export default function AnalyticsDashboardClient({
     </div>
   )
   const f = data.insights.fulfilment
+  const covered = money.costCoveragePct != null && money.costCoveragePct < 100 ? t('dashboard.quiet.costCoverage', { percent: money.costCoveragePct }) : null
   const wd = weekData
   const cal = calData
 
@@ -310,8 +311,8 @@ export default function AnalyticsDashboardClient({
             {canFinancial ? (
               <QuietStat
                 label={t('dashboard.quiet.grossMargin')}
-                value={rsCompact(money.gross)}
-                sub={money.marginPct != null ? t('dashboard.quiet.ofRevenue', { percent: pctStr(money.marginPct) }) : t('dashboard.quiet.noRevenue')}
+                value={money.marginPct == null && covered ? pctStr(null) : rsCompact(money.gross)}
+                sub={[money.marginPct != null && t('dashboard.quiet.costedLines', { percent: pctStr(money.marginPct) }), covered].filter(Boolean).join(' · ') || t('dashboard.quiet.noRevenue')}
                 href={ap('/admin/financial', host)}
               />
             ) : (
