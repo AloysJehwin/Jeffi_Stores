@@ -48,6 +48,8 @@ describe.skipIf(!API_DB_ENABLED)('money in (real DB)', () => {
     expect(days(c.series as never, 'cash_in')).toEqual(days(t.series as never, 'inflow'))
     expect(days(o.series as never, 'cash_in')).toEqual(days(t.series as never, 'inflow'))
     expect(c.monthly.reduce((sum, m) => sum + m.cash_in, 0)).toBe(inflow)
+    // The month table ends on the closing balance the card above it says.
+    if (c.monthly.length) expect(c.monthly.at(-1)!.running_balance).toBeCloseTo(c.current.closing_balance, 2)
     const ways = Object.fromEntries(t.by_method.filter(m => m.inflow).map(m => [m.method, m.inflow]))
     expect(Object.fromEntries(o.by_method.map(m => [m.key, m.amount]))).toEqual(ways)
     return {

@@ -253,7 +253,7 @@ export const CASHFLOW_EXPORT = defineExport({
   sections: async ctx => {
     const d = await getCashflowOverview(periodOf(ctx, 'fy'))
     const on = narrowed(CF_SOURCE_FILTER, ctx.filters)
-    let running = 0
+    let running = d.current.opening_balance
     const months = d.monthly.map(m => {
       const inn: Record<string, number> = { online: m.cash_in_online, business: m.cash_in_business, cash_sale: m.cash_in_cash_sale, offline: m.cash_in_offline }
       const r = on
