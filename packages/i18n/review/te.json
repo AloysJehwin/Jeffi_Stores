@@ -34697,7 +34697,6 @@
   "documents.page.buyer": "claude (session translation)",
   "documents.page.cancelled": "claude (session translation)",
   "documents.page.cashReceiptTitle": "claude (session translation)",
-  "documents.page.couponDiscount": "claude (session translation)",
   "documents.page.customer": "claude (session translation)",
   "documents.page.dateLabel": "claude (session translation)",
   "documents.page.description": "claude (session translation)",
@@ -43563,5 +43562,6 @@
   "ui.chat.composer.attachments": "claude (session translation)",
   "ui.chat.composer.uploadingFile": "claude (session translation)",
   "ui.chat.composer.cancelUpload": "claude (session translation)",
-  "ui.chat.composer.sharedRecords": "claude (session translation)"
+  "ui.chat.composer.sharedRecords": "claude (session translation)",
+  "documents.page.holder": "claude (session translation)"
 }

@@ -3,8 +3,9 @@ import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { fmtQty } from '../../lib/number-display'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
+import { separateBilling } from '../../lib/billing-address'
 import { paymentModeText } from '../../lib/invoice-dispatch'
-import { addressLine, chargesGst, documentDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { accountWord, addressLine, chargesGst, documentDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 import { lineRateLabels } from '../../lib/tax-table'
@@ -49,12 +50,34 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
   const trackingNumber = order.tracking_number || (!india && order.awb_number)
   const isCancelled = order.status === 'cancelled' || order.status === 'returned'
 
-  // A buyer with no country is where the store is. Outside India the town line follows the buyer's country, which then
-  // closes the address unless buyer and store are both in India.
-  const buyerCountry = order.country_code || region.country
-  const buyerInIndia = buyerCountry === INDIA_REGION.country
-  const buyerTown = buyerInIndia ? '' : localityLine(buyerCountry, order.city, order.state, order.postal_code)
-  const buyerAddressed = Boolean(order.address_line1 || order.address_line2 || order.city || order.state || order.postal_code)
+  // Billed to an address of its own where the order has one, as on the PDF: the delivery address then stands beside it.
+  const billing = separateBilling(order)
+  const billed = billing ?? order
+
+  // An address with no country is where the store is. Outside India the town line follows the address's country, which
+  // then closes it unless address and store are both in India.
+  const addressLines = (a: any, phone: unknown) => {
+    const country = a.country_code || region.country
+    const inIndia = country === INDIA_REGION.country
+    const town = inIndia ? '' : localityLine(country, a.city, a.state, a.postal_code)
+    const addressed = Boolean(a.address_line1 || a.address_line2 || a.city || a.state || a.postal_code)
+    return (
+      <>
+        {a.address_line1 && <p className="text-gray-500 mt-0.5"><bdi>{a.address_line1}</bdi></p>}
+        {a.address_line2 && <p className="text-gray-500"><bdi>{a.address_line2}</bdi></p>}
+        {inIndia
+          ? (a.city || a.state) && (
+              <p className="text-gray-500">
+                {[a.city, a.state].filter(Boolean).join(', ')}
+                {a.postal_code ? ` - ${a.postal_code}` : ''}
+              </p>
+            )
+          : town && <p className="text-gray-500"><bdi>{town}</bdi></p>}
+        {addressed && !(inIndia && india) && <p className="text-gray-500">{countryName(country)}</p>}
+        {phone ? <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(phone), text.locale) })}</p> : null}
+      </>
+    )
+  }
 
   const taxable = Number(order.taxable_amount) || 0
   const cgst = Number(order.cgst_amount) || 0
@@ -117,7 +140,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
 
         <div className="p-5 sm:p-6 space-y-6">
           {/* Seller + Customer */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4${billing ? ' lg:grid-cols-3' : ''}`}>
             {/* From (seller) */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm">
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{text.t('page.from')}</p>
@@ -138,22 +161,20 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                 {isCashSale ? text.t('page.customer') : text.t('page.billTo')}
               </p>
               {order.buyer_company && <p className="font-semibold text-gray-800">{order.buyer_company}</p>}
-              <p className={order.buyer_company ? 'text-gray-500 mt-0.5' : 'font-semibold text-gray-800'}>{order.full_name || order.customer_name || '—'}</p>
-              {order.address_line1 && <p className="text-gray-500 mt-0.5"><bdi>{order.address_line1}</bdi></p>}
-              {order.address_line2 && <p className="text-gray-500"><bdi>{order.address_line2}</bdi></p>}
-              {buyerInIndia
-                ? (order.city || order.state) && (
-                    <p className="text-gray-500">
-                      {[order.city, order.state].filter(Boolean).join(', ')}
-                      {order.postal_code ? ` - ${order.postal_code}` : ''}
-                    </p>
-                  )
-                : buyerTown && <p className="text-gray-500"><bdi>{buyerTown}</bdi></p>}
-              {buyerAddressed && !(buyerInIndia && india) && <p className="text-gray-500">{countryName(buyerCountry)}</p>}
-              {order.address_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: ltrText(String(order.address_phone), text.locale) })}</p>}
+              <p className={order.buyer_company ? 'text-gray-500 mt-0.5' : 'font-semibold text-gray-800'}>{billed.full_name || order.customer_name || '—'}</p>
+              {addressLines(billed, billing ? billing.phone : order.address_phone)}
               {gst && order.buyer_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {order.buyer_gstin}</p>}
               {!india && order.buyer_tax_id && <p className="text-gray-500 mt-0.5">{text.t('page.taxId', { id: order.buyer_tax_id })}</p>}
             </div>
+
+            {/* Ship To, where it is another address */}
+            {billing && (
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{text.t('design.shipTo')}</p>
+                <p className="font-semibold text-gray-800">{order.full_name || order.customer_name || '—'}</p>
+                {addressLines(order, order.address_phone)}
+              </div>
+            )}
           </div>
 
           {/* Payment info row */}
@@ -251,7 +272,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
             <div className="w-64 text-sm divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden">
               {discount > 0 && (
                 <div className="flex justify-between px-4 py-2.5 bg-gray-50">
-                  <span className="text-gray-500">{text.t('page.couponDiscount')}</span>
+                  <span className="text-gray-500">{text.t('page.discount')}</span>
                   <span className="text-green-600 font-medium">-{money(discount)}</span>
                 </div>
               )}
@@ -313,7 +334,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-gray-500">
                 {(settings.bank_holder_name || settings.business_legal_name) && (
                   <>
-                    <span className="text-gray-400">{text.t('page.accountHolder')}</span>
+                    <span className="text-gray-400">{text.t(india ? 'page.accountHolder' : 'page.holder')}</span>
                     <span>{settings.bank_holder_name || settings.business_legal_name}</span>
                   </>
                 )}
@@ -325,7 +346,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
                 )}
                 {settings.bank_account && (
                   <>
-                    <span className="text-gray-400">{text.t('page.accountNo')}</span>
+                    <span className="text-gray-400">{india ? text.t('page.accountNo') : accountWord(settings.bank_account, text.t)}</span>
                     <span className="font-mono">{settings.bank_account}</span>
                   </>
                 )}

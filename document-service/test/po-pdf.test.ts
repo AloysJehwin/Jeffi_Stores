@@ -169,6 +169,8 @@ describe('po-pdf', () => {
 
       expect(abroad).toContain('Hauptstraße 5, 10115 Berlin, Germany')
       expect(india).toContain('Station Road, Raipur, CG 492001')
+      expect(abroad).toContain('Jeffi Stores Pvt Ltd')
+      expect(india).not.toContain('Jeffi Stores Pvt Ltd')
     })
 
     it("prints the supplier's GSTIN below an address of several lines", async () => {

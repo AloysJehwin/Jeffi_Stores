@@ -1,5 +1,6 @@
 import { DATE_FORMAT, DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, formatDate, formatMoney, numberTagFor, roundMoney, startOfZonedDay, zonedToday, type StoreRegion } from '@jeffi/i18n'
 import { countryName } from './address-lines'
+import type { DocText } from './doc-text'
 import { round2 } from './gst'
 
 // What a store's document takes from its region: the day it shows, how its amounts print, whether Indian GST prints,
@@ -84,6 +85,19 @@ export function tallyDate(day: string, fullYear = false): string {
   const [y, m, d] = day.split('-')
   return fullYear ? `${d}-${MONTHS[Number(m) - 1]}-${y}` : `${Number(d)}-${MONTHS[Number(m) - 1]}-${y.slice(2)}`
 }
+
+/** The company behind the shop's name, for the seller's block of a paper abroad (an invoice there names it in full);
+ *  '' where both are one name, and in India, whose papers name the shop. */
+export function companyBehind(b: { tradeName: string; legalName: string }, country: string): string {
+  const legal = b.legalName.trim()
+  return country === INDIA_REGION.country || !b.tradeName || legal.toLowerCase() === b.tradeName.trim().toLowerCase() ? '' : legal
+}
+
+const IBAN = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/i
+
+/** What a bank block abroad calls the account number: an IBAN by its own name. */
+export const accountWord = (account: string | null | undefined, t: DocText['t']): string =>
+  IBAN.test((account ?? '').replace(/\s/g, '')) ? 'IBAN' : t('page.accountNo')
 
 /** The seller's address lines; abroad its country closes them, as post across a border is addressed. */
 export function withCountry(lines: string[], country: string): string[] {

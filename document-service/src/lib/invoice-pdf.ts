@@ -2,7 +2,7 @@ import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION, taxLineName } from '@jeffi/i18n'
 import { numberToWords } from './format'
 import { countryName, localityLine } from './address-lines'
-import { amountFormat, chargesGst, columnDay, documentDay, tallyDate, withCountry, type DocumentRegion } from './doc-region'
+import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, documentDay, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
@@ -361,6 +361,11 @@ export async function generateInvoicePDF(
       .text(business.tradeName.toUpperCase(), sellerX, sy, { width: sellerW - 6 })
     sy += 11
     doc.font(F).fontSize(7)
+    const company = companyBehind(business, region.country)
+    if (company) {
+      doc.text(company, sellerX, sy, { width: sellerW - 6 })
+      sy += doc.heightOfString(company, { width: sellerW - 6 }) + 1
+    }
     const addressLines = withCountry(business.address.split(',').map(s => s.trim()), region.country)
     const addrText = addressLines.join(',\n')
     doc.text(addrText, sellerX, sy, { width: sellerW - 6 })
@@ -1087,10 +1092,10 @@ export async function generateInvoicePDF(
     const bankValX = bankX + bankLabelW + 10
     const bankValW = bankW - bankLabelW - 14
     const bankDetails = !showBank ? [] : [
-      { label: t('tally.accountHolder'), value: (business.holderName || business.legalName || business.tradeName).toUpperCase() },
+      { label: india ? t('tally.accountHolder') : t('page.holder'), value: (business.holderName || business.legalName || business.tradeName).toUpperCase() },
       { label: t('tally.bankName'), value: business.bankName.toUpperCase() },
-      { label: t('tally.accountNo'), value: business.bankAccount },
-      { label: india ? t('tally.branchIfsc') : t('tally.branchBic'), value: branchCode },
+      { label: india ? t('tally.accountNo') : accountWord(business.bankAccount, t), value: business.bankAccount },
+      { label: india ? t('tally.branchIfsc') : business.bankBranch ? t('tally.branchBic') : 'BIC', value: branchCode },
     ]
     for (const bd of bankDetails) {
       doc

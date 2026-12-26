@@ -1,7 +1,7 @@
 import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { productLabel as grainLabel } from '../../lib/product-label'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
-import { addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { accountWord, addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 
 interface Props {
   po: any
@@ -271,7 +271,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-gray-500">
                 {(settings.bank_holder_name || settings.business_legal_name) && (
                   <>
-                    <span className="text-gray-400">{text.t('page.accountHolder')}</span>
+                    <span className="text-gray-400">{text.t(india ? 'page.accountHolder' : 'page.holder')}</span>
                     <span>{settings.bank_holder_name || settings.business_legal_name}</span>
                   </>
                 )}
@@ -283,7 +283,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
                 )}
                 {settings.bank_account && (
                   <>
-                    <span className="text-gray-400">{text.t('page.accountNo')}</span>
+                    <span className="text-gray-400">{india ? text.t('page.accountNo') : accountWord(settings.bank_account, text.t)}</span>
                     <span className="font-mono">{settings.bank_account}</span>
                   </>
                 )}

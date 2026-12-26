@@ -3,7 +3,7 @@ import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION, numberTagFor, taxLineName } from '@jeffi/i18n'
 import { localityLine } from './address-lines'
 import { numberToWords } from './format'
-import { amountFormat, chargesGst, columnDay, roundStoreMoney, tallyDate, withCountry, type DocumentRegion } from './doc-region'
+import { accountWord, amountFormat, chargesGst, columnDay, companyBehind, roundStoreMoney, tallyDate, withCountry, type DocumentRegion } from './doc-region'
 import { tenantLogoBuffer } from './store-logo'
 import PDFDocument from 'pdfkit'
 import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
@@ -24,6 +24,8 @@ export interface QuotationBusiness {
   bankAccount: string
   bankIfsc: string
   bankBranch: string
+  /** Printed where the store typed one. */
+  holderName?: string
   city?: string
   /** The store's WhatsApp number: a "Chat on WhatsApp" line. */
   whatsapp?: string
@@ -205,6 +207,11 @@ export async function generateQuotationPDF(
     let sy = topY + 4
     doc.font(FB).fontSize(10).text(business.tradeName.toUpperCase(), bizX, sy, { width: bizW })
     sy += 14
+    const company = companyBehind(business, region.country)
+    if (company) {
+      doc.font(F).fontSize(7.5).text(company, bizX, sy, { width: bizW })
+      sy += doc.heightOfString(company, { width: bizW }) + 1
+    }
     const addrParts = withCountry(
       business.address
         .split(',')
@@ -851,9 +858,10 @@ export async function generateQuotationPDF(
       valX = bankX + lblW + 4,
       valW = bankW - lblW - 10
     for (const bd of !showBank ? [] : [
+      ...(business.holderName ? [{ l: india ? t('tally.accountHolder') : t('page.holder'), v: business.holderName }] : []),
       { l: t('tally.bankName'), v: business.bankName },
-      { l: t('tally.accountNo'), v: business.bankAccount },
-      { l: india ? t('tally.branchIfsc') : t('tally.branchBic'), v: branchCode },
+      { l: india ? t('tally.accountNo') : accountWord(business.bankAccount, t), v: business.bankAccount },
+      { l: india ? t('tally.branchIfsc') : business.bankBranch ? t('tally.branchBic') : 'BIC', v: branchCode },
     ]) {
       doc
         .font(F)

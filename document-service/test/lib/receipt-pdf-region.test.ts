@@ -142,6 +142,8 @@ describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
 
     expect(abroad).toContain('Hauptstraße 5, 10115 Berlin, Germany')
     expect(india).toContain('Station Road, Raipur')
+    expect(abroad).toContain('Jeffi Stores Pvt Ltd')
+    expect(india).not.toContain('Jeffi Stores Pvt Ltd')
   })
 
   it('keeps an amount of lakhs on one line in the item rows and the totals', async () => {

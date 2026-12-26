@@ -1,6 +1,6 @@
 import { DATE_FORMAT, INDIA_REGION, formatDate } from '@jeffi/i18n'
 import { fmtQty } from './number-display'
-import { addressLine, amountFormat, chargesGst, columnDay, type DocumentRegion } from './doc-region'
+import { addressLine, amountFormat, chargesGst, columnDay, companyBehind, type DocumentRegion } from './doc-region'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
@@ -78,11 +78,13 @@ export async function generatePurchaseOrderPDF(
       .fontSize(20)
       .font('Helvetica-Bold')
       .text(business.tradeName || business.legalName, 50, 20)
+    const company = companyBehind(business, region.country)
+    if (company) doc.fontSize(9).font('Helvetica').text(company, 50, 43)
     doc
       .fontSize(9)
       .font('Helvetica')
-      .text(addressLine(business.address, region.country), 50, 46)
-      .text(gst ? `GSTIN: ${business.gstin}  |  ${t('po.phone')}: ${business.phone}` : `${t('po.phone')}: ${business.phone}`, 50, 58)
+      .text(addressLine(business.address, region.country), 50, company ? 54 : 46)
+      .text(gst ? `GSTIN: ${business.gstin}  |  ${t('po.phone')}: ${business.phone}` : `${t('po.phone')}: ${business.phone}`, 50, company ? 65 : 58)
 
     doc.fillColor(blue).fontSize(22).font('Helvetica-Bold').text(t('po.title'), 50, 100)
 

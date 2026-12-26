@@ -284,7 +284,6 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     is_igst: invoiceData.isIgst,
     ...(await invoiceDispatch(order, region)),
     payment_transaction_id: paymentRecord?.transaction_id || null,
-    estimated_delivery_date: order.estimated_delivery_date || null,
   }
 
   const namedItems = await inDocumentLanguage(updatedItems || [], invoiceOrder, 'product_name', 'both')

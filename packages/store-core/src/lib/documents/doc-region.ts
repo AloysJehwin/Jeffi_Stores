@@ -33,6 +33,12 @@ export function priceText(currency: string, rupees: string): (n: number) => stri
   return currency === INDIA_REGION.currency ? n => `${rupees}${amount(n)}` : n => `${currency} ${amount(n)}`
 }
 
+/** The company behind the shop's name, for a paper abroad; '' where both are one name, and in India. */
+export function companyBehind(b: { tradeName: string; legalName: string }, country: string): string {
+  const legal = b.legalName.trim()
+  return country === INDIA_REGION.country || !b.tradeName || legal.toLowerCase() === b.tradeName.trim().toLowerCase() ? '' : legal
+}
+
 /** A one-line address as typed; abroad it ends with its country, as post across a border is addressed. */
 export function addressLine(address: string, country: string): string {
   const parts = address.split(',').map(s => s.trim()).filter(Boolean)

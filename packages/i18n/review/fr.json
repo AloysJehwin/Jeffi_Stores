@@ -25811,7 +25811,6 @@
   "documents.page.buyer": "claude-opus-5-5",
   "documents.page.cancelled": "claude-opus-5-5",
   "documents.page.cashReceiptTitle": "claude-opus-5-5",
-  "documents.page.couponDiscount": "claude-opus-5-5",
   "documents.page.customer": "claude-opus-5-5",
   "documents.page.dateLabel": "claude-opus-5-5",
   "documents.page.description": "claude-opus-5-5",
@@ -31979,5 +31978,6 @@
   "ui.chat.composer.attachments": "claude (session translation)",
   "ui.chat.composer.uploadingFile": "claude (session translation)",
   "ui.chat.composer.cancelUpload": "claude (session translation)",
-  "ui.chat.composer.sharedRecords": "claude (session translation)"
+  "ui.chat.composer.sharedRecords": "claude (session translation)",
+  "documents.page.holder": "claude (session translation)"
 }

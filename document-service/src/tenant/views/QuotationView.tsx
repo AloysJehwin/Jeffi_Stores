@@ -2,7 +2,7 @@ import { paperTax } from '@jeffi/gst'
 import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 import { countryName, localityLine } from '../../lib/address-lines'
-import { addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { accountWord, addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 
@@ -252,7 +252,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-gray-500">
                 {(settings.bank_holder_name || settings.business_legal_name) && (
                   <>
-                    <span className="text-gray-400">{text.t('page.accountHolder')}</span>
+                    <span className="text-gray-400">{text.t(india ? 'page.accountHolder' : 'page.holder')}</span>
                     <span>{settings.bank_holder_name || settings.business_legal_name}</span>
                   </>
                 )}
@@ -264,7 +264,7 @@ export default function QuotationView({ qt, items, settings, token, text = ENGLI
                 )}
                 {settings.bank_account && (
                   <>
-                    <span className="text-gray-400">{text.t('page.accountNo')}</span>
+                    <span className="text-gray-400">{india ? text.t('page.accountNo') : accountWord(settings.bank_account, text.t)}</span>
                     <span className="font-mono">{settings.bank_account}</span>
                   </>
                 )}

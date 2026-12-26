@@ -349,14 +349,14 @@ describe('quotation-pdf', () => {
       expect(printed()).toContain('₹ 1,235.00')
     })
 
-    it('leaves the bank block out abroad without an account and names a BIC, never a lone &; the Indian one reads as before', async () => {
+    it('leaves the bank block out abroad without an account and names an IBAN and a BIC, never a lone &; the Indian one reads as before', async () => {
       const euro: QuotationData = { ...mockData, currency: 'EUR', subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000 }
       const untaxed = [{ ...mockItems[0], gst_rate: 0 }]
       const berlin = { ...mockBusiness, address: 'Hauptstraße 5, 10115 Berlin', region: DE }
       await generateQuotationPDF(euro, untaxed, { ...berlin, bankName: '', bankAccount: '', bankIfsc: '', bankBranch: '' })
       const none = printed()
       vi.mocked(PDFDocument).mockClear()
-      await generateQuotationPDF(euro, untaxed, { ...berlin, bankName: 'Deutsche Bank', bankAccount: 'DE89370400440532013000', bankIfsc: 'DEUTDEFF', bankBranch: '' })
+      await generateQuotationPDF(euro, untaxed, { ...berlin, bankName: 'Deutsche Bank', bankAccount: 'DE89370400440532013000', bankIfsc: 'DEUTDEFF', bankBranch: '', holderName: 'Beispiel GmbH' })
       const bic = printed()
       vi.mocked(PDFDocument).mockClear()
       await generateQuotationPDF(mockData, mockItems, mockBusiness)
@@ -364,9 +364,10 @@ describe('quotation-pdf', () => {
 
       for (const label of ["Company's Bank Details", 'A/c No.  :', 'Branch & BIC  :', 'Branch & IFS Code  :']) expect(none).not.toContain(label)
       expect(none.some(l => l.trim() === '&')).toBe(false)
-      expect(bic).toContain('Branch & BIC  :')
-      expect(bic).toContain('DEUTDEFF')
-      expect(bic).not.toContain('Branch & IFS Code  :')
+      for (const label of ['Account holder  :', 'Beispiel GmbH', 'IBAN  :', 'BIC  :', 'DEUTDEFF', 'Jeffi Stores Pvt Ltd']) expect(bic).toContain(label)
+      for (const label of ['A/c No.  :', 'Branch & IFS Code  :']) expect(bic).not.toContain(label)
+      for (const label of ["A/c Holder's Name  :", 'Jeffi Stores Pvt Ltd']) expect(india).not.toContain(label)
+      expect(india).toContain('A/c No.  :')
       expect(india).toContain("Company's Bank Details")
       expect(india).toContain('Branch & IFS Code  :')
       expect(india).toContain('Raipur Main & HDFC0001234')

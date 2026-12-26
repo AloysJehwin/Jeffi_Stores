@@ -3,7 +3,7 @@ import { paperTax } from '@jeffi/gst'
 import { DATE_FORMAT, formatDate, taxLineName } from '@jeffi/i18n'
 import { fmtQty } from '@/lib/shared/number-display'
 import { INDIA_REGION } from '@/lib/region/store-region'
-import { addressLine, amountFormat, chargesGst, documentDay, priceText, type DocumentRegion } from '@/lib/documents/doc-region'
+import { addressLine, amountFormat, chargesGst, companyBehind, documentDay, priceText, type DocumentRegion } from '@/lib/documents/doc-region'
 import { docText, documentLocale, type LocaleFields } from '@jeffi/i18n/documents'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from '@jeffi/i18n/pdf-fonts'
 const PDFDocument = eval('require')('pdfkit')
@@ -123,6 +123,7 @@ export async function generateReceiptPDF(
   // The sale's moment shows the day it fell on in the store's zone.
   const saleDay = documentDay(order.invoice_date, region.timeZone)
   const address = addressLine(business.address, region.country)
+  const company = companyBehind(business, region.country)
   const W = 226
   const MARGIN = 10
   const CW = W - MARGIN * 2
@@ -150,6 +151,7 @@ export async function generateReceiptPDF(
 
   const headerLines = [
     { text: business.tradeName || business.legalName, fs: 10, bold: true, gap: 2 },
+    ...(company ? [{ text: company, fs: 7, gap: 1 }] : []),
     { text: address, fs: 7, gap: 1 },
     ...(business.phone ? [{ text: `Ph: ${business.phone}`, fs: 7, gap: 1 }] : []),
     ...(gst && business.gstin ? [{ text: `GSTIN: ${business.gstin}`, fs: 7, gap: 1 }] : []),
@@ -268,6 +270,7 @@ export async function generateReceiptPDF(
 
     draw(business.tradeName || business.legalName, { align: 'center' }, 10, true)
     y += 1
+    if (company) draw(company, { align: 'center' }, 7)
     draw(address, { align: 'center' }, 7)
     if (business.phone) draw(`${t('receipt.phone')}: ${business.phone}`, { align: 'center' }, 7)
     if (gst && business.gstin) draw(`GSTIN: ${business.gstin}`, { align: 'center' }, 7)

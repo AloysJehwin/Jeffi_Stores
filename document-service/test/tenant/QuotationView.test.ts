@@ -141,6 +141,7 @@ const deSettings: Record<string, string> = {
   bank_name: 'Deutsche Bank',
   bank_account: 'DE89370400440532013000',
   bank_ifsc: 'DEUTDEFFXXX',
+  bank_holder_name: 'Beispiel GmbH',
 }
 
 function renderIn(region: any, qt: any, items: any[], settings = deSettings) {
@@ -172,7 +173,8 @@ describe('QuotationView outside India', () => {
     expect(html).toContain('Friedrichstraße 1, 10117 Berlin, Germany')
     expect(html).toContain('>10115 Berlin<')
     expect(html).toContain('>Germany<')
-    expect(html).toContain('>BIC<')
+    for (const word of ['>BIC<', '>IBAN<', '>Account holder<']) expect(html).toContain(word)
+    expect(html).not.toContain('A/c Holder')
     expect(html).toContain('10 Dec 2026')
   })
 

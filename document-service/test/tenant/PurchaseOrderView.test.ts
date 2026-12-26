@@ -142,6 +142,7 @@ const deSettings: Record<string, string> = {
   bank_name: 'Deutsche Bank',
   bank_account: 'DE89370400440532013000',
   bank_ifsc: 'DEUTDEFFXXX',
+  bank_holder_name: 'Beispiel GmbH',
 }
 
 function renderIn(region: any, po: any, items: any[], grns: any[] = [], settings = deSettings) {
@@ -167,7 +168,8 @@ describe('PurchaseOrderView outside India', () => {
     expect(html).toContain('Friedrichstraße 1, 10115 Berlin, Germany')
     // A supplier has no country column: its address prints as typed.
     expect(html).toContain('Industriestraße 9, 80331 München<')
-    expect(html).toContain('>BIC<')
+    for (const word of ['>BIC<', '>IBAN<', '>Account holder<']) expect(html).toContain(word)
+    expect(html).not.toContain('A/c Holder')
     expect(html).toContain('10 Dec 2026')
     expect(html).toContain('1,500')
   })

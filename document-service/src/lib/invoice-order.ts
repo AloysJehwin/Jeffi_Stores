@@ -28,6 +28,7 @@ export const invoiceOrderOf = (o: any): InvoiceOrder => ({
   buyer_gstin: o.buyer_gstin || null,
   order_date: o.created_at,
   shipped_at: o.shipped_at || '',
+  estimated_delivery_date: o.estimated_delivery_date || null,
   destination: [o.city, o.state].filter(Boolean).join(', '),
   ...(isRegistered(o)
     ? { irn: o.irn, irn_ack_no: o.irn_ack_no || null, irn_ack_dt: o.irn_ack_dt || null, signed_qr_code: o.signed_qr || null }

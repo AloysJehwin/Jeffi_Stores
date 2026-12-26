@@ -41,6 +41,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       bankAccount: s.bank_account || '',
       bankIfsc: s.bank_ifsc || '',
       bankBranch: s.bank_branch || '',
+      holderName: s.bank_holder_name || '',
       city: s.business_city || '',
       whatsapp: s.business_whatsapp || '',
       taxId: s.business_vat_id || '',

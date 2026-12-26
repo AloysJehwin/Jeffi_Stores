@@ -43,7 +43,7 @@ describe('InvoiceView', () => {
     expect(html).toContain('CGST')
     expect(html).toContain('SGST')
     expect(html).toContain(`₹${inr(18)}`)
-    expect(html).toContain('Coupon Discount')
+    expect(html).toContain('>Discount<')
     expect(html).toContain('Business Discount')
     expect(html).toContain('Shipping')
     expect(html).toContain('TRK9')
@@ -91,7 +91,7 @@ describe('InvoiceView', () => {
     expect(html).not.toContain('>SGST<')
     expect(html).not.toContain('>IGST<')
     expect(html).not.toContain('Taxable Amount')
-    expect(html).not.toContain('Coupon Discount')
+    expect(html).not.toContain('>Discount<')
     expect(html).not.toContain('Business Discount')
     expect(html).not.toContain('>Shipping<')
     expect(html).toContain(`₹${inr(100)}`)
@@ -219,6 +219,17 @@ describe('InvoiceView outside India', () => {
     expect(render({ ...order, buyer_tax_id: '29ZZZZZ1234Z1Z5' }, oneItem)).not.toContain('Tax ID')
   })
 
+  it('is billed to the billing address with the delivery address beside it; one address stands once', () => {
+    const billing_address = { full_name: 'Anna Schmidt', address_line1: 'Beispielstraße 4', address_line2: null, city: 'Hamburg', state: '', postal_code: '20095', phone: '+49 40 123', country_code: 'DE' }
+    const page = renderIn(DE, { ...order, address_phone: '+49 30 456', billing_address }, items)
+    expect(page).toMatch(/>Bill To<.*Beispielstraße 4.*20095 Hamburg.*\+49 40 123.*>Ship to<.*Unter den Linden 5.*10115 Berlin.*\+49 30 456/)
+    const same = { full_name: order.full_name, address_line1: order.address_line1, city: order.city, postal_code: order.postal_code, phone: '' }
+    for (const one of [renderIn(DE, order, items), renderIn(DE, { ...order, billing_address: same }, items)]) {
+      expect(one).not.toContain('>Ship to<')
+      expect(one.split('Unter den Linden 5')).toHaveLength(2)
+    }
+  })
+
   it('names the tax: under the total where the prices hold it, above it where it came on top', () => {
     const charged = { ...order, discount_amount: 0, business_discount_amount: 0, shipping_amount: 0, taxable_amount: 126.05, tax_amount: 23.95, total_amount: 150 }
     const lines = items.map(i => ({ ...i, mrp: null, taxable_amount: 42.02 }))
@@ -253,7 +264,8 @@ describe('InvoiceView outside India', () => {
     expect(html).toContain('Friedrichstraße 1, 10117 Berlin, Germany')
     expect(html).toContain('>10115 Berlin<')
     expect(html).toContain('>Germany<')
-    expect(html).toContain('>BIC<')
+    for (const word of ['>BIC<', '>IBAN<', '>Account holder<']) expect(html).toContain(word)
+    expect(html).not.toContain('A/c Holder')
     expect(html).toContain('DEUTDEFFXXX')
     expect(html).toContain('24 Dec 2026')
   })

@@ -211,11 +211,12 @@ describe('GET /api/orders/[id]/invoice', () => {
     expect(res.status).toBe(200)
   })
 
-  it('hands a billing address of its own to the paper', async () => {
+  it('hands a billing address of its own and the expected delivery to the paper', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(null)
     const orderWithBilling = {
       ...MOCK_ORDER,
+      estimated_delivery_date: '2026-12-31',
       billing_address: {
         full_name: 'Billing Name',
         address_line1: '99 Billing Rd',
@@ -232,7 +233,7 @@ describe('GET /api/orders/[id]/invoice', () => {
     const res = await GET(makeRequest() as any, PARAMS)
     expect(res.status).toBe(200)
     expect(invoicePdf.generateInvoicePDF).toHaveBeenCalledWith(
-      expect.anything(),
+      expect.objectContaining({ estimated_delivery_date: '2026-12-31' }),
       expect.anything(),
       expect.anything(),
       expect.anything(),
