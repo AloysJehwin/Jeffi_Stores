@@ -117,6 +117,13 @@ describe('ChangeLog', () => {
     expect(screen.queryByText('Ravi K')).not.toBeInTheDocument()
   })
 
+  it('the arrow from the old value to the new one turns round where lines run from the right', async () => {
+    fetchMock.mockResolvedValue(page([entry('1')]))
+    render(<ChangeLog kind="product" id="p1" variant="plain" />)
+    await screen.findByText('Asha Rao')
+    for (const arrow of screen.getAllByText('→')) expect(arrow).toHaveClass('inline-block', 'rtl:-scale-x-100')
+  })
+
   it('shows a retry when loading fails', async () => {
     fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
     fetchMock.mockResolvedValueOnce(page([entry('1')]))
@@ -128,7 +135,8 @@ describe('ChangeLog', () => {
   it('compact variant shows one line per change and opens the full log in a sheet', async () => {
     fetchMock.mockResolvedValue(page([entry('1')]))
     render(<ChangeLog kind="product" id="p1" variant="compact" />)
-    expect(await screen.findByText(/Selling price → /)).toBeInTheDocument()
+    expect(await screen.findByText(/^Selling price/)).toHaveTextContent(/^Selling price → /)
+    expect(screen.getByText('→')).toHaveClass('inline-block', 'rtl:-scale-x-100')
     expect(screen.getByText('Recent changes')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     await waitFor(() => expect(screen.getByText('Who changed what, and when')).toBeInTheDocument())

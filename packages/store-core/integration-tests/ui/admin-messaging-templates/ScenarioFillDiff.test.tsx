@@ -86,11 +86,16 @@ describe('ScenarioFillDiff (render + branches)', () => {
     render(
       <ScenarioFillDiff
         channel="whatsapp"
-        current={snap({ buttons: [{ type: 'url', label: 'Buy', value: 'https://x' }] })}
+        current={snap({ body: 'Home → Offers', buttons: [{ type: 'url', label: 'Buy', value: 'https://x' }] })}
         proposed={fill({ buttons: [], image_url: 'https://new' })}
       />
     )
     expect(screen.getByText('Buttons')).toBeInTheDocument()
     expect(screen.getByText('Header image')).toBeInTheDocument()
+    // The arrow to a button's link turns round where lines run from the right; one in the text stays as typed.
+    const arrow = screen.getByText('→')
+    expect(arrow).toHaveClass('inline-block', 'rtl:-scale-x-100')
+    expect(arrow.parentElement).toHaveTextContent('url Buy → https://x')
+    expect(screen.getByText('Home → Offers')).toBeInTheDocument()
   })
 })
