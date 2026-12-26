@@ -4,12 +4,16 @@
 // Covers the DB-direct read/write routes: GET /orders (list), GET/DELETE /orders/[id] (detail, cart-restore delete).
 // Routes that hit external providers (track → Delhivery, cancel/refund/invoice, create-direct/draft → shipping+payment)
 // are only exercised on their pre-provider guard paths (401/404) or skipped — see notes at the bottom of this file.
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
 // The routes translate their messages; this tier has no setup file to stand in for next-intl.
 vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+
+const MIGRATION = fs.readFileSync(path.resolve(__dirname, '../../database/migrations/2026-12-26_business_orders_their_account.sql'), 'utf8')
 
 describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
   let listGET: (req: any) => Promise<Response>
@@ -44,7 +48,10 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
   const typedId = `00000000-0000-4000-c999-${sfx.slice(0, 12)}`
   const typedDraftId = `00000000-0000-4000-caaa-${sfx.slice(0, 12)}`
   const phoneOnlyId = `00000000-0000-4000-cbbb-${sfx.slice(0, 12)}`
-  const allOrderIds = [confirmedId, draftId, deletableId, otherOrderId, guestOrderId, bizOrderId, typedId, typedDraftId, phoneOnlyId]
+  // Business orders: to the buyer's mail address with another phone, and one from their request made out to a colleague.
+  const mailOnlyId = `00000000-0000-4000-cccc-${sfx.slice(0, 12)}`
+  const requestedId = `00000000-0000-4000-cddd-${sfx.slice(0, 12)}`
+  const allOrderIds = [confirmedId, draftId, deletableId, otherOrderId, guestOrderId, bizOrderId, typedId, typedDraftId, phoneOnlyId, mailOnlyId, requestedId]
 
   async function seedOrder(
     id: string, uid: string | null, status: string, paymentStatus: string, num: string, source = 'online',
@@ -124,6 +131,8 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
     await seedItem(typedId, p1, 'API Test Bolt', 2, 50)
     await seedOrder(typedDraftId, null, 'draft', 'unpaid', `ORD-SFT-${sfx}-TD`, 'offline', buyer)
     await seedOrder(phoneOnlyId, null, 'delivered', 'paid', `ORD-SFT-${sfx}-P`, 'business', { email: `someone-${sfx}@jeffi.test`, phone: buyer.phone })
+    await seedOrder(mailOnlyId, null, 'delivered', 'paid', `ORD-SFT-${sfx}-M`, 'business', { email: buyer.email, phone: '9000000098' })
+    await seedOrder(requestedId, null, 'delivered', 'paid', `ORD-SFT-${sfx}-R`, 'business', { email: `colleague-${sfx}@jeffi.test`, phone: null })
     guestChange = await seedChange(guestOrderId)
     bizChange = await seedChange(bizOrderId)
   })
@@ -211,7 +220,8 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
     expect(Number(body.order.items[0].quantity)).toBe(2)
   })
 
-  // Staff typed it for a customer, or its buyer had no account: made out to an account's mail address and phone, never to one of them alone.
+  // Staff typed it for a customer, or its buyer had no account: made out to an account's mail address and phone. The mail
+  // address alone is enough for a business order in the portal; the phone alone never is.
   it('every order "My Orders" lists opens, with its tracking, return policy and return, and no other does', async () => {
     const ask = async (route: (req: any, ctx: any) => Promise<Response>, id: string, portal: boolean) => {
       const req = await apiRequest('GET', `http://localhost/api/orders/${id}`, portal ? { sid: bizSid, headers: { 'X-Auth-Portal': 'business' } } : { sid: buyerSid })
@@ -220,11 +230,11 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
     }
     const listed = async (portal: boolean) => (await ask(listGET, '', portal)).body.orders.map((o: any) => o.id).sort()
     expect(await listed(false)).toEqual([typedId])
-    expect(await listed(true)).toEqual([bizOrderId, typedId].sort())
+    expect(await listed(true)).toEqual([bizOrderId, typedId, mailOnlyId].sort())
 
     for (const portal of [false, true]) {
       const mine = await listed(portal)
-      for (const id of [typedId, bizOrderId, typedDraftId, phoneOnlyId, guestOrderId, otherOrderId]) {
+      for (const id of [typedId, bizOrderId, mailOnlyId, typedDraftId, phoneOnlyId, guestOrderId, otherOrderId]) {
         const status = mine.includes(id) ? 200 : 404
         expect((await ask(detailGET, id, portal)).status).toBe(status)
         expect((await ask(trackGET, id, portal)).status).toBe(status)
@@ -233,6 +243,30 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
     }
     expect((await ask(policyGET, typedId, false)).status).toBe(200)
     expect((await ask(policyGET, bizOrderId, false)).status).toBe(404)
+  })
+
+  it('an order made from a quotation request gets the account that asked, once, and one that has an account keeps it', async () => {
+    const quoted = async (orderId: string, no: number) => {
+      const q = (await db.queryOne<{ id: string }>(`INSERT INTO quotations (quote_number, status, converted_order_id) VALUES ($1,'final',$2) RETURNING id`, [`QT-SFT-${sfx}-${no}`, orderId]))!
+      await db.query(`INSERT INTO business_rfqs (rfq_number, user_id, status, converted_quotation_id) VALUES ($1,$2,'converted',$3)`, [`RFQ-SFT-${sfx}-${no}`, buyer.id, q.id])
+    }
+    const stands = async () => db.queryMany('SELECT id, user_id, updated_at FROM orders WHERE id = ANY($1::uuid[]) ORDER BY id', [[otherOrderId, requestedId, mailOnlyId]])
+    try {
+      await quoted(requestedId, 1)
+      await quoted(otherOrderId, 2)
+      const before = await stands()
+      expect(await canAnswerForOrder(requestedId, buyer.id, true)).toBe(false)
+      for (const _ of [1, 2]) {
+        await db.query(MIGRATION)
+        expect(await stands()).toEqual(before.map((o: any) => (o.id === requestedId ? { ...o, user_id: buyer.id } : o)))
+      }
+      expect(await canAnswerForOrder(requestedId, buyer.id, true)).toBe(true)
+      expect((await db.queryOne<any>(`SELECT tgenabled FROM pg_trigger WHERE tgname = 'update_orders_updated_at' AND tgrelid = 'public.orders'::regclass`))!.tgenabled).toBe('O')
+    } finally {
+      await db.query('DELETE FROM business_rfqs WHERE user_id = $1', [buyer.id])
+      await db.query('DELETE FROM quotations WHERE quote_number LIKE $1', [`QT-SFT-${sfx}-%`])
+      await db.query('UPDATE orders SET user_id = NULL WHERE id = $1', [requestedId])
+    }
   })
 
   // ---- DELETE /orders/[id] (delete pending/unpaid + restore to cart) ----
@@ -315,6 +349,9 @@ describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
     expect(await canAnswerForOrder(typedId, buyer.id, false)).toBe(true)
     expect(await canAnswerForOrder(bizOrderId, buyer.id, false)).toBe(false)
     expect(await canAnswerForOrder(bizOrderId, buyer.id, true)).toBe(true)
+    expect(await canAnswerForOrder(mailOnlyId, buyer.id, false)).toBe(false)
+    expect(await canAnswerForOrder(mailOnlyId, buyer.id, true)).toBe(true)
+    expect(await canAnswerForOrder(phoneOnlyId, buyer.id, true)).toBe(false)
   })
 
   it("a guest order's change can't be confirmed or declined from someone's account", async () => {
