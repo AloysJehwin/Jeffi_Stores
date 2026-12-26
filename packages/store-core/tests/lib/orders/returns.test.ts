@@ -149,7 +149,7 @@ describe('createReturnRequest success', () => {
 
     // item insert: qty 2 (<=3), refund = 2*100 = 200.00
     const itemInsert = db.client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO return_request_items'))
-    expect(itemInsert![1]).toEqual(['rr1', 'oi1', 'p1', 'v1', 2, '100', 200, 'Widget', 'Red'])
+    expect(itemInsert![1]).toEqual(['rr1', 'oi1', 'p1', 'v1', 2, 100, 200, 'Widget', 'Red'])
     // status moves to return_requested
     expect(db.client.query.mock.calls.some(c => String(c[0]).includes("status = 'return_requested'"))).toBe(true)
     // admin email sent
@@ -279,6 +279,14 @@ describe('what a returned line gives back', () => {
     expect(vi.mocked(queryMany).mock.calls[1]).toEqual([expect.stringContaining('AS business_pct FROM order_items WHERE order_id = $1'), ['o1']])
     // One of the two: half of each.
     expect(await refundOf(order, stand, 40, 1, lines)).toBe(942.4)
+  })
+
+  it("gives back a box at the box's price, though the order from a quotation stores a piece's", async () => {
+    const boxes = { quantity: '3', unit_price: '22.00', total_price: '660.00', tax_amount: '100.68' }
+    expect(await refundOf({ prices_include_tax: true, currency: 'INR' }, boxes, 0, 2)).toBe(440)
+    const saved = db.client.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO return_request_items'))![1]
+    expect(saved[5]).toBe(220)
+    expect(vi.mocked(queryMany).mock.calls[0][0]).toContain('total_price')
   })
 
   it('comes out to the cent as before on an order without a discount, in India and abroad', async () => {

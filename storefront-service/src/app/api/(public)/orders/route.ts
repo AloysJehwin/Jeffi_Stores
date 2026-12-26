@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { orderAddressSql } from '@jeffi/gst'
 import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { getTranslations } from 'next-intl/server'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
             (SELECT json_agg(
               json_build_object(
                 'id', oi.id, 'product_id', oi.product_id, 'product_name', oi.product_name, 'variant_name', oi.variant_name,
-                'quantity', oi.quantity, 'unit_price', oi.unit_price, 'total_price', oi.total_price,
+                'quantity', oi.quantity, 'unit_price', ${soldUnitPriceSql()}, 'total_price', oi.total_price,
                 'buy_mode', oi.buy_mode, 'buy_unit', oi.buy_unit,
                 'products', json_build_object(
                   'slug', pr.slug,

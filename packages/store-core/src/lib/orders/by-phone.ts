@@ -1,4 +1,5 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 
 // Orders looked up by a phone number: the order's own customer_phone, or the phone of the account that placed it.
 // Phones sit in the DB with or without +91, so every comparison is on the last 10 digits.
@@ -64,7 +65,7 @@ export async function getOrderForPhone(ref: string, phone: string): Promise<Phon
 
 export async function orderItemsOf(orderId: string): Promise<PhoneOrderItem[]> {
   return queryMany<PhoneOrderItem>(
-    `SELECT oi.product_id::text, oi.product_name, p.slug, oi.quantity::float, oi.unit_price::float
+    `SELECT oi.product_id::text, oi.product_name, p.slug, oi.quantity::float, (${soldUnitPriceSql()})::float AS unit_price
        FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id
       WHERE oi.order_id = $1::uuid ORDER BY oi.created_at, oi.id`,
     [orderId]

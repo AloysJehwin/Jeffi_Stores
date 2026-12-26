@@ -20,6 +20,7 @@ import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
 import { logActivity } from '@/lib/shared/activity'
 import { deductOrderStock } from '@/lib/orders/inventory-deduct'
 import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { attributeConversion } from '@/lib/shared/marketing'
@@ -131,7 +132,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
 
     const rawItems = await queryMany(
       `
-      SELECT oi.id, oi.product_id, oi.product_name, oi.product_sku, oi.variant_name, oi.quantity, oi.unit_price, oi.total_price, oi.buy_mode, oi.buy_unit,
+      SELECT oi.id, oi.product_id, oi.product_name, oi.product_sku, oi.variant_name, oi.quantity, ${soldUnitPriceSql()} AS unit_price, oi.total_price, oi.buy_mode, oi.buy_unit,
         oi.is_digital, oi.granted_at, oi.access_revoked_at,
         (SELECT ve.status FROM vault_entitlements ve WHERE ve.order_item_id = oi.id) AS entitlement_status,
         psv.sub_variant_name, psv.sku AS sub_variant_sku,

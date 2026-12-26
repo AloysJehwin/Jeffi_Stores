@@ -35,6 +35,12 @@ describe('returnableLineSums', () => {
     expect(await returnableLineSums({ id: 'o1', currency: 'INR', prices_include_tax: true, discount_amount: '500', business_discount_amount: '120' })).toEqual({ a: 0 })
   })
 
+  it("counts packs at the pack's price where the line stores a piece's", async () => {
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ id: 'a', quantity: '3', unit_price: '22', tax_amount: '100.68', total_price: '660', business_pct: '0' }] as any)
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [] } as any)
+    expect(await returnableLineSums({ id: 'o1', prices_include_tax: true })).toEqual({ a: 660 })
+  })
+
   it('has nothing for an order without lines', async () => {
     vi.mocked(db.queryMany).mockResolvedValueOnce([] as any)
     expect(await returnableLineSums({ id: 'o1' })).toEqual({})

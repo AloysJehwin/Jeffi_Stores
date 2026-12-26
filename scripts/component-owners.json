@@ -2062,6 +2062,7 @@
   "packages/store-core/src/lib/orders/status-flow.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/orders/store-money.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/orders/unit-conversion.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/orders/unit-price.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/orders/unpaid.ts": ["storefront","admin"],
   "packages/store-core/src/lib/orders/variant-change.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/orders/variant-status.ts": ["admin"],

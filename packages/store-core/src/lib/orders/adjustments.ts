@@ -11,6 +11,7 @@ import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 import { taxOrder, taxPreview } from '@/lib/tax/order-tax'
 import { recalcOrderTotals } from './order-totals'
 import { LINE_BUSINESS_PCT, lineBusinessShares, lineDiscounts } from './discount-share'
+import { soldUnitPrice } from './unit-price'
 import { ORDER_CHANNELS } from '@/lib/marketplace/types'
 
 // ── Product adjustments ─────────────────────────────────────────────────────
@@ -207,7 +208,7 @@ export async function previewAdjustment(
     newLines.set(l.orderItemId, {
       productId: it.product_id, variantId: it.variant_id, subVariantId: it.sub_variant_id, productName: it.product_name,
       sku: it.product_sku, variantName: it.variant_name, subVariantName: it.sub_variant_name, unit: it.sold_unit,
-      factor: Number(it.sold_unit_factor) || 1, quantity: qty, unitPrice: Number(it.unit_price), total: money(Number(it.unit_price) * qty),
+      factor: Number(it.sold_unit_factor) || 1, quantity: qty, unitPrice: money(soldUnitPrice(it)), total: money(soldUnitPrice(it) * qty),
       mrp: num(it.mrp), gstRate: num(it.gst_rate), hsn: it.hsn_code, weightGrams: null, packageType: null,
       lengthCm: null, breadthCm: null, heightCm: null,
     })
@@ -290,7 +291,7 @@ export async function previewAdjustment(
     return {
       orderItemId: l.orderItemId,
       action: l.action,
-      old: { name: it.product_name, unit: it.sold_unit, quantity: Number(it.quantity), unitPrice: Number(it.unit_price), total: oldTotalLine, paid: oldPaid },
+      old: { name: it.product_name, unit: it.sold_unit, quantity: Number(it.quantity), unitPrice: money(soldUnitPrice(it)), total: oldTotalLine, paid: oldPaid },
       new: n ? { ...n, paid: newPaid } : null,
       diff: money(newPaid - oldPaid),
     }

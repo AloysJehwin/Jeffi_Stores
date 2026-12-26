@@ -2,6 +2,7 @@ import 'server-only'
 import { queryMany } from '@/lib/shared/db'
 import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 import { LINE_BUSINESS_PCT, lineDiscounts } from '@/lib/orders/discount-share'
+import { soldUnitPrice } from '@/lib/orders/unit-price'
 
 type OrderMoney = {
   id: string
@@ -28,7 +29,7 @@ export async function returnableLineSums(order: OrderMoney): Promise<Record<stri
   const off = discounted ? lineDiscounts(order, lines) : new Map<string, number>()
   return Object.fromEntries(
     lines.map(l => {
-      const whole = (Number(l.quantity) || 0) * (Number(l.unit_price) || 0) + (addons.get(l.id) ?? 0) + (onTop ? Number(l.tax_amount) || 0 : 0)
+      const whole = (Number(l.quantity) || 0) * soldUnitPrice(l) + (addons.get(l.id) ?? 0) + (onTop ? Number(l.tax_amount) || 0 : 0)
       return [l.id, Math.round((whole - (off.get(l.id) ?? 0)) * 100) / 100]
     })
   )

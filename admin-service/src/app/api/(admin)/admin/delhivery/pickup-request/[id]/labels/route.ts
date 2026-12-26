@@ -3,6 +3,7 @@ import { orderAddressJoinSql } from '@jeffi/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { buildMergedLabelsPDF, type LabelInput, type LabelItem } from '@/lib/documents/shipping-label-pdf'
 
 export const runtime = 'nodejs'
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const orderIds = orders.map(o => o.id)
     const itemRows = orderIds.length
       ? await queryMany<any>(
-          `SELECT order_id, product_name, variant_name, quantity, unit_price, total_price
+          `SELECT order_id, product_name, variant_name, quantity, ${soldUnitPriceSql('order_items')} AS unit_price, total_price
            FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY id`,
           [orderIds]
         )

@@ -3,6 +3,7 @@ import { orderAddressJoinSql } from '@jeffi/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { buildLabelPDF, type LabelItem } from '@/lib/documents/shipping-label-pdf'
 import { providerForOrder } from '@/lib/shipping/providers'
 import { delhiveryLabelPackage } from '@/lib/shipping/providers/delhivery'
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!order.awb_number) return NextResponse.json({ error: await adminApi('noAwbNumberForThisOrder') }, { status: 404 })
 
     const itemRows = await queryMany<any>(
-      `SELECT product_name, variant_name, quantity, unit_price, total_price
+      `SELECT product_name, variant_name, quantity, ${soldUnitPriceSql('order_items')} AS unit_price, total_price
        FROM order_items WHERE order_id = $1 ORDER BY id`,
       [id]
     )

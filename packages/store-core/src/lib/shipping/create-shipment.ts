@@ -13,6 +13,7 @@ import { checkWalletForShipment, chargeDeliveryEstimate } from '@/lib/payments/w
 import { resolveShippingAccount } from '@/lib/shipping/delhivery-account'
 import { applyCourierEdd } from '@/lib/shipping/courier-edd'
 import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { completeAutoTask } from '@/lib/shared/auto-tasks'
 import { attachPackSpecs } from '@/lib/packing/boxes'
@@ -117,7 +118,7 @@ export async function createOrderShipment(
     SELECT
       COALESCE(oi.base_quantity, oi.quantity * COALESCE(${orderItemFactorSql()}, 1)) AS pieces,
       oi.variant_id,
-      oi.product_name, oi.quantity AS line_qty, oi.unit_price,
+      oi.product_name, oi.quantity AS line_qty, ${soldUnitPriceSql()} AS unit_price,
       COALESCE(pv.variant_name, '') AS variant_name,
       COALESCE(oi.weight_grams, sv.weight_grams, pv.weight_grams, p.weight_grams, 500) AS weight_grams,
       COALESCE(oi.package_type, sv.package_type, pv.package_type, p.package_type) AS package_type,

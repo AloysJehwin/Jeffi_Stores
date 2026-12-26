@@ -9,6 +9,7 @@ import { addonTotalsByItem } from '@/lib/catalog/product-addons'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { isEuropeanStore } from '@/lib/legals/europe'
 import { LINE_BUSINESS_PCT, lineDiscounts } from '@/lib/orders/discount-share'
+import { soldUnitPrice } from '@/lib/orders/unit-price'
 
 // A customer's return/replacement request on a delivered order (storefront route and the support
 // assistant). Same checks either way: delivered, items belong to the order, policy window, one open
@@ -61,7 +62,7 @@ export async function createReturnRequest(
   // Validate submitted items first so we can scope eligibility check to selected products
   const orderItemIds = items.map((i: any) => i.order_item_id)
   const orderItems = await queryMany(
-    `SELECT id, product_id, variant_id, product_name, variant_name, quantity, unit_price, tax_amount, is_digital
+    `SELECT id, product_id, variant_id, product_name, variant_name, quantity, unit_price, total_price, tax_amount, is_digital
      FROM order_items WHERE order_id = $1 AND id = ANY($2::uuid[])`,
     [orderId, orderItemIds]
   )
@@ -123,8 +124,9 @@ export async function createReturnRequest(
     const wholeLine = (addonByItem.get(String(oi.id)) ?? 0) + (onTop ? parseFloat(oi.tax_amount) || 0 : 0)
     const share = (wholeLine * qty) / (parseFloat(oi.quantity) || 1)
     const off = ((offByItem.get(String(oi.id)) ?? 0) * qty) / (parseFloat(oi.quantity) || 1)
-    const refundAmount = parseFloat((qty * parseFloat(oi.unit_price) + share - off).toFixed(2))
-    return { ...oi, returnQty: qty, refundAmount }
+    const price = soldUnitPrice(oi)
+    const refundAmount = parseFloat((qty * price + share - off).toFixed(2))
+    return { ...oi, unit_price: Math.round(price * 100) / 100, returnQty: qty, refundAmount }
   })
 
   let returnRequest: any

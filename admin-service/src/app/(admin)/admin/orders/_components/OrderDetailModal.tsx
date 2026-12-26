@@ -15,6 +15,7 @@ import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { ap } from '@/lib/shared/admin-path'
 import CopySku from '@/components/ui/CopySku'
 import { fmtQty } from '@/lib/shared/number-display'
+import { soldUnitPrice } from '@/lib/orders/unit-price'
 import { Badge, Dialog, Field, Fields, StatusBadge } from '@/components/admin/kit'
 import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
 import { useOrderMoney } from './order-money'
@@ -218,7 +219,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                           </span>
                         </td>
                         <td data-label={t('orders.items.qty')} className="px-3 py-2 text-end tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
-                        <td data-label={t('orders.items.unit')} className="px-3 py-2 text-end tabular-nums text-foreground">{india ? <>₹{f.number(Number(item.unit_price))}</> : money(item.unit_price, o.currency)}</td>
+                        <td data-label={t('orders.items.unit')} className="px-3 py-2 text-end tabular-nums text-foreground">{india ? <>₹{f.number(soldUnitPrice(item))}</> : money(soldUnitPrice(item), o.currency)}</td>
                         <td data-label={t('orders.columns.total')} className="px-3 py-2 text-end font-semibold tabular-nums text-foreground">{india ? <>₹{f.number(Number(item.total_price))}</> : money(item.total_price, o.currency)}</td>
                       </tr>
                     ))}

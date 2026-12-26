@@ -104,6 +104,14 @@ describe('previewAdjustment', () => {
     // oldPaid 100*(1-0.2)=80 ; newPaid 200*(1-0.1)=180 → diff 100
     expect(r.lines[0].diff).toBe(100)
   })
+  it("keeps a pack's price on a quantity change, though an order from a quotation stores a piece's", async () => {
+    // Three boxes of ten at ₹22.00 a piece: one box less gives back ₹220.00, not ₹616.00.
+    vi.mocked(queryOne).mockResolvedValueOnce({ ...order, subtotal: 660, discount_amount: 0, total_amount: 660 })
+    vi.mocked(queryMany).mockResolvedValueOnce([item({ quantity: '3', unit_price: '22', total_price: '660', sold_unit: 'box', sold_unit_factor: '10' })] as any)
+    const r = await previewAdjustment('o1', [{ orderItemId: 'it1', action: 'quantity', quantity: 2 }], true)
+    expect([r.newSubtotal, r.netDiff, r.settlementType]).toEqual([440, -220, 'refund'])
+    expect([r.lines[0].old.unitPrice, r.lines[0].new?.unitPrice, r.lines[0].new?.total]).toEqual([220, 220, 440])
+  })
   it('refund requires the order be paid online', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce({ ...order, payment_status: 'unpaid', payment_mode: 'prepaid' })
     vi.mocked(queryMany).mockResolvedValueOnce([item(), item({ id: 'it2', total_price: '100', unit_price: '100' })] as any)

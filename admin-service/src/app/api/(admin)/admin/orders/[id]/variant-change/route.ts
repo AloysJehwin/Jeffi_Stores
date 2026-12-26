@@ -9,6 +9,7 @@ import { sendVariantChangeRequestedEmail } from '@/lib/email'
 import { logActivity } from '@/lib/shared/activity'
 import { moneyText } from '@/lib/orders/store-money'
 import { CANNOT_COLLECT } from '@/lib/orders/adjustments'
+import { soldUnitPrice } from '@/lib/orders/unit-price'
 import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 import { z } from 'zod'
 import { parseBody, zUuid } from '@/lib/shared/validate'
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'A variant change request is already pending on this order.' }, { status: 409 })
 
     const item = await queryOne<any>(
-      `SELECT id, product_id, variant_id, sub_variant_id, quantity, unit_price, variant_name, buy_mode, buy_unit, gst_rate
+      `SELECT id, product_id, variant_id, sub_variant_id, quantity, unit_price, total_price, variant_name, buy_mode, buy_unit, gst_rate
          FROM order_items WHERE id = $1 AND order_id = $2`,
       [orderItemId, orderId]
     )
@@ -151,7 +152,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const qty = Number(item.quantity) || 1
     const listPreview = computeVariantChangePreview({
-      oldUnitPrice: Number(item.unit_price),
+      oldUnitPrice: soldUnitPrice(item),
       qty,
       newV,
       gstEnabled,

@@ -5,6 +5,7 @@ import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
 import { presignStoredUrl } from '@/lib/shared/s3'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { ajioInvoiceSql } from '@/lib/marketplace/ajio-invoice'
 
@@ -142,7 +143,7 @@ export async function getOrder(id: string) {
             'id', oi.id, 'order_id', oi.order_id, 'product_id', oi.product_id,
             'product_name', oi.product_name, 'product_sku', oi.product_sku,
             'variant_name', oi.variant_name, 'quantity', oi.quantity,
-            'unit_price', oi.unit_price, 'discount_amount', oi.discount_amount,
+            'unit_price', ${soldUnitPriceSql()}, 'discount_amount', oi.discount_amount,
             'tax_amount', oi.tax_amount, 'total_price', oi.total_price,
             'buy_mode', oi.buy_mode, 'buy_unit', oi.buy_unit,
             'created_at', oi.created_at,
