@@ -295,6 +295,33 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- eBay's tables (new tables: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_offers_product_fkey' AND conrelid = 'public.ebay_offers'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_offers_variant_fkey' AND conrelid = 'public.ebay_offers'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_variant_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_offers_sub_variant_fkey' AND conrelid = 'public.ebay_offers'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_sub_variant_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_category_choices_category_fkey' AND conrelid = 'public.ebay_category_choices'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_category_choices ADD CONSTRAINT ebay_category_choices_category_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_order_contacts_order_fkey' AND conrelid = 'public.ebay_order_contacts'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_order_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
 -- The audit trigger of a new table (the diff creates no triggers).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_audit_tax_rates' AND tgrelid = 'public.tax_rates'::regclass) THEN
