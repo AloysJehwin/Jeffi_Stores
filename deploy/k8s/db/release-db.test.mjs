@@ -4,6 +4,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -50,6 +52,29 @@ test("a store Job's config map that comes with the release is put there first", 
   const pick = (...have) => spawnSync('python3', ['-I', path.join(dir, '../bootstrap/release-job.py'), '--new-config', 'ctrl', ...have], { input: manifests, encoding: 'utf8' }).stdout
   assert.deepEqual(JSON.parse(pick('configmap/there')).items.map(o => o.metadata.name), ['new-roots'])
   assert.equal(pick('configmap/there', 'configmap/new-roots'), '')
+})
+
+test('a release whose programs read something nobody has is stopped before anything changes', () => {
+  const pod = env => ({ spec: { containers: [{ name: 'app', env }] } })
+  const key = (name, k, more) => ({ name: k, valueFrom: { secretKeyRef: { name, key: k, ...more } } })
+  const manifests = [
+    { kind: 'ConfigMap', metadata: { name: 'comes-along', namespace: 'jeffi' }, data: { a: '1' } },
+    { kind: 'Certificate', metadata: { name: 'c', namespace: 'jeffi' }, spec: { secretName: 'made-later' } },
+    { kind: 'Deployment', metadata: { name: 'app', namespace: 'jeffi' }, spec: { template: pod([key('store', 'OLD'), key('store', 'NEW'), key('none', 'X', { optional: true }), key('made-later', 'tls.crt')]) } },
+    { kind: 'CronJob', metadata: { name: 'nightly', namespace: 'jeffi' }, spec: { jobTemplate: { spec: { template: { spec: { containers: [{ name: 'j', envFrom: [{ configMapRef: { name: 'comes-along' } }, { secretRef: { name: 'gone' } }] }] } } } } } },
+    { kind: 'Deployment', metadata: { name: 'elsewhere', namespace: 'other' }, spec: { template: pod([key('not-ours', 'X')]) } },
+  ].map(o => JSON.stringify(o)).join('\n')
+  const check = there => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'refs-')), 'there.txt')
+    writeFileSync(file, there)
+    const { stdout, status } = spawnSync('python3', ['-I', path.join(dir, '../bootstrap/release-refs.py'), file], { input: manifests, encoding: 'utf8' })
+    rmSync(path.dirname(file), { recursive: true })
+    return { stdout, status }
+  }
+  const short = check('Secret store OLD\nSecret unread A\n')
+  assert.equal(short.status, 1)
+  assert.match(short.stdout, /Secret gone \(read by nightly\)\n.*Secret store, key NEW \(read by app\)\n2 programs checked, 2 missing/)
+  assert.equal(check('Secret store OLD NEW\nSecret gone A\n').status, 0)
 })
 
 const url = process.env.APPLY_PLAN_DB

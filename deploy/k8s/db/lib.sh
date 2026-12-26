@@ -324,7 +324,12 @@ pg_docker() {
 schema_diff() {
   local db=$1; shift
   if $REHEARSAL; then
-    RDS_DB=$db TARGET_URL="postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/$db" SCHEMA_DIFF_OUT=$OUT_DIR \
+    local temp='' # upgrade-check.sh: the desired schema goes into an empty database of the same server, not a container
+    if [ -n "${REHEARSAL_TEMP_DB:-}" ]; then
+      temp="postgresql://postgres:$REHEARSAL_PW@127.0.0.1:$PGPORT/$REHEARSAL_TEMP_DB"
+      psql "${temp%/*}/postgres" -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS $REHEARSAL_TEMP_DB" -c "CREATE DATABASE $REHEARSAL_TEMP_DB" 2>/dev/null
+    fi
+    RDS_DB=$db TARGET_URL="postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/$db" SCHEMA_DIFF_OUT=$OUT_DIR SCHEMA_TEMP_URL=$temp \
       bash "$REPO/deploy/schema-diff.sh" "$@"
   elif [ "$CLOUD" = azure ]; then # the password comes from PGPASSFILE
     RDS_DB=$db TARGET_URL="$(az_url app_user "$db")" SCHEMA_DIFF_OUT=$OUT_DIR \

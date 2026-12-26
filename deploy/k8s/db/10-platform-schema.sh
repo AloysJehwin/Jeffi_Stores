@@ -24,8 +24,8 @@ say "Re-check"
 schema_diff jeffi_stores --set=platform --dry-run > "$OUT_DIR/schema-recheck.log" 2>&1
 # Expected leftovers: every CHECK (migra sees NOT VALID vs valid; the DO block skips the unchanged ones), and indexes/primary keys that already exist under
 # the same name with an older definition (IF NOT EXISTS keeps them). Anything else did not apply.
-IDX=$(grep -oiE '^create (unique )?index if not exists [a-z0-9_]+' "$PLAN" | awk '{print $NF}' | tr '\n' ' ')
-PKS=$(grep -oE "t.relname = '[a-z0-9_]+' AND c.contype = 'p'" "$PLAN" | cut -d"'" -f2 | tr '\n' ' ')
+IDX=$({ grep -oiE '^create (unique )?index if not exists [a-z0-9_]+' "$PLAN" || true; } | awk '{print $NF}' | tr '\n' ' ')
+PKS=$({ grep -oE "t.relname = '[a-z0-9_]+' AND c.contype = 'p'" "$PLAN" || true; } | cut -d"'" -f2 | tr '\n' ' ')
 psql_app jeffi_stores -At -v idx="$IDX" -v pks="$PKS" <<'SQL'
 SELECT 'Kept as they are (exist with an older definition): '
   || (SELECT count(*) FROM unnest(string_to_array(trim(:'idx'), ' ')) i WHERE to_regclass('public.' || i) IS NOT NULL) || ' index(es), '

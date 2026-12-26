@@ -293,6 +293,19 @@ const SCHEMA_MIGRATIONS_DDL = `
     applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`
 
+/** The files a tenant database's own ledger lacks, in order; how many ran. */
+export async function applyMigrationFiles(pool: Pool, files = readMigrationFiles()): Promise<number> {
+  await pool.query(SCHEMA_MIGRATIONS_DDL)
+  const doneRes = await pool.query('SELECT filename FROM schema_migrations')
+  const done = new Set<string>(doneRes.rows.map((r: { filename: string }) => r.filename))
+  const pending = files.filter(f => !done.has(f.filename))
+  for (const f of pending) {
+    await queryWhenFree(pool, f.sql)
+    await pool.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [f.filename])
+  }
+  return pending.length
+}
+
 /**
  * Apply pending <service>/database/migrations/*.sql files to every active tenant's own RDS.
  *
@@ -315,19 +328,9 @@ export async function runMigrationFilesFanout(gitSha: string, opts: { slug?: str
     let pool: Pool | null = null
     try {
       pool = await tenantPool(t)
-      await pool.query(SCHEMA_MIGRATIONS_DDL)
-      const doneRes = await pool.query('SELECT filename FROM schema_migrations')
-      const done = new Set<string>(doneRes.rows.map((r: { filename: string }) => r.filename))
-
-      const pending = files.filter(f => !done.has(f.filename))
-      if (pending.length === 0) {
+      if ((await applyMigrationFiles(pool, files)) === 0) {
         result.skipped++
         continue
-      }
-
-      for (const f of pending) {
-        await queryWhenFree(pool, f.sql)
-        await pool.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [f.filename])
       }
       await grantNodeAppRole(pool, t)
       await recordRun(t.id, gitSha, 'success')

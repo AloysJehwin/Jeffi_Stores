@@ -20,7 +20,7 @@
 
 - [ ] No secrets committed
 - [ ] No `console.log` left in
-- [ ] Migrations reviewed if DB change
+- [ ] Database change: "Database upgrade on a copy of live" is green (it runs the schema and every new migration; nothing to flag)
 - [ ] API docs updated if endpoints changed
 
 ## Related issues

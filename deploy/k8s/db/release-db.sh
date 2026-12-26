@@ -17,6 +17,14 @@
 # their databases are in the AWS cluster. After it (FLAGSHIP_CLOUD=azure) the AWS side is refused.
 source "$(dirname "$0")/lib.sh"
 refuse_if_aws_retired
+# Every step is safe to repeat, so in CI (--yes) a run that fails is started once more: a dropped port-forward or a
+# registry that did not answer must not stop a release.
+if $YES && ! $DRY_RUN && [ -z "${RELEASE_DB_AGAIN:-}" ]; then
+  export RELEASE_DB_AGAIN=1
+  bash "$0" "$@" && exit 0
+  echo "The database step failed (above). Once more in 30 s." >&2; sleep 30
+  exec bash "$0" "$@"
+fi
 FLAGSHIP=false; TENANTS=false; SCHEMA=false; MIGRATIONS=false
 for a in "$@"; do case $a in
   --flagship) FLAGSHIP=true ;; --tenants) TENANTS=true ;; --schema) SCHEMA=true ;; --migrations) MIGRATIONS=true ;;
@@ -29,6 +37,13 @@ $FLAGSHIP || $TENANTS || { FLAGSHIP=true; TENANTS=true; }
 $SCHEMA || $MIGRATIONS || { SCHEMA=true; MIGRATIONS=true; }
 mkdir -p "$OUT_DIR"
 pass=(); $DRY_RUN && pass+=(--dry-run); $YES && pass+=(--yes)
+
+if [ "$CLOUD" = azure ] && $SCHEMA && ! $REHEARSAL; then
+  say "What the release's programs read is in the cluster or comes with it"
+  k8s_tunnel
+  kubectl -n jeffi get configmap,secret -o go-template='{{range .items}}{{.kind}} {{.metadata.name}}{{range $k, $v := .data}} {{$k}}{{end}}{{"\n"}}{{end}}' > "$OUT_DIR/there.txt"
+  platform_manifests "local-$(image_sha)" | kubectl create --dry-run=client -f - -o json | python3 -I "$REPO/deploy/k8s/bootstrap/release-refs.py" "$OUT_DIR/there.txt"
+fi
 
 if $FLAGSHIP; then
   tunnel
@@ -45,7 +60,9 @@ if $FLAGSHIP; then
   if $MIGRATIONS; then
     say "File migrations on jeffi_stores (every <service>/database/migrations and platform-only/migrations)"
     flag=(); $DRY_RUN && flag=(--dry-run)
-    if [ "$CLOUD" = azure ]; then # password from PGPASSFILE
+    if $REHEARSAL; then
+      RDS_HOST='' DATABASE_URL="postgresql://app_user:$REHEARSAL_PW@127.0.0.1:$PGPORT/jeffi_stores" bash "$REPO/deploy/run-migrations.sh"
+    elif [ "$CLOUD" = azure ]; then # password from PGPASSFILE
       RDS_HOST='' PGSSLMODE=$AZ_PG_SSLMODE DATABASE_URL="$(az_url app_user jeffi_stores)" \
         bash "$REPO/deploy/run-migrations.sh" ${flag[@]+"${flag[@]}"}
     else
