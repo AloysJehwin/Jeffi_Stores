@@ -8,7 +8,7 @@ import { usOrder } from './samples'
 beforeEach(() => clearTokenCache())
 afterEach(() => vi.unstubAllGlobals())
 
-const standing = async () => ({ storeCurrency: 'INR', storeCountry: 'IN', lutOnFile: true })
+const standing = async () => ({ storeCurrency: 'INR', storeCountry: 'IN' })
 const adapter = () => ebayAdapter({ mode: 'live', fields: connectedFields() }, { perSecond: 0, retryDelays: [], standing, rateSource: async () => 84 })
 
 // sellerOrderReturns / orderReturn answers in the documented form.

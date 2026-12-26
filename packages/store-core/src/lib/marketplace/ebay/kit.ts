@@ -19,7 +19,7 @@ export function ebayKitAdapter(creds: Parameters<MarketplaceKit['adapter']>[0]):
       const { getStoreRegion } = await import('@/lib/region/store-region-server')
       const region = await getStoreRegion()
       // An Indian store's export terms are written by the order upsert (GST export), not here.
-      return { storeCurrency: region.currency, storeCountry: region.country, lutOnFile: false }
+      return { storeCurrency: region.currency, storeCountry: region.country }
     },
     skuRows: async ourSkus => {
       const { skuRows } = await import('./store')

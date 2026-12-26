@@ -110,8 +110,6 @@ export interface EbayOrderExtra {
   buyerRef: string | null
   shippable: boolean
   paymentStatus: string | null
-  /** 'lut' or 'igst' for an Indian store's sale abroad; null otherwise. */
-  exportType: 'lut' | 'igst' | null
   marketplaceFee: number | null
 }
 
@@ -122,14 +120,6 @@ export interface OrderContext {
   /** Store currency for one unit of `currency`, at the day's rate. */
   rate: number
   storeCountry: string
-  /** A letter of undertaking is on file in the store's GST settings. */
-  lutOnFile: boolean
-}
-
-/** An Indian store's sale to a buyer abroad is an export: under LUT without IGST, or with IGST paid. */
-export function exportTypeFor(storeCountry: string, buyerCountry: string | null, lutOnFile: boolean): 'lut' | 'igst' | null {
-  if (storeCountry !== 'IN' || !buyerCountry || buyerCountry === 'IN') return null
-  return lutOnFile ? 'lut' : 'igst'
 }
 
 export function customsRefs(order: Obj): CustomsRef[] {
@@ -241,7 +231,6 @@ export function normalizeEbayOrder(order: Obj, ctx: OrderContext, occurredAt?: s
       buyerRef: buyerRef(order.buyer?.username),
       shippable: shippable(order),
       paymentStatus: order.orderPaymentStatus ?? null,
-      exportType: exportTypeFor(ctx.storeCountry, buyerCountry, ctx.lutOnFile),
       marketplaceFee: order.totalMarketplaceFee ? conv(num(order.totalMarketplaceFee)) : null,
     },
   }

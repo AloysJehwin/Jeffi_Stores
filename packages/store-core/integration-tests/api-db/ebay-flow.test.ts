@@ -19,7 +19,11 @@ vi.mock('@/lib/integrations/resolve', async importOriginal => ({
 // An Indian store selling abroad, the case with the most to get right (export terms, rates).
 vi.mock('@/lib/region/store-region-server', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/region/store-region-server')>()),
-  getStoreRegion: async () => ({ country: 'IN', currency: 'INR', locale: 'en-IN', timezone: 'Asia/Kolkata' }),
+  getStoreRegion: async () => (await import('@jeffi/i18n')).INDIA_REGION,
+}))
+vi.mock('@/lib/catalog/site-controls', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/catalog/site-controls')>()),
+  getFeatureFlags: async () => ({ gstEnabled: true }),
 }))
 const RATES: Record<string, number> = { USD: 84, EUR: 90 }
 vi.mock('@/lib/marketplace/ebay/rates', async importOriginal => ({
@@ -306,9 +310,11 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
     expect(events!.n).toBe(1)
 
     const o = await db.queryOne<any>(
-      `SELECT o.id, o.order_number, o.total_amount::text, o.foreign_currency, o.foreign_total::text, o.exchange_rate::text, o.source, o.external_order_id
+      `SELECT o.id, o.order_number, o.total_amount::text, o.foreign_currency, o.foreign_total::text, o.exchange_rate::text, o.source, o.external_order_id, o.export_type
          FROM orders o JOIN marketplace_orders m ON m.order_id = o.id WHERE m.channel = 'ebay' AND m.external_order_id = $1`, [US_ID])
     expect(o).toMatchObject({ foreign_currency: 'USD', foreign_total: '51.80', exchange_rate: '84.00000000', source: 'ebay' })
+    // An Indian store's sale to the US is an export: the shared upsert decides LUT or IGST.
+    expect(['lut', 'igst']).toContain(o!.export_type)
     // 39.80 + 12.00 = 51.80 USD (the 4.32 eBay collects is shown, not counted) × 84 = 4,351.20
     expect(o.total_amount).toBe('4351.20')
     expect(o.external_order_id).toBe(US_ID)

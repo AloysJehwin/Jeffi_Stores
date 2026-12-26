@@ -1,13 +1,13 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { ebayClient } from '@/lib/marketplace/ebay/client'
-import { exportTypeFor, normalizeEbayOrder, orderFilter, pollEbayOrders, shippable } from '@/lib/marketplace/ebay/orders'
+import { normalizeEbayOrder, orderFilter, pollEbayOrders, shippable } from '@/lib/marketplace/ebay/orders'
 import { buyerRef } from '@/lib/marketplace/ebay/notifications'
 import { fakeEbay } from './fake-ebay'
 import { deOrder, usOrder } from './samples'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const inr = (rate: number, lutOnFile = true) => ({ storeCurrency: 'INR', rate, storeCountry: 'IN', lutOnFile })
+const inr = (rate: number) => ({ storeCurrency: 'INR', rate, storeCountry: 'IN' })
 const client = () => ebayClient({ env: 'production', getToken: async () => 'tok', paceKey: 'store-1', perSecond: 0, retryDelays: [] })
 
 describe('eBay orders', () => {
@@ -25,18 +25,16 @@ describe('eBay orders', () => {
     expect(o.status).toBe('accepted')
     expect(o.logistics).toBe('self')
     expect(o.dispatchBy).toBe('2026-12-23T07:59:59.000Z')
-    expect(o.ebay.exportType).toBe('lut')
     expect(o.ebay.marketplaceFee).toBe(760.48)
     expect(o.ebay.shippable).toBe(true)
   })
 
   it('carries the IOSS number of an EUR order for the customs papers', () => {
-    const o = normalizeEbayOrder(deOrder(), inr(90.5, false))!
+    const o = normalizeEbayOrder(deOrder(), inr(90.5))!
     expect(o.ebay.foreign).toMatchObject({ currency: 'EUR', total: 38.45, ebayTax: 7.31 })
     expect(o.total).toBe(3479.73)
     expect(o.ebay.customs).toEqual([{ name: 'IOSS', value: 'IM2760000742' }])
     expect(o.ebay.site).toBe('EBAY_DE')
-    expect(o.ebay.exportType).toBe('igst')
     expect(o.shipping).toEqual({ city: 'Berlin', state: null, postalCode: '10115', country: 'DE' })
   })
 
@@ -54,13 +52,6 @@ describe('eBay orders', () => {
     expect(normalizeEbayOrder(usOrder({ orderPaymentStatus: 'FAILED' }), inr(84))!.status).toBe('cancelled')
     expect(normalizeEbayOrder(usOrder({ orderPaymentStatus: 'PENDING' }), inr(84))!.status).toBe('created')
     expect(normalizeEbayOrder(usOrder({ orderFulfillmentStatus: 'FULFILLED' }), inr(84))!.status).toBe('shipped')
-  })
-
-  it('an export only for an Indian store selling abroad', () => {
-    expect(exportTypeFor('IN', 'US', true)).toBe('lut')
-    expect(exportTypeFor('IN', 'US', false)).toBe('igst')
-    expect(exportTypeFor('IN', 'IN', false)).toBeNull()
-    expect(exportTypeFor('DE', 'US', false)).toBeNull()
   })
 
   it('polls what changed since last time; the same order twice is one event, a change is a new one', async () => {

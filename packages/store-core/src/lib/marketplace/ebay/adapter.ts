@@ -23,7 +23,6 @@ type Obj = Record<string, any>
 export interface StoreStanding {
   storeCurrency: string
   storeCountry: string
-  lutOnFile: boolean
 }
 
 export interface EbayAdapterOptions {
@@ -60,7 +59,7 @@ export type EbayAdapter = Omit<MarketplaceAdapter, 'channel' | 'normalize' | 'af
   limits(used?: { quantity: number; amount: number }): Promise<{ limit: SellingLimit | null; left: ReturnType<typeof limitLeft> | null }>
 }
 
-const defaultStanding = async (): Promise<StoreStanding> => ({ storeCurrency: 'USD', storeCountry: 'US', lutOnFile: false })
+const defaultStanding = async (): Promise<StoreStanding> => ({ storeCurrency: 'USD', storeCountry: 'US' })
 
 export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, opts: EbayAdapterOptions = {}): EbayAdapter {
   const env = ebayEnvOf(creds.mode)
@@ -79,7 +78,7 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
   const context = async (order: Obj): Promise<OrderContext> => {
     const s = await standing()
     const from = orderCurrency(order) ?? s.storeCurrency
-    return { storeCurrency: s.storeCurrency, storeCountry: s.storeCountry, lutOnFile: s.lutOnFile, rate: await rateSource(from, s.storeCurrency) }
+    return { storeCurrency: s.storeCurrency, storeCountry: s.storeCountry, rate: await rateSource(from, s.storeCurrency) }
   }
 
   const adapter: EbayAdapter = {
