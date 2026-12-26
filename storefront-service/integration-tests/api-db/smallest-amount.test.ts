@@ -205,5 +205,10 @@ describe.skipIf(!API_DB_ENABLED)('the smallest amount that can be bought (real D
     await syncProductToMerchant(SHIRT)
     const sent = google.sent.map(({ offerId, productAttributes: a }) => [offerId, [(Number(a.price.amountMicros) / 1e6).toFixed(2), words(a.availability), opens(a.link)]])
     expect(Object.fromEntries(sent)).toEqual(offered)
+
+    // A link preview has one price: of the cheapest that is left, not blue's 40.00 or red's 45.00.
+    const page = await import('@storefront/app/(storefront)/products/[slug]/page')
+    const { other } = await page.generateMetadata({ params: Promise.resolve({ slug: `least-${SHIRT}` }) })
+    expect((other as any)['product:price:amount']).toBe('60')
   })
 })

@@ -33,7 +33,7 @@ import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrl
 import { loadProductAddons } from '@/lib/catalog/product-addons'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
 import { offersLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
-import { smallestBuyPrice } from '@/lib/catalog/smallest-buy'
+import { smallestBuyPrice } from '@/lib/catalog/sub-option-on-offer'
 import { siteOrigin } from '@/app-shell/site-origin'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
