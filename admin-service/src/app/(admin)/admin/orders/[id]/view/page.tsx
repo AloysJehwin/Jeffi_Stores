@@ -1117,7 +1117,7 @@ export default async function OrderDetailsPage({
                           <span className="min-w-0 text-xs font-semibold text-foreground">
                             {isRecordedRefund ? t('orders.view.refundRecorded') : isVariantChange ? t('orders.view.variantTopUp') : isAdjustment ? t('orders.view.changesTopUp') : idx === 0 ? t('orders.view.orderPayment') : t('orders.columns.payment')}
                           </span>
-                          <Badge tone={p.status === 'completed' ? 'green' : p.status === 'refunded' ? 'red' : 'amber'}>{recordStatuses[p.status] ?? p.status}</Badge>
+                          <span className="shrink-0"><Badge tone={p.status === 'completed' ? 'green' : p.status === 'refunded' ? 'red' : 'amber'}>{recordStatuses[p.status] ?? p.status}</Badge></span>
                         </div>
                         <div className="flex justify-between gap-3 text-sm">
                           <span className="text-foreground-secondary">{t('orders.view.method')}</span>

@@ -105,6 +105,18 @@ describe('order amounts', () => {
     expect(container.innerHTML).not.toMatch(/UTR|₹/)
   })
 
+  it('the form for a refund outside the app follows the width of its card, not of the window', () => {
+    const { container } = render(<ExternalRefundForm endpoint="/x" amount={1524.3} razorpayPaid={false} amountEditable onCancel={() => {}} />)
+    expect(container.firstElementChild!.className).toContain('[container-type:inline-size]')
+    // Way and amount share a line only in a wide card; the reference then takes both columns.
+    const cls = container.innerHTML
+    expect(cls).toMatch(/grid-cols-1 gap-3 \[@container_\(min-width:22rem\)\]:grid-cols-2/)
+    expect(cls).toContain('[@container_(min-width:22rem)]:col-span-2')
+    expect(cls).not.toMatch(/\bmd:(grid-cols|col-span)-2/)
+    expect(screen.getByRole('spinbutton')).toHaveValue(1524.3)
+    expect(screen.getByRole('button', { name: 'Mark as refunded' }).className).toContain('[@container_(max-width:16rem)]:whitespace-normal')
+  })
+
   it('a refund the gateway could take offers the Razorpay ways in India only', () => {
     const ways = () => {
       const { unmount } = render(<InitiateRefundButton orderId="o1" orderNumber="ORD-1" amount={100} gateway />)

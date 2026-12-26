@@ -25,6 +25,10 @@ interface ExternalRefundFormProps {
   onCancel: () => void
 }
 
+// The form's layout follows its card, not the window: beside the order it has about 200 px, where a button takes the
+// whole width and may wrap.
+const NARROW_BTN = '[@container_(max-width:16rem)]:h-auto [@container_(max-width:16rem)]:min-h-control [@container_(max-width:16rem)]:w-full [@container_(max-width:16rem)]:whitespace-normal [@container_(max-width:16rem)]:py-1.5'
+
 /** Records a refund that reached the customer without the in-app Razorpay call. */
 export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amountEditable, notifyOption, submitLabel, onCancel }: ExternalRefundFormProps) {
   const t = useTranslations('admin.commerce')
@@ -78,8 +82,8 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-border-default p-3">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <div className="[container-type:inline-size] space-y-3 rounded-lg border border-border-default p-3">
+      <div className="grid grid-cols-1 gap-3 [@container_(min-width:22rem)]:grid-cols-2">
         <FormField label={t('orders.externalRefund.via')} required>
           <AdminSelect
             value={method}
@@ -95,9 +99,11 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
             <MoneyInput value={value} min={0} onChange={e => setValue(e.target.value)} />
           </FormField>
         ) : null}
-        <FormField label={t('orders.externalRefund.reference')} span={amountEditable ? 2 : 1}>
-          <TextInput value={reference} maxLength={120} placeholder={referenceHints[method] ?? t('orders.externalRefund.optional')} onChange={e => setReference(e.target.value)} />
-        </FormField>
+        <div className={amountEditable ? 'min-w-0 [@container_(min-width:22rem)]:col-span-2' : 'min-w-0'}>
+          <FormField label={t('orders.externalRefund.reference')}>
+            <TextInput value={reference} maxLength={120} placeholder={referenceHints[method] ?? t('orders.externalRefund.optional')} onChange={e => setReference(e.target.value)} />
+          </FormField>
+        </div>
       </div>
       <FormField label={t('orders.externalRefund.note')} required={method === 'other'}>
         <TextArea rows={2} value={note} maxLength={500} onChange={e => setNote(e.target.value)} placeholder={t('orders.externalRefund.optional')} />
@@ -105,10 +111,10 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
       {notifyOption ? <Toggle size="sm" checked={notify} onChange={setNotify} label={t('orders.externalRefund.notify')} /> : null}
       {error ? <p className="[overflow-wrap:anywhere] text-xs text-red-600 dark:text-red-400">{error}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <FormButton type="button" onClick={submit} pending={pending} pendingLabel={tc('status.saving')}>
+        <FormButton type="button" className={NARROW_BTN} onClick={submit} pending={pending} pendingLabel={tc('status.saving')}>
           {submitLabel ?? t('orders.externalRefund.submit')}
         </FormButton>
-        <FormButton type="button" variant="secondary" onClick={onCancel} disabled={pending}>
+        <FormButton type="button" variant="secondary" className={NARROW_BTN} onClick={onCancel} disabled={pending}>
           {tc('actions.cancel')}
         </FormButton>
       </div>
