@@ -10,7 +10,7 @@ const known = (currency?: string | null): string => (currency && isSupportedStor
 // The one sign helper is @jeffi/i18n's; this file's importers keep reading it here.
 export { currencySymbol }
 
-/** Rupees without fixed decimals, as the portal always printed them ("₹2,500", "₹2,500.5"); other currencies with their own ("€2,500.50"). */
+/** Whole rupees without decimals ("₹2,500"), any other amount with its currency's own ("₹2,500.50", "€2,500.00"). */
 export const looseMoney = (amount: number, currency: string, locale: string): string => plainPrice(amount, known(currency), locale)
 
 /** The store's currency (India's when no region is known), its sign and loose amounts in it. */

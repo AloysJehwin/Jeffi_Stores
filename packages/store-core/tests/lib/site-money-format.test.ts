@@ -1,16 +1,20 @@
 import { describe, it, expect } from 'vitest'
+import { formatMoney } from '@jeffi/i18n'
 import { money, moneyFormat, priorDate, priorView } from '@/lib/site/data/format'
 
-// The theme formatter before stores had a currency: every Indian price must still read the same.
-const before = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 })
 
 describe('theme money format', () => {
-  it("prints India's prices exactly as before, in any language", () => {
-    for (const v of [0, 0.5, 99, 1299, 1299.5, 1299.99, 1234567.891]) {
-      expect(moneyFormat()(v)).toBe(before.format(v))
-      expect(moneyFormat('INR', 'hi')(v)).toBe(before.format(v))
-      expect(money(v).formatted).toBe(before.format(v))
+  it("prints India's prices whole or with both decimals, in any language", () => {
+    for (const [v, text] of [[0, '₹0'], [99, '₹99'], [1299, '₹1,299'], [1234567, '₹12,34,567']] as const) {
+      expect(money(v).formatted).toBe(text)
+      expect(moneyFormat('INR', 'hi')(v)).toBe(text)
     }
+    // 23.60, not 23.6: as the product's own page writes it.
+    for (const v of [0.5, 23.6, 106.2, 1299.99, 1234567.891]) {
+      expect(money(v).formatted).toBe(formatMoney(v))
+      expect(moneyFormat('INR', 'hi')(v)).toBe(formatMoney(v))
+    }
+    expect(money(23.6).formatted).toBe('₹23.60')
   })
 
   it('drops zero cents and shows real cents in full elsewhere', () => {
@@ -26,7 +30,7 @@ describe('theme money format', () => {
   })
 
   it("falls back to India's for a code that is not a store currency", () => {
-    expect(moneyFormat('XYZ')(1299)).toBe(before.format(1299))
+    expect(moneyFormat('XYZ')(1299)).toBe('₹1,299')
   })
 
   it('writes a prior price in the same currency', () => {

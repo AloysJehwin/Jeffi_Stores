@@ -102,7 +102,7 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                     {o.items && <p className="text-xs text-foreground-secondary truncate mt-0.5">{o.items}</p>}
                     <div className="flex items-center justify-between gap-2 mt-0.5 text-[11px] text-foreground-muted">
                       <span>{fmt.date(o.placedAt, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                      <span className="font-semibold text-foreground">{prices.plain(Number(o.total), 2)}</span>
+                      <span className="font-semibold text-foreground">{prices.plain(Number(o.total))}</span>
                     </div>
                   </>
                 )
