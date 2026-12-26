@@ -147,6 +147,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                 tabIndex={0}
                 onClick={() => onFolder(f)}
                 onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onFolder(f))}
+                data-list-card=""
                 className="group flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5 text-start hover:border-primary-400 hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               >
                 <FolderGlyph f={f} />

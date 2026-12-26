@@ -1128,7 +1128,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       />
 
       <ListBusy busy={loading} dim={!loading}>
-      <div data-tour="cashSale.table" className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
+      <div data-tour="cashSale.table" data-card="" className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
         {loading ? (
           <LoadingTable bare columns={[...sortCols.map(c => c.label), t('cashSale.columns.actions')]} />
         ) : sales.length === 0 ? (

@@ -17,7 +17,7 @@ export function DriveItemsLoading({ view = 'grid' }: { view?: 'grid' | 'list' })
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.folders')}</h3>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5">
+            <div key={i} data-list-card="" className="flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5">
               <Sk className="h-8 w-8 shrink-0 rounded-md" />
               <div className="min-w-0 flex-1 space-y-1.5">
                 <Sk className="h-3.5 w-3/4" />
@@ -73,7 +73,7 @@ export default function DriveBrowserLoading() {
           {t('drive.privacyNote')}
         </p>
       </nav>
-      <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated lg:flex lg:min-h-0 lg:flex-col">
+      <section data-card="" className="min-w-0 rounded-xl border border-border-default bg-surface-elevated lg:flex lg:min-h-0 lg:flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-3">
           <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">{t('drive.myDrive')}</span>
           <Sk className="h-control w-28 rounded-lg" />

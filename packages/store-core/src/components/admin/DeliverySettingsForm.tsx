@@ -94,7 +94,7 @@ export default function DeliverySettingsForm({ initial }: Props) {
         />
       </div>
 
-      <div className="bg-surface-secondary rounded-lg border border-border-default p-4">
+      <div data-card="" className="bg-surface-secondary rounded-lg border border-border-default p-4">
         <h3 className="text-xs font-semibold text-foreground-muted uppercase tracking-widest mb-3">
           {t('shared.deliverySettings.preview', { amount: String(SAMPLE_BASE_CHARGE) })}
         </h3>

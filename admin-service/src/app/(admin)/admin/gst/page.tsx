@@ -541,7 +541,7 @@ export default function GSTPage() {
             rowKey={kk}
             empty={t('gst.noInvoices')}
             mobileCard={r => (
-              <div className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm">
+              <div data-list-card="" className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm max-md:mx-3">
                 <div className="flex items-start justify-between gap-3">
                   <span className="min-w-0 break-words font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span>
                   <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-foreground">{money(r.total_amount)}</span>
@@ -580,7 +580,7 @@ export default function GSTPage() {
                   rowKey={kk}
                   empty={t('gst.noReceivedPos')}
                   mobileCard={r => (
-                    <div className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm">
+                    <div data-list-card="" className="space-y-1 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 text-sm max-md:mx-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="font-medium text-foreground [overflow-wrap:anywhere]"><Ltr>{r.po_number}</Ltr></div>
