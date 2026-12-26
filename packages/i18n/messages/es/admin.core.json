@@ -648,6 +648,7 @@
       "reviews": "Reseñas",
       "businessCustomers": "Clientes empresariales",
       "businessRfqs": "Solicitudes de presupuesto de empresas",
+      "enquiries": "Consultas",
       "support": "Soporte",
       "campaigns": "Campañas",
       "programs": "Programas",
@@ -904,6 +905,7 @@
       "cashSales": "Ventas en efectivo",
       "quotations": "Presupuestos",
       "businessRfqs": "Solicitudes de presupuesto de empresas",
+      "enquiries": "Consultas",
       "purchaseOrders": "Órdenes de compra",
       "suppliers": "Proveedores",
       "categories": "Categorías",
@@ -915,7 +917,8 @@
       "products": "Buscar productos con «{q}»",
       "customers": "Buscar clientes con «{q}»",
       "invoices": "Buscar facturas con «{q}»",
-      "quotations": "Buscar presupuestos con «{q}»"
+      "quotations": "Buscar presupuestos con «{q}»",
+      "enquiries": "Buscar consultas con «{q}»"
     }
   },
   "layout": {
@@ -1028,6 +1031,10 @@
       "businessRfqs": {
         "b1": "Recibe y responde solicitudes de cotización de compradores empresariales"
       },
+      "enquiries": {
+        "b1": "Las consultas de IndiaMART, TradeIndia y JustDial llegan solas",
+        "b2": "Convierte una consulta en un presupuesto o una respuesta con un clic"
+      },
       "traffic": {
         "b1": "Tráfico de la tienda y analítica de visitantes"
       }
@@ -1121,6 +1128,7 @@
       "product": "producto",
       "customer": "cliente",
       "rfq": "solicitud de cotización",
+      "enquiry": "consulta",
       "task": "tarea"
     },
     "onEntity": "En {kind} {id}",
@@ -1866,6 +1874,7 @@
       "aiAgent": "Agente de IA",
       "traffic": "Tráfico",
       "rfqs": "Solicitudes de cotización",
+      "enquiries": "Consultas",
       "delhivery": "Delhivery",
       "settings": "Configuración"
     },
@@ -1891,6 +1900,7 @@
       "overdueTasks": "{count, plural, one {{count} tarea vencida} many {{count} tareas vencidas} other {{count} tareas vencidas}}",
       "churnHigh": "{count, plural, one {{count} con alto riesgo de abandono} many {{count} con alto riesgo de abandono} other {{count} con alto riesgo de abandono}}",
       "pendingRfqs": "{count, plural, one {{count} solicitud de cotización pendiente} many {{count} solicitudes de cotización pendientes} other {{count} solicitudes de cotización pendientes}}",
+      "waitingEnquiries": "{count, plural, one {{count} consulta} many {{count} consultas} other {{count} consultas}} en espera desde hace más de un día",
       "overdueBills": "{count, plural, one {{count} factura vencida} many {{count} facturas vencidas} other {{count} facturas vencidas}}"
     },
     "alertGroups": {
@@ -2070,6 +2080,8 @@
       "brand": "Marca",
       "brands": "Marcas",
       "business_rfqs": "Solicitudes de presupuesto de empresas",
+      "channel_enquiries": "Consultas",
+      "enquiry_source": "Origen de consultas",
       "campaign": "Campaña",
       "campaigns": "Campañas",
       "cash_sale": "Venta en efectivo",
@@ -2719,6 +2731,10 @@
         "title": "Flipkart",
         "why": "Importa los envíos de Flipkart, imprime etiquetas, los marca como listos para despachar y mantiene el stock sincronizado."
       },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia y JustDial",
+        "why": "Reúne en una sola lista lo que los compradores piden allí, y cada consulta se convierte en una respuesta o un presupuesto."
+      },
       "googleAds": {
         "title": "Google Ads",
         "why": "Gestiona campañas de Search, Shopping y Performance Max, genera sus informes y sube las conversiones."
@@ -3283,6 +3299,14 @@
     "businessRfqsWrite": {
       "label": "Solicitudes de cotización empresariales (escritura)",
       "description": "Responder y gestionar las solicitudes de cotización de socios comerciales"
+    },
+    "enquiriesRead": {
+      "label": "Consultas (lectura)",
+      "description": "Ver las consultas que los compradores envían en IndiaMART, TradeIndia y JustDial"
+    },
+    "enquiriesWrite": {
+      "label": "Consultas (escritura)",
+      "description": "Responder, asignar y presupuestar consultas, y conectar los sitios de los que llegan"
     },
     "inflationRead": {
       "label": "Inflación / Precios (lectura)",

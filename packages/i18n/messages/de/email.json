@@ -1506,5 +1506,21 @@
       "paidOn": "Zahlungsdatum",
       "open": "Bestellung öffnen"
     }
+  },
+  "enquiry": {
+    "subject": "Neue Anfrage über {source}: {what}",
+    "subjectMany": "{count, plural, one {{count} neue Anfrage} other {{count} neue Anfragen}} über {source}",
+    "title": "Ein Käufer bittet um ein Angebot",
+    "titleMany": "Käufer bitten um Angebote",
+    "intro": "Über {source} ist eine neue Anfrage eingegangen. Käufer fragen dort meist bei mehreren Verkäufern an, deshalb zählt eine schnelle Antwort.",
+    "introMany": "Über {source} {count, plural, one {ist {count} neue Anfrage} other {sind {count} neue Anfragen}} eingegangen. Käufer fragen dort meist bei mehreren Verkäufern an, deshalb zählt eine schnelle Antwort.",
+    "product": "Angefragt",
+    "quantity": "Menge",
+    "place": "Ort",
+    "received": "Erhalten",
+    "noProduct": "Kein Produkt genannt",
+    "more": "{count, plural, one {{count} weitere steht} other {{count} weitere stehen}} in der Liste.",
+    "open": "Anfrage öffnen",
+    "openMany": "Anfragen öffnen"
   }
 }

@@ -192,5 +192,13 @@
     "stock": "এই অর্ডারের জন্য পর্যাপ্ত স্টক নেই: {items}। আগে স্টক যোগ করুন, তারপর অর্ডার পাঠান।"
   },
   "messageNoChannel": "এই মেসেজে এখনও পাঠানোর মতো কিছু নেই। আগে একটি চ্যানেল ও তার লেখা বেছে নিন।",
-  "scheduleTimeOver": "এই সময় পেরিয়ে গেছে। পরের একটি সময় বেছে নিন।"
+  "scheduleTimeOver": "এই সময় পেরিয়ে গেছে। পরের একটি সময় বেছে নিন।",
+  "enquiryKeysMissing": "কিছু তথ্য দেওয়া হয়নি। {source} থেকে সবগুলো কপি করুন।",
+  "enquirySourceNoKey": "পরীক্ষা করার মতো {source}-এর কোনো কী নেই।",
+  "enquirySourceNotConnected": "আগে {source} কানেক্ট করুন।",
+  "enquiryPerson": "এমন কাউকে বেছে নিন যিনি অনুসন্ধান দেখতে পারেন",
+  "enquiryNoMail": "এই অনুসন্ধানে কোনো ইমেল ঠিকানা নেই",
+  "enquiryWhatsAppFailed": "WhatsApp-এর নাগাল পাওয়া যায়নি। আবার চেষ্টা করুন।",
+  "enquiryFollowUp": "{source}-এর অনুসন্ধানের ফলো-আপ করুন",
+  "enquiryFollowUpProduct": "{source}-এর অনুসন্ধানের ফলো-আপ করুন: {product}"
 }

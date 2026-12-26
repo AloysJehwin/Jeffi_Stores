@@ -1506,5 +1506,21 @@
       "paidOn": "Data do pagamento",
       "open": "Abrir o pedido"
     }
+  },
+  "enquiry": {
+    "subject": "Nova consulta de {source}: {what}",
+    "subjectMany": "{count, plural, one {{count} nova consulta} many {{count} novas consultas} other {{count} novas consultas}} de {source}",
+    "title": "Um comprador pede um orçamento",
+    "titleMany": "Compradores pedem orçamentos",
+    "intro": "Chegou uma nova consulta de {source}. Lá os compradores costumam perguntar a vários vendedores, por isso uma resposta rápida conta.",
+    "introMany": "{count, plural, one {Chegou {count} nova consulta} many {Chegaram {count} novas consultas} other {Chegaram {count} novas consultas}} de {source}. Lá os compradores costumam perguntar a vários vendedores, por isso uma resposta rápida conta.",
+    "product": "Produto solicitado",
+    "quantity": "Quantidade",
+    "place": "Local",
+    "received": "Recebido",
+    "noProduct": "Nenhum produto informado",
+    "more": "Há {count, plural, one {mais {count}} many {mais {count}} other {mais {count}}} na lista.",
+    "open": "Abrir a consulta",
+    "openMany": "Abrir as consultas"
   }
 }

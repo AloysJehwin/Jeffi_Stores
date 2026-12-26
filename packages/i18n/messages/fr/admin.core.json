@@ -648,6 +648,7 @@
       "reviews": "Avis",
       "businessCustomers": "Clients professionnels",
       "businessRfqs": "Demandes de devis professionnelles",
+      "enquiries": "Demandes",
       "support": "Assistance",
       "campaigns": "Campagnes",
       "programs": "Programmes",
@@ -904,6 +905,7 @@
       "cashSales": "Ventes en espèces",
       "quotations": "Devis",
       "businessRfqs": "Demandes de devis professionnelles",
+      "enquiries": "Demandes",
       "purchaseOrders": "Bons de commande",
       "suppliers": "Fournisseurs",
       "categories": "Catégories",
@@ -915,7 +917,8 @@
       "products": "Rechercher « {q} » dans les produits",
       "customers": "Rechercher « {q} » dans les clients",
       "invoices": "Rechercher « {q} » dans les factures",
-      "quotations": "Rechercher « {q} » dans les devis"
+      "quotations": "Rechercher « {q} » dans les devis",
+      "enquiries": "Rechercher « {q} » dans les demandes"
     }
   },
   "layout": {
@@ -1028,6 +1031,10 @@
       "businessRfqs": {
         "b1": "Recevez les demandes de devis des acheteurs professionnels et répondez-y"
       },
+      "enquiries": {
+        "b1": "Les demandes d'IndiaMART, de TradeIndia et de JustDial arrivent automatiquement",
+        "b2": "Transformez une demande en devis ou en réponse en un clic"
+      },
       "traffic": {
         "b1": "Trafic de la boutique et statistiques des visiteurs"
       }
@@ -1121,6 +1128,7 @@
       "product": "produit",
       "customer": "client",
       "rfq": "demande de devis",
+      "enquiry": "demande",
       "task": "tâche"
     },
     "onEntity": "Sur {kind} {id}",
@@ -1866,6 +1874,7 @@
       "aiAgent": "Agent IA",
       "traffic": "Trafic",
       "rfqs": "Demandes de devis",
+      "enquiries": "Demandes",
       "delhivery": "Delhivery",
       "settings": "Paramètres"
     },
@@ -1891,6 +1900,7 @@
       "overdueTasks": "{count, plural, one {{count} tâche en retard} many {{count} tâches en retard} other {{count} tâches en retard}}",
       "churnHigh": "{count, plural, one {{count} client à risque élevé de départ} many {{count} clients à risque élevé de départ} other {{count} clients à risque élevé de départ}}",
       "pendingRfqs": "{count, plural, one {{count} demande de devis en attente} many {{count} demandes de devis en attente} other {{count} demandes de devis en attente}}",
+      "waitingEnquiries": "{count, plural, one {{count} demande} many {{count} demandes} other {{count} demandes}} en attente depuis plus d'un jour",
       "overdueBills": "{count, plural, one {{count} facture en retard} many {{count} factures en retard} other {{count} factures en retard}}"
     },
     "alertGroups": {
@@ -2070,6 +2080,8 @@
       "brand": "Marque",
       "brands": "Marques",
       "business_rfqs": "Demandes de devis professionnelles",
+      "channel_enquiries": "Demandes",
+      "enquiry_source": "Source de demandes",
       "campaign": "Campagne",
       "campaigns": "Campagnes",
       "cash_sale": "Vente au comptant",
@@ -2719,6 +2731,10 @@
         "title": "Flipkart",
         "why": "Importe les expéditions Flipkart, imprime les étiquettes, les marque comme prêtes à expédier et synchronise les stocks."
       },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia et JustDial",
+        "why": "Rassemble dans une seule liste ce que les acheteurs y demandent, et chaque demande devient une réponse ou un devis."
+      },
       "googleAds": {
         "title": "Google Ads",
         "why": "Gère les campagnes Search, Shopping et Performance Max, en produit les rapports et importe les conversions."
@@ -3283,6 +3299,14 @@
     "businessRfqsWrite": {
       "label": "Demandes de devis professionnelles (écriture)",
       "description": "Répondre aux demandes de devis des partenaires professionnels et les gérer"
+    },
+    "enquiriesRead": {
+      "label": "Demandes (lecture)",
+      "description": "Consulter les demandes que les acheteurs envoient sur IndiaMART, TradeIndia et JustDial"
+    },
+    "enquiriesWrite": {
+      "label": "Demandes (écriture)",
+      "description": "Répondre aux demandes, les attribuer, établir des devis et connecter les sites dont elles proviennent"
     },
     "inflationRead": {
       "label": "Inflation / Tarification (lecture)",

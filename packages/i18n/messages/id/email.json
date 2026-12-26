@@ -1506,5 +1506,21 @@
       "paidOn": "Tanggal pembayaran",
       "open": "Buka pesanan"
     }
+  },
+  "enquiry": {
+    "subject": "Pertanyaan baru dari {source}: {what}",
+    "subjectMany": "{count, plural, other {{count} pertanyaan baru}} dari {source}",
+    "title": "Seorang pembeli meminta penawaran harga",
+    "titleMany": "Para pembeli meminta penawaran harga",
+    "intro": "Ada pertanyaan baru dari {source}. Pembeli di sana biasanya bertanya kepada beberapa penjual, jadi jawaban cepat itu penting.",
+    "introMany": "Ada {count, plural, other {{count} pertanyaan baru}} dari {source}. Pembeli di sana biasanya bertanya kepada beberapa penjual, jadi jawaban cepat itu penting.",
+    "product": "Yang diminta",
+    "quantity": "Jumlah",
+    "place": "Lokasi",
+    "received": "Diterima",
+    "noProduct": "Produk tidak disebutkan",
+    "more": "Masih ada {count, plural, other {{count} lagi}} di daftar.",
+    "open": "Buka pertanyaan",
+    "openMany": "Buka semua pertanyaan"
   }
 }

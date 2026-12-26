@@ -7895,5 +7895,19 @@
   "ui.units.sheet": "claude (session translation)",
   "ui.units.bundle": "claude (session translation)",
   "ui.units.case": "claude (session translation)",
-  "ui.units.kit": "claude (session translation)"
+  "ui.units.kit": "claude (session translation)",
+  "email.enquiry.subject": "claude (session translation)",
+  "email.enquiry.subjectMany": "claude (session translation)",
+  "email.enquiry.title": "claude (session translation)",
+  "email.enquiry.titleMany": "claude (session translation)",
+  "email.enquiry.intro": "claude (session translation)",
+  "email.enquiry.introMany": "claude (session translation)",
+  "email.enquiry.product": "claude (session translation)",
+  "email.enquiry.quantity": "claude (session translation)",
+  "email.enquiry.place": "claude (session translation)",
+  "email.enquiry.received": "claude (session translation)",
+  "email.enquiry.noProduct": "claude (session translation)",
+  "email.enquiry.more": "claude (session translation)",
+  "email.enquiry.open": "claude (session translation)",
+  "email.enquiry.openMany": "claude (session translation)"
 }

@@ -192,5 +192,13 @@
     "stock": "ಈ ಆರ್ಡರ್‌ಗೆ ಸಾಕಷ್ಟು ಸ್ಟಾಕ್ ಇಲ್ಲ: {items}. ಮೊದಲು ಸ್ಟಾಕ್ ಸೇರಿಸಿ, ನಂತರ ಆರ್ಡರ್ ಕಳುಹಿಸಿ."
   },
   "messageNoChannel": "ಈ ಸಂದೇಶದಲ್ಲಿ ಕಳುಹಿಸಲು ಇನ್ನೂ ಏನೂ ಇಲ್ಲ. ಮೊದಲು ಚಾನೆಲ್ ಮತ್ತು ಅದರ ಪಠ್ಯವನ್ನು ಆರಿಸಿ.",
-  "scheduleTimeOver": "ಈ ಸಮಯ ಮುಗಿದಿದೆ. ನಂತರದ ಸಮಯವನ್ನು ಆರಿಸಿ."
+  "scheduleTimeOver": "ಈ ಸಮಯ ಮುಗಿದಿದೆ. ನಂತರದ ಸಮಯವನ್ನು ಆರಿಸಿ.",
+  "enquiryKeysMissing": "ಕೆಲವು ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿಲ್ಲ. {source} ನಿಂದ ಎಲ್ಲವನ್ನೂ ನಕಲಿಸಿ.",
+  "enquirySourceNoKey": "ಪರೀಕ್ಷಿಸಲು {source} ಕೀ ಯಾವುದೂ ಇಲ್ಲ.",
+  "enquirySourceNotConnected": "ಮೊದಲು {source} ಅನ್ನು ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "enquiryPerson": "ವಿಚಾರಣೆಗಳನ್ನು ನೋಡಬಲ್ಲ ಒಬ್ಬರನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+  "enquiryNoMail": "ಈ ವಿಚಾರಣೆಯಲ್ಲಿ ಇಮೇಲ್ ವಿಳಾಸವಿಲ್ಲ",
+  "enquiryWhatsAppFailed": "WhatsApp ಅನ್ನು ತಲುಪಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "enquiryFollowUp": "{source} ವಿಚಾರಣೆಯ ಫಾಲೋ-ಅಪ್ ಮಾಡಿ",
+  "enquiryFollowUpProduct": "{source} ವಿಚಾರಣೆಯ ಫಾಲೋ-ಅಪ್ ಮಾಡಿ: {product}"
 }

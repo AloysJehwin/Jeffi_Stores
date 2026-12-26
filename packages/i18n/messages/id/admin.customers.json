@@ -1145,6 +1145,14 @@
       "list_open_tasks": {
         "label": "Tugas terbuka"
       },
+      "list_enquiries": {
+        "label": "Pertanyaan",
+        "description": "Pertanyaan dari IndiaMART, TradeIndia, dan JustDial, menurut sumber, status, atau orang"
+      },
+      "propose_update_enquiry": {
+        "label": "Tetapkan atau perbarui pertanyaan",
+        "description": "Usulkan untuk menetapkan pertanyaan kepada seseorang atau mengubah statusnya"
+      },
       "list_recent_transactions": {
         "label": "Transaksi terbaru"
       },
@@ -2012,6 +2020,232 @@
     "insights": {
       "unit": "peristiwa",
       "weekly": "Aktivitas · mingguan"
+    }
+  },
+  "enquiries": {
+    "title": "Pertanyaan",
+    "description": "Pembeli yang bertanya di IndiaMART, TradeIndia, dan JustDial, dalam satu daftar",
+    "noun": "pertanyaan",
+    "sourcesLink": "Situs asal pertanyaan",
+    "status": {
+      "new": "Baru",
+      "in_work": "Sedang diproses",
+      "quoted": "Penawaran dibuat",
+      "won": "Berhasil",
+      "lost": "Gagal",
+      "spam": "Spam"
+    },
+    "kind": {
+      "message": "Pesan",
+      "buy_lead": "Kebutuhan pembelian",
+      "call": "Panggilan telepon",
+      "catalogue": "Melihat katalog",
+      "whatsapp": "WhatsApp"
+    },
+    "kpi": {
+      "new": "Baru",
+      "waiting": "Menunggu lebih dari sehari",
+      "quoted": "Penawaran dibuat",
+      "won": "Berhasil bulan ini"
+    },
+    "col": {
+      "received": "Diterima",
+      "buyer": "Pembeli",
+      "product": "Produk",
+      "source": "Sumber",
+      "status": "Status",
+      "assigned": "Ditetapkan untuk"
+    },
+    "waiting": "Menunggu",
+    "waitingHint": "Belum ada yang menanganinya selama lebih dari sehari",
+    "unknownBuyer": "Nama tidak disebutkan",
+    "noProduct": "Produk tidak disebutkan",
+    "quantity": "Jumlah: {quantity}",
+    "nobody": "Tidak ada",
+    "view": "Buka pertanyaan",
+    "openFor": "Buka pertanyaan dari {name}",
+    "call": "Telepon",
+    "empty": {
+      "none": "Belum ada pertanyaan",
+      "noneBody": "Pertanyaan baru muncul di sini secara otomatis.",
+      "notConnected": "Pertanyaan dari situs lain masuk ke sini",
+      "notConnectedBody": "Hubungkan IndiaMART, TradeIndia, atau JustDial dengan akun Anda sendiri. Setiap pertanyaan masuk secara otomatis dan menjadi penawaran harga dengan satu klik.",
+      "connect": "Hubungkan situs",
+      "noMatch": "Tidak ada pertanyaan yang sesuai dengan filter ini"
+    },
+    "detail": {
+      "from": "Pertanyaan dari {source}",
+      "numberAt": "Nomor pertanyaan di {source}",
+      "asked": "Yang diminta pembeli",
+      "quantity": "Jumlah",
+      "category": "Kategori",
+      "subject": "Subjek",
+      "message": "Pesan",
+      "callLength": "Durasi panggilan",
+      "callTime": "{minutes} mnt {seconds} dtk",
+      "doNotCall": "Menurut {source}, nomor ini tidak boleh ditelepon.",
+      "yourProduct": "Di katalog Anda",
+      "noProductPick": "Belum ada produk Anda yang cocok. Pilih satu dan penawaran harga dimulai dengan produk itu.",
+      "noProductMatch": "Tidak ada produk Anda yang cocok.",
+      "notOnSale": "Tidak dijual",
+      "name": "Nama",
+      "company": "Perusahaan",
+      "phone": "Telepon",
+      "otherPhone": "Telepon lain",
+      "email": "Email",
+      "otherEmail": "Email lain",
+      "address": "Alamat",
+      "account": "Akun pelanggan",
+      "accountHidden": "Memiliki akun",
+      "noAccount": "Tidak ditemukan",
+      "orders": "Pesanan pelanggan ini",
+      "ordersCount": "{count, plural, other {{count} pesanan}} sejauh ini",
+      "others": "Pertanyaan lain dari pembeli ini",
+      "raw": "Seperti yang dikirim {source}",
+      "outcome": "Hasil",
+      "quotation": "Penawaran harga",
+      "quotationMade": "Sudah dibuat",
+      "order": "Pesanan",
+      "makeQuotation": "Buat penawaran harga",
+      "openQuotation": "Buka penawaran harga",
+      "quoteFailed": "Penawaran harga tidak dapat dibuat",
+      "saveFailed": "Perubahan tidak dapat disimpan",
+      "deleteTitle": "Hapus pertanyaan ini?",
+      "deleteBody": "Data pembeli ikut terhapus. Pertanyaan ini tidak akan muncul lagi meskipun {source} mengirimnya kembali.",
+      "deleted": "Pertanyaan dihapus",
+      "deleteFailed": "Tidak dapat menghapus pertanyaan"
+    },
+    "match": {
+      "findProduct": "Cari berdasarkan nama atau SKU",
+      "pickProduct": "Pilih produk",
+      "otherProduct": "Pilih produk lain",
+      "findCustomer": "Cari berdasarkan nama, email, atau nomor telepon",
+      "pickCustomer": "Pilih akun",
+      "otherCustomer": "Pilih akun lain",
+      "noHit": "Tidak ada yang ditemukan"
+    },
+    "work": {
+      "title": "Perkembangan",
+      "answered": "Sudah dijawab",
+      "answeredOn": "Dijawab pada {date}",
+      "toMe": "Tetapkan ke saya",
+      "note": "Catatan",
+      "noteHint": "Hanya untuk tim Anda",
+      "remindHint": "Menambahkan tugas untuk Anda sendiri dengan tautan ke pertanyaan ini.",
+      "remindFailed": "Pengingat tidak dapat dibuat"
+    },
+    "reply": {
+      "mail": "Kirim email",
+      "mailTo": "Kepada {email}",
+      "mailSent": "Email terkirim",
+      "mailFailed": "Email tidak dapat dikirim",
+      "thanks": "Terima kasih atas pertanyaan Anda di {source}.",
+      "thanksFor": "Terima kasih atas pertanyaan Anda di {source} tentang {product}.",
+      "subject": "Pertanyaan Anda di {source}",
+      "subjectProduct": "Pertanyaan Anda tentang {product}",
+      "topic": "pertanyaan Anda di {source}",
+      "topicProduct": "pertanyaan Anda tentang {product}",
+      "loadFailed": "Chat untuk pertanyaan ini tidak dapat dimuat",
+      "messageHint": "Anda dapat mengeditnya sebelum dikirim.",
+      "noteHint": "Disimpan sebagai catatan di chat, siap dikirim begitu pembeli membalas.",
+      "noPhone": "Pertanyaan ini tidak memiliki nomor telepon."
+    },
+    "sources": {
+      "indiamart": {
+        "line": "Pertanyaan, kebutuhan pembelian, dan panggilan telepon dari akun IndiaMART Anda",
+        "needs": "Anda memerlukan paket berbayar IndiaMART dengan Lead Manager API.",
+        "steps": {
+          "address": "Di IndiaMART, buka Lead Manager, ikon tiga titik, Import/Export Leads, lalu Push API. Pilih Other, ketik nama, masukkan alamat web di bawah, lalu konfirmasi dengan kode yang dikirim ke nomor ponsel utama Anda.",
+          "key": "Di menu yang sama, buka Pull API, tekan Generate Key, lalu masukkan kuncinya di bawah. Cara ini menangkap yang terlewat oleh cara pertama dan mengambil pertanyaan lama Anda.",
+          "test": "Tekan tombol uji di halaman IndiaMART. Yang dikirimnya muncul di daftar Anda."
+        },
+        "fields": {
+          "crm_key": "Kunci Pull API"
+        }
+      },
+      "tradeindia": {
+        "line": "Pertanyaan dari akun TradeIndia Anda",
+        "needs": "Anda memerlukan keanggotaan berbayar TradeIndia.",
+        "steps": {
+          "open": "Di TradeIndia, buka Dashboard, Inquiries & Contacts, lalu My Inquiry API. Di portal baru mereka, halaman ini mungkin sudah dipindahkan; tim dukungan mereka dapat memberi tahu letaknya.",
+          "copy": "Salin ID pengguna, ID profil, dan kunci dari sana ke kolom di bawah."
+        },
+        "fields": {
+          "userid": "ID pengguna",
+          "profile_id": "ID profil",
+          "key": "Kunci"
+        }
+      },
+      "justdial": {
+        "line": "Pertanyaan dari listing JustDial Anda, begitu masuk",
+        "needs": "Anda memerlukan listing berbayar di JustDial. Staf mereka yang mengaktifkannya untuk Anda.",
+        "steps": {
+          "send": "Kirim teks di bawah ke manajer akun JustDial Anda. Tim merekalah yang memasukkan alamatnya; tidak ada halaman untuk melakukannya sendiri.",
+          "test": "Minta mereka mengirim pertanyaan uji. Pertanyaan itu akan muncul di daftar Anda."
+        }
+      }
+    },
+    "setup": {
+      "title": "Situs asal pertanyaan",
+      "description": "Hubungkan akun Anda sendiri. Setiap pertanyaan masuk secara otomatis, satu kali saja, dan tim Anda diberi tahu.",
+      "off": "Tidak terhubung",
+      "attention": "Perlu perhatian",
+      "waiting": "Menunggu pertanyaan pertama",
+      "on": "Terhubung",
+      "getAddress": "Tekan Hubungkan dan Anda akan mendapat alamat web sendiri untuk {source}.",
+      "how": "Yang perlu dilakukan di {source}",
+      "openSite": "Buka {source}",
+      "address": "Alamat web Anda untuk {source}",
+      "addressHint": "Jangan berikan kepada orang lain: siapa pun yang mengetahuinya dapat mengirimi Anda pertanyaan.",
+      "oldAddress": "Alamat lama berfungsi hingga {date}.",
+      "copyAddress": "Salin alamat",
+      "text": "Teks untuk manajer akun Anda",
+      "copyText": "Salin teks",
+      "justdialText": "Halo,\n\nMohon kirimkan pertanyaan (leads) dari listing JustDial kami ke alamat web ini begitu masuk, satu permintaan per pertanyaan, dengan kolom data yang biasa:\n\n{address}\n\nAlamat ini menjawab setiap pertanyaan dengan RECEIVED. Mohon beri tahu kami saat sudah diaktifkan dan kirimkan satu pertanyaan uji.\n\nTerima kasih\n{store}",
+      "keySaved": "Tersimpan. Biarkan kosong untuk mempertahankannya.",
+      "connect": "Hubungkan",
+      "connected": "{source} sudah terhubung",
+      "testKey": "Uji kunci",
+      "newAddress": "Alamat baru",
+      "newTitle": "Buat alamat baru?",
+      "newBody": "Masukkan alamat baru di {source}. Alamat lama tetap berfungsi selama {days} hari, sehingga tidak ada yang hilang selama peralihan.",
+      "newBodyNow": "Alamat lama langsung berhenti. Pertanyaan tidak masuk lewat cara ini sampai alamat baru dimasukkan di {source}.",
+      "newNow": "Langsung hentikan alamat lama",
+      "addressMade": "Alamat baru sudah siap",
+      "disconnect": "Putuskan sambungan",
+      "disconnected": "Sambungan {source} sudah diputus",
+      "offTitle": "Putuskan sambungan {source}?",
+      "offBody": "Pertanyaan baru tidak lagi masuk, dan kunci serta alamatnya dihapus. Pertanyaan yang sudah ada tetap tersimpan."
+    },
+    "health": {
+      "total": "Pertanyaan sejauh ini",
+      "week": "7 hari terakhir",
+      "lastPush": "Kiriman terakhir ke alamat Anda",
+      "lastRead": "Jawaban terakhir untuk kunci Anda",
+      "none": "Belum ada",
+      "older": "Pertanyaan lama masih terus masuk, mulai dari {date}.",
+      "paused": "Permintaan ke {source} akan diulang pukul {time}.",
+      "said": "{source} menyatakan: {text}"
+    },
+    "problem": {
+      "key": "{source} menolak kunci ini. Kunci salah, kedaluwarsa, atau sudah diganti dengan yang lebih baru. Buat kunci baru di sana lalu masukkan di sini.",
+      "missing": "{source} menyatakan ada yang kurang. Pastikan semua kolom terisi seperti yang ditampilkan di halaman mereka.",
+      "too_often": "{source} terlalu sering dimintai data dan perlu jeda. Proses ini berlanjut secara otomatis.",
+      "range": "{source} tidak menerima periode yang diminta. Permintaan akan diulang secara otomatis.",
+      "refused": "{source} menolak permintaan.",
+      "answer": "{source} mengirim jawaban yang tidak dapat dibaca. Permintaan akan diulang secara otomatis.",
+      "down": "{source} tidak dapat dijangkau saat ini. Permintaan akan diulang secara otomatis, dan tidak ada yang hilang."
+    },
+    "test": {
+      "read": "{source} menjawab: {count, plural, =0 {tidak ada pertanyaan pada periode ini} other {{count} pertanyaan}}.",
+      "waiting": "{source} hanya dapat dimintai data setiap beberapa menit. Coba lagi pukul {time}.",
+      "idle": "Saat ini tidak ada yang perlu diminta."
+    },
+    "notify": {
+      "title": "Siapa yang diberi tahu tentang pertanyaan baru",
+      "hint": "Semua orang di tim Anda yang boleh melihat pertanyaan. Pertanyaan lama yang masuk setelah situs dihubungkan tidak memicu notifikasi.",
+      "bell": "Lonceng di admin",
+      "mail": "Email"
     }
   },
   "business": {

@@ -1506,5 +1506,21 @@
       "paidOn": "Date du paiement",
       "open": "Ouvrir la commande"
     }
+  },
+  "enquiry": {
+    "subject": "Nouvelle demande via {source} : {what}",
+    "subjectMany": "{count, plural, one {{count} nouvelle demande} many {{count} nouvelles demandes} other {{count} nouvelles demandes}} via {source}",
+    "title": "Un acheteur demande un devis",
+    "titleMany": "Des acheteurs demandent des devis",
+    "intro": "Une nouvelle demande est arrivée via {source}. Les acheteurs y sollicitent en général plusieurs vendeurs : une réponse rapide compte.",
+    "introMany": "{count, plural, one {{count} nouvelle demande est arrivée} many {{count} nouvelles demandes sont arrivées} other {{count} nouvelles demandes sont arrivées}} via {source}. Les acheteurs y sollicitent en général plusieurs vendeurs : une réponse rapide compte.",
+    "product": "Produit demandé",
+    "quantity": "Quantité",
+    "place": "Lieu",
+    "received": "Reçu",
+    "noProduct": "Aucun produit indiqué",
+    "more": "{count, plural, one {{count} autre se trouve} many {{count} autres se trouvent} other {{count} autres se trouvent}} dans la liste.",
+    "open": "Ouvrir la demande",
+    "openMany": "Ouvrir les demandes"
   }
 }

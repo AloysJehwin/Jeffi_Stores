@@ -640,6 +640,7 @@
       "reviews": "રિવ્યૂ",
       "businessCustomers": "બિઝનેસ ગ્રાહકો",
       "businessRfqs": "બિઝનેસ RFQ",
+      "enquiries": "પૂછપરછ",
       "support": "સહાય",
       "campaigns": "કેમ્પેઇન",
       "programs": "પ્રોગ્રામ",
@@ -895,6 +896,7 @@
       "cashSales": "રોકડ વેચાણ",
       "quotations": "ક્વોટેશન",
       "businessRfqs": "બિઝનેસ RFQ",
+      "enquiries": "પૂછપરછ",
       "purchaseOrders": "પરચેઝ ઑર્ડર",
       "suppliers": "સપ્લાયર",
       "categories": "શ્રેણીઓ",
@@ -906,7 +908,8 @@
       "products": "પ્રોડક્ટમાં “{q}” શોધો",
       "customers": "ગ્રાહકોમાં “{q}” શોધો",
       "invoices": "ઇન્વૉઇસમાં “{q}” શોધો",
-      "quotations": "ક્વોટેશનમાં “{q}” શોધો"
+      "quotations": "ક્વોટેશનમાં “{q}” શોધો",
+      "enquiries": "પૂછપરછમાં “{q}” શોધો"
     }
   },
   "layout": {
@@ -1019,6 +1022,10 @@
       "businessRfqs": {
         "b1": "બિઝનેસ ખરીદદારોની ક્વોટેશન વિનંતીઓ મેળવો અને જવાબ આપો"
       },
+      "enquiries": {
+        "b1": "IndiaMART, TradeIndia અને JustDial ની પૂછપરછ આપમેળે આવે છે",
+        "b2": "એક ક્લિકમાં પૂછપરછ પરથી ક્વોટેશન કે જવાબ બનાવો"
+      },
       "traffic": {
         "b1": "સ્ટોરફ્રન્ટ ટ્રાફિક અને મુલાકાતી એનાલિટિક્સ"
       }
@@ -1112,6 +1119,7 @@
       "product": "પ્રોડક્ટ",
       "customer": "ગ્રાહક",
       "rfq": "RFQ",
+      "enquiry": "પૂછપરછ",
       "task": "કાર્ય"
     },
     "onEntity": "{kind} {id} પર",
@@ -1856,6 +1864,7 @@
       "aiAgent": "AI એજન્ટ",
       "traffic": "ટ્રાફિક",
       "rfqs": "RFQ",
+      "enquiries": "પૂછપરછ",
       "delhivery": "Delhivery",
       "settings": "સેટિંગ્સ"
     },
@@ -1881,6 +1890,7 @@
       "overdueTasks": "{count} મુદત વીતેલા ટાસ્ક",
       "churnHigh": "{count} ને છોડી જવાનું ઊંચું જોખમ",
       "pendingRfqs": "{count} બાકી RFQ",
+      "waitingEnquiries": "{count, plural, one {{count} પૂછપરછ} other {{count} પૂછપરછ}} એક દિવસથી વધુ સમયથી રાહમાં",
       "overdueBills": "{count} મુદત વીતેલા બિલ"
     },
     "alertGroups": {
@@ -2060,6 +2070,8 @@
       "brand": "બ્રાન્ડ",
       "brands": "બ્રાન્ડ",
       "business_rfqs": "બિઝનેસ RFQ",
+      "channel_enquiries": "પૂછપરછ",
+      "enquiry_source": "પૂછપરછનો સ્રોત",
       "campaign": "કેમ્પેઇન",
       "campaigns": "કેમ્પેઇન",
       "cash_sale": "રોકડ વેચાણ",
@@ -2709,6 +2721,10 @@
         "title": "Flipkart",
         "why": "Flipkart ના શિપમેન્ટ અહીં લાવે છે, લેબલ છાપે છે, તેમને ડિસ્પેચ માટે તૈયાર માર્ક કરે છે અને સ્ટોક સિંકમાં રાખે છે."
       },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia અને JustDial",
+        "why": "ખરીદદારો ત્યાં જે પૂછે છે તે એક યાદીમાં આવે છે, જ્યાં પૂછપરછ પરથી જવાબ કે ક્વોટેશન બને છે."
+      },
       "googleAds": {
         "title": "Google Ads",
         "why": "Search, Shopping અને Performance Max કેમ્પેઇન ચલાવે છે, તેના રિપોર્ટ આપે છે અને કન્વર્ઝન અપલોડ કરે છે."
@@ -3273,6 +3289,14 @@
     "businessRfqsWrite": {
       "label": "બિઝનેસ RFQ (લખવા)",
       "description": "બિઝનેસ પાર્ટનરની RFQ વિનંતીઓનો જવાબ આપો અને મેનેજ કરો"
+    },
+    "enquiriesRead": {
+      "label": "પૂછપરછ (વાંચવા)",
+      "description": "IndiaMART, TradeIndia અને JustDial પર ખરીદદારોએ મોકલેલી પૂછપરછ જુઓ"
+    },
+    "enquiriesWrite": {
+      "label": "પૂછપરછ (લખવા)",
+      "description": "પૂછપરછનો જવાબ આપો, તેને સોંપો, ક્વોટેશન બનાવો અને તે જ્યાંથી આવે છે તે સાઇટ કનેક્ટ કરો"
     },
     "inflationRead": {
       "label": "મોંઘવારી / પ્રાઇસિંગ (વાંચવા)",

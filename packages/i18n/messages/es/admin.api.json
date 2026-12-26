@@ -192,5 +192,13 @@
     "stock": "No hay suficiente stock para este pedido: {items}. Añade primero el stock y después envía el pedido."
   },
   "messageNoChannel": "Este mensaje aún no tiene nada que enviar. Elige primero un canal y su texto.",
-  "scheduleTimeOver": "Esa hora ya pasó. Elige una posterior."
+  "scheduleTimeOver": "Esa hora ya pasó. Elige una posterior.",
+  "enquiryKeysMissing": "Faltan algunos datos. Cópialos todos desde {source}.",
+  "enquirySourceNoKey": "No hay ninguna clave de {source} que probar.",
+  "enquirySourceNotConnected": "Primero conecta {source}.",
+  "enquiryPerson": "Elige a alguien que pueda ver las consultas",
+  "enquiryNoMail": "Esta consulta no tiene dirección de correo electrónico",
+  "enquiryWhatsAppFailed": "No se pudo conectar con WhatsApp. Inténtalo de nuevo.",
+  "enquiryFollowUp": "Dar seguimiento a la consulta de {source}",
+  "enquiryFollowUpProduct": "Dar seguimiento a la consulta de {source}: {product}"
 }

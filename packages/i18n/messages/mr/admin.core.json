@@ -640,6 +640,7 @@
       "reviews": "रिव्ह्यू",
       "businessCustomers": "बिझनेस ग्राहक",
       "businessRfqs": "बिझनेस RFQ",
+      "enquiries": "चौकशा",
       "support": "सहाय्य",
       "campaigns": "कॅम्पेन",
       "programs": "प्रोग्राम",
@@ -895,6 +896,7 @@
       "cashSales": "रोख विक्री",
       "quotations": "कोटेशन",
       "businessRfqs": "बिझनेस RFQ",
+      "enquiries": "चौकशा",
       "purchaseOrders": "खरेदी ऑर्डर",
       "suppliers": "पुरवठादार",
       "categories": "श्रेणी",
@@ -906,7 +908,8 @@
       "products": "उत्पादनांमध्ये “{q}” शोधा",
       "customers": "ग्राहकांमध्ये “{q}” शोधा",
       "invoices": "इन्व्हॉइसमध्ये “{q}” शोधा",
-      "quotations": "कोटेशनमध्ये “{q}” शोधा"
+      "quotations": "कोटेशनमध्ये “{q}” शोधा",
+      "enquiries": "चौकशांमध्ये “{q}” शोधा"
     }
   },
   "layout": {
@@ -1019,6 +1022,10 @@
       "businessRfqs": {
         "b1": "बिझनेस खरेदीदारांकडून कोटेशनच्या विनंत्या मिळवा आणि उत्तर द्या"
       },
+      "enquiries": {
+        "b1": "IndiaMART, TradeIndia आणि JustDial वरील चौकशा आपोआप येतात",
+        "b2": "एका क्लिकमध्ये चौकशीवरून कोटेशन किंवा उत्तर तयार करा"
+      },
       "traffic": {
         "b1": "स्टोअरफ्रंट ट्रॅफिक आणि भेट देणाऱ्यांचे ॲनालिटिक्स"
       }
@@ -1112,6 +1119,7 @@
       "product": "उत्पादन",
       "customer": "ग्राहक",
       "rfq": "RFQ",
+      "enquiry": "चौकशी",
       "task": "काम"
     },
     "onEntity": "{kind} {id} वर",
@@ -1856,6 +1864,7 @@
       "aiAgent": "AI एजंट",
       "traffic": "ट्रॅफिक",
       "rfqs": "RFQ",
+      "enquiries": "चौकशा",
       "delhivery": "Delhivery",
       "settings": "सेटिंग्ज"
     },
@@ -1881,6 +1890,7 @@
       "overdueTasks": "{count} मुदत उलटलेली कामे",
       "churnHigh": "{count} सोडून जाण्याचा जास्त धोका",
       "pendingRfqs": "{count} प्रलंबित RFQ",
+      "waitingEnquiries": "{count, plural, one {{count} चौकशी} other {{count} चौकशा}} एक दिवसाहून जास्त काळ प्रतीक्षेत",
       "overdueBills": "{count} मुदत उलटलेली बिले"
     },
     "alertGroups": {
@@ -2060,6 +2070,8 @@
       "brand": "ब्रँड",
       "brands": "ब्रँड",
       "business_rfqs": "बिझनेस RFQ",
+      "channel_enquiries": "चौकशा",
+      "enquiry_source": "चौकशीचा स्रोत",
       "campaign": "कॅम्पेन",
       "campaigns": "कॅम्पेन",
       "cash_sale": "रोख विक्री",
@@ -2709,6 +2721,10 @@
         "title": "Flipkart",
         "why": "Flipkart शिपमेंट इथे आणते, लेबल छापते, त्यांना डिस्पॅचसाठी तयार म्हणून खूण करते आणि स्टॉक सिंक ठेवते."
       },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia आणि JustDial",
+        "why": "खरेदीदार तिथे जे विचारतात ते एका यादीत येते, जिथे चौकशीवरून उत्तर किंवा कोटेशन तयार होते."
+      },
       "googleAds": {
         "title": "Google Ads",
         "why": "Search, Shopping आणि Performance Max कॅम्पेन चालवते, त्यांचे रिपोर्ट देते आणि कन्व्हर्जन अपलोड करते."
@@ -3273,6 +3289,14 @@
     "businessRfqsWrite": {
       "label": "बिझनेस RFQ (बदल)",
       "description": "बिझनेस पार्टनरच्या RFQ विनंत्यांना उत्तर द्या आणि त्या सांभाळा"
+    },
+    "enquiriesRead": {
+      "label": "चौकशा (वाचणे)",
+      "description": "IndiaMART, TradeIndia आणि JustDial वर खरेदीदारांनी पाठवलेल्या चौकशा पहा"
+    },
+    "enquiriesWrite": {
+      "label": "चौकशा (बदल)",
+      "description": "चौकशांना उत्तर द्या, त्या सोपवा, कोटेशन तयार करा आणि त्या जिथून येतात त्या साइट कनेक्ट करा"
     },
     "inflationRead": {
       "label": "महागाई / किंमत (वाचणे)",

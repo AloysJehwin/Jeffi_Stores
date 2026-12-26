@@ -192,5 +192,13 @@
     "stock": "इस ऑर्डर के लिए पर्याप्त स्टॉक नहीं है: {items}। पहले स्टॉक जोड़ें, फिर ऑर्डर भेजें।"
   },
   "messageNoChannel": "इस मैसेज में अभी भेजने के लिए कुछ नहीं है। पहले चैनल और उसका टेक्स्ट चुनें।",
-  "scheduleTimeOver": "यह समय बीत चुका है। बाद का समय चुनें।"
+  "scheduleTimeOver": "यह समय बीत चुका है। बाद का समय चुनें।",
+  "enquiryKeysMissing": "कुछ जानकारी नहीं भरी गई है। {source} से सब कुछ कॉपी करें।",
+  "enquirySourceNoKey": "{source} के लिए जाँचने को कोई की नहीं है।",
+  "enquirySourceNotConnected": "पहले {source} को कनेक्ट करें।",
+  "enquiryPerson": "ऐसे व्यक्ति को चुनें जो पूछताछ देख सके",
+  "enquiryNoMail": "इस पूछताछ में कोई ईमेल पता नहीं है",
+  "enquiryWhatsAppFailed": "WhatsApp तक नहीं पहुँचा जा सका। फिर कोशिश करें।",
+  "enquiryFollowUp": "{source} की पूछताछ का फ़ॉलो-अप करें",
+  "enquiryFollowUpProduct": "{source} की पूछताछ का फ़ॉलो-अप करें: {product}"
 }
