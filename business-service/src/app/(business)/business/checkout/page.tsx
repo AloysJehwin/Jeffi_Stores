@@ -89,7 +89,7 @@ function CheckoutPage() {
   const { code: storeCurrency } = useStoreCurrency()
   const isIndia = useStoreIsIndia()
   const tAbroad = useTranslations('business.abroad')
-  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
+  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, refreshCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
   const storeIdentity = useStoreConfig().identity
@@ -781,6 +781,7 @@ function CheckoutPage() {
           setIsSubmitting(false)
           return
         }
+        if (draftData.code === 'CART_CHANGED') void refreshCart()
         if (!draftRes.ok) throw new Error(draftData.error || t('errors.startPayment'))
 
         if (paymentMethod === 'upi') {
@@ -842,6 +843,7 @@ function CheckoutPage() {
         return
       }
 
+      if (data.code === 'CART_CHANGED') void refreshCart()
       if (!response.ok) {
         throw new Error(data.error || t('errors.createOrder'))
       }
