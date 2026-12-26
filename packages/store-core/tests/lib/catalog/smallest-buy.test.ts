@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { asSmallestBuy, smallestAmount, smallestBuyPrice } from '@/lib/catalog/smallest-buy'
+import { asSmallestBuy, smallestAmount } from '@/lib/catalog/smallest-buy'
+import { smallestBuyPrice } from '@/lib/catalog/sub-option-on-offer'
 
 const unit = (name: string, factor: number, o: Record<string, unknown> = {}) => ({ unit: name, factor, dimension: 'count', min_qty: 1, qty_step: 1, ...o })
 const box = unit('box', '10.000000' as any, { is_base: true })
@@ -80,5 +81,23 @@ describe('smallestBuyPrice', () => {
     expect([smallestBuyPrice(product, true), smallestBuyPrice(product, false)]).toEqual([50, 42.37])
     expect([smallestBuyPrice({ ...nail, product_units: [box] }, true), smallestBuyPrice({ ...nail, product_units: [box] }, false)]).toEqual([236, 200])
     expect(smallestBuyPrice({ ...nail, has_variants: true, product_variants: [] }, true)).toBe(23.6)
+  })
+
+  it('is not that of an option or a size that is sold out, unless all are', () => {
+    const [IN, OUT] = ['In Stock', 'Out of Stock']
+    const shirt = (blue: string, red: string, sizes: unknown[] = []) =>
+      smallestBuyPrice({
+        ...nail, has_variants: true,
+        product_variants: [{ id: 'blue', price: '40.00', stock_status: blue, sub_variants: sizes }, { id: 'red', price: '60.00', stock_status: red }],
+      }, true)
+    expect([shirt(IN, IN), shirt(OUT, IN), shirt(OUT, OUT)]).toEqual([40, 60, 40])
+    const sizes = (medium: string) => [{ id: 's', price: 40, stock_status: OUT }, { id: 'm', price: 50, stock_status: medium }]
+    expect([shirt(IN, IN, sizes(IN)), shirt(IN, IN, sizes(OUT)), shirt(IN, OUT, sizes(OUT))]).toEqual([50, 60, 40])
+  })
+
+  it('is the product\'s own for an option without one, by the pack too', () => {
+    const product = { ...nail, has_variants: true, product_variants: [{ id: 'v1', price: null, price_ex_gst: null }, { id: 'v2', price: '300.00', price_ex_gst: '254.24' }] }
+    expect([smallestBuyPrice(product, true), smallestBuyPrice(product, false)]).toEqual([23.6, 20])
+    expect(smallestBuyPrice({ ...product, product_units: [unit('box', 10, { variant_id: 'v1' })] }, true)).toBe(236)
   })
 })

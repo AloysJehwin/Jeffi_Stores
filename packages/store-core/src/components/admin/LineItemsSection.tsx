@@ -13,7 +13,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
-import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pricing'
+import { applyDiscount, lineItemInclGst, pickedLinePrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
 import { isInterStateSupply, type SupplyParties } from '@jeffi/gst/src/states'
 import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
@@ -308,11 +308,8 @@ export function seedLineItemFromSuggestion(s: {
   serialized?: boolean | null
 }, india: boolean): LineItem {
   const mrp = Number(s.mrp) || 0
-  const basePrice = Number(s.base_price) || 0
   const priceExGst = Number(s.price_ex_gst) || 0
   const gstRate = india ? Number(s.gst_percentage ?? 18) : 0
-  const discount_pct = s.discount_pct != null ? Number(s.discount_pct) : mrpDiscountPct(mrp, basePrice)
-  const unit_price = mrp > 0 ? mrp : round2(basePrice * (1 + gstRate / 100))
   return {
     ...newLineItem(india),
     product_id: s.product_id,
@@ -327,9 +324,8 @@ export function seedLineItemFromSuggestion(s: {
     sub_variant_name: s.sub_variant_name || '',
     hsn_code: s.hsn_code || '',
     gst_rate: gstRateValue(gstRate),
-    unit_price,
+    ...pickedLinePrice(mrp, Number(s.base_price) || 0, s.discount_pct),
     price_ex_gst: priceExGst || undefined,
-    discount_pct,
     mrp,
     inventory_quantity: s.inventory_quantity ?? null,
     serialized: s.serialized ?? false,
@@ -430,16 +426,11 @@ function decodeLineItemId(encoded: string) {
     serialized_raw,
   ] = parts
   const mrp = parseFloat(mrp_raw) || 0
-  const basePrice = parseFloat(base_price_raw) || 0
-  // unit_price = MRP incl. GST (anchor); fall back to base_price if no MRP
-  const unit_price = mrp > 0 ? mrp : basePrice
-  const discount_pct = discount_pct_raw !== undefined && discount_pct_raw !== '' ? parseFloat(discount_pct_raw) : 0
   return {
     product_id,
     variant_id: variant_id_raw || null,
     sub_variant_id: sub_variant_id_raw || null,
-    unit_price,
-    discount_pct,
+    ...pickedLinePrice(mrp, parseFloat(base_price_raw) || 0, parseFloat(discount_pct_raw) || 0),
     mrp,
     gst_percentage: gst_raw ? gstRateValue(parseFloat(gst_raw)) : '18',
     hsn_code: hsn_raw || '',
@@ -694,13 +685,8 @@ export default function LineItemsSection({
 
   function buildLineItemFromSuggestion(it: LineItem, s: Suggestion): LineItem {
     const mrp = Number(s.mrp) || 0
-    const basePrice = Number(s.base_price) || 0
     const priceExGst = Number(s.price_ex_gst) || 0
     const gstRate = india ? Number(s.gst_percentage ?? 18) : 0
-    const discount_pct = s.discount_pct != null ? Number(s.discount_pct) : mrpDiscountPct(mrp, basePrice)
-    // unit_price = MRP incl. GST (anchor); discount_pct is applied on top
-    // Fall back to base_price if mrp is not set
-    const unit_price = mrp > 0 ? mrp : round2(basePrice * (1 + gstRate / 100))
     return {
       ...it,
       product_id: s.product_id,
@@ -715,9 +701,8 @@ export default function LineItemsSection({
       sub_variant_name: s.sub_variant_name || '',
       hsn_code: s.hsn_code || '',
       gst_rate: gstRateValue(gstRate),
-      unit_price,
+      ...pickedLinePrice(mrp, Number(s.base_price) || 0, s.discount_pct),
       price_ex_gst: priceExGst || undefined,
-      discount_pct,
       mrp,
       inventory_quantity: s.inventory_quantity ?? null,
       serialized: s.serialized ?? false,

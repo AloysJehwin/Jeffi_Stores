@@ -162,13 +162,13 @@ describe('line item helpers', () => {
     })
   })
 
-  it('seedLineItemFromSuggestion prices from MRP or from base price plus GST', () => {
+  it('seedLineItemFromSuggestion prices from the MRP, or from the selling price as it is', () => {
     const a = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', variant_name: '2in', sku: 'P1', mrp: 200, base_price: 150, gst_percentage: 18, hsn_code: '7306' }, true)
     expect(a).toMatchObject({ product_id: 'p', product_name: 'Pipe — 2in', unit_price: 200, mrp: 200, discount_pct: 25, gst_rate: '18', hsn_code: '7306' })
     const b = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', base_price: 100, gst_percentage: 12 }, true)
-    expect(b).toMatchObject({ unit_price: 112, mrp: 0, gst_rate: '12', discount_pct: 0 })
+    expect(b).toMatchObject({ unit_price: 100, mrp: 0, gst_rate: '12', discount_pct: 0 })
     // A fractional rate stays on the line: 0.25% is not rounded to 0%.
-    expect(seedLineItemFromSuggestion({ product_id: 'p', name: 'Gem', sku: 'G1', base_price: 1000, gst_percentage: 0.25 }, true)).toMatchObject({ unit_price: 1002.5, gst_rate: '0.25' })
+    expect(seedLineItemFromSuggestion({ product_id: 'p', name: 'Gem', sku: 'G1', base_price: 1000, gst_percentage: 0.25 }, true)).toMatchObject({ unit_price: 1000, gst_rate: '0.25' })
     const c = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', mrp: 100, base_price: 90, discount_pct: 5, serialized: true }, true)
     expect(c).toMatchObject({ discount_pct: 5, serialized: true })
   })
@@ -593,6 +593,17 @@ describe('LineItemsSection', () => {
     })
     await waitFor(() => expect(screen.getByDisplayValue('2')).toBeInTheDocument())
     expect(screen.getAllByText(/^Item \d$/)).toHaveLength(1)
+  })
+
+  it('a scanned product without an MRP is added at its price, GST in it and its discount off it already', async () => {
+    resolveData = { kind: 'item', item: { ...resolveData.item, base_price: 118, mrp: 0, discount_pct: 10 } }
+    const spy = vi.fn()
+    mount([], { spy })
+    await act(async () => {
+      await scanner.onScan('HM-1')
+    })
+    await waitFor(() => expect(spy).toHaveBeenCalled())
+    expect(spy.mock.lastCall![0][0]).toMatchObject({ product_id: 'p1', unit_price: 118, discount_pct: 0, gst_rate: '18' })
   })
 
   it('an unknown scan toasts an error', async () => {

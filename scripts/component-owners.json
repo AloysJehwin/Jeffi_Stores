@@ -1476,7 +1476,7 @@
   "packages/store-core/src/lib/catalog/store-price-msg.ts": ["admin"],
   "packages/store-core/src/lib/catalog/store-socials.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/catalog/storefront-counts.ts": ["controller","storefront","admin","business","showcase"],
-  "packages/store-core/src/lib/catalog/sub-option-on-offer.ts": ["controller","storefront","admin","business"],
+  "packages/store-core/src/lib/catalog/sub-option-on-offer.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/catalog/unit-factor.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/catalog/unit-scope.ts": ["admin"],
   "packages/store-core/src/lib/catalog/unit-words.ts": ["controller","storefront","admin","business","showcase"],

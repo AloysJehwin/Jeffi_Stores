@@ -188,7 +188,14 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
   const [couponsLoading, setCouponsLoading] = useState(false)
   const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null)
 
-  const money = useCallback((n: number) => (india ? `₹${formatNumber(Math.round(n))}` : sf.money(Math.round(n), { fractionDigits: 0 })), [india, sf])
+  // Whole, or to the paisa where there are any.
+  const money = useCallback(
+    (n: number) => {
+      const whole = Number.isInteger(n)
+      return india ? `₹${formatNumber(n, whole ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : sf.money(n, whole ? { fractionDigits: 0 } : {})
+    },
+    [india, sf]
+  )
   const cost = (p: MailProduct) => askedPrice({ price: p.amount, varies: p.from, pack: p.pack }, money, tk('abroad.fromPrice', { price: '{price}' }))
 
   const [productQuery, setProductQuery] = useState('')

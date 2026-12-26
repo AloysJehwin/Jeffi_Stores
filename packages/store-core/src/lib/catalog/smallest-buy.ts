@@ -1,7 +1,6 @@
 import { unitInForce, type UnitScopeRow } from '@jeffi/api-contracts/src/selling-units'
 import { buyableQuantity, toBaseQuantity, toSellingUnit } from './selling-unit'
 import { priorKey, type PriorPrice } from './prior-price-shared'
-import { pickUnitPrice } from './pricing'
 
 // The smallest amount of a product that can be bought. Search engines and the Google and Meta feeds are told its price:
 // a box of ten that isn't opened costs ten pieces, not one.
@@ -79,13 +78,4 @@ export function asSmallestBuy<T>(product: T): T {
     weighs,
     ...(recorded && { prior_prices: prior }),
   }
-}
-
-/** What the smallest amount costs as the shop shows prices: of a product with options, the cheapest one's. */
-export function smallestBuyPrice(product: any, gstEnabled: boolean): number {
-  const p = asSmallestBuy(product)
-  const options: number[] = p.has_variants
-    ? (p.product_variants ?? []).map((v: any) => pickUnitPrice({ inclusive: v.price, exGst: v.price_ex_gst }, gstEnabled)).filter((n: number) => n > 0)
-    : []
-  return options.length ? Math.min(...options) : pickUnitPrice({ inclusive: p.base_price, exGst: p.price_ex_gst }, gstEnabled)
 }

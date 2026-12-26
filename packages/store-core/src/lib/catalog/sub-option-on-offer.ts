@@ -1,5 +1,6 @@
+import { pickUnitPrice } from './pricing'
 import { priorKey, type PriorPrice } from './prior-price-shared'
-import { smallestAmount, type BuyUnitRow } from './smallest-buy'
+import { asSmallestBuy, smallestAmount, type BuyUnitRow } from './smallest-buy'
 
 // A feed has one price, one stock state and one link for an option. One with sub-options can't be bought without choosing, so
 // all three are of the same sub-option.
@@ -41,3 +42,19 @@ export function withSubOptionOnOffer<T>(product: T): T {
 
 /** The SKU that opens option `v` on the product page as a feed offers it. */
 export const linkSku = (v: { sku: string; link_sku?: string }) => v.link_sku ?? v.sku
+
+/**
+ * What the smallest amount costs as the shop shows prices, for a link preview: of a product with options, the cheapest one's in
+ * stock, else the cheapest one's. One without a price of its own costs what the product does, as in the cart.
+ */
+export function smallestBuyPrice(product: any, gstEnabled: boolean): number {
+  const shown = (inclusive: any, exGst: any) => pickUnitPrice({ inclusive, exGst }, gstEnabled)
+  if (product.has_variants && product.product_variants?.length) {
+    const product_variants = product.product_variants.map((v: any) => (v.price == null ? { ...v, price: product.base_price, price_ex_gst: product.price_ex_gst } : v))
+    const options: any[] = asSmallestBuy(withSubOptionOnOffer({ ...product, product_variants })).product_variants.filter((v: any) => shown(v.price, v.price_ex_gst) > 0)
+    const inStock = options.filter(v => v.stock_status !== 'Out of Stock')
+    if (options.length) return Math.min(...(inStock.length ? inStock : options).map(v => shown(v.price, v.price_ex_gst)))
+  }
+  const p = asSmallestBuy(product)
+  return shown(p.base_price, p.price_ex_gst)
+}

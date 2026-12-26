@@ -42,7 +42,7 @@ import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrl
 import { loadProductAddons } from '@/lib/catalog/product-addons'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
 import { offersLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
-import { smallestBuyPrice } from '@/lib/catalog/smallest-buy'
+import { smallestBuyPrice } from '@/lib/catalog/sub-option-on-offer'
 import { minReturnDays } from '@/lib/legals/europe'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { cachedProductPage } from '@/lib/catalog/catalog-cache'

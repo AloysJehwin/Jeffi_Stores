@@ -77,6 +77,25 @@ describe('asset suggestions from store data', () => {
     expect(s.prices[0].offerings[0]).toEqual({ header: 'Drill 1', description: 'Bosch', price: 2499, finalUrl: 'https://acme.in/products/drill-1' })
     expect(s.snippets.map(x => x.header)).toEqual(['Brands', 'Types'])
   })
+
+  it('names the pack a price is for in a price list, before the brand and without it where both do not fit', async () => {
+    const sold = [
+      { name: 'Nails', pack: 'box', brand: 'Bosch' },
+      { name: 'Screws', pack: 'Carton of 100', brand: 'Black and Decker' },
+      { name: 'Tiles', pack: 'Unopened pallet of 48 boxes', brand: null },
+      { name: 'Cup', pack: null, brand: null },
+    ].map(p => ({ slug: 'x', price: '236.00', varies: false, category: 'Fasteners', units: '5', ...p }))
+    let asked = ''
+    h.queryMany.mockImplementation(async (sql: string) => {
+      if (!sql.includes('FROM order_items')) return []
+      asked = sql
+      return sold
+    })
+    const lines = (await assetSuggestions()).prices[0].offerings.map(o => o.description)
+    expect(lines).toEqual(['Per box, Bosch', 'Per Carton of 100', 'Per Unopened pallet of 48', 'Fasteners'])
+    expect(lines.every(l => l.length <= 25)).toBe(true)
+    expect(asked).toContain('AS pack')
+  })
 })
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
