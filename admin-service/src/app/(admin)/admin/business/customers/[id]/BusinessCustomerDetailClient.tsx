@@ -198,11 +198,11 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
       >
         <TextArea value={rejectionNote} onChange={e => setRejectionNote(e.target.value)} placeholder={t('business.customers.detail.rejectionPlaceholder')} rows={3} className="resize-none pe-8" />
       </AIEnrichButton>
-      <div className="flex gap-2">
-        <button onClick={handleReject} disabled={actionLoading} className="control-md flex-1 bg-red-600 font-semibold text-white hover:bg-red-700 disabled:opacity-60">
+      <div className="flex flex-wrap gap-2">
+        <button onClick={handleReject} disabled={actionLoading} className="control-md grow whitespace-nowrap bg-red-600 font-semibold text-white hover:bg-red-700 disabled:opacity-60">
           {t('business.confirmReject')}
         </button>
-        <button onClick={() => setShowRejectForm(false)} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
+        <button onClick={() => setShowRejectForm(false)} className="control-md grow whitespace-nowrap border border-border-default text-foreground hover:bg-surface-secondary">
           {t('business.cancel')}
         </button>
       </div>
