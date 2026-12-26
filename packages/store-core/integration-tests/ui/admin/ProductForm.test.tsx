@@ -176,6 +176,27 @@ describe('ProductForm', () => {
     expect(editSave).not.toHaveBeenCalled()
   })
 
+  it('what is typed under Channels goes out with the save, an empty tab posts nothing', async () => {
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    render(<ProductForm {...base} action={action} />)
+    const save = async (times: number): Promise<FormData> => {
+      fireEvent.click(screen.getByRole('button', { name: /Draft/i }))
+      await waitFor(() => expect(action).toHaveBeenCalledTimes(times))
+      return action.mock.calls[times - 1][0]
+    }
+    const keys = ['standard_attributes', 'variant_axis', 'sub_variant_axis']
+    const empty = await save(1)
+    expect(keys.map(k => empty.has(k))).toEqual([false, false, false])
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Channels' }))
+    if (!document.getElementById('pf_attr_handle_material')) fireEvent.click(screen.getByRole('button', { name: /more/i }))
+    fireEvent.change(document.getElementById('pf_attr_item_type_keyword')!, { target: { value: 'sharpener' } })
+    fireEvent.change(document.getElementById('pf_attr_handle_material')!, { target: { value: 'steel' } })
+    const typed = await save(2)
+    expect(JSON.parse(String(typed.get('standard_attributes')))).toEqual({ item_type_keyword: 'sharpener', handle_material: 'steel' })
+    expect([typed.get('variant_axis'), typed.get('sub_variant_axis')]).toEqual(['', ''])
+  })
+
   it('shows the server error from the action and re-enables the buttons', async () => {
     const action = vi.fn().mockResolvedValue({ error: 'SKU already exists', details: [] })
     render(<ProductForm {...base} action={action} />)

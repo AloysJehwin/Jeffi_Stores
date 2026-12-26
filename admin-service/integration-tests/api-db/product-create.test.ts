@@ -289,6 +289,23 @@ describe.skipIf(!API_DB_ENABLED)('add a product (real DB)', () => {
     expect(await db.queryOne('SELECT supplier_id FROM products WHERE id = $1', [id])).toEqual({ supplier_id: s1 })
   })
 
+  it('what was typed under Channels stays through the draft and its publishing', async () => {
+    const channel = (id: string) => db.queryOne('SELECT is_draft, standard_attributes, variant_axis, sub_variant_axis FROM products WHERE id = $1', [id])
+    const typed = { standard_attributes: JSON.stringify({ item_type_keyword: 'sharpener', handle_material: 'steel', made_up: 'x' }), variant_axis: 'size', sub_variant_axis: '' }
+    const stored = { standard_attributes: { item_type_keyword: 'sharpener', handle_material: 'steel' }, variant_axis: 'size', sub_variant_axis: null }
+    const price = { base_price: '118', mrp: '150' }
+    expect(await channel(await save({ ...price, ...typed }))).toEqual({ is_draft: false, ...stored })
+    expect(await channel(await save(price))).toEqual({ is_draft: false, standard_attributes: {}, variant_axis: null, sub_variant_axis: null })
+
+    const id = await save({ ...price, ...typed, intent: 'draft' })
+    expect(await channel(id)).toEqual({ is_draft: true, ...stored })
+    const { updateProduct } = await import('@admin/app/(admin)/admin/products/[id]/edit/actions')
+    const publish = new FormData()
+    for (const [k, v] of Object.entries({ ...price, name: `Sharpener ${tag}`, category_id: category, gst_percentage: '18', weight_grams: '500', package_type: 'flat_poly_m', intent: 'publish', _no_redirect: '1' })) publish.set(k, v)
+    expect(await updateProduct(id, publish)).toMatchObject({ ok: true })
+    expect(await channel(id)).toEqual({ is_draft: false, ...stored })
+  })
+
   it('suppliers of two options, each with its preferred one', async () => {
     const { getStoreRegion } = await import('@/lib/region/store-region-server')
     const currency = (await getStoreRegion()).currency

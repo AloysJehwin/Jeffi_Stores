@@ -2457,6 +2457,11 @@ export default function ProductForm({
     savedRef.current = false
     if (isDraft) setTimeout(() => void serverSaveNowRef.current(), 0)
   }
+  const channelsTypedRef = useRef(false)
+  const channelsTyped = () => {
+    channelsTypedRef.current = true
+    channelEdited()
+  }
   const channelPlaceTab = (place: FormPlace): PfTab => (place === 'brand' || place === 'category' ? 'basics' : place)
   const variantTypeLabel = activeVariants.find(v => v.variant_type)?.variant_type || product?.variant_type || ''
   const subVariantTypeLabel = subVariantParents.find(v => v.sub_variant_type)?.sub_variant_type || ''
@@ -2825,6 +2830,12 @@ export default function ProductForm({
       formData.set('age_max', ageMax)
       formData.set('target_gender', targetGender)
       formData.set('target_audience', targetAudience)
+      // Channels: posted once something was typed there.
+      if (channelsTypedRef.current) {
+        formData.set('standard_attributes', JSON.stringify(standardAttrs))
+        formData.set('variant_axis', variantAxis)
+        formData.set('sub_variant_axis', subVariantAxis)
+      }
 
       if (hasVariants) {
         const convertedVariants = variants.map(v => {
@@ -5939,17 +5950,17 @@ export default function ProductForm({
                   else delete next[key]
                   return next
                 })
-                channelEdited()
+                channelsTyped()
               }}
               variantAxis={variantAxis}
               subVariantAxis={subVariantAxis}
               onVariantAxisChange={v => {
                 setVariantAxis(v)
-                channelEdited()
+                channelsTyped()
               }}
               onSubVariantAxisChange={v => {
                 setSubVariantAxis(v)
-                channelEdited()
+                channelsTyped()
               }}
               hasVariants={hasVariants}
               hasSubVariants={subVariantParents.length > 0}

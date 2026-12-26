@@ -339,6 +339,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
       const posted = (column: string) => formData.has(detailField(column)) && !INSERTED.has(column)
       pushColumnSets(sets, params, details.columns, posted)
       pushColumnSets(sets, params, details.stock, posted)
+      pushColumnSets(sets, params, details.channel)
       if (sets.length > 0) {
         params.push(productId)
         await db.query(`UPDATE products SET ${sets.join(', ')} WHERE id = $${params.length}`, params)
