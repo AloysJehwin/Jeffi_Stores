@@ -10,7 +10,7 @@ vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async
 
 import { queryMany } from '@/lib/shared/db'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
-import { SUGGEST_HANDLERS, SUGGEST_TYPE_SCOPES, canSuggest, suggestCoupons, suggestOrderCustomers, suggestPurchaseOrders } from '@/lib/admin/suggest-queries'
+import { SUGGEST_HANDLERS, SUGGEST_TYPE_SCOPES, canSuggest, suggestCoupons, suggestLineItems, suggestOrderCustomers, suggestPurchaseOrders } from '@/lib/admin/suggest-queries'
 
 describe('suggest scope map', () => {
   it('covers exactly the handler types', () => {
@@ -54,7 +54,7 @@ describe('suggest line items', () => {
     const row = { product_id: 'p1', variant_id: null, sub_variant_id: null, name: 'Radio', variant_name: null, sub_variant_name: null, sku: 'RAD', base_price: 1180, mrp: 1500, gst_percentage: 18, hsn_code: '8527', inventory_quantity: 3, discount_pct: 0 }
     store.region = INDIA_REGION
     vi.mocked(queryMany).mockResolvedValueOnce([{ ...row, serialized: true }, { ...row, serialized: false }] as never)
-    const items = await SUGGEST_HANDLERS.line_items('rad')
+    const items = await suggestLineItems('rad')
     expect(items.map(i => i.id.split('|')[11])).toEqual(['1', ''])
   })
 })

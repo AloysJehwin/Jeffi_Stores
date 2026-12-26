@@ -351,7 +351,7 @@ export function variantSkuCollisionMsg(variants: (string | { name: string; sku?:
   return duplicateSkuMsg(names) ?? duplicateSkuMsg(entries)
 }
 
-export const variantSkuCollisionError = (names: string[], toSku: (name: string) => string): string | null => variantSkuCollisionMsg(names, toSku)?.text ?? null
+export const variantSkuCollisionError = (...args: Parameters<typeof variantSkuCollisionMsg>): string | null => variantSkuCollisionMsg(...args)?.text ?? null
 
 /** SKU already owned by ANOTHER product (or its variants / sub-variants), as a friendly message. */
 export async function skuConflictMsg(
