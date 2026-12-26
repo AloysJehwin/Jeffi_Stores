@@ -186,7 +186,8 @@ export const DeliveryInfo = ({
       bullets: [
         t('payment.ssl'),
         ...(abroad ? [] : [t('payment.methods')]),
-        isCodAllowed ? t('payment.cod') : t('payment.prepaid'),
+        // "Prepaid only" sets a product apart from India's cash on delivery.
+        ...(isCodAllowed ? [t('payment.cod')] : abroad ? [] : [t('payment.prepaid')]),
         t('payment.confirm'),
       ],
       color: 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400',

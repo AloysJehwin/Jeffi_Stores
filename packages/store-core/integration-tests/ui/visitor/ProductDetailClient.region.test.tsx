@@ -132,6 +132,18 @@ describe('visitor product page payments by store region', () => {
     expect(screen.getByText('100% Genuine').closest('button')).toHaveClass('col-span-2')
   })
 
+  it('says "Prepaid orders only" in India alone, where cash on delivery sets other products apart', () => {
+    const { unmount } = render(<DeliveryInfo {...policy} />)
+    fireEvent.click(screen.getByText('Secure Payment'))
+    expect(screen.getByText('Prepaid orders only for this product')).toBeInTheDocument()
+    unmount()
+    store.region = GERMANY
+    render(<DeliveryInfo {...policy} />)
+    fireEvent.click(screen.getByText('Secure Payment'))
+    expect(screen.queryByText('Prepaid orders only for this product')).not.toBeInTheDocument()
+    expect(screen.getByText('256-bit SSL encrypted checkout')).toBeInTheDocument()
+  })
+
   it('keeps "Secure Payment" on one line abroad, where no badges stand beside it', () => {
     const { unmount } = render(<DeliveryInfo {...policy} />)
     expect(screen.getByText('Secure Payment')).toHaveClass('w-10')
