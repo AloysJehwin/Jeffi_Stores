@@ -168,6 +168,12 @@ export async function filterTarget(channel: ProductChannel, q: FilterQuery): Pro
   return { query: { sql: `SELECT p.id FROM products p ${w.where}`, params: w.params } }
 }
 
+/** The products such a choice names. */
+export async function targetIds(target: Exclude<ChoiceTarget, { units: unknown }>): Promise<string[]> {
+  if ('productIds' in target) return target.productIds
+  return (await queryMany<{ id: string }>(`SELECT t.id::text FROM (${target.query.sql}) t`, target.query.params)).map(r => r.id)
+}
+
 export interface ProductsSummary {
   products: number
   chosen: number

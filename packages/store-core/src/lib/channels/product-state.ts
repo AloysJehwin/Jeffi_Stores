@@ -28,7 +28,8 @@ function mirror(channel: ProductChannel, unit: ReturnType<typeof unitsSql>): Mir
   if (channel === 'amazon')
     return {
       join: `LEFT JOIN amazon_listing_status m ON m.sku = ${unit.sku} LEFT JOIN amazon_inventory_state i ON i.sku = m.sku`,
-      state: byStatus,
+      // A listing with a warning is "pending" in the table and can be bought all the same.
+      state: `(CASE WHEN m.status = 'pending' AND m.summaries->0->'status' @> '"BUYABLE"' THEN 'live' ELSE ${byStatus} END)`,
       reason: issueText('m.issues', '@.severity == "ERROR"', 'message'),
       onSale: `(m.sku IS NOT NULL AND COALESCE(i.pushed_qty, i.amazon_quantity, 1) > 0)`,
       theirs: `COALESCE(m.summaries->0->>'fulfillmentChannel' = 'AMAZON', false)`,

@@ -124,6 +124,12 @@ async function putWithBackoff(sku: string, listing: any, fba = false): Promise<v
     /* no stock row yet */
   }
 
+  // The store's lists say "sent" from here on; the next status refresh brings Amazon's own word.
+  await query(`INSERT INTO amazon_listing_status (sku, title, status) VALUES ($1, $2, 'pending') ON CONFLICT (sku) DO NOTHING`, [
+    sku,
+    listing?.attributes?.item_name?.[0]?.value ?? null,
+  ]).catch(() => {})
+
   // Store-on-push: persist the ASIN this SKU is now listed against (highest confidence).
   const asin = (listing?.attributes?.merchant_suggested_asin as any)?.[0]?.value
   if (asin) await persistListedAsin(sku, String(asin)).catch(() => {})

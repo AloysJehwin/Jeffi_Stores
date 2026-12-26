@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope, type AdminJWTPayload } from '@/lib/auth/jwt'
 import { currentTenantPlanGate } from '@/lib/auth/plan-gate'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { ChannelJobBusyError, errorText } from './sync-run'
 import type { ChangeActor } from './types'
 
@@ -66,6 +67,12 @@ export async function channelCron(
     if (e instanceof IntegrationNotConnectedError) return NextResponse.json({ skipped: 'not_connected' })
     return NextResponse.json({ error: errorText(e) }, { status: 500 })
   }
+}
+
+/** Work that takes longer than an answer may: it goes on afterwards, in the same store. */
+export async function afterAnswer(job: () => Promise<unknown>): Promise<void> {
+  const tenant = await resolveTenant().catch(() => null)
+  after(() => (tenant ? runWithTenantContext(tenant, job) : job()).catch(e => console.error('[channels] background job failed', e)))
 }
 
 export async function readJson(request: NextRequest): Promise<any> {

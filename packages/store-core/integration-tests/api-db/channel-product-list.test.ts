@@ -146,6 +146,9 @@ describe.skipIf(!API_DB_ENABLED)('the products of a sales channel (real DB)', ()
     expect(await shown('amazon', { state: 'live' })).toEqual(['drill'])
     const gloves = (await list.channelProduct('amazon', ids.gloves))!
     expect(gloves.units.map(u => u.state)).toEqual(['problem', 'sent', 'blocked'])
+    // Amazon has a remark and sells it all the same.
+    await db.query(`UPDATE amazon_listing_status SET summaries = '[{"fulfillmentChannel": "DEFAULT", "status": ["BUYABLE"]}]' WHERE sku = $1`, [sku('m')])
+    expect((await list.channelProduct('amazon', ids.gloves))!.units[1].state).toBe('live')
     expect(gloves.product.reason).toBe('The price is missing')
 
     const target = await list.filterTarget('amazon', query('amazon'))
