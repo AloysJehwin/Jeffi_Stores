@@ -310,6 +310,30 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     expect((await res.json()).needsDelivery).toBe(true)
   })
 
+  it('lets a short order with delivery wait at confirmed, as a shop order does: no stock taken, no invoice number', async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(hasScope).mockReturnValue(true)
+    vi.mocked(queryOne).mockResolvedValue(FINAL_QUOTATION as any)
+    vi.mocked(queryMany)
+      .mockResolvedValueOnce([Q_ITEM] as any)
+      .mockResolvedValueOnce([{ item_id: 'qi-1', factor: '1', dimension: 'count' }] as any)
+
+    const client = makeMockClient()
+    const origQuery = client.query
+    client.query = vi.fn().mockImplementation(async (sql: string, params?: any[]) => {
+      if (/FROM products WHERE id = \$1 FOR UPDATE/i.test(sql)) return { rows: [{ inventory_quantity: '0' }] }
+      return origQuery(sql, params)
+    })
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+
+    const res = await POST(makePost({ enableDelivery: true }), PARAMS)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ savedAsDraft: true, invoiceNumber: null, needsDelivery: false })
+    const calls = vi.mocked(client.query).mock.calls as [string, any[]?][]
+    expect(calls.find(([sql]) => /INSERT INTO orders/.test(sql))?.[1]?.[1]).toBe('confirmed')
+    expect(calls.some(([sql]) => /INSERT INTO (inventory_transactions|invoices)/.test(sql))).toBe(false)
+  })
+
   it('handles credit payment mode (unpaid)', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(hasScope).mockReturnValue(true)

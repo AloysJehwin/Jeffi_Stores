@@ -230,6 +230,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
   const qrArgs = useRef<{ quoteId: string; enableDelivery: boolean; batch?: BatchAssignment[]; serial?: SerialAssignment[] } | null>(null)
   const [convertResultOrderId, setConvertResultOrderId] = useState<string | null>(null)
   const [convertSavedAsDraft, setConvertSavedAsDraft] = useState(false)
+  // Short with delivery on: the order made waits at Confirmed for its stock, else a draft invoice was saved.
+  const [convertWaits, setConvertWaits] = useState(false)
   const [convertInsufficientItems, setConvertInsufficientItems] = useState<string[]>([])
   const [convertHasStockIssue, setConvertHasStockIssue] = useState(false)
   const [convertBatchPickerItems, setConvertBatchPickerItems] = useState<BatchPickerItem[] | null>(null)
@@ -540,9 +542,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
       loadList()
       if (data.savedAsDraft) {
         setConvertSavedAsDraft(true)
+        setConvertWaits(enableDelivery)
         setConvertInsufficientItems(data.insufficientItems || [])
+        const short = (data.insufficientItems || []).length
         showToast(
-          t('quotations.toast.savedDraftNoStock', { count: (data.insufficientItems || []).length, shown: (data.insufficientItems || []).length }),
+          enableDelivery
+            ? t('quotations.toast.orderWaitsForStock', { count: short, shown: short })
+            : t('quotations.toast.savedDraftNoStock', { count: short, shown: short }),
           'error'
         )
       } else if (data.emailed === false) {
@@ -1094,7 +1100,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
           zIndex="z-[400]"
           size={convertStep === 'assign' ? 'xl' : 'md'}
           hideClose={convertSavedAsDraft}
-          title={convertSavedAsDraft ? t('quotations.convert.savedTitle') : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
+          title={convertSavedAsDraft ? (convertWaits ? t('quotations.convert.waitingTitle') : t('quotations.convert.savedTitle')) : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
           description={
             !convertSavedAsDraft && convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? (
               <span className="flex flex-wrap items-center gap-3">
@@ -1138,7 +1144,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                       {t('quotations.convert.someOutOfStock')}
                     </p>
                     <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
-                      {t('quotations.convert.savedNote')}
+                      {convertWaits ? t('quotations.convert.waitingNote') : t('quotations.convert.savedNote')}
                     </p>
                   </div>
                 </div>
@@ -1158,7 +1164,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                   </div>
                 )}
                 <p className="text-xs text-foreground-muted">
-                  {t('quotations.convert.replenishNote')}
+                  {convertWaits ? t('quotations.convert.waitingReplenish') : t('quotations.convert.replenishNote')}
                 </p>
               </div>
               <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-end gap-2 border-t border-border-default px-5 py-3">
@@ -1173,10 +1179,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                 </button>
                 {convertResultOrderId && (
                   <a
-                    href={ap(`/admin/invoices/${convertResultOrderId}/view`)}
+                    href={ap(convertWaits ? `/admin/orders/${convertResultOrderId}` : `/admin/invoices/${convertResultOrderId}/view`)}
                     className="inline-flex h-control items-center whitespace-nowrap px-4 text-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
                   >
-                    {t('quotations.convert.viewDraftInvoice')}
+                    {convertWaits ? t('quotations.convert.viewOrder') : t('quotations.convert.viewDraftInvoice')}
                   </a>
                 )}
               </div>
@@ -1954,7 +1960,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
         zIndex="z-[400]"
         size={convertStep === 'assign' ? 'xl' : 'md'}
         hideClose={convertSavedAsDraft}
-        title={convertSavedAsDraft ? t('quotations.convert.savedTitle') : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
+        title={convertSavedAsDraft ? (convertWaits ? t('quotations.convert.waitingTitle') : t('quotations.convert.savedTitle')) : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
         description={
           !convertSavedAsDraft && convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? (
             <span className="flex flex-wrap items-center gap-3">
@@ -1998,7 +2004,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                     {t('quotations.convert.someOutOfStock')}
                   </p>
                   <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
-                    {t('quotations.convert.savedNote')}
+                    {convertWaits ? t('quotations.convert.waitingNote') : t('quotations.convert.savedNote')}
                   </p>
                 </div>
               </div>
@@ -2018,7 +2024,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
                 </div>
               )}
               <p className="text-xs text-foreground-muted">
-                {t('quotations.convert.replenishNote')}
+                {convertWaits ? t('quotations.convert.waitingReplenish') : t('quotations.convert.replenishNote')}
               </p>
             </div>
             <div className="-mx-5 -mb-5 mt-5 flex flex-wrap justify-end gap-2 border-t border-border-default px-5 py-3">
@@ -2033,10 +2039,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list', o
               </button>
               {convertResultOrderId && (
                 <a
-                  href={ap(`/admin/invoices/${convertResultOrderId}/view`)}
+                  href={ap(convertWaits ? `/admin/orders/${convertResultOrderId}` : `/admin/invoices/${convertResultOrderId}/view`)}
                   className="inline-flex h-control items-center whitespace-nowrap px-4 text-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
                 >
-                  {t('quotations.convert.viewDraftInvoice')}
+                  {convertWaits ? t('quotations.convert.viewOrder') : t('quotations.convert.viewDraftInvoice')}
                 </a>
               )}
             </div>

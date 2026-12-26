@@ -193,10 +193,9 @@ export async function createOrderShipment(
   }
 
   // Booked straight from confirmed: the goods leave the stock and the invoice gets its number before the courier is asked.
-  if (order.status === 'confirmed') {
-    const stop = await (await import('@/lib/orders/placement')).startProcessing(id)
-    if (stop) return { ok: false, status: 409, body: { error: await (await import('@/lib/i18n/api-text')).adminApi(`startProcessing.${stop.why}`, stop.values) } }
-  }
+  // On processing without them taken, they leave first.
+  const stop = await (await import('@/lib/orders/placement')).readyToShip(id, order.status)
+  if (stop) return { ok: false, status: 409, body: { error: await (await import('@/lib/i18n/api-text')).adminApi(`startProcessing.${stop.why}`, stop.values) } }
 
   const created = await provider.createShipment({
     tenantId,

@@ -200,10 +200,8 @@ export async function setManualTracking(orderId: string, input: ManualTrackingIn
   if (!MANUAL_SHIPPABLE.includes(order.status)) return fail(409, 'ownCarrier.notShippable')
   const shippedAt = pastTime(input.shippedAt, new Date())
   if (!shippedAt) return fail(400, 'ownCarrier.shippedInFuture')
-  if (order.status === 'confirmed') {
-    const stop = await (await import('@/lib/orders/placement')).startProcessing(orderId)
-    if (stop) return fail(409, `startProcessing.${stop.why}`, stop.values)
-  }
+  const stop = await (await import('@/lib/orders/placement')).readyToShip(orderId, order.status)
+  if (stop) return fail(409, `startProcessing.${stop.why}`, stop.values)
 
   // Updates left from an earlier own-carrier shipment (cleared by a return) belong to that one.
   await query(`DELETE FROM order_tracking_updates WHERE order_id = $1`, [orderId])
