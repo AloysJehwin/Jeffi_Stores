@@ -117,7 +117,7 @@ describe('commitCycle', () => {
   })
 
   it('books packs when it is billed by the pack, and pieces when it was started by the piece', async () => {
-    const line = async (sub: object) => {
+    const line = async (sub: Record<string, unknown>) => {
       vi.clearAllMocks()
       const f = fakeClient({}, subRow(sub))
       await commitCycle(base)
