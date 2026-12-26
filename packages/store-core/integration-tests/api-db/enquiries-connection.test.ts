@@ -132,6 +132,20 @@ describe.skipIf(!API_DB_ENABLED)('connected enquiry sources (real DB)', () => {
       expect((await connection.sourceStatus('indiamart', true)).problem).toBeNull()
     })
 
+    it('tells the setup guide where the sites stand', async () => {
+      const { buildContext, RESOLVERS } = await import('@/lib/setup-guide/status')
+      const step = async () => RESOLVERS.enquiries(await buildContext(null))
+      expect((await step()).status).toBe('todo')
+      await connection.saveSource('justdial', {})
+      expect(await step()).toEqual({ status: 'in_progress', detail: 'JustDial: waiting for the first enquiry' })
+      h.answer = () => new Response(JSON.stringify({ CODE: 401, STATUS: 'FAILURE', MESSAGE: 'Key expired' }), { status: 401 })
+      await connection.saveSource('indiamart', { crm_key: KEY })
+      expect((await step()).status).toBe('needs_attention')
+      await db.query(`UPDATE channel_enquiry_sources SET last_error = NULL`)
+      expect((await get('justdial', await secretOf('justdial'), DIAL)).status).toBe(200)
+      expect(await step()).toEqual({ status: 'done', detail: 'JustDial' })
+    })
+
     it('has nothing to try at JustDial, or without a key', async () => {
       await connection.saveSource('justdial', {})
       await connection.saveSource('indiamart', {})

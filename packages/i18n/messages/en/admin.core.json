@@ -2719,6 +2719,10 @@
         "title": "Flipkart",
         "why": "Pulls Flipkart shipments in, prints labels, marks them ready to dispatch and keeps stock in sync."
       },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia and JustDial",
+        "why": "Brings what buyers ask there into one list, where an enquiry becomes a reply or a quotation."
+      },
       "googleAds": {
         "title": "Google Ads",
         "why": "Runs and reports Search, Shopping and Performance Max campaigns, and uploads conversions."
