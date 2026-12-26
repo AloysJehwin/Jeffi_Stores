@@ -175,6 +175,12 @@ const DRAFT_TABLE: Record<string, string> = {
   coupon: 'coupon_drafts',
 }
 
+/** A purchase order's draft with nothing filled in; the form always keeps one line without a product. */
+function isEmptyOrder(f: Record<string, unknown>): boolean {
+  const lines = (f.line_items ?? []) as { product_id?: string }[]
+  return !f.supplier_id && !f.order_date && !f.expected_date && !f.notes && !lines.some(l => l.product_id)
+}
+
 /**
  * Restore a resource to its snapshotted state inside a transaction. The caller
  * wraps this with the session's closed_at bookkeeping.
@@ -335,8 +341,9 @@ export async function restoreSnapshot(
     }
     case 'po_new': {
       const kind = (snapshot as { kind?: string }).kind
-      if (kind === 'edit') {
-        const f = (snapshot as { fields: Record<string, unknown> }).fields
+      const f = (snapshot as { fields: Record<string, unknown> }).fields
+      // The page makes the draft as it opens: a new order starts as an empty one, and cancelled it leaves nothing.
+      if (kind === 'edit' && !isEmptyOrder(f)) {
         await client.query(
           `UPDATE po_drafts SET
              supplier_id = $1, order_date = $2, expected_date = $3,
