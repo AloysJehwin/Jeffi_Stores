@@ -118,6 +118,7 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                       <td className="px-4 py-3">
                         <div className="font-medium text-foreground break-words">{item.product_name}</div>
                         {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
+                        {Number(item.discount_amount) > 0 && <div className="text-xs tabular-nums text-foreground-secondary">{t('orders.amounts.discount')} -{money(item.discount_amount)}</div>}
                       </td>
                       {india && <td data-label={t('cashSale.detail.gstPercent')} className="hidden px-4 py-3 text-end text-xs tabular-nums text-foreground-secondary xl:table-cell">{Number(item.gst_rate)}%</td>}
                       <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-end tabular-nums text-foreground">{fmtQty(item.quantity)}</td>

@@ -69,6 +69,15 @@ describe('CashSaleDetailClient', () => {
     expect(screen.getByText('100 g')).toBeInTheDocument()
   })
 
+  it('names what a discount took off a line, and says nothing where there was none', async () => {
+    region = GERMANY
+    const lines = [{ ...items[0], product_name: 'Coffee', unit_price: '10.9', discount_amount: '2.18', total_price: '19.62' }, { ...items[0], discount_amount: '0' }]
+    fetchMock.mockResolvedValue({ json: async () => ({ sale: { ...sale, currency: 'EUR' }, items: lines }) })
+    render(<CashSaleDetailClient id="s1" />)
+    expect((await screen.findByText('Coffee')).parentElement).toHaveTextContent('Discount -€2.18')
+    expect(screen.getByText('Hammer').parentElement!.children).toHaveLength(1)
+  })
+
   it('links the receipt PDF', async () => {
     fetchMock.mockResolvedValue({ json: async () => ({ sale, items }) })
     render(<CashSaleDetailClient id="s1" />)

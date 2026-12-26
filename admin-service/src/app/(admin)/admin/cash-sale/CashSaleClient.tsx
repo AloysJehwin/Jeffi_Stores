@@ -118,10 +118,10 @@ function calcTotals(items: LineItem[], takesGst = true) {
   return { subtotal: round2(subtotal), tax: round2(totalTax) }
 }
 
-// A line after its discount, tax included, as calcTotals adds it up.
-function lineAmount(it: LineItem): number {
+// A line after `discount` per cent, its own unless given, tax included, as calcTotals adds it up.
+function lineAmount(it: LineItem, discount = parseFloat(String(it.discount_pct || 0))): number {
   const factor = it.sell_unit_dimension === 'count' && it.sell_unit_factor > 1 ? it.sell_unit_factor : 1
-  return round2(parseFloat(String(it.quantity || 0)) * factor * parseFloat(String(it.unit_price || 0)) * (1 - parseFloat(String(it.discount_pct || 0)) / 100))
+  return round2(parseFloat(String(it.quantity || 0)) * factor * parseFloat(String(it.unit_price || 0)) * (1 - discount / 100))
 }
 
 // One rate on every line names it; a sale with several says GST alone.
@@ -767,6 +767,9 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   {receipt.items.map((item, i) => {
                     const qty = parseFloat(String(item.quantity || 0))
                     const price = parseFloat(String(item.unit_price || 0))
+                    const amount = receipt.lineTotals?.[i] ?? lineAmount(item)
+                    // As the paper names it: what the discount took off the line.
+                    const off = Number(item.discount_pct) > 0 ? round2(lineAmount(item, 0) - amount) : 0
                     return (
                       <tr key={i} className="border-b border-border-default last:border-0">
                         <td className="px-5 py-3">
@@ -775,10 +778,11 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                             <p className="text-xs text-foreground-muted mt-0.5">{variantLabel(item)}</p>
                           )}
                           {india && item.hsn_code && <p className="text-xs text-foreground-muted">HSN: {item.hsn_code}</p>}
+                          {off > 0 && <p className="text-xs tabular-nums text-foreground-muted mt-0.5">{t('orders.amounts.discount')} -{cur(off)}</p>}
                         </td>
                         <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{qty}</td>
                         <td data-label={t('cashSale.receipt.rate')} className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{cur(price)}</td>
-                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-end font-semibold tabular-nums text-foreground">{cur(receipt.lineTotals?.[i] ?? lineAmount(item))}</td>
+                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-end font-semibold tabular-nums text-foreground">{cur(amount)}</td>
                       </tr>
                     )
                   })}

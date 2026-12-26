@@ -291,6 +291,8 @@ describe('CashSaleClient', () => {
     expect(screen.queryByText('₹2,360.00')).not.toBeInTheDocument()
     expect(screen.getAllByText('₹2,124.00').length).toBeGreaterThan(1)
     expect(screen.getByText('GST (18%)').nextSibling).toHaveTextContent('₹324.02')
+    // 2 × 1,180 less 2,124: the discount as the paper prints it.
+    expect(screen.getByText('Drill').parentElement).toHaveTextContent('Discount -₹236.00')
   })
 
   it("the receipt names a line's option once: under the name only where the name doesn't hold it", async () => {
@@ -301,6 +303,7 @@ describe('CashSaleClient', () => {
     expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
     expect(screen.getByText('Coffee — 250 g').parentElement!.children).toHaveLength(1)
     expect(screen.getByText('Tea').nextSibling).toHaveTextContent('100 g')
+    expect(screen.queryByText(/^Discount/)).not.toBeInTheDocument()
   })
 
   it("names one rate in the receipt's GST line, and none when the lines carry two", async () => {
