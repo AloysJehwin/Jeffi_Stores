@@ -124,6 +124,17 @@ describe('TemplateVariablesPanel', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
+  it('gives a store abroad a neutral sample name, and India its own', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => loadBody })))
+    const { unmount } = render(<TemplateVariablesPanel />)
+    expect(await screen.findByText('e.g. Asha')).toBeInTheDocument()
+    unmount()
+    region = GERMANY
+    render(<TemplateVariablesPanel />)
+    expect(await screen.findByText('e.g. Alex')).toBeInTheDocument()
+    expect(screen.queryByText('e.g. Asha')).not.toBeInTheDocument()
+  })
+
   it('gives a sample phone number of the store\'s own country', async () => {
     const phone = { key: 'store_phone', label: 'Store phone', description: '', sample: '+91 90000 00000', builtIn: true }
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ variables: [phone], custom: [] }) })))

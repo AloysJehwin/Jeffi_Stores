@@ -9,7 +9,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { phoneCountry } from '@/lib/shared/phone'
-import { BUILTIN_VARIABLE_KEYS, VARIABLE_KEY_RE, type TemplateVariableDef } from '@/lib/templates/variables-shared'
+import { ABROAD_NAME_SAMPLES, BUILTIN_VARIABLE_KEYS, VARIABLE_KEY_RE, type TemplateVariableDef } from '@/lib/templates/variables-shared'
 
 interface CustomVar {
   id: string
@@ -194,7 +194,7 @@ export default function TemplateVariablesPanel() {
                   <KeyChip k={v.key} />
                   <span className="text-sm font-medium text-foreground">{known ? t(`siteControls.templateVariables.builtins.${v.key}.label`) : v.label}</span>
                   <span className="text-xs text-foreground-muted flex-1 min-w-[12rem]">{known ? t(`siteControls.templateVariables.builtins.${v.key}.description`) : v.description}</span>
-                  <span className="text-xs text-foreground-muted italic [overflow-wrap:anywhere]">{t('siteControls.eg', { value: (v.key === 'store_phone' && phone) || v.sample })}</span>
+                  <span className="text-xs text-foreground-muted italic [overflow-wrap:anywhere]">{t('siteControls.eg', { value: (v.key === 'store_phone' && phone) || (example && ABROAD_NAME_SAMPLES[v.key]) || v.sample })}</span>
                 </div>
               )
             })}

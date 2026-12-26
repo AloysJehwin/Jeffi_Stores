@@ -116,4 +116,10 @@ describe('built-in registry', () => {
     expect(sampleVariableMap(undefined, 'IN')).toEqual(sampleVariableMap())
     expect(sampleVariableMap(undefined, 'XX')).toEqual(sampleVariableMap())
   })
+
+  it('gives a store abroad neutral sample names, India its own', () => {
+    const de = sampleVariableMap(undefined, 'DE')
+    expect([de.customer_first_name, de.customer_last_name, de.customer_name]).toEqual(['Alex', 'Morgan', 'Alex Morgan'])
+    expect(sampleVariableMap(undefined, 'IN').customer_name).toBe('Asha Rao')
+  })
 })

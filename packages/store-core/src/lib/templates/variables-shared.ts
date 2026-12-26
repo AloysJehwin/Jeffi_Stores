@@ -105,10 +105,14 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
 
 export const BUILTIN_VARIABLE_KEYS = new Set(BUILTIN_TEMPLATE_VARIABLES.map(v => v.key))
 
-/** `country`: the store's. Outside India the phone sample takes that country's calling code. */
+/** The names in the examples of a store abroad: the made-up shopper of lib/site/sample-shopper, not an Indian name. */
+export const ABROAD_NAME_SAMPLES: Record<string, string> = { customer_first_name: 'Alex', customer_last_name: 'Morgan', customer_name: 'Alex Morgan' }
+
+/** `country`: the store's. Outside India the phone sample takes that country's calling code, and the names are neutral. */
 export function sampleVariableMap(defs: TemplateVariableDef[] = BUILTIN_TEMPLATE_VARIABLES, country?: string | null): Record<string, string> {
   const map: Record<string, string> = Object.fromEntries(defs.map(v => [v.key, v.sample]))
   const info = country ? countryInfo(country) : null
+  if (info && info.code !== INDIA_REGION.country) for (const [k, v] of Object.entries(ABROAD_NAME_SAMPLES)) if (map[k]) map[k] = v
   if (info && info.code !== INDIA_REGION.country && map.store_phone) map.store_phone = `+${info.callingCode} 000 0000000`
   return map
 }
