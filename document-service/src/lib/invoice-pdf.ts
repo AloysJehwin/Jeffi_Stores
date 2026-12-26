@@ -1,4 +1,4 @@
-import { paperTax } from '@jeffi/gst'
+import { EXPORT_ENDORSEMENT, paperTax } from '@jeffi/gst'
 import { INDIA_REGION, taxLineName } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { numberToWords } from './format'
@@ -8,6 +8,7 @@ import { docText, documentLocale, type DocText, type LocaleFields } from './doc-
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import { invoicePoweredBy } from './powered-by'
 import { soldUnitRate } from './quotation-line'
+import { exportAmounts, exportParticulars, exportValue, type InvoiceExport } from './export-invoice'
 import { TAX_ROW_H, drawTaxTable, lineRateLabels, taxTable } from './tax-table'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
@@ -111,6 +112,8 @@ export interface InvoiceOrder extends LocaleFields {
    *  from (placeOfSupplyBlock); unset, each block prints its own state. */
   place_of_supply?: string
   place_of_supply_block?: 'buyer' | 'consignee'
+  /** An Indian store's sale abroad. */
+  exported?: InvoiceExport | null
   order_date?: string
   payment_mode?: string
   /** India: the documents key naming how it was paid or is to be paid (invoiceDispatch), printed over payment_mode. */
@@ -321,6 +324,8 @@ export async function generateInvoicePDF(
   const day = (value: string) => shown(columnDay(value))
   const gst = chargesGst(region)
   // Outside GST, as on a Bill of Supply, a line's net value is its amount and no tax summary prints.
+  // An export without tax is no exempt sale: it has a tax invoice.
+  if (order.exported) taxFree = false
   const plain = taxFree || !gst
   const tax = gst ? null : paperTax(order)
   const currency = order.currency || region.currency
@@ -520,17 +525,32 @@ export async function generateInvoicePDF(
       y += ewbRowH
     }
 
+    if (order.exported) {
+      const box = y
+      const width = pw - 6
+      const words = EXPORT_ENDORSEMENT[order.exported.type]
+      doc.font(FB).fontSize(7).text(words, LM + 3, y + 3, { width, align: 'center' })
+      y += 5 + doc.heightOfString(words, { width })
+      const value = exportValue(order.exported, text, currency)
+      const particulars = `${exportParticulars(order.exported, text, shown).join('   |   ')}${value ? `\n${value}` : ''}`
+      doc.font(F).fontSize(7).text(particulars, LM + 3, y, { width, align: 'center' })
+      y += 3 + doc.heightOfString(particulars, { width })
+      drawRect(doc, LM, box, pw, y - box)
+    }
+    // Abroad the blocks have no GSTIN, state code or place of supply of their own.
+    const homeGst = gst && !order.exported
+
     // A buyer billed apart: one place of supply, in the block it was taken from (a digital order's only block).
     const placeIn = (block: 'consignee' | 'buyer') =>
       !order.place_of_supply ? '' : block === (allDigital ? 'buyer' : order.place_of_supply_block || 'consignee') ? order.place_of_supply : null
 
     // An all-digital order is never shipped, so it has no consignee — only the bill-to party.
     if (!allDigital) {
-      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y, gst, region.country, placeIn('consignee'))
+      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y, homeGst, region.country, placeIn('consignee'))
     }
 
     const billAddr = billingAddress || buyerAddress
-    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y, gst, region.country, placeIn('buyer'))
+    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y, homeGst, region.country, placeIn('buyer'))
 
     const pageH = 841.89
     const bottomMargin = 28
@@ -611,6 +631,9 @@ export async function generateInvoicePDF(
     const itemsSubtotal = items.reduce((s, it) => s + it.total_price, 0)
     const goodsSubtotal = items.reduce((s, it) => s + (it.is_addon ? 0 : it.total_price), 0)
     const rateLabels = lineRateLabels(tax, items.map(it => it.gst_rate), text.locale)
+    const sums = order.exported ? exportAmounts(order, items) : null
+    const deliveryCharge = sums ? Math.max(sums.rest, 0) : order.shipping_amount || 0
+    const discount = sums ? Math.max(-sums.rest, 0) : order.discount_amount || 0
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
@@ -645,7 +668,7 @@ export async function generateInvoicePDF(
       // Amount column: for a tax invoice this is the ex-GST taxable value; for a
       // tax-free Bill of Supply the whole net line value is the amount (there is
       // no separate taxable split), so use the net selling total.
-      const lineAmount = plain ? netSellingTotal : item.taxable_amount
+      const lineAmount = plain ? netSellingTotal : (sums?.lines[i] ?? item.taxable_amount)
 
       const rateLabel = rateLabels[i]
       const rowData = [
@@ -684,7 +707,7 @@ export async function generateInvoicePDF(
     doc.font(F).fontSize(7)
     // Tax-free (Bill of Supply): the summary "taxable value" is the net line
     // total (there is no GST split), not the persisted taxable_amount (which is 0).
-    const summaryTaxable = plain ? itemsSubtotal - bizDiscount : order.taxable_amount
+    const summaryTaxable = plain ? itemsSubtotal - bizDiscount : (sums?.own ?? order.taxable_amount)
     doc.text(fmt(summaryTaxable), amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
     y += rowH
 
@@ -736,11 +759,11 @@ export async function generateInvoicePDF(
         order.sgst_amount +
         order.igst_amount +
         (tax?.added ?? 0) +
-        (order.shipping_amount || 0) +
+        deliveryCharge +
         codFee -
-        (order.discount_amount || 0) -
+        discount -
         bizDiscountRow)
-    if (order.discount_amount > 0) {
+    if (discount > 0) {
       checkPageBreak(rowH)
       drawHLine(doc, LM, R, y)
       doc
@@ -750,7 +773,7 @@ export async function generateInvoicePDF(
       doc
         .font(F)
         .fontSize(7)
-        .text(`-${fmt(order.discount_amount)}`, amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
+        .text(`-${fmt(discount)}`, amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
       y += rowH
     }
     if (bizDiscountRow > 0) {
@@ -770,7 +793,7 @@ export async function generateInvoicePDF(
       y += rowH
     }
 
-    if (order.shipping_amount > 0) {
+    if (deliveryCharge > 0) {
       checkPageBreak(rowH)
       drawHLine(doc, LM, R, y)
       doc
@@ -780,7 +803,7 @@ export async function generateInvoicePDF(
       doc
         .font(F)
         .fontSize(7)
-        .text(fmt(order.shipping_amount), amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
+        .text(fmt(deliveryCharge), amountColX + 2, y + 2, { width: amountColW - 4, align: 'right' })
       y += rowH
     }
 

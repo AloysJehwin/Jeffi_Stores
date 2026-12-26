@@ -2,6 +2,7 @@ import { getStateCode, gstinStateCode, stateFromCode, supplyStateCode } from '@j
 import type { InvoiceBuyerAddress, InvoiceOrder, InvoiceOrderItem } from './invoice-pdf'
 import { separateBilling } from './billing-address'
 import { correctedAt, isRegistered } from './invoice-correction'
+import { invoiceExportOf } from './export-invoice'
 
 const num = (v: any) => parseFloat(v || '0')
 
@@ -41,6 +42,7 @@ export const invoiceOrderOf = (o: any): InvoiceOrder => ({
   buyer_gstin: o.buyer_gstin || null,
   place_of_supply: placeOfSupplyOf(o),
   place_of_supply_block: placeOfSupplyBlock(o),
+  exported: invoiceExportOf(o),
   order_date: o.created_at,
   shipped_at: o.shipped_at || '',
   estimated_delivery_date: o.estimated_delivery_date || null,

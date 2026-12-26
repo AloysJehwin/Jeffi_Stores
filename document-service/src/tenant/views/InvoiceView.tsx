@@ -1,4 +1,4 @@
-import { paperTax } from '@jeffi/gst'
+import { EXPORT_ENDORSEMENT, paperTax } from '@jeffi/gst'
 import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { fmtQty } from '../../lib/number-display'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
@@ -9,6 +9,8 @@ import { accountWord, addressLine, chargesGst, documentDay, numberLocale, pageDa
 import { soldUnitRate } from '../../lib/quotation-line'
 import TaxLines from './TaxLines'
 import { lineRateLabels } from '../../lib/tax-table'
+import { exportAmounts, exportParticulars, exportValue, invoiceExportOf } from '../../lib/export-invoice'
+import { invoiceLineOf, invoiceOrderOf } from '../../lib/invoice-order'
 
 interface Props {
   order: any
@@ -79,7 +81,9 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
     )
   }
 
-  const taxable = Number(order.taxable_amount) || 0
+  const exported = invoiceExportOf(order)
+  const sums = exported ? exportAmounts(invoiceOrderOf(order), items.map(invoiceLineOf)) : null
+  const taxable = sums?.own ?? (Number(order.taxable_amount) || 0)
   const cgst = Number(order.cgst_amount) || 0
   const sgst = Number(order.sgst_amount) || 0
   const igst = Number(order.igst_amount) || 0
@@ -87,9 +91,9 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
   const net = total - (tax?.lines.reduce((s, l) => s + l.amount, 0) ?? 0)
   const hasGst = gst && (cgst > 0 || sgst > 0 || igst > 0)
 
-  const discount = Number(order.discount_amount) || 0
+  const discount = sums ? Math.max(-sums.rest, 0) : Number(order.discount_amount) || 0
   const bizDiscount = Number(order.business_discount_amount) || 0
-  const shipping = Number(order.shipping_amount) || 0
+  const shipping = sums ? Math.max(sums.rest, 0) : Number(order.shipping_amount) || 0
   const codFee = Number(order.cod_fee_amount) || 0
 
   // Prorate business discount across the goods by their share of the goods' subtotal; services carry none
@@ -176,6 +180,15 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
               </div>
             )}
           </div>
+
+          {exported && (
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-600">
+              <p className="font-semibold text-gray-800">{EXPORT_ENDORSEMENT[exported.type]}</p>
+              {[...exportParticulars(exported, text, d => text.date(d, () => pageDay(d, region.timeZone))), exportValue(exported, text, currency)].map(
+                p => p && <p key={p} className="mt-0.5"><bdi>{p}</bdi></p>
+              )}
+            </div>
+          )}
 
           {/* Payment info row */}
           <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm">
