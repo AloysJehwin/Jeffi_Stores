@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "b34da024fc463ff8df1e61420bf517421ab100b5d6275b9b27c4313051175597",
+ "manifestHash": "69b4822d870a3ab4efbc4ff660ea012ed764a3b00fb4a8e67f49ec20ec812832",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -2513,6 +2513,39 @@
      "note": {
       "type": "string",
       "maxLength": 500
+     },
+     "pieces": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "lineId": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100
+        },
+        "good": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "bad": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "remarks": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "lineId",
+        "good",
+        "bad"
+       ]
+      },
+      "maxItems": 200
      }
     },
     "required": [
@@ -3492,6 +3525,39 @@
      "note": {
       "type": "string",
       "maxLength": 500
+     },
+     "pieces": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "lineId": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100
+        },
+        "good": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "bad": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "remarks": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "lineId",
+        "good",
+        "bad"
+       ]
+      },
+      "maxItems": 200
      }
     },
     "required": [
@@ -18866,6 +18932,39 @@
      "note": {
       "type": "string",
       "maxLength": 500
+     },
+     "pieces": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "lineId": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100
+        },
+        "good": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "bad": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "remarks": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "lineId",
+        "good",
+        "bad"
+       ]
+      },
+      "maxItems": 200
      }
     },
     "required": [
@@ -31603,6 +31702,84 @@
    "command": "marketplaces console"
   },
   {
+   "id": "admin GET /api/admin/marketplaces/{channel}/files",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/{channel}/files",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/files",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/files/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The files the channel takes from its portal, each in or out, with its columns.",
+   "command": "marketplaces-files list"
+  },
+  {
+   "id": "admin POST /api/admin/marketplaces/{channel}/files/{kind}",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/marketplaces/{channel}/files/{kind}",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/files/{kind}",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/files/[kind]/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "kind",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     },
+     "mapping": {
+      "type": "string",
+      "description": "JSON-encoded"
+     },
+     "commit": {
+      "type": "string",
+      "enum": [
+       "1"
+      ]
+     }
+    },
+    "required": [
+     "commit"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "A file from the channel's portal: preview with the saved or suggested column map; commit=1 reads it in, or fills it.",
+   "command": "marketplaces-files post"
+  },
+  {
    "id": "admin GET /api/admin/marketplaces/{channel}/listings",
    "host": "admin",
    "method": "GET",
@@ -31870,6 +32047,31 @@
    "bodyContentType": "application/json",
    "summary": "The zip of photos shaped to the channel's rules for the picked units.",
    "command": "marketplaces-listings images"
+  },
+  {
+   "id": "admin GET /api/admin/marketplaces/{channel}/listings/state",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/marketplaces/{channel}/listings/state",
+   "gatewayPath": "/v1/admin/marketplaces/{channel}/listings/state",
+   "file": "admin-service/src/app/api/(admin)/admin/marketplaces/[channel]/listings/state/route.ts",
+   "pathParams": [
+    {
+     "name": "channel",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Each mapped listing as the marketplace sees it, with what to do.",
+   "command": "marketplaces-listings state"
   },
   {
    "id": "admin GET /api/admin/marketplaces/{channel}/listings/submit",
@@ -32143,6 +32345,39 @@
      "note": {
       "type": "string",
       "maxLength": 500
+     },
+     "pieces": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "lineId": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100
+        },
+        "good": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "bad": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "remarks": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "lineId",
+        "good",
+        "bad"
+       ]
+      },
+      "maxItems": 200
      }
     },
     "required": [
@@ -36232,6 +36467,39 @@
      "note": {
       "type": "string",
       "maxLength": 500
+     },
+     "pieces": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "lineId": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100
+        },
+        "good": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "bad": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 999
+        },
+        "remarks": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "lineId",
+        "good",
+        "bad"
+       ]
+      },
+      "maxItems": 200
      }
     },
     "required": [
