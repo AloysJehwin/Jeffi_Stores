@@ -5,6 +5,10 @@ export interface ControllerNavLink {
   label: string
   group?: string
   exactMatch?: boolean
+  /** Pages that light this entry up as well. */
+  matchPaths?: string[]
+  /** A tab of that page: in the menu only for a member who can't open the page itself (menuLinks). */
+  tabOf?: string
   /** Hidden until the managed Google Ads manager keys are set. */
   requiresManagedAds?: boolean
   /** Pinned at the bottom of the sidebar. */
@@ -32,18 +36,23 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/marketing/social', label: 'Social posts', group: 'Marketing' },
   { href: '/marketing/partners', label: 'Partners', group: 'Marketing' },
   { href: '/marketing/coupons', label: 'Coupons', group: 'Marketing' },
-  { href: '/providers', label: 'Providers', group: 'Providers', exactMatch: true },
+  { href: '/providers', label: 'Providers', group: 'Providers', exactMatch: true, matchPaths: ['/providers/numbers'] },
   { href: '/providers/central', label: 'Central providers', group: 'Providers' },
   { href: '/providers/registry', label: 'Provider registry', group: 'Providers' },
-  { href: '/providers/numbers', label: 'Numbers', group: 'Providers' },
+  { href: '/providers/numbers', label: 'Numbers', group: 'Providers', tabOf: '/providers' },
   { href: '/platform-apps', label: 'Platform apps', group: 'Providers' },
   { href: '/instances', label: 'Instances', group: 'Infrastructure' },
   { href: '/infrastructure', label: 'Clouds & nodes', group: 'Infrastructure' },
   { href: '/team-hub', label: 'Team hub', group: 'Team & access' },
   { href: '/team', label: 'Team & access', group: 'Team & access' },
-  { href: '/team/dev-credentials', label: 'Dev credentials', group: 'Team & access' },
+  { href: '/team/dev-credentials', label: 'Dev credentials', group: 'Team & access', tabOf: '/team' },
   { href: '/audit', label: 'Audit', group: 'Team & access' },
 ]
+
+/** The sidebar's entries out of the pages a member can open: a tab of one of them has none of its own. */
+export function menuLinks(links: ControllerNavLink[]): ControllerNavLink[] {
+  return links.filter(l => !l.tabOf || !links.some(o => o.href === l.tabOf))
+}
 
 /** Settings: every member's own, pinned under the sidebar. Not in CONTROLLER_NAV (it isn't gated by a scope). */
 export const SETTINGS_LINK: ControllerNavLink = { href: '/settings', label: 'Settings', bottom: true }
