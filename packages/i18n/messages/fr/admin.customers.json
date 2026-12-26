@@ -1148,6 +1148,14 @@
       "list_open_tasks": {
         "label": "Tâches ouvertes"
       },
+      "list_enquiries": {
+        "label": "Demandes",
+        "description": "Demandes reçues sur IndiaMART, TradeIndia et JustDial, par source, statut ou personne"
+      },
+      "propose_update_enquiry": {
+        "label": "Attribuer ou mettre à jour la demande",
+        "description": "Proposer d'attribuer une demande à quelqu'un ou de changer son statut"
+      },
       "list_recent_transactions": {
         "label": "Transactions récentes"
       },
@@ -2016,6 +2024,232 @@
     "insights": {
       "unit": "événements",
       "weekly": "Activité · hebdomadaire"
+    }
+  },
+  "enquiries": {
+    "title": "Demandes",
+    "description": "Les acheteurs qui vous sollicitent sur IndiaMART, TradeIndia et JustDial, dans une seule liste",
+    "noun": "demandes",
+    "sourcesLink": "Sites d'où viennent les demandes",
+    "status": {
+      "new": "Nouvelle",
+      "in_work": "En cours",
+      "quoted": "Devis établi",
+      "won": "Gagnée",
+      "lost": "Perdue",
+      "spam": "Spam"
+    },
+    "kind": {
+      "message": "Message",
+      "buy_lead": "Besoin d'achat",
+      "call": "Appel téléphonique",
+      "catalogue": "Consultation du catalogue",
+      "whatsapp": "WhatsApp"
+    },
+    "kpi": {
+      "new": "Nouvelles",
+      "waiting": "En attente depuis plus d'un jour",
+      "quoted": "Devis établis",
+      "won": "Gagnées ce mois-ci"
+    },
+    "col": {
+      "received": "Reçue",
+      "buyer": "Acheteur",
+      "product": "Produit",
+      "source": "Source",
+      "status": "Statut",
+      "assigned": "Attribuée à"
+    },
+    "waiting": "En attente",
+    "waitingHint": "Personne ne s'en est occupé depuis plus d'un jour",
+    "unknownBuyer": "Nom non indiqué",
+    "noProduct": "Aucun produit indiqué",
+    "quantity": "Quantité : {quantity}",
+    "nobody": "Personne",
+    "view": "Ouvrir la demande",
+    "openFor": "Ouvrir la demande de {name}",
+    "call": "Appeler",
+    "empty": {
+      "none": "Aucune demande pour l'instant",
+      "noneBody": "Les nouvelles demandes s'affichent ici automatiquement.",
+      "notConnected": "Les demandes des autres sites arrivent ici",
+      "notConnectedBody": "Connectez IndiaMART, TradeIndia ou JustDial avec votre propre compte. Chaque demande arrive automatiquement et devient un devis en un clic.",
+      "connect": "Connecter un site",
+      "noMatch": "Aucune demande ne correspond à ces filtres"
+    },
+    "detail": {
+      "from": "Demande reçue sur {source}",
+      "numberAt": "Numéro de la demande sur {source}",
+      "asked": "Ce que l'acheteur demande",
+      "quantity": "Quantité",
+      "category": "Catégorie",
+      "subject": "Objet",
+      "message": "Message",
+      "callLength": "Durée de l'appel",
+      "callTime": "{minutes} min {seconds} s",
+      "doNotCall": "{source} indique de ne pas appeler ce numéro.",
+      "yourProduct": "Dans votre catalogue",
+      "noProductPick": "Aucun de vos produits ne correspond pour l'instant. Choisissez-en un : le devis démarrera avec ce produit.",
+      "noProductMatch": "Aucun de vos produits ne correspond.",
+      "notOnSale": "Pas en vente",
+      "name": "Nom",
+      "company": "Entreprise",
+      "phone": "Téléphone",
+      "otherPhone": "Autre téléphone",
+      "email": "E-mail",
+      "otherEmail": "Autre e-mail",
+      "address": "Adresse",
+      "account": "Compte client",
+      "accountHidden": "Possède un compte",
+      "noAccount": "Aucun compte trouvé",
+      "orders": "Commandes de ce client",
+      "ordersCount": "{count, plural, one {{count} commande} many {{count} commandes} other {{count} commandes}} à ce jour",
+      "others": "Autres demandes de cet acheteur",
+      "raw": "Tel qu'envoyé par {source}",
+      "outcome": "Résultat",
+      "quotation": "Devis",
+      "quotationMade": "Créé",
+      "order": "Commande",
+      "makeQuotation": "Créer un devis",
+      "openQuotation": "Ouvrir le devis",
+      "quoteFailed": "Le devis n'a pas pu être créé",
+      "saveFailed": "Impossible d'enregistrer la modification",
+      "deleteTitle": "Supprimer cette demande ?",
+      "deleteBody": "Les coordonnées de l'acheteur disparaissent avec elle. Elle ne reviendra pas, même si {source} la renvoie.",
+      "deleted": "Demande supprimée",
+      "deleteFailed": "Impossible de supprimer la demande"
+    },
+    "match": {
+      "findProduct": "Rechercher par nom ou SKU",
+      "pickProduct": "Choisissez un produit",
+      "otherProduct": "Choisissez un autre produit",
+      "findCustomer": "Rechercher par nom, e-mail ou téléphone",
+      "pickCustomer": "Choisissez un compte",
+      "otherCustomer": "Choisissez un autre compte",
+      "noHit": "Aucun résultat"
+    },
+    "work": {
+      "title": "Où en est la demande",
+      "answered": "Répondu",
+      "answeredOn": "Répondu le {date}",
+      "toMe": "M'attribuer",
+      "note": "Remarque",
+      "noteHint": "Pour votre équipe uniquement",
+      "remindHint": "Ajoute une tâche pour vous avec un lien vers cette demande.",
+      "remindFailed": "Impossible de créer le rappel"
+    },
+    "reply": {
+      "mail": "Envoyer un e-mail",
+      "mailTo": "À {email}",
+      "mailSent": "E-mail envoyé",
+      "mailFailed": "Impossible d'envoyer l'e-mail",
+      "thanks": "Merci pour votre demande sur {source}.",
+      "thanksFor": "Merci pour votre demande sur {source} concernant {product}.",
+      "subject": "Votre demande sur {source}",
+      "subjectProduct": "Votre demande concernant {product}",
+      "topic": "votre demande sur {source}",
+      "topicProduct": "votre demande concernant {product}",
+      "loadFailed": "Impossible de charger le chat de cette demande",
+      "messageHint": "Vous pouvez le modifier avant l'envoi.",
+      "noteHint": "Conservé comme remarque dans le chat, prêt à être envoyé dès que l'acheteur répond.",
+      "noPhone": "Cette demande n'a pas de numéro de téléphone."
+    },
+    "sources": {
+      "indiamart": {
+        "line": "Demandes, besoins d'achat et appels téléphoniques de votre compte IndiaMART",
+        "needs": "Il vous faut un forfait payant IndiaMART avec l'API Lead Manager.",
+        "steps": {
+          "address": "Sur IndiaMART, ouvrez Lead Manager, les trois points, Import/Export Leads, puis Push API. Choisissez Other, indiquez un nom, saisissez l'adresse web ci-dessous et confirmez avec le code envoyé à votre numéro de mobile principal.",
+          "key": "Dans le même menu, ouvrez Pull API, cliquez sur Generate Key et saisissez la clé ci-dessous. Elle récupère ce que la première méthode laisse passer et apporte vos demandes plus anciennes.",
+          "test": "Cliquez sur le bouton de test sur la page d'IndiaMART. Ce qu'il envoie apparaît dans votre liste."
+        },
+        "fields": {
+          "crm_key": "Clé Pull API"
+        }
+      },
+      "tradeindia": {
+        "line": "Demandes de votre compte TradeIndia",
+        "needs": "Il vous faut un abonnement payant à TradeIndia.",
+        "steps": {
+          "open": "Sur TradeIndia, ouvrez Dashboard, Inquiries & Contacts, puis My Inquiry API. Dans leur nouveau portail, la page a pu être déplacée ; leur assistance peut vous dire où elle se trouve.",
+          "copy": "Copiez-y l'ID utilisateur, l'ID de profil et la clé, puis collez-les dans les champs ci-dessous."
+        },
+        "fields": {
+          "userid": "ID utilisateur",
+          "profile_id": "ID de profil",
+          "key": "Clé"
+        }
+      },
+      "justdial": {
+        "line": "Demandes de votre fiche JustDial, dès leur arrivée",
+        "needs": "Il vous faut une fiche payante chez JustDial. Leur équipe s'occupe de l'activation.",
+        "steps": {
+          "send": "Envoyez le texte ci-dessous à votre gestionnaire de compte JustDial. C'est leur équipe qui saisit l'adresse ; il n'existe pas de page où vous pourriez le faire vous-même.",
+          "test": "Faites-leur envoyer une demande de test. Elle apparaîtra dans votre liste."
+        }
+      }
+    },
+    "setup": {
+      "title": "Sites d'où viennent les demandes",
+      "description": "Connectez vos propres comptes. Chaque demande arrive automatiquement, une seule fois, et votre équipe en est informée.",
+      "off": "Non connecté",
+      "attention": "À traiter",
+      "waiting": "En attente de la première demande",
+      "on": "Connecté",
+      "getAddress": "Cliquez sur Connecter et vous obtenez votre propre adresse web pour {source}.",
+      "how": "Que faire sur {source}",
+      "openSite": "Ouvrir {source}",
+      "address": "Votre adresse web pour {source}",
+      "addressHint": "Ne la donnez à personne d'autre : quiconque la connaît peut vous envoyer des demandes.",
+      "oldAddress": "L'ancienne adresse fonctionne jusqu'au {date}.",
+      "copyAddress": "Copier l'adresse",
+      "text": "Texte pour votre gestionnaire de compte",
+      "copyText": "Copier le texte",
+      "justdialText": "Bonjour,\n\nVeuillez envoyer les demandes (leads) de notre fiche JustDial à cette adresse web dès leur arrivée, une requête par demande, avec les champs habituels :\n\n{address}\n\nL'adresse répond à chaque demande par RECEIVED. Prévenez-nous quand l'envoi est activé et envoyez-nous une demande de test.\n\nMerci\n{store}",
+      "keySaved": "Enregistrée. Laissez vide pour la conserver.",
+      "connect": "Connecter",
+      "connected": "{source} est connecté",
+      "testKey": "Tester la clé",
+      "newAddress": "Nouvelle adresse",
+      "newTitle": "Créer une nouvelle adresse ?",
+      "newBody": "Saisissez la nouvelle sur {source}. L'ancienne adresse fonctionne encore {days} jours : rien ne se perd entre-temps.",
+      "newBodyNow": "L'ancienne adresse s'arrête maintenant. Aucune demande n'arrive par ce biais tant que la nouvelle n'est pas saisie sur {source}.",
+      "newNow": "Arrêter l'ancienne adresse immédiatement",
+      "addressMade": "La nouvelle adresse est prête",
+      "disconnect": "Déconnecter",
+      "disconnected": "{source} est déconnecté",
+      "offTitle": "Déconnecter {source} ?",
+      "offBody": "Les nouvelles demandes n'arrivent plus, et la clé et l'adresse sont effacées. Les demandes que vous avez déjà restent."
+    },
+    "health": {
+      "total": "Demandes à ce jour",
+      "week": "7 derniers jours",
+      "lastPush": "Dernier envoi à votre adresse",
+      "lastRead": "Dernière réponse à votre clé",
+      "none": "Rien pour l'instant",
+      "older": "Des demandes plus anciennes arrivent encore, en remontant jusqu'au {date}.",
+      "paused": "{source} sera de nouveau interrogé à {time}.",
+      "said": "{source} indique : {text}"
+    },
+    "problem": {
+      "key": "{source} refuse la clé. Elle est incorrecte, a expiré ou a été remplacée par une plus récente. Créez-y une nouvelle clé et saisissez-la ici.",
+      "missing": "{source} signale qu'il manque quelque chose. Vérifiez que tous les champs sont remplis comme indiqué sur leur page.",
+      "too_often": "{source} a été interrogé trop souvent et demande une pause. La suite reprend automatiquement.",
+      "range": "{source} n'a pas accepté la période demandée. Une nouvelle tentative aura lieu automatiquement.",
+      "refused": "{source} a refusé la requête.",
+      "answer": "{source} a envoyé une réponse illisible. Une nouvelle tentative aura lieu automatiquement.",
+      "down": "{source} n'est pas joignable pour le moment. Une nouvelle tentative aura lieu automatiquement et rien ne se perd."
+    },
+    "test": {
+      "read": "{source} a répondu : {count, plural, =0 {aucune demande sur cette période} one {{count} demande} many {{count} demandes} other {{count} demandes}}.",
+      "waiting": "{source} ne peut être interrogé que toutes les quelques minutes. Réessayez à {time}.",
+      "idle": "Il n'y a rien à demander pour le moment."
+    },
+    "notify": {
+      "title": "Qui est informé d'une nouvelle demande",
+      "hint": "Tous les membres de votre équipe autorisés à consulter les demandes. Les demandes plus anciennes qui arrivent après la connexion d'un site ne déclenchent aucune notification.",
+      "bell": "Cloche dans l'administration",
+      "mail": "E-mail"
     }
   },
   "business": {

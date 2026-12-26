@@ -43,6 +43,9 @@ vi.mock('@/components/admin/AIFillForm', () => ({
 }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <>{children}</> }))
 
+const confirm = vi.fn(async (_o: unknown) => true)
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
+
 import BrandForm from '@/components/admin/BrandForm'
 import { BRAND_SECTIONS } from '@/lib/catalog/brand-fields'
 
@@ -64,6 +67,7 @@ const idle = { lock: null, loaded: true, readOnly: false, canDiscard: false, can
 
 describe('BrandForm', () => {
   beforeEach(() => {
+    confirm.mockClear()
     lockState = { ...idle }
     editSession = { sessionId: null, cancel: vi.fn().mockResolvedValue(true) }
   })
@@ -177,6 +181,37 @@ describe('BrandForm', () => {
   it('a new draft labels the publish button Save & Publish', () => {
     render(<BrandForm action={vi.fn()} isDraft />)
     expect(screen.getByRole('button', { name: 'Save & Publish' })).toBeInTheDocument()
+  })
+
+  it('asks before products go off sale with it, as the lists do; not for a draft, and not when nothing goes', async () => {
+    const action = vi.fn().mockResolvedValue(undefined)
+    const off = { ...brand, is_active: false }
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+    const { rerender } = render(<BrandForm action={action} brand={brand} isDraft onSale={2} />)
+    press('Update & Publish')
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    expect(confirm).not.toHaveBeenCalled()
+
+    // Switched off now.
+    rerender(<BrandForm key="off" action={action} brand={off} isDraft onSale={2} />)
+    confirm.mockResolvedValueOnce(false)
+    press('Update & Publish')
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+    expect(confirm.mock.calls[0][0]).toMatchObject({ title: 'Take Acme off sale?', message: '2 products go off sale with it.', confirmLabel: 'Take off sale' })
+    expect(action).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Update & Publish' })).toBeEnabled()
+    press('Update & Publish')
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2))
+    expect((action.mock.lastCall?.[0] as FormData).get('intent')).toBe('publish')
+
+    confirm.mockClear()
+    rerender(<BrandForm key="draft" action={action} brand={off} isDraft onSale={2} />)
+    press('Save as Draft')
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(3))
+    rerender(<BrandForm key="none" action={action} brand={off} isDraft onSale={0} />)
+    press('Update & Publish')
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(4))
+    expect(confirm).not.toHaveBeenCalled()
   })
 
   it('Discard draft calls discardAction with intent=discard', () => {

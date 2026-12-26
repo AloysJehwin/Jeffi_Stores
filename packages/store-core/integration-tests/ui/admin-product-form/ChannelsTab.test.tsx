@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import ChannelsTab, { type ChannelsTabProps } from '@/components/admin/product-form/ChannelsTab'
 
+vi.mock('@/components/admin/channels/ProductOnChannels', () => ({ default: (p: { productId: string; active: boolean; version: number }) => <div>{`channels of ${p.productId}, ${p.active}, ${p.version}`}</div> }))
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -54,6 +56,13 @@ describe('ChannelsTab', () => {
     mount({ productId: null })
     expect(screen.getByText(/after the first save/)).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.queryByText(/^channels of/)).toBeNull()
+  })
+
+  it('has the switches of the sales channels for a saved product', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(check))))
+    mount({ refreshKey: 3 })
+    expect(screen.getByText('channels of p1, true, 3')).toBeTruthy()
   })
 
   it('shows an issue and sends its fix link to the right tab', async () => {

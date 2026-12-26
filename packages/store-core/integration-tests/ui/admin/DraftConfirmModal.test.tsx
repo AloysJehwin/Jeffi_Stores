@@ -3,9 +3,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
-let canWrite = true
+let canWrite: boolean | string = true
 vi.mock('@/contexts/AdminScopesContext', () => ({
-  RequireWrite: ({ children }: any) => (canWrite ? <>{children}</> : null),
+  RequireWrite: ({ scope, children }: any) => (canWrite === true || canWrite === scope ? <>{children}</> : null),
 }))
 vi.mock('@/components/ui/CopySku', () => ({ default: ({ sku }: any) => <i data-testid="copy">{sku}</i> }))
 
@@ -204,6 +204,12 @@ describe('DraftConfirmModal', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Create Draft & Edit' }))
     await screen.findByText(/Draft by Ravi/)
     expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/draft-locks/product/p1')).toBe(true)
+  })
+
+  it('asks for the permission to write what is edited, not orders', async () => {
+    canWrite = 'coupons:write'
+    setup({ entity: 'coupons' })
+    expect(await screen.findByRole('button', { name: 'Create Draft & Edit' })).toBeInTheDocument()
   })
 
   it('hides the create button without write permission', async () => {

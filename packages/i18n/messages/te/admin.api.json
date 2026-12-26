@@ -192,5 +192,13 @@
     "stock": "ఈ ఆర్డర్‌కు తగినంత స్టాక్ లేదు: {items}. ముందుగా స్టాక్ జోడించి, తర్వాత ఆర్డర్‌ను పంపండి."
   },
   "messageNoChannel": "ఈ సందేశంలో పంపడానికి ఇంకా ఏమీ లేదు. ముందు ఛానెల్‌ను, దాని వచనాన్ని ఎంచుకోండి.",
-  "scheduleTimeOver": "ఈ సమయం దాటిపోయింది. తర్వాతి సమయాన్ని ఎంచుకోండి."
+  "scheduleTimeOver": "ఈ సమయం దాటిపోయింది. తర్వాతి సమయాన్ని ఎంచుకోండి.",
+  "enquiryKeysMissing": "కొన్ని వివరాలు నింపలేదు. {source} నుండి అన్నింటినీ కాపీ చేయండి.",
+  "enquirySourceNoKey": "పరీక్షించడానికి {source} కీ ఏదీ లేదు.",
+  "enquirySourceNotConnected": "ముందుగా {source}ను కనెక్ట్ చేయండి.",
+  "enquiryPerson": "విచారణలను చూడగలిగే వారిని ఎంచుకోండి",
+  "enquiryNoMail": "ఈ విచారణలో ఇమెయిల్ చిరునామా లేదు",
+  "enquiryWhatsAppFailed": "WhatsAppను చేరుకోలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
+  "enquiryFollowUp": "{source} విచారణను ఫాలో-అప్ చేయండి",
+  "enquiryFollowUpProduct": "{source} విచారణను ఫాలో-అప్ చేయండి: {product}"
 }

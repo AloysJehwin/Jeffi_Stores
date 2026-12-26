@@ -31,7 +31,8 @@ large size on phones. The number stands once, in `packages/store-core/tailwind.p
 - What has no box may be taller, because its height isn't seen: bare icons 36 to 44, menu and list rows and text links on
   a line of their own 44 (`min-h-11`).
 - Small marks keep their look and get a 44 px tap area: `hit-44`, or `max-md:hit-44`. It needs a
-  position (`relative`, or `max-md:relative`) and room around it. This covers:
+  position (`relative`, or `max-md:relative`; without one its area covers everything around it, and the check
+  refuses it) and room around it. This covers:
   - copy marks, links on a line of their own, switches, checkboxes;
   - chips (legend chips are 32 high), drag handles;
   - buttons laid over a picture.

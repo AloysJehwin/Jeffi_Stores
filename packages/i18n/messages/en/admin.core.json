@@ -648,6 +648,8 @@
       "reviews": "Reviews",
       "businessCustomers": "Business customers",
       "businessRfqs": "Business RFQs",
+      "enquiries": "Enquiries",
+      "enquirySites": "Enquiry sites",
       "support": "Support",
       "campaigns": "Campaigns",
       "programs": "Programs",
@@ -825,6 +827,7 @@
       "ads": "Ads",
       "audiencePlacement": "Audience & placement",
       "catalogueBrands": "Catalogue brands",
+      "catalogueProducts": "Catalogue products",
       "productsSync": "Products & sync",
       "issues": "Issues",
       "performance": "Performance",
@@ -905,6 +908,7 @@
       "cashSales": "Cash sales",
       "quotations": "Quotations",
       "businessRfqs": "Business RFQs",
+      "enquiries": "Enquiries",
       "purchaseOrders": "Purchase orders",
       "suppliers": "Suppliers",
       "categories": "Categories",
@@ -916,7 +920,8 @@
       "products": "Search products for “{q}”",
       "customers": "Search customers for “{q}”",
       "invoices": "Search invoices for “{q}”",
-      "quotations": "Search quotations for “{q}”"
+      "quotations": "Search quotations for “{q}”",
+      "enquiries": "Search enquiries for “{q}”"
     }
   },
   "layout": {
@@ -1029,6 +1034,10 @@
       "businessRfqs": {
         "b1": "Receive and answer requests for quotation from business buyers"
       },
+      "enquiries": {
+        "b1": "Enquiries from IndiaMART, TradeIndia and JustDial come in by themselves",
+        "b2": "Turn one into a quotation or a reply with one press"
+      },
       "traffic": {
         "b1": "Storefront traffic and visitor analytics"
       }
@@ -1122,6 +1131,7 @@
       "product": "product",
       "customer": "customer",
       "rfq": "RFQ",
+      "enquiry": "enquiry",
       "task": "task"
     },
     "onEntity": "On {kind} {id}",
@@ -1601,7 +1611,8 @@
     },
     "quiet": {
       "grossMargin": "Gross margin",
-      "ofRevenue": "{percent} of revenue",
+      "costedLines": "{percent} ex-GST, costed lines",
+      "costCoverage": "Cost price is set on {percent}% of units sold",
       "noRevenue": "No paid revenue yet",
       "paidOrders": "Paid orders",
       "prev": "Prev: {value}",
@@ -1867,6 +1878,7 @@
       "aiAgent": "AI Agent",
       "traffic": "Traffic",
       "rfqs": "RFQs",
+      "enquiries": "Enquiries",
       "delhivery": "Delhivery",
       "settings": "Settings"
     },
@@ -1892,6 +1904,7 @@
       "overdueTasks": "{count} overdue tasks",
       "churnHigh": "{count} high churn risk",
       "pendingRfqs": "{count} pending RFQs",
+      "waitingEnquiries": "{count, plural, one {{count} enquiry} other {{count} enquiries}} waiting longer than a day",
       "overdueBills": "{count} overdue bills"
     },
     "alertGroups": {
@@ -2071,6 +2084,8 @@
       "brand": "Brand",
       "brands": "Brands",
       "business_rfqs": "Business RFQs",
+      "channel_enquiries": "Enquiries",
+      "enquiry_source": "Enquiry source",
       "campaign": "Campaign",
       "campaigns": "Campaigns",
       "cash_sale": "Cash sale",
@@ -2720,6 +2735,10 @@
         "title": "Flipkart",
         "why": "Pulls Flipkart shipments in, prints labels, marks them ready to dispatch and keeps stock in sync."
       },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia and JustDial",
+        "why": "Brings what buyers ask there into one list, where an enquiry becomes a reply or a quotation."
+      },
       "googleAds": {
         "title": "Google Ads",
         "why": "Runs and reports Search, Shopping and Performance Max campaigns, and uploads conversions."
@@ -2980,6 +2999,18 @@
     "flipkartOrdersWrite": {
       "label": "Flipkart Orders (Write)",
       "description": "Pack, dispatch and cancel Flipkart shipments, and handle Flipkart returns"
+    },
+    "jiomartRead": {
+      "label": "JioMart (Read)",
+      "description": "View JioMart orders, returns, listings, stock, payouts and alerts"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (Write)",
+      "description": "Connect JioMart, map listings, push price and stock, and read its files"
+    },
+    "jiomartOrdersWrite": {
+      "label": "JioMart Orders (Write)",
+      "description": "Accept, pack, dispatch and cancel JioMart orders, and check returns"
     },
     "ordersRead": {
       "label": "Orders (Read)",
@@ -3284,6 +3315,14 @@
     "businessRfqsWrite": {
       "label": "Business RFQs (Write)",
       "description": "Respond to and manage business partner RFQ requests"
+    },
+    "enquiriesRead": {
+      "label": "Enquiries (Read)",
+      "description": "View enquiries that buyers send on IndiaMART, TradeIndia and JustDial"
+    },
+    "enquiriesWrite": {
+      "label": "Enquiries (Write)",
+      "description": "Answer, assign and quote enquiries, and connect the sites they come from"
     },
     "inflationRead": {
       "label": "Inflation / Pricing (Read)",

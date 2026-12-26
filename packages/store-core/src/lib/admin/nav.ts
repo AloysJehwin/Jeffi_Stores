@@ -90,6 +90,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/reviews', label: 'Reviews', scope: 'reviews:read', group: 'Customers' },
   { href: '/admin/business/customers', label: 'Business customers', scope: 'business_customers:read', group: 'Customers' },
   { href: '/admin/business/rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', group: 'Customers' },
+  { href: '/admin/enquiries', label: 'Enquiries', scope: 'enquiries:read', group: 'Customers', indiaOnly: true },
   { href: '/admin/support', label: 'Support', scope: 'customers:read', group: 'Conversations' },
   { href: '/admin/whatsapp', label: 'WhatsApp', scope: 'whatsapp:read', group: 'Conversations', badge: 'whatsapp', indiaOnly: true },
   { href: '/admin/campaigns', label: 'Campaigns', scope: 'campaigns:read', group: 'Marketing' },
@@ -132,8 +133,10 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
 ]
 
-/** The channels without pages of their own that the store connected or opened (lib/marketplace/channel-offers), before "Add a sales channel". */
-export function withSalesChannels(links: AdminNavLink[], channels: readonly SalesChannelSpec[]): AdminNavLink[] {
+/** The channels without pages of their own that the store connected or opened (lib/marketplace/channel-offers), before "Add a sales channel";
+ *  that entry goes where the store's country is offered no channel. */
+export function withSalesChannels(links: AdminNavLink[], channels: readonly SalesChannelSpec[], offered = true): AdminNavLink[] {
+  if (!offered) return links.filter(l => l.href !== '/admin/channels')
   const extra = channels.map(c => ({ href: `/admin${channelPagePath(c)}`, label: c.name, scope: channelScopes(c.id).read, group: 'Sales channels' }))
   const at = links.findIndex(l => l.href === '/admin/channels')
   return at < 0 ? [...links, ...extra] : [...links.slice(0, at), ...extra, ...links.slice(at)]

@@ -14,6 +14,7 @@ import { CUSTOM_UNIT_MAX, formatShortfall, type Shortfall } from '../../lib/invo
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
 import { mailOutcome } from '../../lib/mail-outcome'
 import { invoiceReply } from '../../lib/reply-context'
+import { enquiryWon } from '../../lib/enquiry'
 import { sendBusinessInvoiceGeneratedEmail } from '../../lib/mail-business'
 import { lineItemExGst } from '../../lib/pricing'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
@@ -417,6 +418,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         newOrder.id,
         id,
       ])
+      if (orderStatus !== 'draft') await enquiryWon(client, newOrder.id)
       if (qr) await recordQrPayment(client, newOrder.id, qr)
 
       // Converting ends the quotation's lock; a draft invoice it leaves behind is the converter's.

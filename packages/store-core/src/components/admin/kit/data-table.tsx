@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Search, X } from 'lucide-react'
@@ -88,15 +88,21 @@ export interface DataTableProps<T> {
   hide?: (r: T) => boolean
   /** Footer wording: "Showing X of Y <noun>". */
   noun?: string
-  /** Search box. Server mode writes ?param; client mode filters rows by `match`. */
-  search?: { placeholder: string; param?: string; suggestType?: string; match?: (r: T) => string }
+  /** Search box. Server mode writes ?param; client mode filters rows by `match`. A picked suggestion opens its own page,
+   *  or with `stay` this list searches for it. */
+  search?: { placeholder: string; param?: string; suggestType?: string; stay?: boolean; match?: (r: T) => string }
   filters?: FilterDef[]
   /** Extra controls at the right end of the toolbar. */
   toolbar?: ReactNode
   selectable?: boolean
+  /** The list holds the ticks itself (its own bar, ticks on its phone cards); without it the table does. With `all` every
+   *  row has one, also those loaded later. */
+  selection?: { selected: Set<string>; all?: boolean; onChange: (next: Set<string>) => void }
   bulkActions?: BulkAction<T>[]
   rowActions?: (r: T) => RowAction[]
   onRowClick?: (r: T) => void
+  /** What opens under a row, across the table (its options); nothing for a closed row. */
+  detail?: (r: T) => ReactNode
   /** Card per row below md. */
   mobileCard?: (r: T) => ReactNode
   /** Without a `mobileCard`: build the card from the columns (first column heads it). */
@@ -177,7 +183,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
               type={search.suggestType}
               value={q}
               onChange={setQ}
-              onSelect={item => (item.href ? router.push(item.href) : set({ [param]: q.trim() || null }))}
+              onSelect={item => (item.href && !search.stay ? router.push(item.href) : set({ [param]: (search.stay ? item.label : q).trim() || null }))}
               onEnter={val => set({ [param]: val.trim() || null })}
               placeholder={search.placeholder}
             />
@@ -322,7 +328,12 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const sortKey = listSort.sort
   const desc = listSort.dir === 'desc'
   const [q, setQ] = useState('')
-  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [own, setOwn] = useState<Set<string>>(new Set())
+  const held = useRef(props.selection)
+  const setSelected = useCallback((next: (prev: Set<string>) => Set<string>) => {
+    if (held.current) held.current.onChange(next(held.current.selected))
+    else setOwn(next)
+  }, [])
 
   const shownRows = useMemo(() => {
     if (server) return rows
@@ -378,12 +389,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
         else n.add(k)
         return n
       }),
-    []
+    [setSelected]
   )
   const keys = visible.map(rowKey)
+  const selected = props.selection?.all ? new Set(keys) : (props.selection?.selected ?? own)
+  held.current = props.selection && { ...props.selection, selected }
   const allOn = keys.length > 0 && keys.every(k => selected.has(k))
   const selectedRows = loadedRows.filter(r => selected.has(rowKey(r)))
-  useExportRows(props.exportKey, keys, selectable ? [...selected] : undefined)
+  // With `all` ticked an export takes every row that matches, not only the loaded ones.
+  useExportRows(props.exportKey, keys, selectable && !props.selection?.all ? [...selected] : undefined)
   const emptyProps: EmptyStateProps = typeof empty === 'string' ? { title: empty } : (empty ?? { title: t('table.empty') })
 
   // The phone list's first line: how many rows, then the sort.
@@ -488,7 +502,21 @@ export function DataTable<T>(props: DataTableProps<T>) {
               <tbody>
                 {visible.map(r => {
                   const k = rowKey(r)
-                  return <DataRow key={k} r={r} k={k} cols={cols} selectable={selectable} isSelected={selected.has(k)} onToggle={toggleRow} onRowClick={onRowClick} rowActions={rowActions} />
+                  const row = <DataRow key={k} r={r} k={k} cols={cols} selectable={selectable} isSelected={selected.has(k)} onToggle={toggleRow} onRowClick={onRowClick} rowActions={rowActions} />
+                  if (!props.detail) return row
+                  const more = props.detail(r)
+                  return (
+                    <Fragment key={k}>
+                      {row}
+                      {more && (
+                        <tr className="border-b border-border-default/60 last:border-0">
+                          <td colSpan={cols.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0)} className="px-3 pb-3 pt-0">
+                            {more}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
                 })}
               </tbody>
             </table>
@@ -507,9 +535,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
             {t.rich('table.selected', { count: selected.size, total: loadedRows.length, m: c => <span className="font-normal text-foreground-muted">{c}</span> })}
           </span>
           {bulkActions.map(a => (
-            <BulkButton key={a.key} a={a} rows={selectedRows} done={() => setSelected(new Set())} />
+            <BulkButton key={a.key} a={a} rows={selectedRows} done={() => setSelected(() => new Set())} />
           ))}
-          <button type="button" onClick={() => setSelected(new Set())} className="ms-auto text-xs text-foreground-muted hover:text-foreground">
+          <button type="button" onClick={() => setSelected(() => new Set())} className="ms-auto text-xs text-foreground-muted hover:text-foreground">
             {t('table.clearSelection')}
           </button>
         </div>

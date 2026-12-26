@@ -162,6 +162,22 @@ export async function isMerchantSyncRunning(): Promise<boolean> {
   }
 }
 
+/** The store's lists follow what was sent and taken down; the next status refresh brings Google's own word. */
+async function noteSent(items: any[]): Promise<void> {
+  if (!items.length || (await isReviewRequest())) return
+  await query(
+    `INSERT INTO merchant_gmc_status (offer_id, title, status, item_group_id, link)
+     SELECT DISTINCT ON (offer_id) offer_id, title, 'pending', item_group_id, link FROM jsonb_to_recordset($1::jsonb) AS i(offer_id text, title text, item_group_id text, link text)
+     ON CONFLICT (offer_id) DO NOTHING`,
+    [JSON.stringify(items.map(i => ({ offer_id: i.offerId, title: i.productAttributes?.title, item_group_id: i.productAttributes?.itemGroupId, link: i.productAttributes?.link })))]
+  ).catch(() => {})
+}
+
+async function noteGone(offerId: string): Promise<void> {
+  if (await isReviewRequest()) return
+  await query(`DELETE FROM merchant_gmc_status WHERE offer_id = $1`, [offerId]).catch(() => {})
+}
+
 async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
   const startedAt = new Date().toISOString()
   const errors: MerchantSyncError[] = []
@@ -239,6 +255,7 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
     })
     const failed = outcomes.filter((o): o is string => o !== null)
     synced += batch.length - failed.length
+    await noteSent(batch.filter((_, idx) => outcomes[idx] === null))
     // A chunk where every insert failed for the same reason (auth, quota, outage) is one entry.
     if (failed.length === batch.length && new Set(failed).size === 1) {
       repeatedFailures = failed[0] === lastBatchError ? repeatedFailures + 1 : 1
@@ -252,6 +269,8 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
     })
   }
 
+  // Nothing to take down: no need to ask for every offer Google has.
+  if (scope && !blockedOfferIds.size) return finish()
   try {
     const existingIds = await getExistingGmcOfferIds(dataSource)
     for (const offerId of existingIds) {
@@ -260,6 +279,7 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
       if (scope ? blockedOfferIds.has(offerId) : !activeOfferIds.has(offerId)) {
         try {
           await deleteProductByOfferId(offerId, dataSource, ...targetArgs(plan))
+          await noteGone(offerId)
           deleted++
         } catch (err: any) {
           errors.push({ sku: offerId, error: err.message })
@@ -291,6 +311,7 @@ export async function syncProductToMerchant(productId: string): Promise<void> {
   for (const item of items) {
     if (gmcItemProblem(item)) continue
     await (dataSource ? insertProductInput(item, { dataSource }) : insertProductInput(item))
+    await noteSent([item])
   }
 }
 

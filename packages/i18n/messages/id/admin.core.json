@@ -648,6 +648,7 @@
       "reviews": "Ulasan",
       "businessCustomers": "Pelanggan bisnis",
       "businessRfqs": "RFQ bisnis",
+      "enquiries": "Pertanyaan",
       "support": "Bantuan",
       "campaigns": "Kampanye",
       "programs": "Program",
@@ -904,6 +905,7 @@
       "cashSales": "Penjualan tunai",
       "quotations": "Penawaran harga",
       "businessRfqs": "RFQ bisnis",
+      "enquiries": "Pertanyaan",
       "purchaseOrders": "Pesanan pembelian",
       "suppliers": "Pemasok",
       "categories": "Kategori",
@@ -915,7 +917,8 @@
       "products": "Cari produk untuk “{q}”",
       "customers": "Cari pelanggan untuk “{q}”",
       "invoices": "Cari faktur untuk “{q}”",
-      "quotations": "Cari penawaran harga untuk “{q}”"
+      "quotations": "Cari penawaran harga untuk “{q}”",
+      "enquiries": "Cari pertanyaan untuk “{q}”"
     }
   },
   "layout": {
@@ -1028,6 +1031,10 @@
       "businessRfqs": {
         "b1": "Terima dan tanggapi permintaan penawaran harga dari pembeli bisnis"
       },
+      "enquiries": {
+        "b1": "Pertanyaan dari IndiaMART, TradeIndia, dan JustDial masuk secara otomatis",
+        "b2": "Ubah pertanyaan menjadi penawaran harga atau balasan dengan satu klik"
+      },
       "traffic": {
         "b1": "Lalu lintas etalase dan analitik pengunjung"
       }
@@ -1121,6 +1128,7 @@
       "product": "produk",
       "customer": "pelanggan",
       "rfq": "RFQ",
+      "enquiry": "pertanyaan",
       "task": "tugas"
     },
     "onEntity": "Pada {kind} {id}",
@@ -1600,7 +1608,6 @@
     },
     "quiet": {
       "grossMargin": "Margin kotor",
-      "ofRevenue": "{percent} dari pendapatan",
       "noRevenue": "Belum ada pendapatan yang dibayar",
       "paidOrders": "Pesanan dibayar",
       "prev": "Sebelumnya: {value}",
@@ -1866,6 +1873,7 @@
       "aiAgent": "Agen AI",
       "traffic": "Lalu lintas",
       "rfqs": "RFQ",
+      "enquiries": "Pertanyaan",
       "delhivery": "Delhivery",
       "settings": "Pengaturan"
     },
@@ -1891,6 +1899,7 @@
       "overdueTasks": "{count} tugas lewat tenggat",
       "churnHigh": "{count} risiko churn tinggi",
       "pendingRfqs": "{count} RFQ tertunda",
+      "waitingEnquiries": "{count, plural, other {{count} pertanyaan}} menunggu lebih dari sehari",
       "overdueBills": "{count} tagihan lewat jatuh tempo"
     },
     "alertGroups": {
@@ -2070,6 +2079,8 @@
       "brand": "Merek",
       "brands": "Merek",
       "business_rfqs": "RFQ bisnis",
+      "channel_enquiries": "Pertanyaan",
+      "enquiry_source": "Sumber pertanyaan",
       "campaign": "Kampanye",
       "campaigns": "Kampanye",
       "cash_sale": "Penjualan tunai",
@@ -2719,6 +2730,10 @@
         "title": "Flipkart",
         "why": "Menarik pengiriman Flipkart, mencetak label, menandainya siap dikirim, dan menjaga stok tetap sinkron."
       },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia, dan JustDial",
+        "why": "Mengumpulkan permintaan pembeli di sana ke dalam satu daftar, tempat pertanyaan menjadi balasan atau penawaran harga."
+      },
       "googleAds": {
         "title": "Google Ads",
         "why": "Menjalankan dan melaporkan kampanye Search, Shopping, dan Performance Max, serta mengunggah konversi."
@@ -3283,6 +3298,14 @@
     "businessRfqsWrite": {
       "label": "RFQ Bisnis (Tulis)",
       "description": "Tanggapi dan kelola permintaan RFQ dari mitra bisnis"
+    },
+    "enquiriesRead": {
+      "label": "Pertanyaan (Baca)",
+      "description": "Lihat pertanyaan yang dikirim pembeli di IndiaMART, TradeIndia, dan JustDial"
+    },
+    "enquiriesWrite": {
+      "label": "Pertanyaan (Tulis)",
+      "description": "Jawab, tetapkan, dan beri penawaran untuk pertanyaan, serta hubungkan situs asalnya"
     },
     "inflationRead": {
       "label": "Inflasi / Harga (Baca)",

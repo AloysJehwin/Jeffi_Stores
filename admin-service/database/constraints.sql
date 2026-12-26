@@ -2137,6 +2137,14 @@ ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_pkey PRIM
 ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_tax_mode_check CHECK (tax_mode IN ('items', 'own'));
 ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_gst_rate_check CHECK (gst_rate >= 0 AND gst_rate <= 40);
 ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_price_check CHECK (price >= 0);
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_source_external_key UNIQUE (source, external_id);
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_source_check CHECK (((source)::text ~ '^[a-z][a-z0-9_]{1,15}$'::text));
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_via_check CHECK (((via)::text = ANY ((ARRAY['push'::character varying, 'pull'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_kind_check CHECK (((kind)::text = ANY ((ARRAY['message'::character varying, 'buy_lead'::character varying, 'call'::character varying, 'catalogue'::character varying, 'whatsapp'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_status_check CHECK (((status)::text = ANY ((ARRAY['new'::character varying, 'in_work'::character varying, 'quoted'::character varying, 'won'::character varying, 'lost'::character varying, 'spam'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_enquiry_sources ADD CONSTRAINT channel_enquiry_sources_pkey PRIMARY KEY (source);
+ALTER TABLE ONLY public.channel_enquiries_deleted ADD CONSTRAINT channel_enquiries_deleted_pkey PRIMARY KEY (source, external_id);
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_scope_check CHECK ((((scope)::text = 'channel'::text AND category_id IS NULL AND product_id IS NULL) OR ((scope)::text = 'category'::text AND category_id IS NOT NULL AND product_id IS NULL) OR ((scope)::text = 'product'::text AND product_id IS NOT NULL AND category_id IS NULL)));

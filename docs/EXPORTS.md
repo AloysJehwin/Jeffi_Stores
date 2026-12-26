@@ -29,7 +29,7 @@ Security: each request is held to the definition's read scope (`exportScope ?? s
 
 ## Adding Export to a page
 
-**A list in the filter registry** (`packages/store-core/src/lib/filters/registry.ts`) already has an export: `<ListFilters … exportable />` shows the button. Tune it in `definitions/entities.ts` (column types, `id` columns, totals, `include` enum fields). For "this page" and "selected rows", give the page's `DataTable` an `exportKey` equal to the entity key (its `rowKey` must be the record id), or call `useExportRows(key, pageIds, selectedIds)`.
+**A list in the filter registry** (`packages/store-core/src/lib/filters/registry.ts`) already has an export: `<ListFilters … exportable />` shows the button. Tune it in `definitions/entities.ts` (column types, `id` columns, totals, `include` enum fields). For "this page" and "selected rows", give the page's `DataTable` an `exportKey` equal to the entity key (its `rowKey` must be the record id), or call `useExportRows(key, pageIds, selectedIds)`. When everything that matches is picked, leave `selectedIds` out (`DataTable` does so with `selection.all`): the loaded rows are not all of them.
 
 **Any other page** gets a report definition:
 
@@ -71,7 +71,7 @@ A detail page passes its record in `query` (`product=<id>`, `form=<id>`, `job=<i
 
 | Area | Export keys |
 |---|---|
-| Registry lists (automatic via `ListFilters exportable`) | `orders`, `returns`, `replacements`, `packing_slips`, `cash_sale`, `invoices`, `quotations`, `purchase-orders`, `customers`, `business_customers`, `business_rfqs`, `products`, `brands`, `categories`, `coupons`, `subscriptions`, `reviews`, `review_forms`, `suppliers`, `tasks`, `wallet`, `inventory.ledger`, `inventory.valuation`, `messaging`, `amazon.listings`, `audit`, `logs.email`, `logs.sms`, `logs.whatsapp`, `agent.actions` |
+| Registry lists (automatic via `ListFilters exportable`) | `orders`, `returns`, `replacements`, `packing_slips`, `cash_sale`, `invoices`, `quotations`, `purchase-orders`, `customers`, `business_customers`, `business_rfqs`, `products`, `brands`, `categories`, `coupons`, `subscriptions`, `reviews`, `review_forms`, `suppliers`, `tasks`, `wallet`, `inventory.ledger`, `inventory.valuation`, `messaging`, `amazon.listings`, `audit`, `logs.email`, `logs.sms`, `logs.whatsapp`, `agent.actions`, `{amazon,flipkart,myntra,ajio,jiomart,gmc,meta_ads}.products`, `enquiries` |
 | GST | `gst.gstr1`, `gst.gstr3b`, `gst.irn`, `gst.itc` (revenue-source exclusion recomputes every table; sales abroad stand in table 6A and 3.1(b) alone) |
 | Finance | `financial.overview`, `.pl`, `.cashflow`, `.receivables`, `.transactions`, `.payables`, `.cod-remittance`, `.disputes`, `.razorpay-settlements`, `.route-payouts`, `.marketplace-settlements`, `.ai-costs`, `.messaging-spend` |
 | Marketing | `campaigns.list`, `campaigns.performance`, `campaigns.sends`, `loyalty.members`, `loyalty.top-earners`, `referrals.list`, `referrals.top-referrers`, `offers.list`, `offers.bank`, `offers.ranking`, `social-posts.posts`, `traffic.{sources,pages,products,search,audience}`, `crm.watchlist`, `crm.top-customers`, `crm.cohorts`, `catalog-enrichment.proposals`, `merchant.{products,performance,issues}` |

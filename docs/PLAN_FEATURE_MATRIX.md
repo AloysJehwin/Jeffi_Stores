@@ -82,6 +82,7 @@ checks that every store scope is in a plan and the tiers nest. A row is the `:re
 | Returns | `returns:read` | ❌ | ✅ | ✅ | ✅ |
 | Replacements | `replacements:read` | ❌ | ✅ | ✅ | ✅ |
 | Quotations | `quotations:read` | ❌ | ✅ | ✅ | ✅ |
+| Enquiries (IndiaMART, TradeIndia, JustDial) | `enquiries:read` | ❌ | ✅ | ✅ | ✅ |
 | Invoices | `invoices:read` | ❌ | ✅ | ✅ | ✅ |
 | Customers | `customers:read` | ✅ | ✅ | ✅ | ✅ |
 | WhatsApp | `whatsapp:read` | ✅ | ✅ | ✅ | ✅ |

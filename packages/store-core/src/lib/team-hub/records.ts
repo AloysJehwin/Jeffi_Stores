@@ -1,4 +1,5 @@
 import { hasScope } from '@/lib/auth/scopes'
+import { sourceName } from '@/lib/enquiries/sources'
 import { ADMIN_TEAM_SCOPE, type TeamScope } from './scope'
 import { KIND_SCOPE } from './kinds'
 import { TeamHubError, type RecordCard, type RecordHit, type RecordKind, type RecordRef, type TeamViewer } from './types'
@@ -27,6 +28,7 @@ const LABELS: Record<RecordKind, string> = {
   task: 'task',
   pickup: 'pickup',
   rfq: 'request for quote',
+  enquiry: 'enquiry',
   coupon: 'coupon',
   review: 'review',
   subscription: 'subscription',
@@ -166,6 +168,13 @@ const SOURCES: Record<RecordKind, Source> = {
     order: 'r.created_at DESC',
     map: r => ({ title: `RFQ ${r.rfq_number ?? ''}`.trim(), subtitle: r.party ?? null, status: r.status ?? null, date: iso(r.created_at), href: `/admin/business/rfqs/${r.id}/view` }),
   },
+  enquiry: {
+    select: `SELECT e.id, e.source, e.status, e.received_at, COALESCE(e.product_name, e.category_name) AS product, COALESCE(e.buyer_company, e.buyer_name) AS buyer FROM channel_enquiries e`,
+    idCol: 'e.id',
+    match: `(e.buyer_name ILIKE $1 OR e.buyer_company ILIKE $1 OR e.buyer_email ILIKE $1 OR e.product_name ILIKE $1)`,
+    order: 'e.received_at DESC',
+    map: r => ({ title: `${sourceName(r.source)} enquiry${r.product ? `: ${r.product}` : ''}`, subtitle: r.buyer ?? null, status: r.status ?? null, date: iso(r.received_at), href: `/admin/enquiries/${r.id}/view` }),
+  },
   coupon: {
     select: `SELECT c.id, c.code, c.description, c.discount_type, c.discount_value, c.created_at,
                CASE WHEN NOT COALESCE(c.is_active, false) THEN 'inactive' WHEN c.valid_until <= NOW() THEN 'expired' ELSE 'active' END AS state FROM coupons c`,
@@ -270,6 +279,7 @@ const KIND_WORDS: Record<string, RecordKind> = {
   task: 'task',
   pickup: 'pickup', pickups: 'pickup',
   rfq: 'rfq', rfqs: 'rfq',
+  enquiry: 'enquiry', enquiries: 'enquiry', lead: 'enquiry', leads: 'enquiry',
   coupon: 'coupon', coupons: 'coupon',
   review: 'review', reviews: 'review',
   subscription: 'subscription', sub: 'subscription',

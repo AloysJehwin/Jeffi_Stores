@@ -4,9 +4,11 @@ import { ORDERS_ENTITY } from './entities/orders'
 import { REPLACEMENTS_ENTITY, RETURNS_ENTITY } from './entities/returns'
 import { PACKING_ENTITY } from './entities/packing-slips'
 import { RFQ_ENTITY } from './entities/business-rfqs'
+import { ENQUIRIES_ENTITY } from './entities/enquiries'
 import { B2B_ENTITY } from './entities/business-customers'
 import { MESSAGING_ENTITY } from './entities/messaging'
 import { AMAZON_LISTINGS_ENTITY } from './entities/amazon-listings'
+import { CHANNEL_PRODUCT_ENTITIES } from './entities/channel-products'
 import { WALLET_ENTITY } from './entities/wallet'
 import { CASH_SALE_ENTITY } from './entities/cash-sale'
 import { LEDGER_ENTITY, VALUATION_ENTITY } from './entities/inventory'
@@ -35,6 +37,7 @@ export const FILTER_ENTITIES: Record<string, FilterEntity> = {
   returns: RETURNS_ENTITY as unknown as FilterEntity,
   replacements: REPLACEMENTS_ENTITY as unknown as FilterEntity,
   business_rfqs: RFQ_ENTITY as unknown as FilterEntity,
+  enquiries: ENQUIRIES_ENTITY as unknown as FilterEntity,
   business_customers: B2B_ENTITY as unknown as FilterEntity,
   messaging: MESSAGING_ENTITY as unknown as FilterEntity,
   'amazon.listings': AMAZON_LISTINGS_ENTITY as unknown as FilterEntity,
@@ -45,6 +48,8 @@ export const FILTER_ENTITIES: Record<string, FilterEntity> = {
   'inventory.valuation': VALUATION_ENTITY as unknown as FilterEntity,
   customers: CUSTOMERS_ENTITY as unknown as FilterEntity,
   products: PRODUCTS_ENTITY,
+  // The products of each sales channel (`amazon.products`, …).
+  ...CHANNEL_PRODUCT_ENTITIES,
   coupons: COUPONS_ENTITY as unknown as FilterEntity,
   subscriptions: SUBSCRIPTIONS_ENTITY as unknown as FilterEntity,
   // Lists served by document-service; their registries live in the package so both services share them.

@@ -19,15 +19,20 @@ export const istDay = (expr: string) => `(${expr} AT TIME ZONE ${ZONE})::date`
 
 export const ORDER_DATE = `COALESCE(o.invoice_date, o.created_at)`
 
+/** What an order line (`oi`) brought in without GST. */
+export const LINE_NET = `CASE WHEN COALESCE(oi.taxable_amount, 0) > 0 THEN oi.taxable_amount
+                ELSE oi.total_price / (1 + COALESCE(oi.gst_rate, 0) / 100) END`
+/** What its goods cost, NULL without a cost price; products as `p`, options as `pv`. */
+export const LINE_COST = `${orderItemPiecesSql()} * COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0))`
+
 /** Sold order lines, with `cur` true for the current period. Params: $1/$2 current, $3/$4 previous.
  * `extra` narrows the lines (e.g. to the products list's filters). */
 export const soldLines = (extra = '') => `
   sold AS (
     SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.order_id, oi.quantity,
            oi.total_price AS value,
-           CASE WHEN COALESCE(oi.taxable_amount, 0) > 0 THEN oi.taxable_amount
-                ELSE oi.total_price / (1 + COALESCE(oi.gst_rate, 0) / 100) END AS net,
-           ${orderItemPiecesSql()} * COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0)) AS cost,
+           ${LINE_NET} AS net,
+           ${LINE_COST} AS cost,
            ${istDay(ORDER_DATE)} AS d,
            (${inIst(ORDER_DATE, 1, 2)}) AS cur,
            ${ORDER_DATE} AS at

@@ -10,7 +10,6 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a hre
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger }: any) => <div>{trigger}</div> }))
-vi.mock('@/components/admin/RowActions', () => ({ default: () => null }))
 const confirm = vi.fn<(o: any) => Promise<boolean>>()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 
@@ -37,6 +36,21 @@ const onThePhone = async (row: any, action: string) => {
   fireEvent.click(await screen.findByRole('button', { name: 'Actions' }))
   fireEvent.click(await screen.findByRole('button', { name: action }))
 }
+
+describe('BrandsTable: the pencil', () => {
+  it('asks to create a draft and opens the form with it', async () => {
+    vi.clearAllMocks()
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ success: true, draftId: 'd1' }) })
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
+    draw(brand(), true)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Brand' }))
+    expect(await screen.findByRole('dialog', { name: 'Create draft to edit' })).toHaveTextContent('Acme')
+    fireEvent.click(screen.getByRole('button', { name: 'Create Draft & Edit' }))
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/admin/brands/b1/edit?back=%2Fadmin%2Fbrands%3Ftab%3Dlist&draft=d1'))
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/brands/b1/draft', { method: 'POST' })
+  })
+})
 
 describe('BrandsTable: the switch', () => {
   beforeEach(() => {

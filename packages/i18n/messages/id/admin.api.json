@@ -192,5 +192,13 @@
     "stock": "Stok untuk pesanan ini tidak cukup: {items}. Tambahkan stoknya dulu, lalu kirim pesanan."
   },
   "messageNoChannel": "Pesan ini belum berisi apa pun untuk dikirim. Pilih dulu saluran dan teksnya.",
-  "scheduleTimeOver": "Waktu ini sudah lewat. Pilih waktu yang lebih akhir."
+  "scheduleTimeOver": "Waktu ini sudah lewat. Pilih waktu yang lebih akhir.",
+  "enquiryKeysMissing": "Beberapa nilai belum diisi. Salin semuanya dari {source}.",
+  "enquirySourceNoKey": "Tidak ada kunci {source} untuk diuji.",
+  "enquirySourceNotConnected": "Hubungkan {source} terlebih dahulu.",
+  "enquiryPerson": "Pilih seseorang yang dapat melihat pertanyaan",
+  "enquiryNoMail": "Pertanyaan ini tidak memiliki alamat email",
+  "enquiryWhatsAppFailed": "WhatsApp tidak dapat dijangkau. Coba lagi.",
+  "enquiryFollowUp": "Tindak lanjuti pertanyaan {source}",
+  "enquiryFollowUpProduct": "Tindak lanjuti pertanyaan {source}: {product}"
 }

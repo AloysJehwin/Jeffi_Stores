@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getExport } from '@/lib/export/registry'
+import { readScopes } from '@/lib/filters/scopes'
 import { ExportError, countExport, exportSchema, runExport } from '@/lib/export/pipeline'
 import { deletePreset, savePreset } from '@/lib/export/presets'
 import { sanitizeOptions, storedOptions, EXPORT_FORMATS, type ExportRequestBody } from '@/lib/export/types'
@@ -21,7 +22,7 @@ async function load(request: NextRequest, { params }: Params) {
     const t = await getTranslations('admin.core')
     return { error: NextResponse.json({ error: t('api.export.unknownExport') }, { status: 404 }) }
   }
-  const admin = await requireAdminScope(request, def.exportScope ?? def.scope)
+  const admin = await requireAdminScope(request, readScopes(def, true))
   if (admin instanceof NextResponse) return { error: admin }
   return { def, admin }
 }

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, renderHook } from '@testing-library/react'
+import postcss from 'postcss'
+import tailwindcss from 'tailwindcss'
 
 const push = vi.fn()
 const replace = vi.fn()
@@ -34,6 +36,7 @@ vi.mock('@/components/admin/export/ExportButton', () => ({
 }))
 
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
+import { TabActionsHost } from '@/components/admin/kit/core'
 
 const fields: any[] = [
   { name: 'status', label: 'Status', type: 'select', quick: true, options: [{ value: 'paid', label: 'Paid' }, { value: 'cod', label: 'COD' }] },
@@ -104,6 +107,26 @@ describe('ListFilters', () => {
     search = 'from=2026-01-01'
     render(<ListFilters entity="orders" fields={fields} period />)
     expect(screen.queryByText(/^Created=/)).toBeNull()
+  })
+
+  // The tools line is `hidden` in the markup (globals.css shows it on phones), so space-y-* passes it over.
+  it('stands 8px under its period on phones, without cards between the two', async () => {
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    const { container } = render(
+      <TabActionsHost>
+        <ListFilters entity="quotations" fields={[{ name: ['from', 'to'], label: 'Created', type: 'date-range' }]} cards="quotations.list.kpis" />
+      </TabActionsHost>
+    )
+    const line = container.querySelector('[data-tab-tools-inline]')!
+    expect(line).toHaveTextContent('All time')
+    expect(line.previousElementSibling).toHaveAttribute('hidden')
+    const css = await postcss([tailwindcss({ content: [{ raw: line.parentElement!.className }], corePlugins: { preflight: false } })]).process('@tailwind utilities', { from: undefined })
+    const below: string[] = []
+    css.root.walkDecls('margin-bottom', d => {
+      const rule = d.parent as postcss.Rule
+      if (rule.selector.endsWith('>[data-tab-tools-inline]')) below.push(`${(rule.parent as postcss.AtRule).params}: ${d.value}`)
+    })
+    expect(below).toEqual(['not all and (min-width: 768px): 0.5rem'])
   })
 
   describe('the period of a list', () => {

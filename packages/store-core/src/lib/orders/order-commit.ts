@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
-import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
+import { calculateGST, round2 } from '@/lib/catalog/gst'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
 import { CATEGORY_HSN_SQL } from '@/lib/catalog/catalog-defaults'
 import { createDraftInvoice } from '@/lib/documents/invoice'
@@ -27,6 +27,7 @@ import { currencyDigits, fromMinorUnits } from '@jeffi/i18n'
 import { taxOrder } from '@/lib/tax/order-tax'
 import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { ShippingRefused } from '@/lib/shipping/zones'
+import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 
@@ -634,7 +635,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
     const customerName = `${input.user.first_name || ''} ${input.user.last_name || ''}`.trim() || 'Customer'
     const isGSTEnabled = (await getFeatureFlags()).gstEnabled
     const sellerStateCode = bv.businessStateCode
-    const isIGST = isGSTEnabled ? isInterState(address.state || '', sellerStateCode) : false
+    const isIGST = isGSTEnabled ? isInterStateOrder(address, sellerStateCode) : false
 
     let orderTaxableAmount = 0
     let orderCgst = 0

@@ -707,6 +707,17 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'orders:read',
   },
   {
+    id: 'enquiries_sync',
+    name: 'Enquiries from IndiaMART and TradeIndia',
+    path: '/api/cron/enquiries-sync',
+    method: 'GET',
+    intervalMs: 5 * MIN,
+    intervalLabel: 'every 5 min',
+    startDelayMs: 735 * SEC,
+    lockTtlMs: 5 * MIN - 30 * SEC,
+    tenantScope: 'enquiries:read',
+  },
+  {
     id: 'myntra_sync',
     name: 'Myntra orders, listings, stock and alerts',
     path: '/api/cron/myntra-sync',

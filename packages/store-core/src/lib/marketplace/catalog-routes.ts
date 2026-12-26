@@ -111,7 +111,7 @@ export const toListingUnitView = (u: SellableUnit): ListingUnitView => ({
 
 export async function listingsGet(channel: MarketplaceChannel): Promise<NextResponse> {
   try {
-    const [units, tasks, support, saved] = await Promise.all([loadSellableUnits(channel), recentListingTasks(channel), submitSupport(channel), savedTemplateMappings(channel)])
+    const [units, tasks, support, saved] = await Promise.all([loadSellableUnits(channel, { listed: true }), recentListingTasks(channel), submitSupport(channel), savedTemplateMappings(channel)])
     const payload: ListingsPayload = {
       units: units.map(toListingUnitView),
       tasks,
@@ -191,16 +191,17 @@ export async function listingsReport(request: NextRequest, channel: MarketplaceC
 
 const KeysBody = z.object({ keys: z.array(z.string().max(120)).min(1).max(2000) })
 
-/** The picked units, minus those whose brand isn't approved for the marketplace (counted in `blocked`). With
- * `standard`, units the channel standard finds incomplete are held back too, with what each lacks. */
+/** The picked units the store lists on the marketplace, minus those whose brand isn't approved for it (counted in
+ * `blocked`). With `standard`, units the channel standard finds incomplete are held back too, with what each lacks. */
 async function unitsFor(
   channel: MarketplaceChannel,
   keys: string[],
   opts: { standard?: boolean } = {}
 ): Promise<{ units: SellableUnit[]; blocked: number; held: { sku: string; errors: string[] }[] }> {
   const parsed = keys.map(parseUnitKey).filter((k): k is NonNullable<typeof k> => !!k)
+  if (!parsed.length) return { units: [], blocked: 0, held: [] }
   const wanted = new Set(keys)
-  const picked = (await loadSellableUnits(channel, { productIds: [...new Set(parsed.map(k => k.productId))], standard: opts.standard })).filter(u => wanted.has(u.key))
+  const picked = (await loadSellableUnits(channel, { productIds: [...new Set(parsed.map(k => k.productId))], listed: true, standard: opts.standard })).filter(u => wanted.has(u.key))
   const allowed = picked.filter(u => !u.brandBlocked)
   const held = allowed.filter(u => u.standard?.errors.length).map(u => ({ sku: u.ourSku ?? u.key, errors: u.standard!.errors }))
   const units = allowed.filter(u => !u.standard?.errors.length)
@@ -209,6 +210,8 @@ async function unitsFor(
 
 const heldOnly = (held: { sku: string; errors: string[] }[]) =>
   refused([`Every picked unit is missing something the channel needs. ${held.slice(0, 3).map(h => `${h.sku}: ${h.errors[0]}`).join(' ')}`.trim()])
+
+const nothingToTake = (channel: MarketplaceChannel) => bad(`None of the picked products are sellable units your store lists on ${CHANNEL_LABEL[channel]}.`)
 
 const blockedOnly = (channel: MarketplaceChannel, blocked: number) =>
   bad(`The picked products' brands aren't approved for ${CHANNEL_LABEL[channel]} (${blocked} unit(s)). Approve the brand under Brand approvals first.`)
@@ -252,7 +255,7 @@ export async function exportFill(request: NextRequest, channel: MarketplaceChann
     const { blocked } = picked
     const units = picked.units.filter(u => !gaps.has(u.key))
     const held = [...picked.held, ...picked.units.filter(u => gaps.has(u.key)).map(u => ({ sku: u.ourSku ?? u.key, errors: [gapMessage(channel, gaps.get(u.key)!)] }))]
-    if (!units.length) return held.length ? heldOnly(held) : blocked ? blockedOnly(channel, blocked) : bad('None of the picked products are sellable units.')
+    if (!units.length) return held.length ? heldOnly(held) : blocked ? blockedOnly(channel, blocked) : nothingToTake(channel)
     const outcome = await runChange(
       {
         channel,
@@ -289,7 +292,7 @@ export async function imagesPack(request: NextRequest, channel: MarketplaceChann
     const parsed = KeysBody.safeParse(await readJson(request))
     if (!parsed.success) return bad('Pick the products for the image pack.')
     const { units, blocked } = await unitsFor(channel, parsed.data.keys)
-    if (!units.length) return blocked ? blockedOnly(channel, blocked) : bad('None of the picked products are sellable units.')
+    if (!units.length) return blocked ? blockedOnly(channel, blocked) : nothingToTake(channel)
     const outcome = await runChange(
       {
         channel,

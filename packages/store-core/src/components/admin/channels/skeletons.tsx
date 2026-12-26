@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
-import { LoadingLines, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
+import { LoadingKpis, LoadingLines, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
+import { productChannel, type ProductChannel } from '@/lib/channels/product-channels'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
@@ -48,4 +49,19 @@ export function ChannelPanelLoading({ tab }: { tab: 'alerts' | 'changes' | 'runs
       </LoadingSection>
     )
   return tab === 'changes' ? <TableSectionLoading title={t('channels.history.title')} columns={changeColumns(t)} /> : <TableSectionLoading title={t('channels.runs.title')} columns={runColumns(t)} />
+}
+
+/** The tab "Products" of a seller console (ChannelProducts) while it loads. */
+export function ChannelProductsLoading({ channel }: { channel: ProductChannel }) {
+  const t = useTranslations('admin.marketing')
+  const { name, silent } = productChannel(channel)
+  const numeric = [t('amazon.cols.price'), t('amazon.cols.stock')]
+  const state = silent ? [] : [t('amazon.cols.state')]
+  return (
+    <div className="space-y-4">
+      {/* i18n-keys: admin.marketing.channelProducts.cards.* */}
+      <LoadingKpis labels={(silent ? ['chosen'] : ['chosen', 'live', 'problem', 'waiting']).map(k => t(`channelProducts.cards.${k}`))} />
+      <LoadingTable toolbar={6} numeric={numeric} columns={[t('amazon.cols.product'), t('merchant.cols.brand'), t('merchant.cols.category'), ...numeric, ...state, t('channelProducts.on', { channel: name })]} />
+    </div>
+  )
 }

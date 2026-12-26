@@ -10,7 +10,7 @@ import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/comp
 import MetaAppCard from '@/components/admin/MetaAppCard'
 import { ap } from '@/lib/shared/admin-path'
 import { oauthNetworkName } from '@/lib/integrations/oauth-networks'
-import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { ErrorState } from '@/components/admin/kit/states'
@@ -40,6 +40,7 @@ import { useStoreKpiFormats, type StoreKpiFormats } from '@admin/app/(admin)/adm
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { MadsTab } from '@/lib/meta-ads/console'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
+import ChannelProducts from '@/components/admin/channels/ChannelProducts'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import WizardDrafts from '@/components/admin/drafts/WizardDrafts'
 import { ChangeImageDialog, NewAdDialog } from './AdCreativeDialogs'
@@ -48,12 +49,12 @@ import ManageControls from './ManageControls'
 import { MetaAdsBodyLoading, MetaAdsTabLoading } from './skeletons'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
-// 'brands' and 'drafts' are rendered here, not loaded from the console API.
-type Tab = MadsTab | 'brands' | 'drafts'
+// 'products', 'brands' and 'drafts' are rendered here, not loaded from the console API.
+type Tab = MadsTab | 'products' | 'brands' | 'drafts'
 
 type T = ReturnType<typeof useTranslations>
 
-const TABS: Tab[] = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'brands', 'alerts', 'changes', 'runs', 'drafts']
+const TABS: Tab[] = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'products', 'brands', 'alerts', 'changes', 'runs', 'drafts']
 const DATA_TABS = new Set<Tab>(['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi'])
 const ACTIONS = '/api/admin/meta-ads/console/actions'
 const ALERT_PARAMS = ['minRoas', 'minSpend', 'days']
@@ -84,7 +85,9 @@ export default function MetaAdsConsole() {
   const router = useRouter()
   const sp = useSearchParams()
   const tabParam = sp.get('tab') as Tab | null
-  const [tab, setTabState] = useState<Tab>(tabParam && TABS.includes(tabParam) ? tabParam : 'overview')
+  const seesProducts = useHasScope('products:read')
+  const tabs = TABS.filter(id => id !== 'products' || seesProducts)
+  const [tab, setTabState] = useState<Tab>(tabParam && tabs.includes(tabParam) ? tabParam : 'overview')
   const [status, setStatus] = useState<any>(null)
   const [range, setRange] = useState(() => lastDays(30))
   const [loaded, setLoaded] = useState<{ tab: string; data: any } | null>(null)
@@ -138,7 +141,8 @@ export default function MetaAdsConsole() {
 
   function setTab(next: Tab) {
     setTabState(next)
-    const params = new URLSearchParams(sp.toString())
+    // The product list's filters are in the address too; to another tab they say something else.
+    const params = new URLSearchParams(tab === 'products' || next === 'products' ? '' : sp.toString())
     params.set('tab', next)
     router.push(`${ap('/admin/meta-ads')}?${params.toString()}`, { scroll: false })
   }
@@ -195,7 +199,10 @@ export default function MetaAdsConsole() {
       {!status ? (
         error ? <ErrorState body={error} /> : <MetaAdsBodyLoading tab={tab} />
       ) : !status.connected ? (
-        <div data-tour="metaAds.notConnected"><NotConnectedState provider="Meta Ads" onOpen={() => setGearOpen(true)} /></div>
+        <>
+          <div data-tour="metaAds.notConnected"><NotConnectedState provider="Meta Ads" onOpen={() => setGearOpen(true)} /></div>
+          {seesProducts && <ChannelProducts channel="meta_ads" tab="products" />}
+        </>
       ) : (
         <TabActionsHost>
           <div className="space-y-1">
@@ -212,7 +219,7 @@ export default function MetaAdsConsole() {
           {/* i18n-keys: admin.marketing.metaAds.tabs.* */}
           <div data-tour="metaAds.tabs">
           <Tabs
-            tabs={TABS.map(id => ({ id, label: id === 'drafts' ? <DraftsTabLabel type="meta_ads_campaign" label={t('metaAds.tabs.drafts')} /> : t(`metaAds.tabs.${id}`) }))}
+            tabs={tabs.map(id => ({ id, label: id === 'drafts' ? <DraftsTabLabel type="meta_ads_campaign" label={t('metaAds.tabs.drafts')} /> : t(`metaAds.tabs.${id}`) }))}
             value={tab}
             onChange={setTab}
             actions={
@@ -257,7 +264,9 @@ export default function MetaAdsConsole() {
               }}
             />
           )}
-          {tab === 'brands' ? (
+          {tab === 'products' ? (
+            <ChannelProducts channel="meta_ads" tab="products" />
+          ) : tab === 'brands' ? (
             <BrandApprovalsPanel channel="meta_ads" />
           ) : tab === 'drafts' ? (
             <PageDrafts type="meta_ads_campaign">

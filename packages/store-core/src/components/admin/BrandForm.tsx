@@ -13,6 +13,7 @@ import { BRAND_PROFILE_FIELDS, BRAND_SECTIONS } from '@/lib/catalog/brand-fields
 import { useEditSession } from '@/hooks/useEditSession'
 import { Badge, DraftLockBanner, FormField, FormFooter, FormGrid, FormSection, LockedFieldset, TextArea, TextInput, NumberInput, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
+import { useOffSaleConfirm } from '@/hooks/useOffSaleConfirm'
 import type { DraftLockState } from '@/lib/client/draft-lock-client'
 import { submittedData } from '@/lib/client/submitted-data'
 
@@ -38,6 +39,8 @@ interface BrandFormProps {
   initialLock?: DraftLockState | null
   /** The draft being edited (its lock id); the brand id for a create-draft. */
   lockId?: string | null
+  /** Products on sale that go off with the brand. */
+  onSale?: number
 }
 
 export default function BrandForm({
@@ -50,6 +53,7 @@ export default function BrandForm({
   discardAction,
   initialLock,
   lockId,
+  onSale = 0,
 }: BrandFormProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
@@ -62,6 +66,7 @@ export default function BrandForm({
   const [returnDays, setReturnDays] = useState<number>(brand?.return_window_days ?? 7)
   const [replacementAllowed, setReplacementAllowed] = useState<boolean>(brand?.replacement_allowed ?? true)
   const [replacementDays, setReplacementDays] = useState<number>(brand?.replacement_window_days ?? 7)
+  const confirmOffSale = useOffSaleConfirm()
   const formRef = useRef<HTMLFormElement>(null)
   const toast = useActionToast()
   const router = useRouter()
@@ -94,10 +99,12 @@ export default function BrandForm({
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const data = submittedData(e)
+    if (!isActive && data.get('intent') !== 'draft' && !(await confirmOffSale(brandName, onSale))) return
     setIsSubmitting(true)
 
     try {
-      await action(submittedData(e))
+      await action(data)
     } catch (err: any) {
       if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err
       toast.error(t('brandForm.errors.saveFailed'))

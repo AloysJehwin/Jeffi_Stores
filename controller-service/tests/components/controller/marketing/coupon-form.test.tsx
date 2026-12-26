@@ -18,7 +18,7 @@ import type { CouponPrices } from '@controller/lib/platform-coupons/cost'
 
 const prices: CouponPrices = {
   designInr: { ai: 1_000, theme: 500 },
-  plans: [{ slug: 'starter', name: 'Starter', monthlyInr: 1_000 }, { slug: 'growth', name: 'Growth', monthlyInr: 2_000 }],
+  plans: [{ slug: 'starter', name: 'Starter', monthlyInr: 1_000, servers: true }, { slug: 'growth', name: 'Growth', monthlyInr: 2_000, servers: true }],
   addonInr: { messaging_addon: 499, ad_free: 199, showcase_site: 299, showcase_multilingual: 99 },
 }
 const taken: AdminCoupon = {
@@ -60,6 +60,7 @@ describe('CouponFormClient', () => {
     press('50% off the plan')
     expect(owner.getByText('50% off your plan for 3 months')).toBeTruthy()
     expect(cost.getByText('If all 50 owners use it: up to ₹2,00,000 less income.')).toBeTruthy()
+    expect(cost.getByText('This counts plan and servers: Growth costs ₹2,000 a month, GST included.')).toBeTruthy()
   })
 
   it('changes the benefit that is there instead of giving the same thing twice', () => {

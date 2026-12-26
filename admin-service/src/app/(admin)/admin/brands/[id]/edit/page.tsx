@@ -5,6 +5,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne } from '@/lib/shared/db'
 import BrandForm from '@/components/admin/BrandForm'
+import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import MobileEditBlock from '@/components/admin/MobileEditBlock'
 import { Badge, FormPage, PageHeader } from '@/components/admin/kit'
 import { getAdminSession } from '@/lib/auth/admin-auth'
@@ -13,13 +14,14 @@ import { updateBrand } from './actions'
 import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { brandDrafts } from '@/lib/catalog/brand-draft'
+import { BRAND_PRODUCTS_SQL } from '@/lib/filters/entities/brands'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 async function getBrand(id: string) {
-  const data = await queryOne('SELECT * FROM brands WHERE id = $1', [id])
+  const data = await queryOne(`SELECT b.*, ${BRAND_PRODUCTS_SQL}::int AS on_sale FROM brands b WHERE b.id = $1`, [id])
   if (!data) throw new Error('Brand not found')
   return data
 }
@@ -38,8 +40,8 @@ export default async function EditBrandPage({
 
   const host = await getHost()
 
-  // Editing ALWAYS goes through a draft (?draft=<id>). Without one, open the admin's own draft;
-  // otherwise the detail page lists the open drafts and starts a new one.
+  // Editing ALWAYS goes through a draft (?draft=<id>). Without one, open the admin's own draft; otherwise ask whether
+  // to start one, as the lists do. Who may not write sees the brand's page.
   let draftRow = draft ? await getDraftRow(brandDrafts, draft) : null
   if (draftRow && draftRow.brand_id !== id) draftRow = null
   const isDraft = !!draftRow
@@ -48,8 +50,10 @@ export default async function EditBrandPage({
   const session = await getAdminSession()
   if (!isDraft && !isCreateDraft) {
     const mine = session ? (await draftsOf(brandDrafts, id)).find(d => d.authorId === session.adminId) : null
-    const qs = new URLSearchParams({ ...(back ? { back } : {}), ...(mine ? { draft: mine.id } : {}) }).toString()
-    redirect(ap(mine ? `/admin/brands/${id}/edit?${qs}` : `/admin/brands/${id}/view${back ? `?back=${encodeURIComponent(back)}` : ''}`, host))
+    if (mine) redirect(ap(`/admin/brands/${id}/edit?${new URLSearchParams({ ...(back ? { back } : {}), draft: mine.id })}`, host))
+    if (!session || !hasScope(session.role, session.scopes, 'brands:write'))
+      redirect(ap(`/admin/brands/${id}/view${back ? `?back=${encodeURIComponent(back)}` : ''}`, host))
+    return <DraftConfirmModal entity="brands" productId={id} productName={brand.name} productSku={null} existingDraftId={null} backUrl={back} />
   }
 
   const brandForForm = draftRow?.fields ? { ...brand, ...draftRow.fields } : brand
@@ -91,6 +95,7 @@ export default async function EditBrandPage({
             initialLock={initialLock}
             lockId={lockId}
             brand={brandForForm}
+            onSale={brand.is_active ? brand.on_sale : 0}
             action={updateBrand.bind(null, id, isDraft ? lockId : null)}
             backUrl={backUrl}
             isDraft={isDraft || isCreateDraft}

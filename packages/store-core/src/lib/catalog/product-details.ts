@@ -3,6 +3,8 @@
 import { toAmount } from '@/lib/catalog/product-validation'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
 import { normalizeCycleCount } from '@/lib/subscriptions/intervals'
+import { cleanStandardAttributes } from '@/lib/channel-standard/attributes'
+import { isAxisKind } from '@/lib/channel-standard/axes'
 
 type Exec = { query: (sql: string, params?: any[]) => Promise<{ rows: any[] }> }
 
@@ -26,6 +28,22 @@ const list = (v: unknown): string[] | null =>
         .map(s => s.trim())
         .filter(Boolean)
     : null
+
+/** What was typed under Channels: only the posted fields, so a save without them leaves the stored ones alone. */
+function channelColumns(get: (key: string) => unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  try {
+    const attributes = JSON.parse(String(get('standard_attributes') ?? 'null'))
+    if (attributes) out.standard_attributes = cleanStandardAttributes(attributes)
+  } catch {
+    // Not the form's own: nothing to save.
+  }
+  for (const axis of ['variant_axis', 'sub_variant_axis']) {
+    const kind = get(axis)
+    if (kind != null) out[axis] = isAxisKind(kind) ? kind : null
+  }
+  return out
+}
 
 /**
  * The detail columns as the form posts them, in the order the edit page writes them. `specifications` comes parsed:
@@ -95,7 +113,7 @@ export function readProductDetails(
     inventory_sync: !ctx.isDigital && get('inventory_sync') === 'true',
     low_stock_threshold: floatOrNull(get('low_stock_threshold')),
   }
-  return { columns, stock }
+  return { columns, stock, channel: channelColumns(get) }
 }
 
 /** The form field a detail column is read from. */
@@ -111,7 +129,7 @@ export function pushColumnSets(
 ): void {
   for (const [column, value] of Object.entries(columns)) {
     if (!keep(column)) continue
-    const json = column === 'subscription_prices'
+    const json = column === 'subscription_prices' || column === 'standard_attributes'
     params.push(json ? JSON.stringify(value) : value)
     sets.push(`${column} = $${params.length}${json ? '::jsonb' : ''}`)
   }

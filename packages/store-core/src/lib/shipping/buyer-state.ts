@@ -1,10 +1,15 @@
-import { getStateCode, gstinStateCode, orderBillTo, separateBilling, supplyStateCode } from '@jeffi/gst'
+import { getStateCode, gstinStateCode, isInterStateSupply, orderBillTo, separateBilling, supplyStateCode } from '@jeffi/gst'
 import { stateFromPincode } from './india-pincode-state'
 
 /** The two-digit GST code of the buyer's state, by its name, else by the PIN ("Jammu & Kashmir", "Tamilnadu"); '' when
  *  neither says. */
 export const buyerStateCode = (address: { state?: string | null; postal_code?: string | null }): string =>
   getStateCode(address.state ?? '') || getStateCode(stateFromPincode(address.postal_code) ?? '')
+
+/** Whether an order's GST is IGST, by the place of supply that its invoice, GSTR-1 and e-invoice name. `order` as for
+ *  orderSupplyParties; the checkouts pass the delivery address alone, as they bill there too. */
+export const isInterStateOrder = (order: Record<string, any>, store: string): boolean =>
+  isInterStateSupply({ shipTo: buyerStateCode(order), billTo: orderBillTo(order), store })
 
 export interface SupplyParty {
   name: string

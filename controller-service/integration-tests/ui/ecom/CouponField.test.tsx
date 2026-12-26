@@ -75,6 +75,30 @@ describe('CouponField', () => {
     expect(screen.queryByRole('listitem')).toBeNull()
   })
 
+  it('says that a coupon went into the wallet at once, with the way there on Billing', async () => {
+    const paid: OwnerCoupon = { ...credit, benefits: [{ ...credit.benefits[0], state: 'used' }] }
+    answer = { status: 200, body: { coupon: paid } }
+    const { unmount } = render(<CouponField from="billing" kinds={['plan', 'addon', 'wallet_credit']} />)
+    type('CREDIT')
+    const said = await screen.findByRole('status')
+    expect(said).toHaveTextContent('₹250 is in your wallet.')
+    expect(within(said).getByRole('link', { name: 'your wallet' })).toHaveAttribute('href', '/dashboard/wallet')
+    // The next code starts anew.
+    answer = { status: 409, body: { error: 'x', reason: 'taken' } }
+    type('CREDIT')
+    expect(await screen.findByRole('alert')).toHaveTextContent('You have used this coupon already.')
+    expect(screen.queryByRole('status')).toBeNull()
+    unmount()
+
+    // Typed where only a design is paid, it isn't saved for later: it is there.
+    answer = { status: 200, body: { coupon: paid } }
+    render(<CouponField from="your_site" kinds={['design']} />)
+    type('CREDIT')
+    expect(await screen.findByRole('status')).toHaveTextContent('₹250 is in your wallet.')
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('shows what the owner took before; one held by a payment can’t be removed', async () => {
     mine = [freeAi, { ...freeAi, claimId: 'c3', code: 'HELD', benefits: [{ ...freeAi.benefits[0], state: 'held' }] }, { ...freeAi, claimId: 'c4', code: 'GONE', usableUntil: '2020-01-01T00:00:00.000Z' }]
     const onChange = vi.fn()

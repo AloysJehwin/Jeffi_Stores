@@ -307,6 +307,23 @@ describe('merchant/sync', () => {
       expect(mockDeleteProductByOfferId.mock.calls.map(c => c[0])).toEqual(['A'])
     })
 
+    it('does not read all of Google\'s offers for a few products with nothing to take down', async () => {
+      catalogue([plain], [])
+      expect(await syncAllProductsToMerchant(productScope(['p1']))).toMatchObject({ synced: 1, deleted: 0, errors: [] })
+      expect(mockListProducts).not.toHaveBeenCalled()
+    })
+
+    it('the lists show what was sent and what was taken down without waiting for Google', async () => {
+      catalogue([plain, options], [choice('p1', false)])
+      held('A')
+      mockInsert.mockImplementation((async (item: any) => {
+        if (item.offerId === 'G-2') throw new Error('refused')
+      }) as any)
+      await syncAllProductsToMerchant()
+      const noted = mockQuery.mock.calls.filter(c => String(c[0]).includes('merchant_gmc_status')).map(c => [String(c[0]).trim().split(' ')[0], c[1]![0]])
+      expect(noted).toEqual([['INSERT', JSON.stringify([{ offer_id: 'G-1', title: 't' }])], ['DELETE', 'A']])
+    })
+
     it('a push of no products is no push of all of them', async () => {
       catalogue([plain], [])
       await syncAllProductsToMerchant(productScope([]))

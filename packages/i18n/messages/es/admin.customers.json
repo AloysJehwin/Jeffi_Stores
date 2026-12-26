@@ -1166,6 +1166,14 @@
       "list_open_tasks": {
         "label": "Tareas abiertas"
       },
+      "list_enquiries": {
+        "label": "Consultas",
+        "description": "Consultas de IndiaMART, TradeIndia y JustDial, por origen, estado o persona"
+      },
+      "propose_update_enquiry": {
+        "label": "Asignar o actualizar consulta",
+        "description": "Proponer asignar una consulta a alguien o cambiar su estado"
+      },
       "list_recent_transactions": {
         "label": "Transacciones recientes"
       },
@@ -2049,6 +2057,232 @@
     "insights": {
       "unit": "eventos",
       "weekly": "Actividad · semanal"
+    }
+  },
+  "enquiries": {
+    "title": "Consultas",
+    "description": "Compradores que preguntan en IndiaMART, TradeIndia y JustDial, en una sola lista",
+    "noun": "consultas",
+    "sourcesLink": "Sitios de los que llegan consultas",
+    "status": {
+      "new": "Nueva",
+      "in_work": "En curso",
+      "quoted": "Presupuestada",
+      "won": "Ganada",
+      "lost": "Perdida",
+      "spam": "Spam"
+    },
+    "kind": {
+      "message": "Mensaje",
+      "buy_lead": "Solicitud de compra",
+      "call": "Llamada telefónica",
+      "catalogue": "Vista del catálogo",
+      "whatsapp": "WhatsApp"
+    },
+    "kpi": {
+      "new": "Nuevas",
+      "waiting": "En espera desde hace más de un día",
+      "quoted": "Presupuestadas",
+      "won": "Ganadas este mes"
+    },
+    "col": {
+      "received": "Recibida",
+      "buyer": "Comprador",
+      "product": "Producto",
+      "source": "Origen",
+      "status": "Estado",
+      "assigned": "Asignada a"
+    },
+    "waiting": "En espera",
+    "waitingHint": "Nadie la ha atendido desde hace más de un día",
+    "unknownBuyer": "Nombre no indicado",
+    "noProduct": "Ningún producto indicado",
+    "quantity": "Cantidad: {quantity}",
+    "nobody": "Nadie",
+    "view": "Abrir consulta",
+    "openFor": "Abrir la consulta de {name}",
+    "call": "Llamar",
+    "empty": {
+      "none": "Aún no hay consultas",
+      "noneBody": "Las consultas nuevas aparecen aquí solas.",
+      "notConnected": "Aquí llegan las consultas de otros sitios",
+      "notConnectedBody": "Conecta IndiaMART, TradeIndia o JustDial con tu propia cuenta. Cada consulta llega sola y se convierte en presupuesto con un clic.",
+      "connect": "Conectar un sitio",
+      "noMatch": "Ninguna consulta coincide con estos filtros"
+    },
+    "detail": {
+      "from": "Consulta de {source}",
+      "numberAt": "Número de consulta en {source}",
+      "asked": "Lo que piden",
+      "quantity": "Cantidad",
+      "category": "Categoría",
+      "subject": "Asunto",
+      "message": "Mensaje",
+      "callLength": "Duración de la llamada",
+      "callTime": "{minutes} min {seconds} s",
+      "doNotCall": "{source} indica que no se debe llamar a este número.",
+      "yourProduct": "En tu catálogo",
+      "noProductPick": "Todavía no coincide ninguno de tus productos. Elige uno y el presupuesto empezará con él.",
+      "noProductMatch": "No coincide ninguno de tus productos.",
+      "notOnSale": "No está a la venta",
+      "name": "Nombre",
+      "company": "Empresa",
+      "phone": "Teléfono",
+      "otherPhone": "Otro teléfono",
+      "email": "Correo electrónico",
+      "otherEmail": "Otro correo electrónico",
+      "address": "Dirección",
+      "account": "Cuenta de cliente",
+      "accountHidden": "Tiene una cuenta",
+      "noAccount": "No se encontró ninguna",
+      "orders": "Pedidos de este cliente",
+      "ordersCount": "{count, plural, one {{count} pedido} many {{count} pedidos} other {{count} pedidos}} hasta ahora",
+      "others": "Otras consultas de este comprador",
+      "raw": "Tal como lo envió {source}",
+      "outcome": "Resultado",
+      "quotation": "Presupuesto",
+      "quotationMade": "Creado",
+      "order": "Pedido",
+      "makeQuotation": "Crear presupuesto",
+      "openQuotation": "Abrir presupuesto",
+      "quoteFailed": "No se pudo crear el presupuesto",
+      "saveFailed": "No se pudo guardar el cambio",
+      "deleteTitle": "¿Eliminar esta consulta?",
+      "deleteBody": "Con ella se eliminan los datos del comprador. No volverá a aparecer aunque {source} la envíe de nuevo.",
+      "deleted": "Consulta eliminada",
+      "deleteFailed": "No se pudo eliminar la consulta"
+    },
+    "match": {
+      "findProduct": "Buscar por nombre o SKU",
+      "pickProduct": "Elige un producto",
+      "otherProduct": "Elige otro producto",
+      "findCustomer": "Buscar por nombre, correo electrónico o teléfono",
+      "pickCustomer": "Elige una cuenta",
+      "otherCustomer": "Elige otra cuenta",
+      "noHit": "No se encontró nada"
+    },
+    "work": {
+      "title": "Situación actual",
+      "answered": "Respondida",
+      "answeredOn": "Respondida el {date}",
+      "toMe": "Asignarme",
+      "note": "Nota",
+      "noteHint": "Solo para tu equipo",
+      "remindHint": "Añade una tarea para ti con un enlace a esta consulta.",
+      "remindFailed": "No se pudo crear el recordatorio"
+    },
+    "reply": {
+      "mail": "Enviar un correo electrónico",
+      "mailTo": "Para {email}",
+      "mailSent": "Correo electrónico enviado",
+      "mailFailed": "No se pudo enviar el correo electrónico",
+      "thanks": "Gracias por tu consulta en {source}.",
+      "thanksFor": "Gracias por tu consulta en {source} sobre {product}.",
+      "subject": "Tu consulta en {source}",
+      "subjectProduct": "Tu consulta sobre {product}",
+      "topic": "tu consulta en {source}",
+      "topicProduct": "tu consulta sobre {product}",
+      "loadFailed": "No se pudo cargar el chat de esta consulta",
+      "messageHint": "Puedes editarlo antes de enviarlo.",
+      "noteHint": "Se guarda como nota en el chat, lista para enviar en cuanto el comprador responda.",
+      "noPhone": "Esta consulta no tiene número de teléfono."
+    },
+    "sources": {
+      "indiamart": {
+        "line": "Consultas, solicitudes de compra y llamadas telefónicas de tu cuenta de IndiaMART",
+        "needs": "Necesitas un plan de pago de IndiaMART con la API de Lead Manager.",
+        "steps": {
+          "address": "En IndiaMART abre Lead Manager, los tres puntos, Import/Export Leads y luego Push API. Elige Other, escribe un nombre, introduce la dirección web de abajo y confirma con el código enviado a tu número de móvil principal.",
+          "key": "En el mismo menú abre Pull API, pulsa Generate Key e introduce la clave abajo. Recoge lo que se le escapa a la primera vía y trae tus consultas anteriores.",
+          "test": "Pulsa el botón de prueba en la página de IndiaMART. Lo que envía aparece en tu lista."
+        },
+        "fields": {
+          "crm_key": "Clave de Pull API"
+        }
+      },
+      "tradeindia": {
+        "line": "Consultas de tu cuenta de TradeIndia",
+        "needs": "Necesitas una membresía de pago de TradeIndia.",
+        "steps": {
+          "open": "En TradeIndia abre Dashboard, Inquiries & Contacts y luego My Inquiry API. En su nuevo portal, la página puede haber cambiado de sitio; su equipo de soporte te dirá dónde está.",
+          "copy": "Copia desde allí el ID de usuario, el ID de perfil y la clave en los campos de abajo."
+        },
+        "fields": {
+          "userid": "ID de usuario",
+          "profile_id": "ID de perfil",
+          "key": "Clave"
+        }
+      },
+      "justdial": {
+        "line": "Consultas de tu ficha de JustDial, en cuanto llegan",
+        "needs": "Necesitas una ficha de pago en JustDial. Su personal lo activa por ti.",
+        "steps": {
+          "send": "Envía el texto de abajo a tu gestor de cuenta de JustDial. Su equipo introduce la dirección; no hay ninguna página donde puedas hacerlo tú.",
+          "test": "Pídeles una consulta de prueba. Aparecerá en tu lista."
+        }
+      }
+    },
+    "setup": {
+      "title": "Sitios de los que llegan consultas",
+      "description": "Conecta tus propias cuentas. Cada consulta llega sola, una única vez, y tu equipo recibe un aviso.",
+      "off": "No conectado",
+      "attention": "Requiere atención",
+      "waiting": "En espera de la primera consulta",
+      "on": "Conectado",
+      "getAddress": "Pulsa Conectar y recibirás una dirección web propia para {source}.",
+      "how": "Qué hacer en {source}",
+      "openSite": "Abrir {source}",
+      "address": "Tu dirección web para {source}",
+      "addressHint": "No se la des a nadie más: quien la conozca puede enviarte consultas.",
+      "oldAddress": "La dirección anterior funciona hasta el {date}.",
+      "copyAddress": "Copiar la dirección",
+      "text": "Texto para tu gestor de cuenta",
+      "copyText": "Copiar el texto",
+      "justdialText": "Hola:\n\nEnvíen, por favor, las consultas (leads) de nuestra ficha de JustDial a esta dirección web en cuanto lleguen, una petición por consulta, con los campos habituales:\n\n{address}\n\nLa dirección responde a cada consulta con RECEIVED. Avísennos, por favor, cuando esté activado y envíen una consulta de prueba.\n\nGracias\n{store}",
+      "keySaved": "Guardada. Déjala en blanco para conservarla.",
+      "connect": "Conectar",
+      "connected": "{source} está conectado",
+      "testKey": "Probar la clave",
+      "newAddress": "Nueva dirección",
+      "newTitle": "¿Crear una dirección nueva?",
+      "newBody": "Introduce la nueva en {source}. La dirección anterior sigue funcionando durante {days} días, así que no se pierde nada entretanto.",
+      "newBodyNow": "La dirección anterior deja de funcionar ahora. Hasta que introduzcas la nueva en {source}, no llegarán consultas por esta vía.",
+      "newNow": "Detener la dirección anterior de inmediato",
+      "addressMade": "La nueva dirección está lista",
+      "disconnect": "Desconectar",
+      "disconnected": "{source} está desconectado",
+      "offTitle": "¿Desconectar {source}?",
+      "offBody": "Dejan de llegar consultas nuevas, y la clave y la dirección se borran. Las consultas que ya tienes se conservan."
+    },
+    "health": {
+      "total": "Consultas hasta ahora",
+      "week": "Últimos 7 días",
+      "lastPush": "Último envío a tu dirección",
+      "lastRead": "Última respuesta a tu clave",
+      "none": "Aún nada",
+      "older": "Todavía están llegando las consultas anteriores, desde el {date}.",
+      "paused": "Se volverá a consultar a {source} a las {time}.",
+      "said": "{source} dice: {text}"
+    },
+    "problem": {
+      "key": "{source} rechaza la clave. Es incorrecta, ha caducado o se sustituyó por una más reciente. Crea una clave nueva allí e introdúcela aquí.",
+      "missing": "{source} indica que falta algo. Comprueba que todos los campos estén rellenados como se muestra en su página.",
+      "too_often": "Se ha consultado a {source} demasiadas veces y pide una pausa. Continúa automáticamente.",
+      "range": "{source} no aceptó el periodo solicitado. Se le volverá a consultar automáticamente.",
+      "refused": "{source} rechazó la solicitud.",
+      "answer": "{source} envió una respuesta que no se puede leer. Se le volverá a consultar automáticamente.",
+      "down": "Ahora no se puede acceder a {source}. Se le volverá a consultar automáticamente y no se pierde nada."
+    },
+    "test": {
+      "read": "{source} respondió: {count, plural, =0 {ninguna consulta en este periodo} one {{count} consulta} many {{count} consultas} other {{count} consultas}}.",
+      "waiting": "Solo se puede consultar a {source} cada pocos minutos. Inténtalo de nuevo a las {time}.",
+      "idle": "Ahora mismo no hay nada que consultar."
+    },
+    "notify": {
+      "title": "Quién recibe el aviso de una consulta nueva",
+      "hint": "Todas las personas de tu equipo que pueden ver las consultas. Las anteriores que llegan después de conectar un sitio no generan avisos.",
+      "bell": "Campana en la administración",
+      "mail": "Correo electrónico"
     }
   },
   "business": {

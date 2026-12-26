@@ -1,10 +1,12 @@
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { ENQUIRY_WAITING } from '@/lib/filters/entities/enquiries'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { STORE_TODAY, storeDay } from '@/lib/finance/store-days'
 import { gstTotals } from '@/lib/gst/invoice-set'
 import { awaitsPayment } from '@/lib/orders/awaits-payment'
 import { fulfilledSql } from '@/lib/orders/fulfilled-status'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { INACTIVE_ORDER, LINE_COST, LINE_NET, margin } from '@/lib/overviews/catalog'
 
 export interface RangeWindow {
   startExpr: string
@@ -14,6 +16,7 @@ export interface RangeWindow {
 
 export interface DashboardInsights {
   money: {
+    /** The margin as on the Products page: without GST, only lines with a cost price. */
     cogs: number
     gross: number
     grossPrev: number
@@ -21,6 +24,7 @@ export interface DashboardInsights {
     marginPct: number | null
     marginPctPrev: number | null
     costCoveragePct: number | null
+    /** Of the orders the revenue counts. */
     units: number
     unitsPrev: number
     unitsPct: number | null
@@ -63,6 +67,8 @@ export interface DashboardInsights {
     overdueTasks: number
     openTasks: number
     pendingRfqs: number
+    /** Enquiries of other sites nobody has touched for a day. */
+    waitingEnquiries: number
     churnHigh: number
     expiringBatches: number
     expiredBatches: number
@@ -146,6 +152,10 @@ const nullable = (v: unknown) => (v == null ? null : parseFloat(String(v)))
 const pctDelta = (a: number, b: number): number | null => (b === 0 ? null : Math.round(((a - b) / b) * 100))
 const ratio = (a: number, b: number, digits = 1): number | null =>
   b > 0 ? Number(((a / b) * 100).toFixed(digits)) : null
+const marginPct = (net: number, cost: number) => {
+  const m = margin(net, cost)
+  return m == null ? null : round1(m * 100)
+}
 const round1 = (v: number | null) => (v == null ? null : Math.round(v * 10) / 10)
 const round2 = (v: number | null) => (v == null ? null : Math.round(v * 100) / 100)
 
@@ -195,19 +205,19 @@ export async function getDashboardInsights(
   ] = await Promise.all([
     queryOne<Record<string, string>>(`
       WITH items AS (
-        SELECT o.created_at, o.payment_status, oi.quantity, ${orderItemPiecesSql()} AS pieces,
-               COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0), 0) AS unit_cost
+        SELECT o.created_at, oi.quantity, ${LINE_NET} AS net, ${LINE_COST} AS cost, o.status NOT IN ${INACTIVE_ORDER} AS kept
           FROM order_items oi
           JOIN orders o ON o.id = oi.order_id
           LEFT JOIN products p ON p.id = oi.product_id
           LEFT JOIN product_variants pv ON pv.id = oi.variant_id
-         WHERE o.created_at >= ${prevStartExpr} AND o.status NOT IN ('cancelled', 'draft')
+         WHERE o.created_at >= ${prevStartExpr} AND o.payment_status = 'paid' AND o.${NOT_DRAFT}
       )
       SELECT
-        COALESCE(SUM(pieces * unit_cost) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid'), 0) AS cogs,
-        COALESCE(SUM(pieces * unit_cost) FILTER (WHERE ${prevWindow} AND payment_status = 'paid'), 0) AS cogs_prev,
-        COALESCE(SUM(quantity) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid'), 0) AS paid_units,
-        COALESCE(SUM(quantity) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid' AND unit_cost > 0), 0) AS costed_units,
+        COALESCE(SUM(net) FILTER (WHERE created_at >= ${startExpr} AND kept AND cost IS NOT NULL), 0) AS costed_net,
+        COALESCE(SUM(net) FILTER (WHERE ${prevWindow} AND kept AND cost IS NOT NULL), 0) AS costed_net_prev,
+        COALESCE(SUM(cost) FILTER (WHERE created_at >= ${startExpr} AND kept), 0) AS cogs,
+        COALESCE(SUM(cost) FILTER (WHERE ${prevWindow} AND kept), 0) AS cogs_prev,
+        COALESCE(SUM(quantity) FILTER (WHERE created_at >= ${startExpr} AND cost IS NOT NULL), 0) AS costed_units,
         COALESCE(SUM(quantity) FILTER (WHERE created_at >= ${startExpr}), 0) AS units,
         COALESCE(SUM(quantity) FILTER (WHERE ${prevWindow}), 0) AS units_prev
       FROM items
@@ -305,6 +315,7 @@ export async function getDashboardInsights(
         (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress') AND due_date < ${STORE_TODAY}) AS overdue_tasks,
         (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress')) AS open_tasks,
         (SELECT COUNT(*) FROM business_rfqs WHERE status = 'pending') AS pending_rfqs,
+        (SELECT COUNT(*) FROM channel_enquiries e WHERE ${ENQUIRY_WAITING}) AS waiting_enquiries,
         (SELECT COUNT(*) FROM users WHERE created_at >= ${startExpr} AND COALESCE(is_guest, false) = false) AS signups,
         (SELECT COUNT(*) FROM users WHERE ${prevWindow} AND COALESCE(is_guest, false) = false) AS signups_prev
     `),
@@ -370,8 +381,8 @@ export async function getDashboardInsights(
       SELECT p.id::text AS id, p.name,
              SUM(oi.total_price) AS revenue,
              SUM(oi.quantity) AS units,
-             SUM(${orderItemPiecesSql()} * COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0), 0)) AS cogs,
-             COALESCE(SUM(oi.quantity) FILTER (WHERE COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0), 0) > 0), 0) AS costed_units
+             SUM(${LINE_NET}) FILTER (WHERE ${LINE_COST} IS NOT NULL) AS costed_net,
+             SUM(${LINE_COST}) AS cogs
         FROM order_items oi
         JOIN orders o ON o.id = oi.order_id
         JOIN products p ON p.id = oi.product_id
@@ -421,13 +432,13 @@ export async function getDashboardInsights(
     `),
   ])
 
-  const { revenue, revenuePrev } = await paid
+  const { revenue } = await paid
   const cogs = num(money?.cogs),
     cogsPrev = num(money?.cogs_prev)
-  const gross = revenue - cogs,
-    grossPrev = revenuePrev - cogsPrev
-  const paidUnits = num(money?.paid_units),
-    costedUnits = num(money?.costed_units)
+  const costedNet = num(money?.costed_net),
+    costedNetPrev = num(money?.costed_net_prev)
+  const gross = round2(costedNet - cogs)!,
+    grossPrev = round2(costedNetPrev - cogsPrev)!
   const units = num(money?.units),
     unitsPrev = num(money?.units_prev)
 
@@ -461,9 +472,9 @@ export async function getDashboardInsights(
       gross,
       grossPrev,
       grossPct: pctDelta(gross, grossPrev),
-      marginPct: revenue > 0 ? round1((gross / revenue) * 100) : null,
-      marginPctPrev: revenuePrev > 0 ? round1((grossPrev / revenuePrev) * 100) : null,
-      costCoveragePct: ratio(costedUnits, paidUnits, 0),
+      marginPct: marginPct(costedNet, cogs),
+      marginPctPrev: marginPct(costedNetPrev, cogsPrev),
+      costCoveragePct: ratio(num(money?.costed_units), units, 0),
       units,
       unitsPrev,
       unitsPct: pctDelta(units, unitsPrev),
@@ -506,6 +517,7 @@ export async function getDashboardInsights(
       overdueTasks: int(eng?.overdue_tasks),
       openTasks: int(eng?.open_tasks),
       pendingRfqs: int(eng?.pending_rfqs),
+      waitingEnquiries: int(eng?.waiting_enquiries),
       churnHigh: int(health?.high),
       expiringBatches: int(cat?.expiring_batches),
       expiredBatches: int(cat?.expired_batches),
@@ -571,19 +583,13 @@ export async function getDashboardInsights(
         conversion: ratio(int(v.shop_orders), views),
       }
     }),
-    marginByProduct: margins.map(m => {
-      const rev = num(m.revenue),
-        c = num(m.cogs),
-        u = num(m.units),
-        costed = num(m.costed_units)
-      return {
-        id: m.id,
-        name: m.name,
-        revenue: rev,
-        units: u,
-        marginPct: rev > 0 && costed > 0 && costed >= u * 0.5 ? round1(((rev - c) / rev) * 100) : null,
-      }
-    }),
+    marginByProduct: margins.map(m => ({
+      id: m.id,
+      name: m.name,
+      revenue: num(m.revenue),
+      units: num(m.units),
+      marginPct: marginPct(num(m.costed_net), num(m.cogs)),
+    })),
     cash: {
       gstCollected: num(promo?.gst_collected),
       shippingCharged: num(promo?.shipping_charged),

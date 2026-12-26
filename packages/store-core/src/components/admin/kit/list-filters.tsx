@@ -38,7 +38,7 @@ export interface ListFiltersProps {
   entity: string
   fields: FilterField[]
   aliases?: FilterAlias[]
-  search?: { placeholder: string; param?: string; suggestType?: string }
+  search?: { placeholder: string; param?: string; suggestType?: string; stay?: boolean }
   /** On an Overview tab: the PeriodBar owns from / to, so the date field is hidden. */
   period?: boolean
   noun?: string
@@ -173,7 +173,7 @@ export function ListFilters({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 max-md:[&>[data-tab-tools-inline]]:mb-2">
       {cards && <ListCards area={cards} opener={opener} period={shownPeriod} />}
       {basis && (
         <ListPeriodBar

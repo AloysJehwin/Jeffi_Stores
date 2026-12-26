@@ -15,8 +15,8 @@ vi.mock('@/lib/shared/db', () => {
   const client = {
     query: vi.fn(async (sql: string, p: any[] = []) => {
       state.sql.push(sql)
-      if (sql.includes('FROM marketplace_orders WHERE channel')) {
-        const r = state.orders.get(`${p[0]}:${p[1]}`)
+      if (sql.includes('FROM marketplace_orders') && sql.includes('WHERE channel')) {
+        const r = (Array.isArray(p[1]) ? p[1] : [p[1]]).map(id => state.orders.get(`${p[0]}:${id}`)).find(Boolean)
         return { rows: r ? [r] : [] }
       }
       if (sql.includes('FROM marketplace_listings l JOIN products')) {

@@ -1,4 +1,5 @@
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
+import { issuesInvoiceNumbers } from './marketplace-guard'
 import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import type { StoreRegion } from '@jeffi/i18n'
 import {
@@ -125,8 +126,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
 
   if (order.original_order_id) return null
 
-  // No invoices row but a number: it is AJIO's, so a status override must not replace it with ours.
-  if (order.source === 'ajio' && order.invoice_number) return null
+  // No invoices row but a number: it is the marketplace's (AJIO, JioMart), so a status override must not replace it with ours.
+  if (issuesInvoiceNumbers(order.source) && order.invoice_number) return null
 
   if (order.payment_status !== 'paid') return null
 

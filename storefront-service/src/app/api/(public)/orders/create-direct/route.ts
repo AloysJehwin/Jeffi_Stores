@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { query, queryOne, withTransaction } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { sendOrderConfirmationEmail, sendNewOrderNotification } from '@/lib/email'
-import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
+import { calculateGST, round2 } from '@/lib/catalog/gst'
 import { recordImplicitSignal } from '@/lib/shared/ai-feedback'
 import { resolveBuyNowItem, quoteShipping, validateCouponForUser, loadAddress } from '@/lib/orders/order-commit'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
@@ -16,6 +16,7 @@ import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { checkoutServiceability } from '@/lib/shipping/serviceability'
+import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
 import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
@@ -325,8 +326,7 @@ async function post(request: NextRequest) {
 
     if (isGSTEnabled) {
       const sellerStateCode = (await getBusinessValues()).businessStateCode
-      const buyerState = shippingAddress?.state || ''
-      isIGST = isInterState(buyerState, sellerStateCode)
+      isIGST = isInterStateOrder({ state: shippingAddress?.state, postal_code: destinationPin }, sellerStateCode)
       const gst = calculateGST(itemTotal, gstRate, isIGST)
       taxAmount = gst.totalTax
       orderTaxableAmount = round2(gst.taxableAmount)

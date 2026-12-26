@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { intlTag } from '@jeffi/i18n'
 import { Loader2, TicketPercent, X } from 'lucide-react'
 import { usePlatformMoney } from '@/hooks/usePlatformMoney'
@@ -33,12 +34,15 @@ export function useCouponDay(): (iso: string) => string {
 export default function CouponField({ from, kinds, onChange, className = '' }: { from: CouponSource; kinds: readonly CouponBenefitKind[]; onChange?: () => void; className?: string }) {
   const t = useTranslations('controller.ecom')
   const words = useBenefitText()
+  const money = usePlatformMoney()
   const day = useCouponDay()
   const id = useId()
   const [mine, setMine] = useState<OwnerCoupon[]>([])
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Rupees the code just taken put into the wallet.
+  const [credited, setCredited] = useState(0)
 
   const load = useCallback(async () => {
     const r = await fetch('/api/ecom/coupons', { cache: 'no-store' }).catch(() => null)
@@ -68,13 +72,17 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
     if (busy || !code.trim()) return
     setBusy(true)
     setError(null)
+    setCredited(0)
     const r = await takeCoupon(code, from)
     if ('coupon' in r) {
       const got = r.coupon
       setMine(list => [got, ...list.filter(c => c.claimId !== got.claimId)])
       setCode('')
+      if (!mine.some(c => c.claimId === got.claimId))
+        setCredited(got.benefits.reduce((sum, { benefit: b, state }) => (b.kind === 'wallet_credit' && state === 'used' ? sum + b.amountInr : sum), 0))
       // Taken, but for something else: said, so nobody waits for a lower price here.
-      if (!got.benefits.some(b => kinds.includes(b.benefit.kind))) setError(t('coupons.notHere', { gives: got.benefits.map(b => words(b.benefit)).join(' · ') }))
+      const left = got.benefits.filter(b => b.state !== 'used')
+      if (left.length && !left.some(b => kinds.includes(b.benefit.kind))) setError(t('coupons.notHere', { gives: left.map(b => words(b.benefit)).join(' · ') }))
       changed()
     } else setError('reason' in r ? t(`coupons.refused.${r.reason}`) : t('coupons.failed'))
     setBusy(false)
@@ -111,7 +119,7 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
                 {c.usableUntil && <span className="block text-xs text-foreground-muted">{t('coupons.until', { date: day(c.usableUntil) })}</span>}
               </span>
               {c.benefits.every(b => b.state === 'open') && (
-                <button type="button" onClick={() => void drop(c)} disabled={busy} aria-label={t('coupons.remove', { code: c.code })} className="ecom-focus hit-44 -me-1 rounded-full p-1.5 text-foreground-muted hover:text-foreground">
+                <button type="button" onClick={() => void drop(c)} disabled={busy} aria-label={t('coupons.remove', { code: c.code })} className="ecom-focus relative hit-44 -me-1 rounded-full p-1.5 text-foreground-muted hover:text-foreground">
                   <X className="h-4 w-4" aria-hidden />
                 </button>
               )}
@@ -139,6 +147,14 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} {t('coupons.apply')}
           </button>
         </div>
+        {credited > 0 && (
+          <p role="status" className="mt-1.5 break-words text-sm text-foreground">
+            {t.rich('coupons.inWallet', {
+              amount: money(credited, { fractionDigits: 0 }),
+              link: chunks => (from === 'billing' ? <Link href="/dashboard/wallet" className="ecom-focus rounded ecom-accent-text font-semibold underline">{chunks}</Link> : chunks),
+            })}
+          </p>
+        )}
         {error && <p id={`${id}-error`} role="alert" className={`mt-1.5 break-words text-sm ${errorCls}`}>{error}</p>}
       </form>
     </div>

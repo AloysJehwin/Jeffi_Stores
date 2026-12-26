@@ -13,7 +13,6 @@ vi.mock('@/lib/email', () => ({
   sendNewOrderNotification: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/catalog/gst', () => ({
-  isInterState: vi.fn().mockReturnValue(false),
   calculateGST: vi.fn().mockReturnValue({ totalTax: 45, taxableAmount: 455, cgst: 22.5, sgst: 22.5, igst: 0 }),
   round2: (n: number) => Math.round(n * 100) / 100,
 }))
@@ -663,8 +662,9 @@ describe('POST /api/orders/create-direct — targeted fallback branches', () => 
 
   // Lines 183-185: isGSTEnabled=true, isIGST=true path (inter-state order)
   it('calculates IGST for inter-state order when GST enabled', async () => {
-    const { isInterState, calculateGST } = await import('@/lib/catalog/gst')
-    vi.mocked(isInterState).mockReturnValue(true)
+    const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
+    vi.mocked(getFeatureFlags).mockResolvedValueOnce({ ...(await getFeatureFlags()), gstEnabled: true })
+    const { calculateGST } = await import('@/lib/catalog/gst')
     vi.mocked(calculateGST).mockReturnValue({
       totalTax: 90,
       taxableAmount: 500,
@@ -688,6 +688,7 @@ describe('POST /api/orders/create-direct — targeted fallback branches', () => 
       }) as any
     )
     expect(res.status).toBe(200)
+    expect(vi.mocked(calculateGST).mock.calls.map(c => c[2])).toEqual([true, true])
   })
 
   // Lines 213-214: shippingAddress present with addressLine2 and landmark
@@ -1061,17 +1062,24 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
     expect(insert.filter(v => typeof v === 'string' && v.startsWith('{')).map(v => JSON.parse(v as string).address_line2)).toEqual(['Flat 5', 'Flat 5'])
   })
 
-  it("puts a business buyer's tax ID on the order abroad, and leaves an Indian and a private buyer's alone", async () => {
+  it("puts a business buyer's tax ID on the order, in India only a GSTIN, and leaves a private buyer's alone", async () => {
     const steps = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('SET buyer_gstin')).map((c: any[]) => c[1])
     const business = { ...MOCK_USER, user_type: 'business' }
+    const mumbai = { postalCode: '400001', state: 'MH' }
     const berlin = { postalCode: '10117', country: 'DE', city: 'Berlin' }
-    expect((await buy({ postalCode: '400001', state: 'MH' }, business)).status).toBe(200)
+    const typed = (gst_number: string) => client.query.mockResolvedValue({ rows: [{ id: 'order-created', order_number: 'ORD-001', total_amount: '1000', status: 'pending', gst_number }] })
+    typed('Applied for')
+    expect((await buy(mumbai, business)).status).toBe(200)
+    typed(' 33aaaps1234s1zh ')
+    expect((await buy(mumbai)).status).toBe(200)
+    expect(steps()).toEqual([])
+    expect((await buy(mumbai, business)).status).toBe(200)
+    expect(steps()).toEqual([['order-created', '33AAAPS1234S1ZH']])
 
     store.region = GERMANY
     expect((await buy(berlin)).status).toBe(200)
-    expect(steps()).toEqual([])
     expect((await buy(berlin, business)).status).toBe(200)
-    expect(steps()).toEqual([['order-created']])
+    expect(steps().slice(1)).toEqual([['order-created']])
   })
 
   it('refuses an order without an address abroad, where India places it at the amount shown', async () => {

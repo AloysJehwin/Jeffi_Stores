@@ -1,5 +1,7 @@
 // The gate every push asks: the nearest choice counts, and what nobody decided about follows the channel's rule.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
 
 const db = vi.hoisted(() => ({ query: vi.fn(), queryMany: vi.fn(), queryOne: vi.fn() }))
 vi.mock('@/lib/shared/db', () => db)
@@ -7,6 +9,8 @@ vi.mock('@/lib/shared/db', () => db)
 import { listedPart, loadProductGate } from '@/lib/channels/product-choice'
 import { isProductChannel, PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
 import { CHANNEL_INFO } from '@/lib/channels/types'
+
+const texts = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../i18n/messages/en/admin.marketing.json'), 'utf8'))
 
 const row = (product_id: string | null, listed: boolean, variant_id: string | null = null, sub_variant_id: string | null = null) => ({ product_id, variant_id, sub_variant_id, listed })
 const gateOf = (...rows: ReturnType<typeof row>[]) => {
@@ -63,6 +67,12 @@ describe('the channels with a choice', () => {
   })
 
   it('takes in the sales channels of the description on the shared routes', () => {
-    expect(productChannel('ebay')).toEqual({ name: 'eBay', writeScope: 'ebay:write', subOptions: true, path: '/channels/ebay', readScope: 'ebay:read' })
+    expect(productChannel('ebay')).toEqual({ name: 'eBay', writeScope: 'ebay:write', subOptions: true, off: 'stock', path: '/channels/ebay', readScope: 'ebay:read' })
+  })
+
+  it('each says in words what taking a product off does: its stock goes to 0 where nothing else is said', () => {
+    const offs = PRODUCT_CHANNELS.map(c => productChannel(c).off)
+    expect(offs.filter(off => !texts.channelProducts.off[off])).toEqual([])
+    expect([productChannel('amazon').off, productChannel('flipkart').off, productChannel('ajio').off, productChannel('gmc').off]).toEqual(['stock', 'inactive', 'file', 'feed'])
   })
 })

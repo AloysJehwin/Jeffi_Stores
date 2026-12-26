@@ -46,17 +46,18 @@ export default async function EcomLayout({ children }: { children: React.ReactNo
   }
   const owner = await resolveOwnerSession(sid, signals as any).catch(() => null)
   const tc = await getTranslations('storefront.chrome')
+  const coupon = linkCode(jar.get(COUPON_COOKIE)?.value)
 
   return (
     <IntlProvider namespaces={['controller.ecom', 'storefront.consent']}>
       <div className={`ecom-scope ${display.variable} min-h-screen bg-surface flex flex-col`}>
         <a href="#main-content" className="skip-link">{tc('skipToContent')}</a>
         <AttributionCapture />
-        <CouponLink code={linkCode(jar.get(COUPON_COOKIE)?.value)} signedIn={!!owner} />
+        <CouponLink code={coupon} signedIn={!!owner} />
         <EcomVisitTracker />
         <VisitorMark />
         <EcomNav owner={owner ? { email: owner.email, name: owner.name } : null} />
-        <EcomMain footer={<EcomFooter />}>{children}</EcomMain>
+        <EcomMain footer={<EcomFooter />} coupon={owner ? null : coupon}>{children}</EcomMain>
         <EcomConsent />
       </div>
     </IntlProvider>

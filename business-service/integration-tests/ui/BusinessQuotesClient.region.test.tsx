@@ -52,7 +52,7 @@ describe('BusinessQuotesClient by store region', () => {
   it('keeps rupees and the Indian date for an Indian store', async () => {
     render(<BusinessQuotesClient />)
     await screen.findByRole('link', { name: 'RFQ-0001' })
-    expect(screen.getByText('₹5,001')).toBeInTheDocument()
+    expect(screen.getByText('₹5,000.50')).toBeInTheDocument()
     expect(screen.getByText(/6 Mar 2026/)).toBeInTheDocument()
   })
 

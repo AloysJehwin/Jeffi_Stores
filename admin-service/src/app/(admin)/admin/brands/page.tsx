@@ -44,7 +44,7 @@ async function getFilteredBrands(q: FilterQuery, opts: { page?: number; limit?: 
   const offset = ((opts.page || 1) - 1) * limit
   const order = sortClause({ get: k => opts.sp?.[k] ?? null }, BRAND_SORT)
   const [brands, total] = await Promise.all([
-    queryMany(`SELECT b.*, ${BRAND_PRODUCTS_SQL}::int AS on_sale FROM brands b${w.where} ${order} LIMIT $${w.nextIdx} OFFSET $${w.nextIdx + 1}`, [
+    queryMany(`SELECT b.*, ${BRAND_PRODUCTS_SQL}::int AS on_sale FROM brands b ${w.where} ${order} LIMIT $${w.nextIdx} OFFSET $${w.nextIdx + 1}`, [
       ...w.params,
       limit,
       offset,

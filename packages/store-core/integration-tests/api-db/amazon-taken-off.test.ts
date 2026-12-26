@@ -19,7 +19,7 @@ describe.skipIf(!API_DB_ENABLED)('products taken off Amazon (real DB)', () => {
   let pushAmazonStock: typeof import('@/lib/amazon/stock').pushAmazonStock
   let stockDue: typeof import('@/lib/amazon/stock').stockDue
   let deleteTakenOff: typeof import('@/lib/amazon/taken-off').deleteTakenOff
-  let takenOffAmazon: typeof import('@/lib/amazon/taken-off').takenOffAmazon
+  let unlistedOnAmazon: typeof import('@/lib/amazon/taken-off').unlistedOnAmazon
   let repricerProposals: typeof import('@/lib/amazon/console').repricerProposals
   let setListed: typeof import('@/lib/channels/product-choice').setListed
   const tag = uniqueSuffix()
@@ -45,7 +45,7 @@ describe.skipIf(!API_DB_ENABLED)('products taken off Amazon (real DB)', () => {
     requireTestDb()
     db = await import('@/lib/shared/db')
     ;({ pushAmazonStock, stockDue } = await import('@/lib/amazon/stock'))
-    ;({ deleteTakenOff, takenOffAmazon } = await import('@/lib/amazon/taken-off'))
+    ;({ deleteTakenOff, unlistedOnAmazon } = await import('@/lib/amazon/taken-off'))
     ;({ repricerProposals } = await import('@/lib/amazon/console'))
     ;({ setListed } = await import('@/lib/channels/product-choice'))
     const add = async (name: string, over: { variants?: boolean; sync?: boolean } = {}) =>
@@ -89,7 +89,7 @@ describe.skipIf(!API_DB_ENABLED)('products taken off Amazon (real DB)', () => {
 
   it('nothing is due while the stock push is off and nobody took anything off', async () => {
     await setting('amazon_stock_push', 'false')
-    expect(await takenOffAmazon()).toEqual([])
+    expect(await unlistedOnAmazon()).toEqual([])
     expect(await stockDue()).toBe(false)
     await pushAmazonStock()
     expect(amazon.patch).not.toHaveBeenCalled()
@@ -97,7 +97,7 @@ describe.skipIf(!API_DB_ENABLED)('products taken off Amazon (real DB)', () => {
 
   it('goes to 0 once, although the stock push is off and the product counts no stock', async () => {
     await setListed('amazon', { units: [{ productId: family, variantId: option.S }] }, false, actor)
-    expect((await takenOffAmazon()).map(r => r.sku)).toEqual([sku('S')])
+    expect((await unlistedOnAmazon()).map(r => r.sku)).toEqual([sku('S')])
     expect(await stockDue()).toBe(true)
     await pushAmazonStock()
     expect(quantities()).toEqual([[sku('S'), 0]])
@@ -118,7 +118,7 @@ describe.skipIf(!API_DB_ENABLED)('products taken off Amazon (real DB)', () => {
 
   it('leaves what Amazon stores and ships alone, and counts it', async () => {
     await setListed('amazon', { productIds: [family] }, false, actor)
-    const off = await takenOffAmazon([family])
+    const off = await unlistedOnAmazon([family])
     expect(off.filter(r => r.fba).map(r => r.sku)).toEqual([sku('FBA')])
     expect(off.map(r => r.sku)).toContain(sku('FAMILY'))
     await pushAmazonStock()
@@ -127,7 +127,7 @@ describe.skipIf(!API_DB_ENABLED)('products taken off Amazon (real DB)', () => {
 
   it('the family stays while one of its options is listed', async () => {
     await setListed('amazon', { units: [{ productId: family, variantId: option.M }] }, true, actor)
-    expect((await takenOffAmazon([family])).map(r => r.sku).sort()).toEqual([sku('FBA'), sku('S')].sort())
+    expect((await unlistedOnAmazon([family])).map(r => r.sku).sort()).toEqual([sku('FBA'), sku('S')].sort())
   })
 
   it('with the stock push on, our own count comes back when the product is chosen again', async () => {
@@ -139,6 +139,20 @@ describe.skipIf(!API_DB_ENABLED)('products taken off Amazon (real DB)', () => {
     await setListed('amazon', { productIds: [plain] }, true, actor)
     await pushAmazonStock()
     expect(quantities()).toEqual([[sku('PLAIN'), 7]])
+  })
+
+  it('a listing Amazon had before anybody chose the product keeps its stock', async () => {
+    await setting('amazon_new_products', 'wait')
+    const id = (await db.queryMany<{ id: string }>(`INSERT INTO products (name, slug, sku, base_price, inventory_quantity, inventory_sync) VALUES ('NEW', lower($1), $1, 100, 4, true) RETURNING id`, [sku('NEW')]))[0].id
+    await listed(sku('NEW'))
+    expect(await unlistedOnAmazon([id])).toMatchObject([{ sku: sku('NEW'), takenOff: false }])
+    await pushAmazonStock()
+    expect(quantities()).toEqual([])
+    await setListed('amazon', { productIds: [id] }, true, actor)
+    await pushAmazonStock()
+    expect(quantities()).toEqual([[sku('NEW'), 4]])
+    await db.query('DELETE FROM products WHERE id = $1', [id])
+    await setting('amazon_new_products', 'list')
   })
 
   it('is not repriced', async () => {
@@ -157,7 +171,7 @@ describe.skipIf(!API_DB_ENABLED)('products taken off Amazon (real DB)', () => {
     })
     expect(await deleteTakenOff([family])).toEqual({ deleted: 2, fba: 1, errors: [{ sku: sku('M'), error: 'refused' }] })
     expect(amazon.del.mock.calls.at(-1)![0]).toBe(sku('FAMILY'))
-    expect((await takenOffAmazon([family])).map(r => r.sku).sort()).toEqual([sku('FBA'), sku('M')].sort())
+    expect((await unlistedOnAmazon([family])).map(r => r.sku).sort()).toEqual([sku('FBA'), sku('M')].sort())
     expect(await deleteTakenOff([])).toEqual({ deleted: 0, fba: 0, errors: [] })
   })
 })

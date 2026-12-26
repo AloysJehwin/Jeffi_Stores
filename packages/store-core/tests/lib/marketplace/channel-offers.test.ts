@@ -21,7 +21,7 @@ vi.mock('@/lib/tenant-registry', async importOriginal => {
 vi.mock('@/lib/integrations/owner', async importOriginal => ({ ...(await importOriginal<object>()), credentialOwnerId: async () => 't1' }))
 vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<object>()), getStoreRegion: async () => ({ isIndia: state.india }) }))
 
-import { channelOffers, menuChannels, openedChannels, pageChannel, rememberOpened } from '@/lib/marketplace/channel-offers'
+import { channelOffers, connectedProviders, menuChannels, openedChannels, pageChannel, rememberOpened } from '@/lib/marketplace/channel-offers'
 
 beforeEach(() => {
   state.settings.clear()
@@ -33,19 +33,22 @@ beforeEach(() => {
 describe('the channels a store can add', () => {
   it('offers every channel of its country, the first four in the menu already', async () => {
     const offers = await channelOffers(true)
-    expect(offers.map(o => o.spec.id)).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'ebay', 'demo', 'demo_in'])
+    expect(offers.map(o => o.spec.id)).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'ebay', 'jiomart', 'demo', 'demo_in'])
     expect(offers.filter(o => o.listed).map(o => o.spec.id)).toEqual(['amazon', 'myntra', 'ajio', 'flipkart'])
     expect(offers.every(o => !o.connected)).toBe(true)
   })
 
   it('offers a store abroad only what sells there', async () => {
-    expect((await channelOffers(false)).map(o => o.spec.id)).toEqual(['ebay', 'demo'])
+    expect((await channelOffers(false)).map(o => o.spec.id)).toEqual(['demo'])
   })
 
   it('marks a channel connected by its own credentials, not by a failed connection', async () => {
     state.providers = ['demo_seller', 'flipkart_seller', 'myntra_seller!']
     const offers = await channelOffers(true)
     expect(offers.filter(o => o.connected).map(o => o.spec.id)).toEqual(['flipkart', 'demo'])
+    expect([...(await connectedProviders())]).toEqual(['demo_seller', 'flipkart_seller'])
+    // A page that read the connections already passes them on.
+    expect((await channelOffers(true, new Set(['ajio_seller']))).filter(o => o.connected).map(o => o.spec.id)).toEqual(['ajio'])
   })
 })
 

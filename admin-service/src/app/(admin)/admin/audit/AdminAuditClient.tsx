@@ -115,6 +115,7 @@ const ENTITY_META: Record<string, { Icon: any; color: string }> = {
   cash_sales: { Icon: Receipt, color: 'bg-emerald-600' },
   cash_sale_items: { Icon: Receipt, color: 'bg-emerald-500' },
   business_rfqs: { Icon: ClipboardList, color: 'bg-sky-600' },
+  channel_enquiries: { Icon: ClipboardList, color: 'bg-sky-600' },
   subscriptions: { Icon: TrendingUp, color: 'bg-violet-400' },
   product_offers: { Icon: Ticket, color: 'bg-pink-400' },
   users: { Icon: ShieldCheck, color: 'bg-zinc-500' },

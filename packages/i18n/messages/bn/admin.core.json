@@ -640,6 +640,7 @@
       "reviews": "রিভিউ",
       "businessCustomers": "বিজনেস গ্রাহক",
       "businessRfqs": "বিজনেস RFQ",
+      "enquiries": "অনুসন্ধান",
       "support": "সহায়তা",
       "campaigns": "ক্যাম্পেইন",
       "programs": "প্রোগ্রাম",
@@ -895,6 +896,7 @@
       "cashSales": "নগদ বিক্রি",
       "quotations": "কোটেশন",
       "businessRfqs": "বিজনেস RFQ",
+      "enquiries": "অনুসন্ধান",
       "purchaseOrders": "পারচেজ অর্ডার",
       "suppliers": "সাপ্লায়ার",
       "categories": "বিভাগ",
@@ -906,7 +908,8 @@
       "products": "পণ্যে “{q}” খুঁজুন",
       "customers": "গ্রাহকে “{q}” খুঁজুন",
       "invoices": "ইনভয়েসে “{q}” খুঁজুন",
-      "quotations": "কোটেশনে “{q}” খুঁজুন"
+      "quotations": "কোটেশনে “{q}” খুঁজুন",
+      "enquiries": "অনুসন্ধানে “{q}” খুঁজুন"
     }
   },
   "layout": {
@@ -1019,6 +1022,10 @@
       "businessRfqs": {
         "b1": "বিজনেস ক্রেতাদের কোটেশন অনুরোধ পান ও উত্তর দিন"
       },
+      "enquiries": {
+        "b1": "IndiaMART, TradeIndia ও JustDial-এর অনুসন্ধান নিজে থেকেই আসে",
+        "b2": "এক ক্লিকে অনুসন্ধান থেকে কোটেশন বা উত্তর তৈরি করুন"
+      },
       "traffic": {
         "b1": "স্টোরফ্রন্ট ট্র্যাফিক ও ভিজিটর অ্যানালিটিক্স"
       }
@@ -1112,6 +1119,7 @@
       "product": "পণ্য",
       "customer": "গ্রাহক",
       "rfq": "RFQ",
+      "enquiry": "অনুসন্ধান",
       "task": "কাজ"
     },
     "onEntity": "{kind} {id}-এ",
@@ -1590,7 +1598,6 @@
     },
     "quiet": {
       "grossMargin": "গ্রস মার্জিন",
-      "ofRevenue": "আয়ের {percent}",
       "noRevenue": "এখনও কোনও পরিশোধিত আয় নেই",
       "paidOrders": "পরিশোধিত অর্ডার",
       "prev": "আগে: {value}",
@@ -1856,6 +1863,7 @@
       "aiAgent": "AI এজেন্ট",
       "traffic": "ট্র্যাফিক",
       "rfqs": "RFQ",
+      "enquiries": "অনুসন্ধান",
       "delhivery": "Delhivery",
       "settings": "সেটিংস"
     },
@@ -1881,6 +1889,7 @@
       "overdueTasks": "{count}টি টাস্কের সময় পেরিয়ে গেছে",
       "churnHigh": "{count} জনকে হারানোর ঝুঁকি বেশি",
       "pendingRfqs": "{count}টি অপেক্ষমাণ RFQ",
+      "waitingEnquiries": "{count, plural, one {{count}টি অনুসন্ধান} other {{count}টি অনুসন্ধান}} এক দিনের বেশি অপেক্ষায়",
       "overdueBills": "{count}টি মেয়াদ পেরোনো বিল"
     },
     "alertGroups": {
@@ -2060,6 +2069,8 @@
       "brand": "ব্র্যান্ড",
       "brands": "ব্র্যান্ড",
       "business_rfqs": "বিজনেস RFQ",
+      "channel_enquiries": "অনুসন্ধান",
+      "enquiry_source": "অনুসন্ধানের উৎস",
       "campaign": "ক্যাম্পেইন",
       "campaigns": "ক্যাম্পেইন",
       "cash_sale": "নগদ বিক্রি",
@@ -2709,6 +2720,10 @@
         "title": "Flipkart",
         "why": "Flipkart-এর শিপমেন্ট আনে, লেবেল প্রিন্ট করে, ডিসপ্যাচের জন্য তৈরি বলে চিহ্নিত করে এবং স্টক সিঙ্কে রাখে।"
       },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia ও JustDial",
+        "why": "ক্রেতারা সেখানে যা জানতে চান তা এক তালিকায় চলে আসে, যেখানে অনুসন্ধান থেকে উত্তর বা কোটেশন তৈরি হয়।"
+      },
       "googleAds": {
         "title": "Google Ads",
         "why": "Search, Shopping ও Performance Max ক্যাম্পেইন চালায় ও তার রিপোর্ট দেয়, আর কনভার্সন আপলোড করে।"
@@ -3273,6 +3288,14 @@
     "businessRfqsWrite": {
       "label": "বিজনেস RFQ (লেখা)",
       "description": "বিজনেস পার্টনারের RFQ অনুরোধের উত্তর দেওয়া ও পরিচালনা করা"
+    },
+    "enquiriesRead": {
+      "label": "অনুসন্ধান (পড়া)",
+      "description": "IndiaMART, TradeIndia ও JustDial-এ ক্রেতাদের পাঠানো অনুসন্ধান দেখা"
+    },
+    "enquiriesWrite": {
+      "label": "অনুসন্ধান (লেখা)",
+      "description": "অনুসন্ধানের উত্তর দেওয়া, দায়িত্ব দেওয়া, কোটেশন তৈরি করা এবং যেসব সাইট থেকে সেগুলো আসে তা কানেক্ট করা"
     },
     "inflationRead": {
       "label": "মূল্যবৃদ্ধি / দাম (পড়া)",

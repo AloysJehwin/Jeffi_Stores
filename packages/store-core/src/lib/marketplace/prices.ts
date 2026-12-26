@@ -1,4 +1,5 @@
 import { query, queryMany } from '@/lib/shared/db'
+import { unitListedSql } from '@/lib/channels/product-choice'
 import { withChannelLock, type RunResult } from '@/lib/channels/sync-run'
 import { IntegrationNotConnectedError, MARKETPLACE_PROVIDER, resolveMarketplaceCreds } from '@/lib/integrations/resolve'
 import { getStoreRegion } from '@/lib/region/store-region-server'
@@ -28,6 +29,7 @@ export async function marketPriceRows(channel: MarketplaceChannel): Promise<Pric
        LEFT JOIN product_variants v ON v.id = l.variant_id
        LEFT JOIN product_sub_variants sv ON sv.id = l.sub_variant_id
       WHERE l.channel = $1 AND l.marketplace_sku IS NOT NULL AND l.status IN ('mapped', 'submitted', 'live')
+        AND ${unitListedSql(channel, 'l.product_id', 'l.variant_id', 'l.sub_variant_id')}
       ORDER BY l.marketplace_sku`,
     [channel]
   )

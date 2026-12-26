@@ -74,6 +74,12 @@ describe('MarketplaceTabLoading (branches)', () => {
     expect(screen.getByText('Payouts')).toBeInTheDocument()
   })
 
+  it('renders the cards and the table for the products tab, with the channel in the switch column', () => {
+    render(<MarketplaceTabLoading tab="products" channel="ajio" />)
+    expect(screen.getByText('Waiting to be sent')).toBeInTheDocument()
+    expect(screen.getAllByText('On AJIO').length).toBeGreaterThan(0)
+  })
+
   it('renders the overview + connection for an unknown tab (default)', () => {
     render(<MarketplaceTabLoading tab="overview" />)
     // Default branch adds the Connection section beneath the overview.

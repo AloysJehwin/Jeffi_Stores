@@ -1,6 +1,6 @@
 import { computePlans, getCatalog } from '@controller/lib/compute/catalog'
 import { presetSpec, withDedicatedDb } from '@/lib/compute/presets'
-import { quoteSpec, monthlyTotal } from '@controller/lib/compute/pricing'
+import { quoteSpec, monthlyTotal, planPreset } from '@controller/lib/compute/pricing'
 
 export interface FloorPrices {
   /** Each plan's "from" price before GST: its minPreset at its own margin plus the plan fee, GST taken out. */
@@ -26,7 +26,7 @@ export async function floorPrices(): Promise<FloorPrices | null> {
     const floors: Record<string, number> = {}
     const rdsExtra: Record<string, number> = {}
     for (const p of plans) {
-      const key = p.minPreset ?? p.defaultPreset ?? (p.minPlacement === 'pool' ? 'shared' : 'small')
+      const key = planPreset(p)
       floors[p.slug] = base(presetSpec(key), p)
       if (key === 'basic') rdsExtra[p.slug] = base(withDedicatedDb(presetSpec('basic'), 'basic'), p) - floors[p.slug]
     }

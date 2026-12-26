@@ -6,6 +6,7 @@ export type ChannelFeed = 'push' | 'poll'
 export type ChannelCourier = 'marketplace' | 'self'
 export type ConsoleTab =
   | 'overview'
+  | 'products'
   | 'orders'
   | 'returns'
   | 'listings'
@@ -58,9 +59,13 @@ export interface SalesChannelSpec {
   own?: true
   /** Orders only, through its own module (Amazon): no adapter, listings or stock here. */
   ordersOnly?: true
+  /** It may issue the order's invoice number itself: such a number is never ours to render or replace. */
+  issuesInvoiceNumbers?: true
+  /** Where the seller downloads the marketplace's own invoice. */
+  portalName?: string
 }
 
-const CONSOLE: readonly ConsoleTab[] = ['overview', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
+const CONSOLE: readonly ConsoleTab[] = ['overview', 'products', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
 
 const BUILT_IN = [
   {
@@ -107,10 +112,12 @@ const BUILT_IN = [
     subOptions: true,
     couriers: ['marketplace'],
     orders: ['push'],
-    tabs: ['overview', 'import', ...CONSOLE.slice(1)],
+    tabs: ['overview', 'products', 'import', ...CONSOLE.slice(2)],
     plans: ['pro', 'enterprise'],
     mark: { letters: 'AJ', color: '#2C4152' },
     own: true,
+    issuesInvoiceNumbers: true,
+    portalName: 'AJIO Seller Central',
   },
   {
     id: 'flipkart',
@@ -133,19 +140,36 @@ const BUILT_IN = [
     name: 'eBay',
     orderPrefix: 'EBY',
     provider: 'ebay_seller',
-    // Good for stores abroad, and for Indian stores selling abroad.
-    countries: 'all',
+    // Indian stores selling abroad for now; stores abroad need their own currency, VAT and signed payout calls first.
+    countries: 'IN',
     connection: 'api',
     brandApproval: false,
     subOptions: true,
     couriers: ['self'],
     orders: ['poll', 'push'],
-    tabs: ['overview', 'orders', 'returns', 'listings', 'conversions', 'inventory', 'settlements', 'alerts', 'changes', 'runs'],
+    tabs: ['overview', 'products', 'orders', 'returns', 'listings', 'conversions', 'inventory', 'settlements', 'alerts', 'changes', 'runs'],
     plans: ['pro', 'enterprise'],
     orderUrl: 'https://www.ebay.com/sh/ord/details?orderid={orderId}',
     // Longest side at least 500 px, up to 12 MB, 24 pictures (fewer on some sites), on https addresses.
     images: { width: 500, height: null, minBytes: 1, maxBytes: 12 * 1024 * 1024, maxImages: 24, publicUrls: true },
     mark: { letters: 'eb', color: '#E53238' },
+  },
+  {
+    id: 'jiomart',
+    name: 'JioMart (Reliance)',
+    orderPrefix: 'JIO',
+    provider: 'jiomart_seller',
+    countries: 'IN',
+    connection: 'api',
+    brandApproval: true,
+    subOptions: true,
+    couriers: ['marketplace', 'self'],
+    orders: ['poll', 'push'],
+    tabs: ['overview', 'products', 'import', ...CONSOLE.slice(2)],
+    plans: ['pro', 'enterprise'],
+    mark: { letters: 'JM', color: '#0078AD' },
+    issuesInvoiceNumbers: true,
+    portalName: 'the JioMart seller portal',
   },
 ] as const satisfies readonly SalesChannelSpec[]
 
@@ -165,6 +189,8 @@ export function registerSalesChannel(spec: SalesChannelSpec): void {
 
 export const salesChannels = (): readonly SalesChannelSpec[] => LIST
 export const salesChannel = (id: unknown): SalesChannelSpec | undefined => LIST.find(c => c.id === id)
+/** Channels whose own invoice number can stand on an order. */
+export const invoiceIssuingChannels = (): string[] => LIST.filter(c => c.issuesInvoiceNumbers).map(c => c.id)
 /** Channels whose listings, stock and orders run through the marketplace pipeline. */
 export const marketplaceSpecs = (): readonly SalesChannelSpec[] => LIST.filter(c => !c.ordersOnly)
 /** The ones without routes of their own: served by /api/admin/marketplaces/[channel] and /admin/channels/[channel]. */
@@ -173,6 +199,7 @@ export const sharedRouteSpecs = (): readonly SalesChannelSpec[] => LIST.filter(c
 export const channelScopes = (id: string) => ({ read: `${id}:read`, write: `${id}:write`, orders: `${id}_orders:write` })
 
 export const offeredIn = (spec: SalesChannelSpec, india: boolean): boolean => spec.countries === 'all' || india
+export const channelsOfferedIn = (india: boolean): SalesChannelSpec[] => salesChannels().filter(s => offeredIn(s, india))
 
 /** Admin page, without the /admin prefix. */
 export const channelPagePath = (spec: SalesChannelSpec): string => (spec.own ? `/${spec.id}` : `/channels/${spec.id}`)
