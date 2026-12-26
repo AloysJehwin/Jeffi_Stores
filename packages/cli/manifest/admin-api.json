@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "8d699cec441ad788d374b18cda927f3b711b2eb0005d8e692cac62248fcf436e",
+ "manifestHash": "7a6de2cdef97c9fc79cb834e2760a6080d910238e3762fedf3ebf619973fb155",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -25733,10 +25733,7 @@
      },
      "serials": {
       "type": "array",
-      "items": {
-       "type": "object",
-       "additionalProperties": {}
-      }
+      "items": {}
      }
     }
    },

@@ -528,12 +528,17 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       }
     } catch {}
 
-    // Prefer the server-side receive draft (survives machine switches); fall back to localStorage.
+    // The server's draft (survives machine switches), unless this browser holds a newer one the server didn't get.
+    let savedHere = 0
+    try {
+      savedHere = Number(JSON.parse(localStorage.getItem(`po_receive_draft:${id}`) ?? 'null')?.savedAt) || 0
+    } catch {}
     try {
       const dr = await fetch(`/api/admin/inventory/po/${id}/receive/draft`, { credentials: 'include' })
       if (dr.ok) {
         const dj = await dr.json()
-        if (dj?.draft?.line_items && Array.isArray(dj.draft.line_items)) {
+        const newer = savedHere > (Date.parse(dj?.draft?.updated_at) || 0)
+        if (!newer && dj?.draft?.line_items && Array.isArray(dj.draft.line_items)) {
           const byId: Record<string, any> = {}
           for (const d of dj.draft.line_items as any[]) byId[d.id] = d
           const merged = items.map((it: any) => (byId[it.id] ? { ...it, ...byId[it.id] } : it))
@@ -685,6 +690,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         t('purchaseOrders.receive.serialCount', { names: missingSerials.map((it: any) => grainLabel(it)).join(', ') }),
         'error'
       )
+      return
+    }
+    const typed = arrived.filter(it => it.serialized).flatMap(it => ((it.serial_numbers as string[] | undefined) ?? []).map(s => s.trim()).filter(Boolean))
+    const twice = typed.find((s, i) => typed.indexOf(s) !== i)
+    if (twice) {
+      showToast(t('purchaseOrders.receive.serialAlready', { serial: twice }), 'error')
       return
     }
     setReceiveSaving(true)

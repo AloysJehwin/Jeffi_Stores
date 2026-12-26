@@ -151,6 +151,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       )
       const grnId = grnRow.rows[0].id
       const batchTrackedProductIds = new Set<string>()
+      const typedSerials = new Set<string>()
       // Collected for the label-printing popup: batches created + serials received.
       const createdBatchIds: string[] = []
       const createdSerials: string[] = []
@@ -207,9 +208,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                 `(${qtyReceived} base units ÷ ${qtyStep} qty_step), got ${serials.filter(Boolean).length}`
             )
           }
+          for (const s of serials.filter(Boolean)) {
+            if (typedSerials.has(s)) throw new Error(`Serial number ${s} is entered twice`)
+            typedSerials.add(s)
+          }
           if (serials.length > 0) {
             const dupeCheck = await client.query<{ serial_number: string }>(
-              `SELECT serial_number FROM product_serials WHERE product_id = $1 AND serial_number = ANY($2) AND status != 'sold'`,
+              `SELECT serial_number FROM product_serials
+               WHERE serial_number = ANY($2) AND (status = 'in_stock' OR (product_id = $1 AND status != 'sold'))`,
               [productId, serials]
             )
             if (dupeCheck.rows.length > 0) {

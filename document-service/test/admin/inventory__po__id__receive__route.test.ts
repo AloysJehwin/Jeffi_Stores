@@ -463,7 +463,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
             return {
               rows: [{ unit: 'm', factor: '1', dimension: 'length', qty_step: '0.5', min_qty: '0.5', max_qty: null }],
             }
-          if (sql.includes('FROM product_serials WHERE product_id')) return { rows: [] } // no dupes
+          if (sql.includes('FROM product_serials')) return { rows: [] } // no dupes
           if (sql.includes('SUM(quantity_remaining)')) return { rows: [{ total: '0' }] }
           if (sql.includes('INSERT INTO product_batches')) return { rows: [{ id: 'batch-s' }] }
           if (sql.includes('FROM products WHERE id')) return { rows: [{ inventory_quantity: '100' }] }
@@ -512,6 +512,23 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
       const inserts = client.query.mock.calls.filter((c: any[]) => /INSERT INTO product_serials/.test(c[0]))
       expect(inserts).toHaveLength(8)
     })
+
+    it('refuses a serial number typed twice, on one line or on two', async () => {
+      mockAuth.mockResolvedValue(admin as any)
+      mockHasScope.mockReturnValue(true)
+      mockQueryMany.mockResolvedValue([])
+      const eight = (from: number) => Array.from({ length: 8 }, (_, i) => `S-${from + i}`)
+      const refused = async (...lists: string[][]) => {
+        const items = lists.map(serial_numbers => ({ ...serializedItem, serial_numbers }))
+        mockParseBody.mockReturnValue({ ok: true, data: { items } } as any)
+        mockQueryOne.mockResolvedValueOnce(mockPO as any).mockResolvedValueOnce({ cnt: 0 } as any)
+        mockGetClient.mockResolvedValue(serializedClient() as any)
+        const res = await POST(makePost(validBody), params as any)
+        return [res.status, (await res.json()).error]
+      }
+      expect(await refused([...eight(1).slice(0, 7), 'S-1'])).toEqual([500, 'Serial number S-1 is entered twice'])
+      expect(await refused(eight(1), eight(8))).toEqual([500, 'Serial number S-8 is entered twice'])
+    })
   })
 
   // ── New branch coverage ────────────────────────────────────────────────────────
@@ -536,7 +553,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
         if (sql.includes('perishable, serialized')) return { rows: [{ perishable: false, serialized: true }] }
         if (sql.includes('FROM product_units'))
           return { rows: [{ unit: 'pc', factor: '1', dimension: 'count', qty_step: '1', min_qty: '1', max_qty: null }] }
-        if (sql.includes('FROM product_serials WHERE product_id')) return { rows: [{ serial_number: 'SN-DUPE' }] }
+        if (sql.includes('FROM product_serials')) return { rows: [{ serial_number: 'SN-DUPE' }] }
         if (sql.includes('FROM products WHERE id')) return { rows: [{ inventory_quantity: '10' }] }
         return { rows: [] }
       }),
@@ -639,7 +656,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
         if (sql.includes('perishable, serialized')) return { rows: [{ perishable: false, serialized: true }] }
         if (sql.includes('FROM product_units'))
           return { rows: [{ unit: 'pc', factor: '1', dimension: 'count', qty_step: '1', min_qty: '1', max_qty: null }] }
-        if (sql.includes('FROM product_serials WHERE product_id')) return { rows: [] }
+        if (sql.includes('FROM product_serials')) return { rows: [] }
         if (sql.includes('SUM(quantity_remaining)')) return { rows: [{ total: '0' }] }
         if (sql.includes('INSERT INTO product_batches')) return { rows: [{ id: 'batch-s1' }] }
         if (sql.includes('FROM purchase_order_items WHERE po_id'))
