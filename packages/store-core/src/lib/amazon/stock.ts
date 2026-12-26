@@ -3,11 +3,13 @@ import { readSetting } from '@/lib/google-ads/notify'
 import { withChannelLock, errorText, type RunResult } from '@/lib/channels/sync-run'
 import { AMAZON_PUSH_DISABLED, patchListingsItem } from './client'
 import { submissionProblems } from './submission'
+import { stillOnSale, takenOffAmazon } from './taken-off'
 
 // Merchant-fulfilled stock to Amazon. Our catalogue is the source of truth: what Amazon shows is
 // our available quantity minus units sold on any marketplace but not yet deducted, minus a safety
 // buffer, never below zero. Only SKUs that track stock (inventory_sync) and that Amazon reports as
 // merchant-fulfilled are pushed, and only when the number changed. Off until the owner enables it.
+// What the store took off Amazon goes to 0 once in any case, or it could still be bought there.
 
 export const SETTING_STOCK = 'amazon_stock_push'
 export const SETTING_BUFFER = 'amazon_stock_buffer'
@@ -61,13 +63,25 @@ export async function stockRows(): Promise<StockRow[]> {
   )
 }
 
+/** Whether a stock run has anything to do: the owner turned it on, or something taken off Amazon can still be bought there. */
+export async function stockDue(): Promise<boolean> {
+  return (await stockSettings()).enabled || (await stillOnSale()).length > 0
+}
+
 export async function pushAmazonStock(): Promise<RunResult> {
   return withChannelLock('amazon', 'amazon_stock', 'stock', async ({ step }) => {
-    const { buffer } = await stockSettings()
-    const rows = await stockRows()
+    const { enabled, buffer } = await stockSettings()
+    const off = await takenOffAmazon()
+    const zero = new Set(off.map(r => r.sku))
+    const tracked = enabled ? await stockRows() : []
+    const known = new Set(tracked.map(r => r.sku))
+    const rows: StockRow[] = [
+      ...off.filter(r => r.mfn && r.pushed_qty !== 0 && !known.has(r.sku)).map(r => ({ ...r, available: null, reserved: '0' })),
+      ...tracked.sort((a, b) => Number(zero.has(b.sku)) - Number(zero.has(a.sku))),
+    ]
     let pushes = 0
     for (const r of rows) {
-      const want = desiredQuantity(r.available == null ? null : Number(r.available), Number(r.reserved), buffer)
+      const want = zero.has(r.sku) ? 0 : desiredQuantity(r.available == null ? null : Number(r.available), Number(r.reserved), buffer)
       await query(
         `INSERT INTO amazon_inventory_state (sku, product_id, variant_id, our_available, reserved, updated_at) VALUES ($1,$2,$3,$4,$5,now())
          ON CONFLICT (sku) DO UPDATE SET product_id = EXCLUDED.product_id, variant_id = EXCLUDED.variant_id,

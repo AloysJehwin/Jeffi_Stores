@@ -143,6 +143,7 @@ beforeEach(() => {
   mockBuildProductHighlights.mockReturnValue(['Made of Steel'])
   mockBuildProductDetails.mockReturnValue([])
   mockBuildCustomLabels.mockReturnValue(['Bolts', '100-500', 'Unbrako', 'in-stock', 'standard'])
+  mockQueryMany.mockResolvedValue([])
   process.env.GOOGLE_SERVICE_ACCOUNT_JSON = JSON.stringify({
     client_email: 'test@project.iam.gserviceaccount.com',
     private_key:
@@ -240,9 +241,24 @@ describe('syncAllProductsToSheet', () => {
     sheetResponseQueue.push(mockEmptySheetResponse)
 
     await syncAllProductsToSheet(10)
-    expect(mockQueryMany).toHaveBeenCalledOnce()
     const [sql] = mockQueryMany.mock.calls[0]
     expect(sql).toContain('10')
+  })
+
+  it('takes the rows of what the store does not list on Google out of the sheet', async () => {
+    const options = { ...baseVariantProduct, id: 'p2', product_variants: baseVariantProduct.product_variants.map((v, i) => ({ ...v, id: `v${i}` })) }
+    mockQueryMany.mockImplementation((async (sql: string) =>
+      sql.includes('FROM channel_products')
+        ? [
+            { product_id: 'p1', variant_id: null, sub_variant_id: null, listed: false },
+            { product_id: 'p2', variant_id: 'v0', sub_variant_id: null, listed: false },
+          ]
+        : [baseProduct, options]) as any)
+    sheetResponseQueue.push(() => mockSheetWithRows([['id'], ['BOLT-M6'], ['OTHER'], ['BOLT-VAR-M6']]), mockAppendResponse, mockBatchUpdateResponse)
+
+    expect(await syncAllProductsToSheet()).toEqual({ inserted: 1, updated: 0, skipped: 0 })
+    const last = mockFetch.mock.calls.at(-1)!
+    expect(JSON.parse(last[1].body).requests.map((r: any) => r.deleteDimension.range.startIndex)).toEqual([3, 1])
   })
 
   it('uses Bearer token in Authorization header', async () => {
@@ -302,6 +318,17 @@ describe('syncProductToSheet', () => {
 
     await syncProductToSheet('p1')
     const calls = mockFetch.mock.calls.map(c => String(c[0]))
+    expect(calls.some(url => url.includes('append'))).toBe(false)
+  })
+
+  it('only removes the rows of a product that is off Google', async () => {
+    mockQueryOne.mockResolvedValue(baseProduct)
+    mockQueryMany.mockResolvedValue([{ product_id: 'p1', variant_id: null, sub_variant_id: null, listed: false }])
+    sheetResponseQueue.push(() => mockSheetWithRows([['id'], ['BOLT-M6']]), mockBatchUpdateResponse)
+
+    await syncProductToSheet('p1')
+    const calls = mockFetch.mock.calls.map(c => String(c[0]))
+    expect(calls.some(url => url.includes('batchUpdate'))).toBe(true)
     expect(calls.some(url => url.includes('append'))).toBe(false)
   })
 

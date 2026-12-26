@@ -1,6 +1,7 @@
 import { queryOne, query, getClient } from '@/lib/shared/db'
 import { fetchProductsForPush, fetchProduct } from '@/lib/merchant/product-fetch'
 import type { PushScope } from '@/lib/channels/brand-approvals'
+import { loadProductGate, type ProductGate } from '@/lib/channels/product-choice'
 import type { AmazonListing } from './mapper'
 import { amazonCanGroup, amazonOfferListing, amazonProductType, familyToAmazon } from '@/lib/channel-standard/amazon'
 import { familyFromRow } from '@/lib/channel-standard/family'
@@ -240,9 +241,11 @@ interface AmazonRun {
   maps: StoredRow[]
   fieldsFor: (productType: string) => Promise<ChannelField[] | null>
   business: { name: string | null; address: string | null } | null
+  /** What the store lists on Amazon; without it, everything is looked at. */
+  choice?: ProductGate
 }
 
-async function amazonRun(): Promise<AmazonRun> {
+async function amazonRun(choice?: ProductGate): Promise<AmazonRun> {
   const [marketplaceId, cx, maps, b] = await Promise.all([
     getMarketplaceId(),
     loadChannelContext('amazon'),
@@ -250,8 +253,12 @@ async function amazonRun(): Promise<AmazonRun> {
     getBusinessValues().catch(() => null),
   ])
   const business = b && (b.sellerName || b.sellerAddress) ? { name: b.sellerName || null, address: b.sellerAddress || null } : null
-  return { marketplaceId, cx, themes: new Map(), maps, fieldsFor: amazonFieldCache(), business }
+  return { marketplaceId, cx, themes: new Map(), maps, fieldsFor: amazonFieldCache(), business, choice }
 }
+
+/** Whether the store lists anything of a product on Amazon: all of it, an option or a sub-option. */
+const listsAny = (product: any, choice: ProductGate) =>
+  choice.all || familyFromRow(product).units.some(u => choice.allows(u.productId, u.variantId, u.subVariantId))
 
 function themesFor(run: AmazonRun, productType: string): Promise<string[] | null> {
   let hit = run.themes.get(productType)
@@ -277,11 +284,13 @@ async function resolveListingsForProduct(product: any, run: AmazonRun): Promise<
   const { family: f, plan, rule, issues } = prepareWith(raw, 'amazon', run.cx, amazonCanGroup(themes))
   const brand = f.brand ?? ''
   const gtinExempt = !!f.brandId && run.cx.exempt.has(f.brandId)
+  // Options the store doesn't list are left out here, not in the family: they still tell whose barcode is whose.
+  const off = new Set(f.units.filter(u => run.choice?.allows(u.productId, u.variantId, u.subVariantId) === false).map(u => u.key))
 
   const offers: AmazonListing[] = []
   const offered = new Set<string>()
   for (const u of f.units) {
-    if (!u.active || u.price == null || !u.sku) continue
+    if (!u.active || u.price == null || !u.sku || off.has(u.key)) continue
     const asin =
       trusted(u.asin, u.asinMatch) ||
       (await safeMatchAsin({ gtin: u.gtin ?? undefined, brand, mpn: u.mpn ?? undefined, name: `${brand} ${f.name} ${u.values.join(' ')}`.trim() }))?.asin
@@ -293,9 +302,9 @@ async function resolveListingsForProduct(product: any, run: AmazonRun): Promise<
   const errs = issues.filter(i => i.severity === 'error')
   const famErrs = errs.filter(i => !i.unitKey)
   const blocked: Resolved['blocked'] = []
-  const skip = new Set(offered)
+  const skip = new Set([...offered, ...off])
   for (const u of f.units) {
-    if (offered.has(u.key)) continue
+    if (skip.has(u.key)) continue
     const mine = [...famErrs, ...errs.filter(i => i.unitKey === u.key)]
     if (!mine.length) continue
     skip.add(u.key)
@@ -320,10 +329,12 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
   const deleted = 0
 
   const products = await fetchProductsForPush(scope)
-  const run = await amazonRun()
+  const choice = await loadProductGate('amazon')
+  const run = await amazonRun(choice)
   const listings: Array<{ sku: string; listing: unknown }> = []
 
   for (const product of products) {
+    if (!listsAny(product, choice)) continue
     if (!run.cx.allows(product.brand_id)) {
       skipped++
       continue
@@ -357,7 +368,7 @@ export async function syncProductToAmazon(productId: string): Promise<void> {
   if (AMAZON_PUSH_DISABLED || !(await amazonConfigured())) return
   const product = await fetchProduct(productId)
   if (!product) return
-  const run = await amazonRun()
+  const run = await amazonRun(await loadProductGate('amazon', [productId]))
   if (!run.cx.allows(product.brand_id)) return
 
   const { listings } = await resolveListingsForProduct(product, run)
@@ -447,13 +458,14 @@ export interface AmazonDryRunReport {
   truncated: boolean
 }
 
-// DRY RUN: for up to `limit` active products, report whether each matches an existing ASIN
+// DRY RUN: for up to `limit` active products the store lists on Amazon, report whether each matches an existing ASIN
 // (=> offer-only) or would be full-create, whether the matched ASIN is listable, and whether an
 // offer VALIDATION_PREVIEW actually passes (postable). Writes NOTHING to Amazon.
 export async function dryRunAmazonSync(limit = 100, scope: PushScope | null = null): Promise<AmazonDryRunReport> {
-  const products = await fetchProductsForPush(scope)
+  const choice = await loadProductGate('amazon')
+  const products = (await fetchProductsForPush(scope)).filter(p => listsAny(p, choice))
   const slice = products.slice(0, limit)
-  const run = await amazonRun()
+  const run = await amazonRun(choice)
   const advise = requirementsAdvisor()
   const rows: AmazonDryRunRow[] = []
 
