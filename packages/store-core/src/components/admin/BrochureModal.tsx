@@ -8,6 +8,7 @@ import Toggle from '@/components/ui/Toggle'
 import CopySku from '@/components/ui/CopySku'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { signed } from '@/components/admin/kit/format'
+import { askedPrice } from '@/lib/catalog/asked-price'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 
@@ -31,6 +32,7 @@ interface BrochureProduct {
   mrp: number | null
   base_price: number | null
   price_varies?: boolean
+  sold_pack?: string | null
   brand_name: string | null
   category_name: string | null
   thumbnail_url: string | null
@@ -47,6 +49,10 @@ function rs(n: number | null, currency?: string): string {
   if (n == null) return '—'
   if (currency && currency !== DEFAULT_CURRENCY) return signed(Number(n), currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return 'Rs.' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+function priceLine(p: BrochureProduct, currency?: string): string {
+  const price = p.base_price ?? p.mrp
+  return price == null ? rs(null) : askedPrice({ price, varies: p.price_varies, pack: p.sold_pack }, n => rs(n, currency))
 }
 function discountPct(mrp: number | null, price: number | null): number {
   if (mrp == null || price == null || mrp <= price || mrp <= 0) return 0
@@ -793,7 +799,7 @@ function PreviewPageCard({
                       </div>
                     )}
                     <span className="text-[8px] font-bold text-[#3d6b00] dark:text-green-400">
-                      {`${p.price_varies ? 'From ' : ''}${rs(p.base_price ?? p.mrp, currency)}`}
+                      {priceLine(p, currency)}
                     </span>
                   </div>
                 ) : (
@@ -828,7 +834,7 @@ function PreviewPageCard({
                     <div className="text-[6px] text-gray-400 line-through">{rs(p.mrp, currency)}</div>
                   )}
                   <div className="text-[8px] font-bold text-[#3d6b00] dark:text-green-400">
-                    {`${p.price_varies ? 'From ' : ''}${rs(p.base_price ?? p.mrp, currency)}`}
+                    {priceLine(p, currency)}
                   </div>
                   {discountPct(p.mrp, p.base_price) > 0 && (
                     <div className="text-[6px] font-bold text-red-600">{discountPct(p.mrp, p.base_price)}% OFF</div>

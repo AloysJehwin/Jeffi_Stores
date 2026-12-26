@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
 import { productUrl } from '@/lib/social/product-url'
+import { askedPrice } from '@/lib/catalog/asked-price'
 import { useMailProducts, type MailProduct } from '@/components/admin/email-composer/useMailProducts'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -187,10 +188,8 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
   const [couponsLoading, setCouponsLoading] = useState(false)
   const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null)
 
-  const cost = (p: MailProduct) => {
-    const price = india ? `₹${formatNumber(Math.round(p.amount))}` : sf.money(Math.round(p.amount), { fractionDigits: 0 })
-    return p.from ? tk('abroad.fromPrice', { price }) : price
-  }
+  const money = useCallback((n: number) => (india ? `₹${formatNumber(Math.round(n))}` : sf.money(Math.round(n), { fractionDigits: 0 })), [india, sf])
+  const cost = (p: MailProduct) => askedPrice({ price: p.amount, varies: p.from, pack: p.pack }, money, tk('abroad.fromPrice', { price: '{price}' }))
 
   const [productQuery, setProductQuery] = useState('')
   const { products, loading: productsLoading } = useMailProducts(productQuery, attachMode === 'product')
@@ -234,13 +233,13 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
       data.body = [
         body,
         // i18n-ignore sent to the customer
-        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${india ? `₹${Math.round(selectedProduct.amount).toLocaleString('en-IN')}` : sf.money(Math.round(selectedProduct.amount), { fractionDigits: 0 })}\n<a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a>`,
+        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${askedPrice({ price: selectedProduct.amount, pack: selectedProduct.pack }, money)}\n<a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a>`,
       ]
         .filter(Boolean)
         .join('\n')
     }
     return data
-  }, [headline, body, attachMode, selectedProduct, india, sf])
+  }, [headline, body, attachMode, selectedProduct, money])
 
   async function loadPreview() {
     setPreviewLoading(true)

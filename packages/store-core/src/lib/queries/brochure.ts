@@ -1,4 +1,4 @@
-import { EFFECTIVE_MRP_SQL, EFFECTIVE_PRICE_SQL, PRICE_VARIES_SQL, queryMany } from './shared'
+import { PRICE_VARIES_SQL, SOLD_MRP_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL, queryMany } from './shared'
 
 export interface BrochureProduct {
   id: string
@@ -7,9 +7,11 @@ export interface BrochureProduct {
   sku: string
   short_description: string | null
   mrp: number | null
-  /** Of a product with options its lowest one's; `price_varies` where they cost differently. */
+  /** What the shop asks: of a product with options its lowest one's; `price_varies` where they cost differently. */
   base_price: number | null
   price_varies: boolean
+  /** The pack `base_price` and `mrp` are for, where the shop sells packs. */
+  sold_pack: string | null
   discount_pct: number | null
   brand_name: string | null
   category_name: string | null
@@ -21,7 +23,7 @@ export interface BrochureProduct {
 const BROCHURE_SELECT = `
   SELECT
     p.id, p.name, p.slug, p.sku, p.short_description, p.discount_pct,
-    NULLIF(${EFFECTIVE_PRICE_SQL}, 0) AS base_price, ${PRICE_VARIES_SQL} AS price_varies, ${EFFECTIVE_MRP_SQL} AS mrp,
+    NULLIF(${SOLD_PRICE_SQL}, 0) AS base_price, ${SOLD_PACK_SQL} AS sold_pack, ${PRICE_VARIES_SQL} AS price_varies, ${SOLD_MRP_SQL} AS mrp,
     b.name AS brand_name,
     c.name AS category_name,
     (

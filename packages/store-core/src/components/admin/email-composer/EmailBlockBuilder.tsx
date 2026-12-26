@@ -25,6 +25,7 @@ import { useIsMobile } from '@/hooks/useIsMobile'
 import { CAMPAIGN_VARIABLES } from '@/components/admin/email-composer/campaign-variables'
 import type { ComposerVariable } from '@/components/admin/email-composer/variables'
 import { renderBlocks, type EmailBlock, type EmailProduct } from '@/lib/templates/blocks'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
 import type { EditorFieldSnapshot, UndoHandle } from '@/lib/ai/scenario-fill-apply'
 import type {
   TemplateMode,
@@ -92,7 +93,10 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
   const t = useTranslations('admin.customers')
   const tk = useTranslations('admin.kit')
   const sign = signOf(useStoreConfig().region?.currency)
-  const cost = (p: EmailProduct) => (p.from ? tk('abroad.fromPrice', { price: `${sign}${p.price}` }) : `${sign}${p.price}`)
+  const cost = (p: EmailProduct) => {
+    const price = `${sign}${p.price}${p.pack ? ` / ${unitSymbol(p.pack)}` : ''}`
+    return p.from ? tk('abroad.fromPrice', { price }) : price
+  }
   const [q, setQ] = useState('')
   const [results, setResults] = useState<EmailProduct[]>([])
   const [loading, setLoading] = useState(false)

@@ -5,9 +5,11 @@ import { useEffect, useState } from 'react'
 export interface MailProduct {
   name: string
   slug: string
-  /** What one costs; its lowest option's price where it has options, `from` where they cost differently. */
+  /** What the shop asks; its lowest option's price where it has options, `from` where they cost differently. */
   amount: number
   from?: boolean
+  /** The pack that price is for, where the shop sells packs. */
+  pack?: string
 }
 
 /** Up to six products to point at in a mail: the featured ones, or those `query` finds. Asks only while `on`. */

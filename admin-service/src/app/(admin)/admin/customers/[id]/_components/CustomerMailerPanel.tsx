@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
 import { productUrl } from '@/lib/social/product-url'
+import { askedPrice } from '@/lib/catalog/asked-price'
 import { useMailProducts, type MailProduct } from '@/components/admin/email-composer/useMailProducts'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -440,7 +441,7 @@ export default function CustomerMailerPanel({
       if (attachMode === 'product' && selectedProduct) {
         extra.push(
           // i18n-ignore: goes into the mail
-          `<p>Check out: <strong>${selectedProduct.name}</strong> — starting at ${mailFmt.money(selectedProduct.amount)}<br><a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a></p>`
+          `<p>Check out: <strong>${selectedProduct.name}</strong> — starting at ${askedPrice({ price: selectedProduct.amount, pack: selectedProduct.pack }, mailFmt.money)}<br><a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a></p>`
         )
       }
       if (attachMode === 'coupon' && selectedCoupon) {
@@ -455,7 +456,7 @@ export default function CustomerMailerPanel({
       data.body = [
         body,
         // i18n-ignore: goes into the mail
-        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${mailFmt.money(selectedProduct.amount)}\n<a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a>`,
+        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${askedPrice({ price: selectedProduct.amount, pack: selectedProduct.pack }, mailFmt.money)}\n<a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a>`,
       ]
         .filter(Boolean)
         .join('\n')
@@ -957,7 +958,7 @@ export default function CustomerMailerPanel({
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
                         <span className="ms-2 text-foreground-muted">
-                          {p.from ? tk('abroad.fromPrice', { price: mailFmt.money(p.amount) }) : mailFmt.money(p.amount)}
+                          {askedPrice({ price: p.amount, varies: p.from, pack: p.pack }, mailFmt.money, tk('abroad.fromPrice', { price: '{price}' }))}
                         </span>
                       </button>
                     ))

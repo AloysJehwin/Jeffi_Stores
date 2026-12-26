@@ -107,8 +107,9 @@ const soldSql = (gstEnabled: boolean) => `(
     ) u ON true
     WHERE x.price > 0`
 const TOTAL = `one.price * COALESCE(u.factor, 1)`
-const cheapestSql = (gstEnabled: boolean, what: string) => `(
-    SELECT ${what} FROM ${soldSql(gstEnabled)}
+const PACK_NAME = `COALESCE(NULLIF(u.display_label, ''), u.unit)`
+const cheapestSql = (gstEnabled: boolean, what: string, only = '') => `(
+    SELECT ${what} FROM ${soldSql(gstEnabled)} ${only}
     ORDER BY ${TOTAL}, u.factor NULLS FIRST, x.mrp LIMIT 1)`
 // The same only for products that have such packs, so the others cost one index look.
 const boughtSql = (gstEnabled: boolean, what: string) => `
@@ -195,7 +196,10 @@ export const EFFECTIVE_PRICE_SQL = `COALESCE(CASE WHEN p.has_variants THEN ${VAR
 /** What the shop asks for product `p`, for a mail or a post: that price, or a whole pack's where the shop sells packs. With GST. */
 export const SOLD_PRICE_SQL = `COALESCE((${boughtSql(true, 'x.price * COALESCE(u.factor, 1)')}), ${EFFECTIVE_PRICE_SQL})`
 /** The name of that pack, null where the shop sells it by the piece. */
-export const SOLD_PACK_SQL = `(${boughtSql(true, "COALESCE(NULLIF(u.display_label, ''), u.unit)")})`
+export const SOLD_PACK_SQL = `(${boughtSql(true, PACK_NAME)})`
+/** What the shop asks for one option of product `p` (an AskedPrice, with GST); `option` is its id, or NULL::uuid for a product without options. */
+export const askedSql = (option: string) =>
+  cheapestSql(true, `json_build_object('price', round(${TOTAL}, 2), 'pack', ${PACK_NAME}, 'varies', MIN(${TOTAL}) OVER () < MAX(${TOTAL}) OVER ())`, `AND x.variant_id IS NOT DISTINCT FROM ${option}`)
 /** Its lowest price of the last 30 days (rule 4(13)), null while none is recorded; a draft is recorded at 0. */
 export const SOLD_PRIOR_PRICE_SQL = `NULLIF(COALESCE(
   (${boughtSql(true, "(public.product_prior_price(p.id, x.variant_id, x.sub_variant_id) ->> 'price')::numeric * COALESCE(u.factor, 1)")}),
@@ -216,6 +220,8 @@ export const SAVED_PRICE_SQL = `(CASE WHEN p.has_variants THEN ${cheapestSql(tru
   ELSE wi.snapshot_price * COALESCE((${boughtSql(true, 'u.factor')}), 1) END)`
 /** The MRP beside EFFECTIVE_PRICE_SQL: that option's where `p` has options, its own otherwise, null without one. */
 export const EFFECTIVE_MRP_SQL = `NULLIF(COALESCE(CASE WHEN p.has_variants THEN ${ofCheapestOption(`COALESCE(${MRP}, 0)`)} END, p.mrp), 0)`
+/** The MRP beside SOLD_PRICE_SQL: a whole pack's where the shop sells packs. */
+export const SOLD_MRP_SQL = `NULLIF(COALESCE((${boughtSql(true, 'COALESCE(x.mrp, 0) * COALESCE(u.factor, 1)')}), ${EFFECTIVE_MRP_SQL}), 0)`
 /** Whether the options of `p` cost differently, each by the pack it is sold in, so that its price reads "From …". */
 export const PRICE_VARIES_SQL = `(p.has_variants AND COALESCE(CASE WHEN ${PACKS_ONLY_SQL}
     THEN (SELECT MIN(${TOTAL}) < MAX(${TOTAL}) FROM ${soldSql(true)})

@@ -19,4 +19,9 @@ describe("a mail's picked products", () => {
   it("say From before the lowest of its options' prices", () => {
     expect(draw(pick({ from: true }))).toContain('>From ₹1,299.5</strong>')
   })
+
+  it('name the pack a price is for', () => {
+    expect(draw(pick({ price: '236', mrp: '300', pack: 'box' }))).toContain('>₹300</span>&nbsp;<strong style="color:#1a3a4a;font-size:16px;">₹236 / box</strong>')
+    expect(draw(pick({ from: true, price: '999', mrp: null, pack: 'm2' }))).toContain('>From ₹999 / m²</strong>')
+  })
 })

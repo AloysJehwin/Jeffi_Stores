@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn(), showConfirm: vi.fn() }) }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn() }))
@@ -21,7 +21,7 @@ const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => ({
   ok: true,
   json: async () =>
     url.startsWith('/api/admin/mailer/products')
-      ? { items: [{ name: 'Mug', slug: 'mug', amount: 100, from: true }, { name: 'Cup', slug: 'cup', amount: 24.6 }] }
+      ? { items: [{ name: 'Mug', slug: 'mug', amount: 100, from: true }, { name: 'Cup', slug: 'cup', amount: 24.6 }, { name: 'Nails', slug: 'nails', amount: 236, pack: 'box' }] }
       : { html: '' },
 }))
 /** What the preview is asked to render once `name` is attached. */
@@ -51,6 +51,15 @@ describe('a product attached to a mail', () => {
   it('to one customer starts at its lowest price', async () => {
     customer()
     expect(await mailWith(/Mug.*From ₹100/)).toMatch(/starting at ₹100\n<a href="[^"]*\/products\/mug"/)
+  })
+
+  it('is asked for by the pack, as in the shop', async () => {
+    crm()
+    expect(await mailWith(/^Nails.*₹236 \/ box$/)).toContain('starting at ₹236 / box\n')
+    cleanup()
+    fetchMock.mockClear()
+    customer()
+    expect(await mailWith(/^Nails.*₹236 \/ box$/)).toContain('starting at ₹236 / box\n')
   })
 
   it('has its one price without options, in the money of a store abroad', async () => {
