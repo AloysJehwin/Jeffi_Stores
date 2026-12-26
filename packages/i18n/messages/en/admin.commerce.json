@@ -3997,6 +3997,7 @@
       "status": "Status",
       "itemsReturned": "Items being returned",
       "refundTotal": "{amount} refund",
+      "refundLessCharge": "Refund: {gross} less a return charge of {charge}: {net}",
       "qtyPrice": "Qty {qty} × {price}",
       "description": "Customer description",
       "adminNotes": "Admin notes",

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { returnRefund } from '@jeffi/api-contracts/src/return-refund'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { CheckCircle2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -58,6 +59,8 @@ interface ReturnRow {
   currency?: string | null
   /** A withdrawal from the whole order (wholeWithdrawal): what goes back, and the delivery costs in it. */
   withdrawal?: { amount: number; delivery: number }
+  /** What the store keeps of the refund (returnChargeFor). */
+  return_charge?: number
   items: Array<{
     id: string
     order_item_id: string
@@ -142,6 +145,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
 
   const isReceived = row.status === 'received'
   const alreadyValuated = row.valuation_status === 'approved'
+  const refund = returnRefund((row.items ?? []).map(i => parseFloat(String(i.refund_amount))), row.return_charge, Number(row.total_amount ?? Infinity))
 
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
@@ -210,11 +214,20 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
         {row.items && row.items.length > 0 && (
           <div>
             <p className="text-xs text-foreground-secondary mb-2">
-              {t.rich('returns.card.itemsReturned', {
-                count: row.items.length,
-                amount: money(row.withdrawal ? row.withdrawal.amount : Math.min(row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), Number(row.total_amount ?? Infinity))),
-                total: chunks => <span className="font-medium text-foreground">{chunks}</span>,
-              })}
+              {refund.charge > 0 && !row.withdrawal ? (
+                <>
+                  {t('orders.returnReview.itemsReturned')} ({row.items.length}) ·{' '}
+                  <span className="font-medium text-foreground">
+                    {t('orders.returnReview.refundLessCharge', { gross: money(refund.gross), charge: money(refund.charge), net: money(refund.net) })}
+                  </span>
+                </>
+              ) : (
+                t.rich('returns.card.itemsReturned', {
+                  count: row.items.length,
+                  amount: money(row.withdrawal ? row.withdrawal.amount : refund.gross),
+                  total: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                })
+              )}
             </p>
             {row.withdrawal && row.withdrawal.delivery > 0 && (
               <p className="text-xs text-foreground-muted mb-2">{t('orders.returnReview.wholeWithdrawal', { delivery: money(row.withdrawal.delivery) })}</p>

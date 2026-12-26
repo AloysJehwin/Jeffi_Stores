@@ -130,12 +130,12 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     expect(res.status).toBe(200)
     return res.json()
   }
-  /** The withdrawal the staff's list of return requests names for an order's return. */
-  const listed = async (orderId: string) => {
+  /** The withdrawal (or the return charge) the staff's list of return requests names for an order's return. */
+  const listed = async (orderId: string, what: 'withdrawal' | 'return_charge' = 'withdrawal') => {
     const { listReturnRequests } = await import('@/lib/admin/return-requests')
     const { order_number } = (await db.queryOne<any>(`SELECT order_number FROM orders WHERE id = $1`, [orderId]))!
     const { rows } = await listReturnRequests('refund', new URLSearchParams({ bucket: 'all', search: order_number }))
-    return (rows as any[]).filter(r => r.order_id === orderId).map(r => r.withdrawal)
+    return (rows as any[]).filter(r => r.order_id === orderId).map(r => r[what])
   }
   /** The shopper asks for a return on the order page: `back` as [line, quantity], every line in full when left out. */
   const askReturn = async (orderId: string, body: { type: string; reason: string; back?: [number, number][] }) => {
@@ -219,7 +219,9 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
 
   it('money paid another way goes back by hand, less the charge, to the paisa', async () => {
     store.charge = 100
-    const { plan, status, body } = await planThenProcess(await returned({ payment: 'paid', lines: [[1, 1318.77], [1, 50]], back: [[0, 1]], paidBy: 'manual' }))
+    const r = await returned({ payment: 'paid', lines: [[1, 1318.77], [1, 50]], back: [[0, 1]], paidBy: 'manual' })
+    expect(await listed(r.orderId, 'return_charge')).toEqual([100])
+    const { plan, status, body } = await planThenProcess(r)
     expect(plan).toEqual({ kind: 'by_hand', net: 1218.77, gross: 1318.77, charge: 100, delivery: 0 })
     expect([status, body.refunded, body.grossRefund, body.charge, body.netRefund]).toEqual([200, false, 1318.77, 100, 1218.77])
   })
@@ -422,6 +424,7 @@ describe.skipIf(!API_DB_ENABLED)('what Process Refund does, as the order page sa
     store.charge = 100
     const r = await returned({ payment: 'paid', lines: LAMPS, back: BOTH, paidBy: 'manual', shipping: 49, withdrew: true })
     expect(await listed(r.orderId)).toEqual([undefined])
+    expect(await listed(r.orderId, 'return_charge')).toEqual([undefined])
     const { plan, body } = await planThenProcess(r)
     expect(plan).toEqual({ kind: 'by_hand', net: 908.3, gross: 908.3, charge: 0, delivery: 0 })
     expect([body.grossRefund, body.charge, body.netRefund]).toEqual([908.3, 0, 908.3])

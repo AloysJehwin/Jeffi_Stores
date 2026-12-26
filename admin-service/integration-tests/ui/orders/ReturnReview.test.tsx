@@ -172,6 +172,22 @@ describe('ReturnReview', () => {
     expect(screen.queryByText(/delivery costs included/)).not.toBeInTheDocument()
   })
 
+  it('names the refund as the shopper reads it, less the return charge, from the request to after its close', () => {
+    const mouse = { ...approved, items: [{ id: 'i1', product_name: 'Mouse', quantity: 1, unit_price: 899, refund_amount: 899 }] }
+    for (const status of ['pending_approval', 'completed']) {
+      const { container } = render(<ReturnReview orderId="o1" returnRequest={{ ...mouse, status }} orderTotal={948} returnCharge={100} />)
+      expect(screen.getByText('Refund: ₹899.00 less a return charge of ₹100.00: ₹799.00')).toBeInTheDocument()
+      expect(container.textContent).not.toContain('₹899.00 refund')
+      cleanup()
+    }
+    // Never more than what comes back; a store without a charge reads as before.
+    render(<ReturnReview orderId="o1" returnRequest={approved} returnCharge={100} />)
+    expect(screen.getByText('Refund: ₹19.00 less a return charge of ₹19.00: ₹0.00')).toBeInTheDocument()
+    cleanup()
+    render(<ReturnReview orderId="o1" returnRequest={mouse} orderTotal={948} returnCharge={0} />)
+    expect(screen.getByText('₹899.00 refund')).toBeInTheDocument()
+  })
+
   it('closes a return on an unpaid order saying nothing is owed', async () => {
     await processWith({ success: true, newStatus: 'returned', refundFailed: false, refunded: false, nothingPaid: true, grossRefund: 19, charge: 0, netRefund: 19 })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Return closed. Nothing was paid for this order, so nothing is owed.'))

@@ -15,6 +15,7 @@ import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
 import { resolveRequestTenant, queryMany } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { computeRefundableAmount, wholeWithdrawal } from '@/lib/payments/refund'
+import { returnChargeFor } from '@/lib/orders/return-charge'
 import { closedUnpaid, refundPlan, unpaidPart } from '@/lib/orders/unpaid'
 import { ap } from '@/lib/shared/admin-path'
 import { documentUrl } from '@/lib/shared/customer-links'
@@ -285,6 +286,7 @@ export default async function OrderDetailsPage({
   const processPlan = await refundPlan(order, returnRequest, !!razorpayEnabled).catch(() => null)
   // A withdrawal from the whole order (stores in Europe): everything paid goes back, the delivery included.
   const withdrawalRefund = returnRequest?.type === 'refund' ? await wholeWithdrawal(order, returnRequest).catch(() => null) : null
+  const returnStandardCharge = returnRequest?.type === 'refund' ? await returnChargeFor(order.id).catch(() => 0) : 0
   const moneyIn = order.payment_status === 'paid' || order.payment_status === 'cod_collected'
   // Razorpay can only refund a captured Razorpay payment; COD, cash and hand-marked payments are recorded.
   // A replacement order's payments sit on the original, which the refund route resolves.
@@ -812,6 +814,7 @@ export default async function OrderDetailsPage({
                     nothingPaid={nothingPaid}
                     plan={processPlan}
                     withdrawal={withdrawalRefund}
+                    returnCharge={returnStandardCharge}
                   />
                 ) : (
                   <p className="text-sm text-foreground-muted">{t('orders.view.readOnlyReview')}</p>

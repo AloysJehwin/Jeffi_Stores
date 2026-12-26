@@ -3,6 +3,7 @@
 import { useState, useEffect, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { returnRefund } from '@jeffi/api-contracts/src/return-refund'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -61,6 +62,8 @@ interface ReturnReviewProps {
   plan?: RefundPlan | null
   /** A withdrawal from the whole order (wholeWithdrawal): what goes back, everything paid, and the delivery costs in it. */
   withdrawal?: { amount: number; delivery: number } | null
+  /** What the store keeps of the refund (returnChargeFor). */
+  returnCharge?: number
 }
 
 // English: goes into the AI prompt. The screen shows the translated labels.
@@ -76,7 +79,7 @@ const REASON_LABELS: Record<string, string> = {
 // Where an unpaid order is marked paid: the unpaid invoices on Finance → Receivables.
 const RECEIVABLES = '/admin/financial?tab=receivables#c=section-overdue-invoices'
 
-export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency, orderTotal = Infinity, unpaidPart, nothingPaid, plan, withdrawal }: ReturnReviewProps) {
+export default function ReturnReview({ orderId, returnRequest, replacementOrderNumber, currency: orderCurrency, orderTotal = Infinity, unpaidPart, nothingPaid, plan, withdrawal, returnCharge }: ReturnReviewProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
@@ -298,6 +301,7 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
   const { status, type, reason, description, admin_notes, return_tracking_number } = returnRequest
   // The step that finishes the return shows: its sentence says what pressing it does.
   const finishing = status === 'received' && returnRequest.valuation_status === 'approved'
+  const refund = returnRefund((returnRequest.items ?? []).map(i => parseFloat(String(i.refund_amount))), returnCharge, orderTotal)
 
   function nextStep(): ReactNode {
     if (type !== 'refund') return t('orders.returnReview.issueReplacement')
@@ -405,9 +409,9 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
               <>
                 {t('orders.returnReview.itemsReturned')} ·{' '}
                 <span className="font-medium text-foreground">
-                  {t('orders.returnReview.refundTotal', {
-                    amount: money(withdrawal ? withdrawal.amount : Math.min(returnRequest.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), orderTotal)),
-                  })}
+                  {refund.charge > 0 && !withdrawal
+                    ? t('orders.returnReview.refundLessCharge', { gross: money(refund.gross), charge: money(refund.charge), net: money(refund.net) })
+                    : t('orders.returnReview.refundTotal', { amount: money(withdrawal ? withdrawal.amount : refund.gross) })}
                 </span>
               </>
             )}
