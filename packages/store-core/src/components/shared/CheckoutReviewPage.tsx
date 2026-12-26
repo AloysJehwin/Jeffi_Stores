@@ -1880,7 +1880,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       <button
                         onClick={handleApplyCoupon}
                         disabled={isApplyingCoupon || !couponCode.trim()}
-                        className="ui-btn shrink-0 min-h-control md:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+                        className="ui-btn shrink-0 min-h-control md:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isApplyingCoupon ? '...' : t('apply')}
                       </button>
@@ -2018,7 +2018,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       isSubmitting ||
                       (paymentMethod === 'razorpay' && isRazorpayEnabled && !razorpayLoaded)
                     }
-                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:bg-border-secondary disabled:cursor-not-allowed flex items-center justify-center"
+                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                   >
                     {isSubmitting ? (
                       <>

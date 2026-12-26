@@ -608,7 +608,7 @@ export function PlaceOrderButton({ c }: P) {
         id="checkout-summary-cta"
         type="submit"
         disabled={submitDisabled}
-        className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+        className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
       >
         {isSubmitting ? (
           <>
@@ -682,7 +682,7 @@ export function CheckoutMobileBar({ c }: P) {
       <button
         type="submit"
         disabled={submitDisabled}
-        className="ui-btn min-h-[44px] max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm leading-tight font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+        className="ui-btn min-h-[44px] max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm leading-tight font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {isSubmitting ? t('checkoutScreen.placing') : orderAndPay ? t('checkoutScreen.orderAndPay') : isOnlinePay ? t('checkoutScreen.payNow') : t('checkoutScreen.placeOrderShort')}
       </button>
