@@ -21,11 +21,15 @@ import CustomersOverviewSkeleton from './CustomersOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useOwnCard } from '@/components/admin/kit/own-card'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressHasRegion } from '@/lib/shared/address-formats'
 
 interface Data {
   current: CustomerTotals
   previous_totals: CustomerTotals
   top_states: { state: string; orders: number; customers: number; revenue: number }[]
+  /** top_states holds towns: the store's country writes no state in its addresses. */
+  by_town?: boolean
   state: CustomerState
   attention: AttentionItem[]
 }
@@ -42,6 +46,7 @@ export default function CustomersOverview() {
   )
   const c = data?.current
   const p = data?.previous_totals
+  const region = useStoreConfig().region
 
   return (
     <div className="space-y-4">
@@ -58,7 +63,7 @@ export default function CustomersOverview() {
       </div>
       {error && <Banner ok={false}>{error}</Banner>}
       {loading || !data || !c || !p ? (
-        !error && <CustomersOverviewSkeleton />
+        !error && <CustomersOverviewSkeleton byTown={!!region && !addressHasRegion(region.country)} />
       ) : (
         <>
           <WidgetArea area="customers.overview.kpis">
@@ -95,7 +100,7 @@ export default function CustomersOverview() {
           </WidgetArea>
           <WidgetArea area="customers.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-            <TopStates rows={data.top_states} />
+            <TopStates rows={data.top_states} byTown={!!data.by_town} />
           </WidgetArea>
         </>
       )}
@@ -104,7 +109,7 @@ export default function CustomersOverview() {
 }
 
 // The overview's own card, so it reads its slot in the area.
-function TopStates({ rows }: { rows: Data['top_states'] }) {
+function TopStates({ rows, byTown }: { rows: Data['top_states']; byTown: boolean }) {
   const t = useTranslations('admin.customers')
   const { money, count } = useStoreKpiFormats()
   const { attrs, note, titleIcon } = useOwnCard()
@@ -113,7 +118,7 @@ function TopStates({ rows }: { rows: Data['top_states'] }) {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
           {titleIcon}
-          {t('customers.overview.topStates')}
+          {byTown ? t('crm.geography.topCities') : t('customers.overview.topStates')}
           {note}
         </h3>
         <Link href={ap('/admin/crm')} className="text-xs text-accent-500 hover:underline max-md:relative max-md:hit-44">

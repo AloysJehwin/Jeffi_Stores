@@ -7,8 +7,8 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { moneyCurrency } from '@/lib/orders/store-money'
 
-/** CouponForm's sections (main beside aside) while the add / edit page loads. */
-export default function CouponFormLoading({ footer = true }: { footer?: boolean }) {
+/** CouponForm's sections (main beside aside) while the add / edit page loads. A new coupon has no status section. */
+export default function CouponFormLoading({ footer = true, status = true }: { footer?: boolean; status?: boolean }) {
   const t = useTranslations('admin.commerce')
   const india = useStoreIsIndia()
   const currency = currencySymbol(moneyCurrency(useStoreConfig().region?.currency))
@@ -30,7 +30,7 @@ export default function CouponFormLoading({ footer = true }: { footer?: boolean 
         <LoadingForm
           footer={false}
           sections={[
-            { title: t('coupons.form.status'), fields: [t('coupons.form.active')], cols: 1 },
+            ...(status ? [{ title: t('coupons.form.status'), fields: [t('coupons.form.active')], cols: 1 as const }] : []),
             { title: t('coupons.form.validity'), fields: [t('coupons.form.validFrom'), t('coupons.form.validUntil')], cols: 1 },
           ]}
         />

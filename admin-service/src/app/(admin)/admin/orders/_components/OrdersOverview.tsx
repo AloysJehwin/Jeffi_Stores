@@ -24,6 +24,7 @@ import OrdersOverviewSkeleton from './OrdersOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { addressHasRegion } from '@/lib/shared/address-formats'
 
 interface Kpis {
   placed: number
@@ -57,6 +58,8 @@ interface Data {
   series: { label: string; orders: number; value: number; shipped: number }[]
   bySource: { source: string; label: string; orders: number; value: number }[]
   byState: { state: string; orders: number; value: number }[]
+  /** byState holds towns: the store's country writes no state in its addresses. */
+  byTown?: boolean
   cancellations: { reason: string; label: string; count: number; value: number }[]
   attention: AttentionItem[]
 }
@@ -64,6 +67,8 @@ interface Data {
 export default function OrdersOverview() {
   const t = useTranslations('admin.commerce')
   const india = useStoreIsIndia()
+  const region = useStoreConfig().region
+  const byTown = !!region && !addressHasRegion(region.country)
   const insights = useMemo(() => ordersInsights(t, india), [t, india])
   const [period, setPeriod] = usePeriod()
   const sp = useSearchParams()
@@ -92,13 +97,14 @@ export default function OrdersOverview() {
         </p>
       )}
       {error && <Banner ok={false}>{error}</Banner>}
-      {loading && !data ? <OrdersOverviewSkeleton india={india} /> : data ? <Body d={data} filters={filters} /> : null}
+      {loading && !data ? <OrdersOverviewSkeleton india={india} byTown={byTown} /> : data ? <Body d={data} filters={filters} /> : null}
     </div>
   )
 }
 
 function Body({ d, filters }: { d: Data; filters: string }) {
   const t = useTranslations('admin.commerce')
+  const tc = useTranslations('admin.customers')
   const india = useStoreIsIndia()
   const cur = useStoreConfig().region?.currency
   const series = useMemo<SeriesDef[]>(
@@ -116,6 +122,25 @@ function Body({ d, filters }: { d: Data; filters: string }) {
     for (const [k, v] of Object.entries(patch)) q.set(k, v)
     return ap(`/admin/orders?tab=list&${q}`)
   }
+
+  const places = (
+    <Table
+      rows={d.byState}
+      rowKey={r => r.state}
+      empty={t('orders.overview.noOrdersInPeriod')}
+      cols={[
+        { key: 'state', label: d.byTown ? t('quotations.cols.city') : t('orders.overview.state'), render: r => r.state },
+        { key: 'orders', label: t('orders.page.title'), num: true, render: r => count(r.orders, cur), sort: r => r.orders },
+        { key: 'value', label: t('orders.overview.value'), num: true, render: r => money(r.value, 0, cur), sort: r => r.value },
+        {
+          key: 'share',
+          label: t('orders.overview.share'),
+          num: true,
+          render: r => pct(c.value ? r.value / c.value : null),
+        },
+      ]}
+    />
+  )
 
   return (
     <>
@@ -256,24 +281,11 @@ function Body({ d, filters }: { d: Data; filters: string }) {
       </WidgetArea>
 
       <WidgetArea area="orders.overview.states" kind="blocks" cols={1}>
-      <Section title={t('orders.overview.topStates')}>
-        <Table
-          rows={d.byState}
-          rowKey={r => r.state}
-          empty={t('orders.overview.noOrdersInPeriod')}
-          cols={[
-            { key: 'state', label: t('orders.overview.state'), render: r => r.state },
-            { key: 'orders', label: t('orders.page.title'), num: true, render: r => count(r.orders, cur), sort: r => r.orders },
-            { key: 'value', label: t('orders.overview.value'), num: true, render: r => money(r.value, 0, cur), sort: r => r.value },
-            {
-              key: 'share',
-              label: t('orders.overview.share'),
-              num: true,
-              render: r => pct(c.value ? r.value / c.value : null),
-            },
-          ]}
-        />
-      </Section>
+      {d.byTown ? (
+        <Section title={tc('crm.geography.topCities')}>{places}</Section>
+      ) : (
+        <Section title={t('orders.overview.topStates')}>{places}</Section>
+      )}
       </WidgetArea>
     </>
   )

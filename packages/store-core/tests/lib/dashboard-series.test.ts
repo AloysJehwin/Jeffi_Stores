@@ -12,10 +12,9 @@ vi.mock('@/lib/orders/fulfilled-status', () => ({
 }))
 vi.mock('@/lib/shared/dashboard-insights', () => ({
   getDashboardInsights: vi.fn().mockResolvedValue({}),
-  rangeDays: () => 30,
 }))
 
-import { getDashboardAnalytics } from '@/lib/queries/dashboard'
+import { getDashboardAnalytics, dashboardWindow } from '@/lib/queries/dashboard'
 import { queryOne, queryMany } from '@/lib/shared/db'
 
 const mockQueryOne = vi.mocked(queryOne)
@@ -30,7 +29,7 @@ interface Fixture {
 
 function setup(f: Fixture) {
   mockQueryOne.mockImplementation((async (sql: string) => {
-    if (sql.includes('AS rev_prev')) return { rev: '900', rev_prev: '600', ord: '9', ord_prev: '6', cust: '5', cust_prev: '4' }
+    if (sql.includes('AS rev_prev')) return { rev: '900', rev_prev: '600', ord: '9', ord_prev: '6', paid_ord: '9', paid_ord_prev: '6', cust: '5', cust_prev: '4' }
     if (sql.includes('AS cancelled')) return f.flow ?? null
     return null
   }) as never)
@@ -93,10 +92,23 @@ describe('getDashboardAnalytics: DashboardSeries fields', () => {
     setup({ trend })
     await getDashboardAnalytics('90d')
     const sql = mockQueryMany.mock.calls.map(c => String(c[0])).find(s => s.includes('prev_bucket'))!
-    expect(sql).toContain("date_trunc('week'")
-    expect(sql).toContain("+ ((NOW() - INTERVAL '90 days') - (NOW() - INTERVAL '90 days' - INTERVAL '90 days'))")
+    expect(sql).toContain("date_trunc('week', date_trunc('week', created_at AT TIME ZONE (SELECT public.store_tz())) + INTERVAL '90 days')")
     const r = await getDashboardAnalytics('year')
     expect(r.trendBucket).toBe('month')
+  })
+
+  it("cuts the trend, the period before and the conversion on the store's clock, named by its day", async () => {
+    setup({ trend })
+    await getDashboardAnalytics('today')
+    const sqls = mockQueryMany.mock.calls.map(c => String(c[0]))
+    for (const marker of ['WITH ord AS', 'prev_bucket', 'FROM page_events']) {
+      const sql = sqls.find(s => s.includes(marker))!
+      expect(sql).toContain("date_trunc('hour', created_at AT TIME ZONE (SELECT public.store_tz()))")
+      expect(sql).toContain(`'YYYY-MM-DD"T"HH24:MI')`)
+      expect(sql).not.toMatch(/date_trunc\('hour', (o\.)?created_at\)/)
+    }
+    await getDashboardAnalytics('30d')
+    expect(mockQueryMany.mock.calls.map(c => String(c[0])).filter(s => s.includes('WITH ord AS')).pop()).toContain("'YYYY-MM-DD')")
   })
 
   it('counts how far the orders placed in the range got', async () => {
@@ -142,5 +154,30 @@ describe('getDashboardAnalytics: DashboardSeries fields', () => {
       { bucket: 'd3', label: 'd3', revenue: 600, orders: 3, paidOrders: 2, customers: 2, units: 5, aov: 300 },
     ])
     expect(r.insights).toEqual({})
+  })
+})
+
+describe("dashboardWindow: the store's own days", () => {
+  const TZ = '(SELECT public.store_tz())'
+  const midnight = (back?: string) => `((date_trunc('day', NOW() AT TIME ZONE ${TZ})${back ? ` - INTERVAL '${back}'` : ''}) AT TIME ZONE ${TZ})`
+  const clock = (back: string) => `(((NOW() AT TIME ZONE ${TZ}) - INTERVAL '${back}') AT TIME ZONE ${TZ})`
+
+  it("starts today at the store's midnight and compares with yesterday up to this time of day", () => {
+    expect(dashboardWindow('today')).toEqual({ startExpr: midnight(), prevStartExpr: midnight('1 days'), prevEndExpr: clock('1 day') })
+  })
+
+  it('takes 7, 30 and 90 whole store days with today the last, against as many days before', () => {
+    expect(dashboardWindow('7d')).toEqual({ startExpr: midnight('6 days'), prevStartExpr: midnight('13 days'), prevEndExpr: clock('7 days') })
+    expect(dashboardWindow('30d')).toEqual({ startExpr: midnight('29 days'), prevStartExpr: midnight('59 days'), prevEndExpr: clock('30 days') })
+    expect(dashboardWindow('90d')).toEqual({ startExpr: midnight('89 days'), prevStartExpr: midnight('179 days'), prevEndExpr: clock('90 days') })
+  })
+
+  it('leaves the month and the year on their calendar bounds', () => {
+    expect(dashboardWindow('month').startExpr).toBe(`((date_trunc('month', NOW() AT TIME ZONE ${TZ})) AT TIME ZONE ${TZ})`)
+    expect(dashboardWindow('month').prevEndExpr).toBe(dashboardWindow('month').startExpr)
+    expect(dashboardWindow('year')).toMatchObject({
+      startExpr: `((date_trunc('month', NOW() AT TIME ZONE ${TZ}) - INTERVAL '11 months') AT TIME ZONE ${TZ})`,
+      prevEndExpr: "NOW() - INTERVAL '1 year'",
+    })
   })
 })

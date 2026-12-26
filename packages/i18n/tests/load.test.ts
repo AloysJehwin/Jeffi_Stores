@@ -115,6 +115,12 @@ describe('a store outside India', () => {
     expect((await getTranslator('en', 'admin.core', india))('siteControls.region.payments')).toContain('Razorpay')
   })
 
+  it("gives a store abroad a tagline example of its own, and India keeps its silk", async () => {
+    const abroad = await getTranslator('en', 'admin.core', germany)
+    expect(abroad('siteControls.identity.taglinePlaceholder')).toBe('Handmade ceramics from a family studio')
+    expect((await getTranslator('en', 'admin.core', india))('siteControls.identity.taglinePlaceholder')).toBe('Handwoven silk from Kanchipuram')
+  })
+
   it('reads every overlay text in English and each Indian language abroad, and India its own catalogs', async () => {
     const { LOCALES } = await import('../src')
     vi.spyOn(console, 'warn').mockImplementation(() => {})

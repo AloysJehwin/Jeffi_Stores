@@ -1,5 +1,5 @@
 import { BUSINESS_ORDER_SQL, queryOne, queryMany, queryCount, type AnalyticsRange } from './shared'
-import { getDashboardInsights, rangeDays, type DashboardInsights } from '@/lib/shared/dashboard-insights'
+import { getDashboardInsights, type DashboardInsights } from '@/lib/shared/dashboard-insights'
 import { DashboardStats } from '@/types'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { fulfilledSql } from '@/lib/orders/fulfilled-status'
@@ -10,6 +10,13 @@ const TZ = '(SELECT public.store_tz())'
 /** The start of the store's current day or month, moved back by `back` (e.g. "1 month"), as a timestamptz. */
 const localStart = (unit: 'day' | 'month', back?: string) =>
   `((date_trunc('${unit}', NOW() AT TIME ZONE ${TZ})${back ? ` - INTERVAL '${back}'` : ''}) AT TIME ZONE ${TZ})`
+/** This moment on the store's clock moved back by `back`, as a timestamptz. */
+const localNow = (back: string) => `(((NOW() AT TIME ZONE ${TZ}) - INTERVAL '${back}') AT TIME ZONE ${TZ})`
+// Drafts are not orders (a NULL status still counts); what was sold leaves cancelled orders out as well.
+const NOT_DRAFT = `status IS DISTINCT FROM 'draft'`
+const SOLD = `COALESCE(o.status, '') NOT IN ('draft', 'cancelled')`
+// Paid in the shop or the portal; a counter sale, a typed invoice or a marketplace's order was not paid online.
+const PAID_ONLINE = `COALESCE(source, 'online') IN ('online', 'business')`
 
 export async function getDashboardStats(): Promise<DashboardStats> {
   try {
@@ -23,14 +30,14 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       newCustomersThisMonth,
     ] = await Promise.all([
       queryCount('SELECT COUNT(*) FROM products'),
-      queryCount('SELECT COUNT(*) FROM orders'),
+      queryCount(`SELECT COUNT(*) FROM orders WHERE ${NOT_DRAFT}`),
       queryOne<{ total: string; online: string; offline: string }>(
         `
         SELECT
           COALESCE(SUM(total_amount), 0) AS total,
           COALESCE(SUM(CASE WHEN source = 'online' THEN total_amount ELSE 0 END), 0) AS online,
           COALESCE(SUM(CASE WHEN source = 'offline' THEN total_amount ELSE 0 END), 0) AS offline
-        FROM orders WHERE payment_status = $1 AND NOT is_test
+        FROM orders WHERE payment_status = $1 AND NOT is_test AND ${NOT_DRAFT}
       `,
         ['paid']
       ),
@@ -43,8 +50,8 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     ])
 
     const [onlineOrders, offlineOrders] = await Promise.all([
-      queryCount("SELECT COUNT(*) FROM orders WHERE source = 'online'"),
-      queryCount("SELECT COUNT(*) FROM orders WHERE source = 'offline'"),
+      queryCount(`SELECT COUNT(*) FROM orders WHERE source = 'online' AND ${NOT_DRAFT}`),
+      queryCount(`SELECT COUNT(*) FROM orders WHERE source = 'offline' AND ${NOT_DRAFT}`),
     ])
 
     return {
@@ -102,7 +109,7 @@ export async function getDashboardMetrics() {
         COALESCE(SUM(CASE WHEN payment_status = 'paid' AND NOT is_test AND source = 'online' THEN total_amount ELSE 0 END), 0) AS online_revenue,
         COALESCE(SUM(CASE WHEN payment_status = 'paid' AND NOT is_test AND source = 'offline' THEN total_amount ELSE 0 END), 0) AS offline_revenue,
         COALESCE(SUM(CASE WHEN payment_status = 'paid' AND NOT is_test AND source IN ${MARKETPLACE_SOURCES_SQL} THEN total_amount ELSE 0 END), 0) AS marketplace_revenue
-      FROM orders
+      FROM orders WHERE ${NOT_DRAFT}
     `),
     queryOne<{
       pending: string
@@ -130,7 +137,7 @@ export async function getDashboardMetrics() {
       FROM order_items oi
       JOIN products p ON oi.product_id = p.id
       JOIN orders o ON oi.order_id = o.id
-      WHERE o.created_at >= ${localStart('month')}
+      WHERE o.created_at >= ${localStart('month')} AND ${SOLD}
       GROUP BY oi.product_id, p.name
       ORDER BY total_qty DESC
       LIMIT 5
@@ -145,6 +152,7 @@ export async function getDashboardMetrics() {
         ) AS users
       FROM orders o
       LEFT JOIN users u ON o.user_id = u.id
+      WHERE o.status IS DISTINCT FROM 'draft'
       ORDER BY o.created_at DESC
       LIMIT 5
     `),
@@ -227,22 +235,17 @@ const pctDelta = (a: number, b: number): number | null => (b === 0 ? null : Math
 
 /** The one window every dashboard card uses for a range: current start, plus the equal-length window before it. */
 export function dashboardWindow(range: AnalyticsRange): { startExpr: string; prevStartExpr: string; prevEndExpr: string } {
+  if (range === 'month') return { startExpr: localStart('month'), prevStartExpr: localStart('month', '1 month'), prevEndExpr: localStart('month') }
+  if (range === 'year') return { startExpr: localStart('month', '11 months'), prevStartExpr: localStart('month', '23 months'), prevEndExpr: `NOW() - INTERVAL '1 year'` }
+  // Whole store days, today the last (7 days start at the store's midnight six days ago), against as many days before,
+  // up to this time of day.
   const { interval } = rangeConfig(range)
-  // For 'month'/'year' anchor to calendar boundaries; else rolling window.
-  const startExpr =
-    range === 'month'
-      ? localStart('month')
-      : range === 'year'
-        ? localStart('month', '11 months')
-        : `NOW() - INTERVAL '${interval}'`
-  const prevStartExpr =
-    range === 'month'
-      ? localStart('month', '1 month')
-      : range === 'year'
-        ? localStart('month', '23 months')
-        : `NOW() - INTERVAL '${interval}' - INTERVAL '${interval}'`
-  const prevEndExpr = range === 'month' ? localStart('month') : `NOW() - INTERVAL '${interval}'`
-  return { startExpr, prevStartExpr, prevEndExpr }
+  const days = parseInt(interval, 10)
+  return {
+    startExpr: localStart('day', days > 1 ? `${days - 1} days` : undefined),
+    prevStartExpr: localStart('day', `${2 * days - 1} days`),
+    prevEndExpr: localNow(interval),
+  }
 }
 
 export interface DashboardPeriodCards {
@@ -271,7 +274,7 @@ export async function getDashboardPeriod(range: AnalyticsRange = '30d'): Promise
       FROM order_items oi
       JOIN products p ON oi.product_id = p.id
       JOIN orders o ON oi.order_id = o.id
-      WHERE o.created_at >= ${startExpr}
+      WHERE o.created_at >= ${startExpr} AND ${SOLD}
       GROUP BY oi.product_id, p.name
       ORDER BY total_qty DESC
       LIMIT 5
@@ -286,7 +289,7 @@ export async function getDashboardPeriod(range: AnalyticsRange = '30d'): Promise
         ) AS users
       FROM orders o
       LEFT JOIN users u ON o.user_id = u.id
-      WHERE o.created_at >= ${startExpr}
+      WHERE o.created_at >= ${startExpr} AND o.status IS DISTINCT FROM 'draft'
       ORDER BY o.created_at DESC
       LIMIT 5
     `),
@@ -355,8 +358,11 @@ export interface DashboardAnalytics extends DashboardSeries {
  * preceding equal-length window for deltas. All columns verified against schema.
  */
 export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Promise<DashboardAnalytics> {
-  const { bucket, label } = rangeConfig(range)
+  const { bucket, label, interval } = rangeConfig(range)
   const { startExpr, prevStartExpr, prevEndExpr } = dashboardWindow(range)
+  // Buckets are cut on the store's clock and named by its day ('2026-12-26', '2026-12-26T15:00' by the hour).
+  const cut = (col: string) => `date_trunc('${bucket}', ${col} AT TIME ZONE ${TZ})`
+  const name = (local: string) => `to_char(${local}, '${bucket === 'hour' ? 'YYYY-MM-DD"T"HH24:MI' : 'YYYY-MM-DD'}')`
 
   const kpiPromise = queryOne<Record<string, string>>(`
       SELECT
@@ -364,48 +370,53 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         COALESCE(SUM(total_amount) FILTER (WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr} AND payment_status = 'paid'), 0) AS rev_prev,
         COUNT(*) FILTER (WHERE created_at >= ${startExpr}) AS ord,
         COUNT(*) FILTER (WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr}) AS ord_prev,
+        COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid') AS paid_ord,
+        COUNT(*) FILTER (WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr} AND payment_status = 'paid') AS paid_ord_prev,
         COUNT(DISTINCT user_id) FILTER (WHERE created_at >= ${startExpr}) AS cust,
         COUNT(DISTINCT user_id) FILTER (WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr}) AS cust_prev
-      FROM orders
+      FROM orders WHERE ${NOT_DRAFT}
     `)
   const paidRevenue = kpiPromise.then(r => ({ revenue: num(r?.rev), revenuePrev: num(r?.rev_prev) }))
 
   const [kpiRow, trendRows, payRow, topCats, topBrandsRows, custSplit, buyerRow, invRow, retRow, insights, prevRows, convRows, flowRow] =
     await Promise.all([
       kpiPromise,
-      // Trend series over the range. Two aggregations joined by bucket so the
-      // order_items fan-out doesn't inflate order-level sums (revenue/counts).
+      // Trend series over the range, every bucket from its start to now (empty ones zero). Two aggregations joined by
+      // bucket so the order_items fan-out doesn't inflate order-level sums (revenue/counts).
       queryMany<Record<string, string>>(`
       WITH ord AS (
-        SELECT date_trunc('${bucket}', created_at) AS bucket,
+        SELECT ${cut('created_at')} AS bucket,
                COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue,
                COUNT(*) AS orders,
                COUNT(*) FILTER (WHERE payment_status = 'paid') AS paid_orders,
                COUNT(DISTINCT user_id) AS customers
-        FROM orders WHERE created_at >= ${startExpr}
+        FROM orders WHERE created_at >= ${startExpr} AND ${NOT_DRAFT}
         GROUP BY 1
       ),
       itm AS (
-        SELECT date_trunc('${bucket}', o.created_at) AS bucket, COALESCE(SUM(oi.quantity), 0) AS units
+        SELECT ${cut('o.created_at')} AS bucket, COALESCE(SUM(oi.quantity), 0) AS units
         FROM orders o JOIN order_items oi ON oi.order_id = o.id
-        WHERE o.created_at >= ${startExpr}
+        WHERE o.created_at >= ${startExpr} AND ${SOLD}
         GROUP BY 1
+      ),
+      span AS (
+        SELECT generate_series(${cut(`(${startExpr})`)}, ${cut('NOW()')}, INTERVAL '1 ${bucket}') AS bucket
       )
-      SELECT ord.bucket, ord.revenue, ord.orders, ord.paid_orders, ord.customers,
-             COALESCE(itm.units, 0) AS units
-      FROM ord LEFT JOIN itm ON itm.bucket = ord.bucket
-      ORDER BY ord.bucket ASC
+      SELECT ${name('span.bucket')} AS bucket, COALESCE(ord.revenue, 0) AS revenue, COALESCE(ord.orders, 0) AS orders,
+             COALESCE(ord.paid_orders, 0) AS paid_orders, COALESCE(ord.customers, 0) AS customers, COALESCE(itm.units, 0) AS units
+      FROM span LEFT JOIN ord ON ord.bucket = span.bucket LEFT JOIN itm ON itm.bucket = span.bucket
+      ORDER BY span.bucket ASC
     `),
       // Payment split + COD outstanding
       queryOne<Record<string, string>>(`
       SELECT
-        COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND payment_mode NOT ILIKE '%cod%'), 0) AS online,
+        COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND payment_mode NOT ILIKE '%cod%' AND ${PAID_ONLINE}), 0) AS online,
         COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND payment_mode ILIKE '%cod%'), 0) AS cod,
-        COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND payment_mode IS NULL), 0) AS other,
+        COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid' AND (payment_mode IS NULL OR (payment_mode NOT ILIKE '%cod%' AND NOT ${PAID_ONLINE}))), 0) AS other,
         COALESCE(SUM(total_amount) FILTER (WHERE payment_mode ILIKE '%cod%' AND payment_status <> 'paid' AND status NOT IN ('cancelled','returned')), 0) AS cod_outstanding,
         COUNT(*) FILTER (WHERE payment_mode ILIKE '%cod%' AND payment_status <> 'paid' AND status NOT IN ('cancelled','returned')) AS cod_outstanding_count
       FROM orders
-      WHERE created_at >= ${startExpr}
+      WHERE created_at >= ${startExpr} AND ${NOT_DRAFT}
     `),
       // Top categories
       queryMany<Record<string, string>>(`
@@ -414,7 +425,7 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
       JOIN orders o ON o.id = oi.order_id
       JOIN products p ON p.id = oi.product_id
       JOIN categories c ON c.id = p.category_id
-      WHERE o.created_at >= ${startExpr}
+      WHERE o.created_at >= ${startExpr} AND ${SOLD}
       GROUP BY c.id, c.name ORDER BY revenue DESC LIMIT 6
     `),
       // Top brands
@@ -424,15 +435,15 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
       JOIN orders o ON o.id = oi.order_id
       JOIN products p ON p.id = oi.product_id
       JOIN brands b ON b.id = p.brand_id
-      WHERE o.created_at >= ${startExpr}
+      WHERE o.created_at >= ${startExpr} AND ${SOLD}
       GROUP BY b.name ORDER BY revenue DESC LIMIT 6
     `),
       // New vs returning customers in range (based on first-ever order date)
       queryOne<Record<string, string>>(`
       WITH firsts AS (
-        SELECT user_id, MIN(created_at) AS first_order FROM orders WHERE user_id IS NOT NULL GROUP BY user_id
+        SELECT user_id, MIN(created_at) AS first_order FROM orders WHERE user_id IS NOT NULL AND ${NOT_DRAFT} GROUP BY user_id
       ), in_range AS (
-        SELECT DISTINCT o.user_id FROM orders o WHERE o.created_at >= ${startExpr} AND o.user_id IS NOT NULL
+        SELECT DISTINCT o.user_id FROM orders o WHERE o.created_at >= ${startExpr} AND o.user_id IS NOT NULL AND o.status IS DISTINCT FROM 'draft'
       )
       SELECT
         COUNT(*) FILTER (WHERE f.first_order >= ${startExpr}) AS new_cust,
@@ -446,7 +457,7 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
              COALESCE(SUM(total_amount) FILTER (WHERE b2b), 0) AS business_rev,
              COALESCE(SUM(total_amount) FILTER (WHERE NOT b2b), 0) AS consumer_rev
         FROM (SELECT o.total_amount, ${BUSINESS_ORDER_SQL} AS b2b
-                FROM orders o WHERE o.created_at >= ${startExpr} AND o.payment_status = 'paid') x
+                FROM orders o WHERE o.created_at >= ${startExpr} AND o.payment_status = 'paid' AND o.status IS DISTINCT FROM 'draft') x
     `),
       // Inventory health (active products) + real stock value from variants/sub-variants
       queryOne<Record<string, string>>(`
@@ -490,29 +501,29 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         (SELECT COUNT(*) FROM return_requests WHERE created_at >= ${startExpr}) AS total_returns,
         COUNT(*) FILTER (WHERE shipment_status IN ('rto_initiated','rto_in_transit','rto_out_for_return')) AS rto_in_transit,
         COUNT(*) FILTER (WHERE shipment_status = 'rto_delivered') AS rto_delivered
-      FROM orders WHERE created_at >= ${startExpr}
+      FROM orders WHERE created_at >= ${startExpr} AND ${NOT_DRAFT}
     `),
-      getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr, days: rangeDays(range) }, paidRevenue),
+      getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr }, paidRevenue),
       // Previous-period trend, shifted forward by one period so each row lands on the current bucket it compares to.
       queryMany<Record<string, string>>(`
-      SELECT date_trunc('${bucket}', date_trunc('${bucket}', created_at) + ((${startExpr}) - (${prevStartExpr}))) AS bucket,
-             MIN(date_trunc('${bucket}', created_at)) AS prev_bucket,
+      SELECT ${name(`date_trunc('${bucket}', ${cut('created_at')} + INTERVAL '${interval}')`)} AS bucket,
+             ${name(`MIN(${cut('created_at')})`)} AS prev_bucket,
              COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue,
              COUNT(*) AS orders
-      FROM orders WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr}
+      FROM orders WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr} AND ${NOT_DRAFT}
       GROUP BY 1
     `),
       // Sessions and online paid orders per trend bucket, for the conversion sparkline (same formula as insights.conversion).
       queryMany<Record<string, string>>(`
       WITH s AS (
-        SELECT date_trunc('${bucket}', created_at) AS bucket, COUNT(DISTINCT session_id) AS sessions
+        SELECT ${cut('created_at')} AS bucket, COUNT(DISTINCT session_id) AS sessions
         FROM page_events WHERE created_at >= ${startExpr} GROUP BY 1
       ), o AS (
-        SELECT date_trunc('${bucket}', created_at) AS bucket, COUNT(*) AS online_paid
-        FROM orders WHERE created_at >= ${startExpr} AND payment_status = 'paid' AND COALESCE(source, 'online') = 'online'
+        SELECT ${cut('created_at')} AS bucket, COUNT(*) AS online_paid
+        FROM orders WHERE created_at >= ${startExpr} AND payment_status = 'paid' AND COALESCE(source, 'online') = 'online' AND ${NOT_DRAFT}
         GROUP BY 1
       )
-      SELECT COALESCE(s.bucket, o.bucket) AS bucket, COALESCE(s.sessions, 0) AS sessions, COALESCE(o.online_paid, 0) AS online_paid
+      SELECT ${name('COALESCE(s.bucket, o.bucket)')} AS bucket, COALESCE(s.sessions, 0) AS sessions, COALESCE(o.online_paid, 0) AS online_paid
       FROM s FULL JOIN o ON o.bucket = s.bucket
     `),
       // How far orders placed in the range got (each stage counts every order that reached it).
@@ -524,7 +535,7 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         COUNT(*) FILTER (WHERE ${fulfilledSql('')}) AS delivered,
         COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled,
         COUNT(*) FILTER (WHERE status = 'returned' OR shipment_status = 'rto_delivered') AS returned
-      FROM orders WHERE created_at >= ${startExpr}
+      FROM orders WHERE created_at >= ${startExpr} AND ${NOT_DRAFT}
     `),
     ])
 
@@ -534,8 +545,11 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
     ordPrev = int(kpiRow?.ord_prev)
   const cust = int(kpiRow?.cust),
     custPrev = int(kpiRow?.cust_prev)
-  const aov = ord > 0 ? rev / ord : 0
-  const aovPrev = ordPrev > 0 ? revPrev / ordPrev : 0
+  // The average of the orders the revenue comes from: paid revenue over paid orders, as its curve and the orders overview.
+  const paidOrd = int(kpiRow?.paid_ord),
+    paidOrdPrev = int(kpiRow?.paid_ord_prev)
+  const aov = paidOrd > 0 ? rev / paidOrd : 0
+  const aovPrev = paidOrdPrev > 0 ? revPrev / paidOrdPrev : 0
 
   const prevByBucket = new Map((prevRows ?? []).map(r => [String(r.bucket), r]))
   const convByBucket = new Map((convRows ?? []).map(r => [String(r.bucket), r]))

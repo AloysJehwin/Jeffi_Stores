@@ -52,3 +52,17 @@ describe('CompareArea', () => {
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
   })
 })
+
+describe('CompareArea with one bucket', () => {
+  it('draws a dot for each period and prints its label once', () => {
+    const { container } = render(<CompareArea points={[{ label: 'Dec 2026', current: 7826, previous: 0 }]} />)
+    expect(container.querySelector('[data-dot="current"]')).toBeInTheDocument()
+    expect(container.querySelector('[data-dot="previous"]')).toBeInTheDocument()
+    expect(screen.getAllByText('Dec 2026')).toHaveLength(1)
+  })
+
+  it('draws no dots while there are two buckets or more', () => {
+    const { container } = render(<CompareArea points={points} />)
+    expect(container.querySelector('[data-dot]')).not.toBeInTheDocument()
+  })
+})

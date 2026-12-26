@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "3aa7940dbc549875e1789c160b23c5487be8474a1e504113b2389ccf88cf27a5",
+ "manifestHash": "37da0da8076bbb7d3446d55c7bd976815f20e06c54d5477fc06c7a5b630d03e1",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -14624,6 +14624,16 @@
          "generatedBy",
          "summary"
         ]
+       },
+       "offered": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "description": "On a saved choice: the values each multi filter offered then, so one added since comes ticked."
        }
       },
       "required": [
@@ -14807,6 +14817,16 @@
          "generatedBy",
          "summary"
         ]
+       },
+       "offered": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "description": "On a saved choice: the values each multi filter offered then, so one added since comes ticked."
        }
       }
      }
@@ -15021,6 +15041,16 @@
          "generatedBy",
          "summary"
         ]
+       },
+       "offered": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "description": "On a saved choice: the values each multi filter offered then, so one added since comes ticked."
        }
       },
       "required": [

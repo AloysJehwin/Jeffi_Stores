@@ -4,6 +4,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
 import { buyerStateCode } from '@/lib/shipping/buyer-state'
+import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
 import { CASH_SALE_PAID, ORDER_PAID, STORE_STATE_CODE, gstCashSale, gstOrder, refundsInPeriod } from './invoice-set'
 
 // GSTR-1 and GSTR-3B from the period's invoices as invoice-set.ts counts them: orders (every channel) and counter
@@ -26,6 +27,8 @@ export interface GstItem {
   uqc: string
   gst_rate: number | string
   quantity: number | string
+  /** The quantity in the unit the UQC counts: a box of 10 is 10 pieces (order lines; others give the quantity). */
+  pieces?: number | string
   taxable_amount: number | string
   cgst_amount: number | string
   sgst_amount: number | string
@@ -137,7 +140,7 @@ export function buildHsnSummary(rows: GstInvoice[]): HsnRow[] {
       if (!map[key]) {
         map[key] = { hsnCode: item.hsn_code || '9999', gstRate: parseFloat(String(item.gst_rate || '18')), uqc, qty: 0, taxableVal: 0, igst: 0, cgst: 0, sgst: 0 }
       }
-      map[key].qty += num(item.quantity)
+      map[key].qty += num(item.pieces ?? item.quantity)
       map[key].taxableVal += num(item.taxable_amount)
       map[key].igst += num(item.igst_amount)
       map[key].cgst += num(item.cgst_amount)
@@ -178,13 +181,14 @@ const CATS = (t: string) => `LEFT JOIN products p ON p.id = ${t}.product_id
 // HSN as the line resolves it, without the 9999 fallback: a 99xx code is a SAC, a service (UQC NA).
 const LINE_HSN = (t: string) => `COALESCE(NULLIF(${t}.hsn_code, ''), c.default_hsn_code, pc.default_hsn_code)`
 
-const ITEM_OBJ = (t: string) => `json_build_object(
+const ITEM_OBJ = (t: string, pieces = `${t}.quantity`) => `json_build_object(
           'product_name', ${t}.product_name,
           -- Lines saved without HSN fall back to the product's category default.
           'hsn_code', COALESCE(${LINE_HSN(t)}, '9999'),
           'uqc', CASE WHEN ${LINE_HSN(t)} LIKE '99%' THEN 'NA' ELSE COALESCE(NULLIF(c.default_uqc, ''), NULLIF(pc.default_uqc, ''), 'NOS') END,
           'gst_rate', COALESCE(${t}.gst_rate, 18),
           'quantity', ${t}.quantity,
+          'pieces', ${pieces},
           'taxable_amount', ${t}.taxable_amount,
           'cgst_amount', ${t}.cgst_amount,
           'sgst_amount', ${t}.sgst_amount,
@@ -196,7 +200,7 @@ const ITEM_JSON = (t: string) => `${ITEM_OBJ(t)} ORDER BY ${t}.created_at`
 
 // Product add-ons (warranty, install) are in the order's tax totals, so they join its lines after the items.
 const ORDER_ITEMS_JSON = `(SELECT json_agg(x.j ORDER BY x.grp, x.created_at) FROM (
-               SELECT 0 AS grp, oi.created_at, ${ITEM_OBJ('oi')} AS j FROM order_items oi ${CATS('oi')} WHERE oi.order_id = o.id
+               SELECT 0 AS grp, oi.created_at, ${ITEM_OBJ('oi', `oi.quantity * COALESCE(${orderItemFactorSql('oi')}, 1)`)} AS j FROM order_items oi ${CATS('oi')} WHERE oi.order_id = o.id
                UNION ALL
                SELECT 1, ad.created_at, json_build_object(
                  'product_name', ad.name,

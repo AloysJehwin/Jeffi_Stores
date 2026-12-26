@@ -51,6 +51,9 @@
   "siteControls": {
     "region": {
       "payments": "Take payments with the methods below, such as a bank transfer or PayPal."
+    },
+    "identity": {
+      "taglinePlaceholder": "Handmade ceramics from a family studio"
     }
   }
 }

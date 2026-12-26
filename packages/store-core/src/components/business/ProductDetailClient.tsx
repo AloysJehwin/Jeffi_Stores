@@ -318,6 +318,7 @@ export default function ProductDetailClient({
   )
   const extras = selected.filter(m => m.kind !== 'image' && m.kind !== 'document')
   const docs = selected.filter(m => m.kind === 'document')
+  const [quoteQty, setQuoteQty] = useState(1)
   const [selectedUnit, setSelectedUnit] = useState<{
     key: string
     label: string | null
@@ -478,6 +479,7 @@ export default function ProductDetailClient({
             setSelectedSubVariantId(svId)
           }}
           onUnitChange={(key, label, meta) => setSelectedUnit({ key, label, ...meta })}
+          onQuantityChange={setQuoteQty}
           categoryId={categoryId ?? null}
           productUnits={product.product_units ?? []}
           digital={isDigital}
@@ -505,7 +507,7 @@ export default function ProductDetailClient({
                   variantId: selectedVariantId || undefined,
                   subVariantId: selectedSubVariantId || undefined,
                   description: product.name,
-                  quantity: 1,
+                  quantity: quoteQty,
                   unit: selectedUnit.key,
                   unitMin: selectedUnit.min,
                   unitMax: selectedUnit.max ?? undefined,

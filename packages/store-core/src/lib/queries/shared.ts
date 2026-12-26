@@ -17,6 +17,10 @@ export const BUSINESS_ORDER_SQL = `(COALESCE(o.buyer_gstin, '') <> '' OR COALESC
 export type AnalyticsRange = 'today' | '7d' | '30d' | '90d' | 'month' | 'year'
 export type RevenuePeriod = '3m' | '6m' | '12m' | 'ytd' | 'all'
 
+/** Units of product `p` on orders that count: a draft invoice or a cancelled order sold nothing. */
+export const UNITS_SOLD_SQL = `COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN orders so ON so.id = oi.order_id
+    WHERE oi.product_id = p.id AND COALESCE(so.status, '') NOT IN ('draft', 'cancelled')), 0)`
+
 export const VARIANT_STOCK_TOTAL_SQL = `
   COALESCE((SELECT COUNT(*) FROM product_variants pv
     WHERE pv.product_id = p.id AND pv.is_active = true

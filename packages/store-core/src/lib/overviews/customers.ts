@@ -41,9 +41,10 @@ SELECT p.period,
 `
 export const KPI_SQL = kpiSql()
 
-export const statesSql = (f: BoundScope = NO_SCOPE) => `
+// by 'city' for a country whose addresses name no state; the rows keep the name under `state`.
+export const statesSql = (f: BoundScope = NO_SCOPE, by: 'state' | 'city' = 'state') => `
 WITH ${BOUNDS}
-SELECT COALESCE(NULLIF(TRIM(o.shipping_address_snapshot->>'state'), ''), 'Unknown') AS state,
+SELECT COALESCE(NULLIF(TRIM(o.shipping_address_snapshot->>'${by}'), ''), 'Unknown') AS state,
        COUNT(*) AS orders,
        COUNT(DISTINCT COALESCE(o.user_id::text, o.customer_email)) AS customers,
        COALESCE(SUM(o.total_amount), 0) AS revenue

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import PhoneInput, { fitsCountry, typedNational, type PhoneInputProps } from '@/components/shared/PhoneInput'
 import { phoneCountry } from '@/lib/shared/phone'
 
@@ -69,6 +70,15 @@ describe('PhoneInput', () => {
   it('limits the picker to the countries given', () => {
     setup({ countries: ['IN'] })
     expect(screen.getAllByRole('option')).toHaveLength(1)
+  })
+
+  // Node and the browser name a few places differently: the page drawn on the server must be the browser's first one.
+  it("names the countries from its own table on the server, in the reader's language once mounted", () => {
+    const html = renderToString(<PhoneInput value="" onChange={() => {}} countries={['CD']} countryLabel="Country code" />)
+    expect(html).toContain('Democratic Republic of the Congo')
+    expect(html).not.toContain('Kinshasa')
+    setup({ countries: ['CD'] })
+    expect(screen.getByRole('option').textContent).toContain(new Intl.DisplayNames(['en'], { type: 'region' }).of('CD'))
   })
 
   it('draws the picker it is given in place of the select', () => {

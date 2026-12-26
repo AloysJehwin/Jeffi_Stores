@@ -59,6 +59,13 @@ function NowTag() {
   return <span className="ms-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('dashboard.now')}</span>
 }
 
+// A tile's sum in the look's size (S, M, L), on phones then from sm up; a long sum a step or two smaller.
+const KPI_SIZES = [
+  [['[--kpi:18px]', '[--kpi:22px]', '[--kpi:28px]'], ['sm:[--kpi:22px]', 'sm:[--kpi:28px]', 'sm:[--kpi:32px]']],
+  [['[--kpi:16px]', '[--kpi:18px]', '[--kpi:22px]'], ['sm:[--kpi:18px]', 'sm:[--kpi:22px]', 'sm:[--kpi:28px]']],
+  [['[--kpi:14px]', '[--kpi:16px]', '[--kpi:18px]'], ['sm:[--kpi:16px]', 'sm:[--kpi:18px]', 'sm:[--kpi:22px]']],
+] as const
+
 function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; value: string; pct?: number | null; spark?: number[]; vsLabel: string; href?: string }) {
   const t = useTranslations('admin.core')
   // The DashCard takes the slot; the rest of the look is drawn here.
@@ -66,16 +73,25 @@ function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; v
   href = look?.href ?? href
   const delta = pct !== undefined && !look?.hideDelta
   const vs = !look?.hideDelta && !look?.hideSub
+  // The sum never breaks and never outgrows the tile (its type gives way to the tile's width); the curve beside it
+  // shrinks, then goes under it.
+  const [phone, wide] = KPI_SIZES[value.length >= 12 ? 2 : value.length >= 9 ? 1 : 0]
   const body = (
-    <div className="flex items-end justify-between gap-2">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1 [container-type:inline-size]">
+      <div>
         <LabelRow icon={icon}>
           <p className="text-xs font-medium text-foreground-muted">
             {label}
             {note}
           </p>
         </LabelRow>
-        <p className={`mt-1 ${sizeOf(look, ['text-lg', 'text-[22px]', 'text-[28px]'])} font-semibold leading-8 tracking-tight tabular-nums text-foreground ${sizeOf(look, ['sm:text-[22px]', 'sm:text-[28px]', 'sm:text-[32px]'])} [overflow-wrap:anywhere]`} style={valueStyle}>{value}</p>
+        <p
+          data-kpi-value=""
+          className={`mt-1 whitespace-nowrap ${sizeOf(look, phone)} ${sizeOf(look, wide)} font-semibold leading-8 tracking-tight tabular-nums text-foreground`}
+          style={{ fontSize: `min(var(--kpi, 22px), ${(100 / (Math.max(value.length, 1) * 0.62)).toFixed(2)}cqi)`, ...valueStyle }}
+        >
+          {value}
+        </p>
         {(delta || vs) && (
           <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-foreground-muted">
             {delta && <DeltaChip value={pct} />}
@@ -84,7 +100,11 @@ function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; v
         )}
         {look?.after}
       </div>
-      {spark && spark.length > 1 && <Sparkline values={spark} width={96} height={32} ariaLabel={t('dashboard.trend', { label })} className="hidden shrink-0 sm:block" />}
+      {spark && spark.length > 1 && (
+        <div data-kpi-curve="" className="ms-auto hidden min-w-[3.5rem] max-w-[6rem] flex-[1_1_6rem] sm:block">
+          <Sparkline values={spark} width={96} height={32} ariaLabel={t('dashboard.trend', { label })} className="block h-8 w-full" />
+        </div>
+      )}
     </div>
   )
   return href ? (

@@ -2,14 +2,13 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { STORE_TODAY, storeDay } from '@/lib/finance/store-days'
 import { gstTotals } from '@/lib/gst/invoice-set'
-import type { AnalyticsRange } from '@/lib/queries'
+import { fulfilledSql } from '@/lib/orders/fulfilled-status'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 export interface RangeWindow {
   startExpr: string
   prevStartExpr: string
   prevEndExpr: string
-  days: number
 }
 
 export interface DashboardInsights {
@@ -131,7 +130,14 @@ export interface DashboardInsights {
   trafficByHour: number[]
   bySource: { source: string; orders: number; revenue: number }[]
   topStates: { state: string; orders: number; revenue: number }[]
+  /** The towns, for a store whose country's addresses name no state. */
+  topCities: { city: string; orders: number; revenue: number }[]
 }
+
+// Drafts are not orders (a NULL status still counts).
+const NOT_DRAFT = `status IS DISTINCT FROM 'draft'`
+// Reached its customer, though returned since: the base of the return rate, so it never passes what happened.
+const DELIVERED = `(delivered_at IS NOT NULL OR ${fulfilledSql('')})`
 
 const num = (v: unknown) => (v == null ? 0 : parseFloat(String(v)) || 0)
 const int = (v: unknown) => (v == null ? 0 : parseInt(String(v), 10) || 0)
@@ -142,22 +148,6 @@ const ratio = (a: number, b: number, digits = 1): number | null =>
 const round1 = (v: number | null) => (v == null ? null : Math.round(v * 10) / 10)
 const round2 = (v: number | null) => (v == null ? null : Math.round(v * 100) / 100)
 
-export function rangeDays(range: AnalyticsRange): number {
-  switch (range) {
-    case 'today':
-      return 1
-    case '7d':
-      return 7
-    case '90d':
-      return 90
-    case 'month':
-      return Math.max(1, new Date().getDate())
-    case 'year':
-      return 365
-    default:
-      return 30
-  }
-}
 
 type PaidRevenue = { revenue: number; revenuePrev: number }
 
@@ -177,7 +167,8 @@ export async function getDashboardInsights(
   paid: PaidRevenue | Promise<PaidRevenue>
 ): Promise<DashboardInsights> {
   const { startExpr, prevStartExpr, prevEndExpr } = w
-  const days = Math.max(1, Math.floor(w.days))
+  // The store days the range holds, today included: the base of a daily rate.
+  const days = `GREATEST(1, ${STORE_TODAY} - ${storeDay(`(${startExpr})`)} + 1)`
   const prevWindow = `created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr}`
 
   const [
@@ -198,6 +189,7 @@ export async function getDashboardInsights(
     traffic,
     sources,
     states,
+    cities,
     cash,
   ] = await Promise.all([
     queryOne<Record<string, string>>(`
@@ -208,7 +200,7 @@ export async function getDashboardInsights(
           JOIN orders o ON o.id = oi.order_id
           LEFT JOIN products p ON p.id = oi.product_id
           LEFT JOIN product_variants pv ON pv.id = oi.variant_id
-         WHERE o.created_at >= ${prevStartExpr} AND o.status <> 'cancelled'
+         WHERE o.created_at >= ${prevStartExpr} AND o.status NOT IN ('cancelled', 'draft')
       )
       SELECT
         COALESCE(SUM(pieces * unit_cost) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid'), 0) AS cogs,
@@ -225,10 +217,10 @@ export async function getDashboardInsights(
         (SELECT COUNT(DISTINCT session_id) FROM page_events WHERE ${prevWindow}) AS sessions_prev,
         (SELECT COUNT(*) FROM product_views WHERE created_at >= ${startExpr}) AS product_views,
         (SELECT COUNT(*) FROM product_views WHERE ${prevWindow}) AS product_views_prev,
-        (SELECT COUNT(*) FROM orders WHERE created_at >= ${startExpr} AND payment_status = 'paid') AS paid_orders,
-        (SELECT COUNT(*) FROM orders WHERE ${prevWindow} AND payment_status = 'paid') AS paid_orders_prev,
-        (SELECT COUNT(*) FROM orders WHERE created_at >= ${startExpr} AND payment_status = 'paid' AND COALESCE(source, 'online') = 'online') AS online_paid,
-        (SELECT COUNT(*) FROM orders WHERE ${prevWindow} AND payment_status = 'paid' AND COALESCE(source, 'online') = 'online') AS online_paid_prev
+        (SELECT COUNT(*) FROM orders WHERE created_at >= ${startExpr} AND payment_status = 'paid' AND ${NOT_DRAFT}) AS paid_orders,
+        (SELECT COUNT(*) FROM orders WHERE ${prevWindow} AND payment_status = 'paid' AND ${NOT_DRAFT}) AS paid_orders_prev,
+        (SELECT COUNT(*) FROM orders WHERE created_at >= ${startExpr} AND payment_status = 'paid' AND COALESCE(source, 'online') = 'online' AND ${NOT_DRAFT}) AS online_paid,
+        (SELECT COUNT(*) FROM orders WHERE ${prevWindow} AND payment_status = 'paid' AND COALESCE(source, 'online') = 'online' AND ${NOT_DRAFT}) AS online_paid_prev
     `),
     queryOne<Record<string, string>>(`
       SELECT
@@ -236,12 +228,14 @@ export async function getDashboardInsights(
         AVG(EXTRACT(EPOCH FROM (shipped_at - created_at)) / 3600) FILTER (WHERE shipped_at > created_at AND COALESCE(source, 'online') = 'online' AND ${prevWindow}) AS ship_hours_prev,
         AVG(EXTRACT(EPOCH FROM (delivered_at - shipped_at)) / 86400) FILTER (WHERE delivered_at > shipped_at AND COALESCE(source, 'online') = 'online' AND created_at >= ${startExpr}) AS deliver_days,
         COUNT(*) FILTER (WHERE delivered_at IS NOT NULL AND estimated_delivery_date IS NOT NULL AND created_at >= ${startExpr}) AS eta_total,
-        COUNT(*) FILTER (WHERE delivered_at IS NOT NULL AND estimated_delivery_date IS NOT NULL AND delivered_at::date <= estimated_delivery_date AND created_at >= ${startExpr}) AS eta_on_time,
+        COUNT(*) FILTER (WHERE delivered_at IS NOT NULL AND estimated_delivery_date IS NOT NULL AND ${storeDay('delivered_at')} <= estimated_delivery_date AND created_at >= ${startExpr}) AS eta_on_time,
         COUNT(*) FILTER (WHERE created_at >= ${startExpr}) AS orders_cur,
         COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND status = 'cancelled') AS cancelled_cur,
         COUNT(*) FILTER (WHERE ${prevWindow}) AS orders_prev,
         COUNT(*) FILTER (WHERE ${prevWindow} AND status = 'cancelled') AS cancelled_prev,
-        COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND status = 'delivered') AS delivered_cur,
+        COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND ${DELIVERED}) AS delivered_cur,
+        COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND ${DELIVERED} AND EXISTS (
+          SELECT 1 FROM return_requests rr WHERE rr.order_id = orders.id AND rr.status NOT IN ('rejected', 'cancelled'))) AS returned_cur,
         COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND user_id IS NULL) AS guest_cur,
         COUNT(*) FILTER (WHERE status = 'pending' AND created_at < NOW() - INTERVAL '24 hours') AS pending_over_24h,
         COUNT(*) FILTER (WHERE status IN ('confirmed', 'processing') AND COALESCE(confirmed_at, created_at) < NOW() - INTERVAL '48 hours') AS unshipped_over_48h,
@@ -249,7 +243,7 @@ export async function getDashboardInsights(
         COUNT(*) FILTER (WHERE status = 'cancel_requested') AS cancel_requested,
         COUNT(*) FILTER (WHERE payment_status <> 'paid' AND COALESCE(payment_mode, '') NOT ILIKE '%cod%' AND COALESCE(source, 'online') = 'online' AND status NOT IN ('cancelled', 'returned')) AS unpaid_online,
         COALESCE(SUM(total_amount) FILTER (WHERE payment_status <> 'paid' AND COALESCE(payment_mode, '') NOT ILIKE '%cod%' AND COALESCE(source, 'online') = 'online' AND status NOT IN ('cancelled', 'returned')), 0) AS unpaid_online_amt
-      FROM orders
+      FROM orders WHERE ${NOT_DRAFT}
     `),
     queryOne<Record<string, string>>(`
       SELECT
@@ -268,7 +262,7 @@ export async function getDashboardInsights(
         COALESCE(SUM(cod_fee_amount) FILTER (WHERE payment_status = 'paid'), 0) AS cod_fees,
         (SELECT COUNT(*) FROM coupon_usage WHERE created_at >= ${startExpr}) AS coupon_uses,
         (SELECT COALESCE(SUM(discount_amount), 0) FROM coupon_usage WHERE created_at >= ${startExpr}) AS coupon_discount
-      FROM orders WHERE created_at >= ${startExpr} AND status <> 'cancelled'
+      FROM orders WHERE created_at >= ${startExpr} AND status NOT IN ('cancelled', 'draft')
     `),
     queryMany<Record<string, string>>(`
       SELECT c.code, COUNT(*) AS uses, COALESCE(SUM(cu.discount_amount), 0) AS discount
@@ -283,7 +277,7 @@ export async function getDashboardInsights(
       ), abandoned AS (
         SELECT * FROM carts c
          WHERE c.last_upd < NOW() - INTERVAL '1 day' AND c.last_upd >= ${startExpr}
-           AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = c.user_id AND o.created_at >= c.last_upd)
+           AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = c.user_id AND o.created_at >= c.last_upd AND o.status IS DISTINCT FROM 'draft')
       )
       SELECT
         (SELECT COUNT(*) FROM carts) AS active_carts,
@@ -307,7 +301,7 @@ export async function getDashboardInsights(
         (SELECT COUNT(*) FROM support_ai_actions WHERE kind = 'reply' AND status = 'pending' AND awaiting = 'admin') AS reply_approvals,
         (SELECT COUNT(*) FROM support_sessions WHERE created_at >= ${startExpr}) AS support_in_range,
         (SELECT AVG(EXTRACT(EPOCH FROM (closed_at - created_at)) / 3600) FROM support_sessions WHERE closed_at IS NOT NULL AND created_at >= ${startExpr}) AS support_hours,
-        (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress') AND due_date < CURRENT_DATE) AS overdue_tasks,
+        (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress') AND due_date < ${STORE_TODAY}) AS overdue_tasks,
         (SELECT COUNT(*) FROM tasks WHERE status IN ('pending', 'in_progress')) AS open_tasks,
         (SELECT COUNT(*) FROM business_rfqs WHERE status = 'pending') AS pending_rfqs,
         (SELECT COUNT(*) FROM users WHERE created_at >= ${startExpr} AND COALESCE(is_guest, false) = false) AS signups,
@@ -330,7 +324,7 @@ export async function getDashboardInsights(
       WITH sold AS (
         SELECT oi.product_id, SUM(${orderItemPiecesSql()}) AS units
           FROM order_items oi JOIN orders o ON o.id = oi.order_id
-         WHERE o.created_at >= ${startExpr} AND o.status <> 'cancelled'
+         WHERE o.created_at >= ${startExpr} AND o.status NOT IN ('cancelled', 'draft')
          GROUP BY oi.product_id
       ), stock AS (
         SELECT p.id,
@@ -348,11 +342,11 @@ export async function getDashboardInsights(
         COUNT(*) FILTER (WHERE s.units IS NULL AND st.qty > 0) AS slow_movers,
         COALESCE(SUM(st.value) FILTER (WHERE s.units IS NULL AND st.qty > 0), 0) AS slow_mover_value,
         COUNT(*) FILTER (WHERE s.units > 0) AS products_sold,
-        COUNT(*) FILTER (WHERE s.units > 0 AND st.qty > 0 AND st.qty / (s.units / ${days}.0) < 7) AS restock_soon,
+        COUNT(*) FILTER (WHERE s.units > 0 AND st.qty > 0 AND st.qty / (s.units / ${days}::numeric) < 7) AS restock_soon,
         COUNT(*) FILTER (WHERE s.units > 0 AND st.qty <= 0) AS selling_but_out,
-        (SELECT COUNT(*) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 30) AS expiring_batches,
-        (SELECT COALESCE(SUM(quantity_remaining), 0) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 30) AS expiring_qty,
-        (SELECT COUNT(*) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date < CURRENT_DATE) AS expired_batches
+        (SELECT COUNT(*) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date BETWEEN ${STORE_TODAY} AND ${STORE_TODAY} + 30) AS expiring_batches,
+        (SELECT COALESCE(SUM(quantity_remaining), 0) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date BETWEEN ${STORE_TODAY} AND ${STORE_TODAY} + 30) AS expiring_qty,
+        (SELECT COUNT(*) FROM product_batches WHERE quantity_remaining > 0 AND expiry_date < ${STORE_TODAY}) AS expired_batches
       FROM stock st LEFT JOIN sold s ON s.product_id = st.id
     `),
     queryMany<Record<string, string>>(`
@@ -360,12 +354,14 @@ export async function getDashboardInsights(
         SELECT product_id, COUNT(*) AS views FROM product_views
          WHERE created_at >= ${startExpr} GROUP BY product_id ORDER BY views DESC LIMIT 6
       ), s AS (
-        SELECT oi.product_id, SUM(oi.quantity) AS units, SUM(oi.total_price) AS revenue
+        SELECT oi.product_id, SUM(oi.quantity) AS units, SUM(oi.total_price) AS revenue,
+               COUNT(DISTINCT o.id) FILTER (WHERE COALESCE(o.source, 'online') = 'online') AS shop_orders
           FROM order_items oi JOIN orders o ON o.id = oi.order_id
-         WHERE o.created_at >= ${startExpr} AND o.status <> 'cancelled'
+         WHERE o.created_at >= ${startExpr} AND o.status NOT IN ('cancelled', 'draft')
          GROUP BY oi.product_id
       )
-      SELECT p.id::text AS id, p.name, v.views, COALESCE(s.units, 0) AS units, COALESCE(s.revenue, 0) AS revenue
+      SELECT p.id::text AS id, p.name, v.views, COALESCE(s.units, 0) AS units, COALESCE(s.revenue, 0) AS revenue,
+             COALESCE(s.shop_orders, 0) AS shop_orders
         FROM v JOIN products p ON p.id = v.product_id LEFT JOIN s ON s.product_id = v.product_id
        ORDER BY v.views DESC
     `),
@@ -379,12 +375,12 @@ export async function getDashboardInsights(
         JOIN orders o ON o.id = oi.order_id
         JOIN products p ON p.id = oi.product_id
         LEFT JOIN product_variants pv ON pv.id = oi.variant_id
-       WHERE o.created_at >= ${startExpr} AND o.payment_status = 'paid'
+       WHERE o.created_at >= ${startExpr} AND o.payment_status = 'paid' AND COALESCE(o.status, '') NOT IN ('draft', 'cancelled')
        GROUP BY p.id, p.name ORDER BY revenue DESC LIMIT 6
     `),
     queryMany<Record<string, string>>(`
       SELECT EXTRACT(HOUR FROM created_at AT TIME ZONE ${STORE_TZ})::int AS h, COUNT(*) AS n
-        FROM orders WHERE created_at >= ${startExpr} GROUP BY 1
+        FROM orders WHERE created_at >= ${startExpr} AND ${NOT_DRAFT} GROUP BY 1
     `),
     queryMany<Record<string, string>>(`
       SELECT EXTRACT(HOUR FROM created_at AT TIME ZONE ${STORE_TZ})::int AS h, COUNT(*) AS n
@@ -393,22 +389,30 @@ export async function getDashboardInsights(
     queryMany<Record<string, string>>(`
       SELECT COALESCE(NULLIF(source, ''), 'online') AS source, COUNT(*) AS n,
              COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue
-        FROM orders WHERE created_at >= ${startExpr} GROUP BY 1 ORDER BY n DESC
+        FROM orders WHERE created_at >= ${startExpr} AND ${NOT_DRAFT} GROUP BY 1 ORDER BY n DESC
     `),
     queryMany<Record<string, string>>(`
       SELECT TRIM(shipping_address_snapshot->>'state') AS state, COUNT(*) AS n,
              COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue
         FROM orders
-       WHERE created_at >= ${startExpr} AND NULLIF(TRIM(shipping_address_snapshot->>'state'), '') IS NOT NULL
+       WHERE created_at >= ${startExpr} AND ${NOT_DRAFT} AND NULLIF(TRIM(shipping_address_snapshot->>'state'), '') IS NOT NULL
+       GROUP BY 1 ORDER BY n DESC LIMIT 5
+    `),
+    // Towns, for a country whose addresses name no state.
+    queryMany<Record<string, string>>(`
+      SELECT TRIM(shipping_address_snapshot->>'city') AS city, COUNT(*) AS n,
+             COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue
+        FROM orders
+       WHERE created_at >= ${startExpr} AND ${NOT_DRAFT} AND NULLIF(TRIM(shipping_address_snapshot->>'city'), '') IS NOT NULL
        GROUP BY 1 ORDER BY n DESC LIMIT 5
     `),
     queryOne<Record<string, string>>(`
       SELECT
         (SELECT COUNT(*) FROM cash_sales WHERE created_at >= ${startExpr} AND COALESCE(status, '') <> 'cancelled') AS cash_sales,
         (SELECT COALESCE(SUM(total_amount), 0) FROM cash_sales WHERE created_at >= ${startExpr} AND COALESCE(status, '') <> 'cancelled') AS cash_sales_value,
-        (SELECT COALESCE(SUM(total_amount), 0) FROM expenses WHERE expense_date >= (${startExpr})::date AND COALESCE(status, '') <> 'cancelled') AS expenses,
-        (SELECT COUNT(*) FROM expenses WHERE due_date < CURRENT_DATE AND COALESCE(status, '') NOT IN ('paid', 'cancelled')) AS overdue_bills,
-        (SELECT COALESCE(SUM(total_amount), 0) FROM expenses WHERE due_date < CURRENT_DATE AND COALESCE(status, '') NOT IN ('paid', 'cancelled')) AS overdue_bills_amt,
+        (SELECT COALESCE(SUM(total_amount), 0) FROM expenses WHERE expense_date >= ${storeDay(`(${startExpr})`)} AND COALESCE(status, '') <> 'cancelled') AS expenses,
+        (SELECT COUNT(*) FROM expenses WHERE due_date < ${STORE_TODAY} AND COALESCE(status, '') NOT IN ('paid', 'cancelled')) AS overdue_bills,
+        (SELECT COALESCE(SUM(total_amount), 0) FROM expenses WHERE due_date < ${STORE_TODAY} AND COALESCE(status, '') NOT IN ('paid', 'cancelled')) AS overdue_bills_amt,
         (SELECT COUNT(*) FROM quotations WHERE converted_order_id IS NULL AND COALESCE(status, '') NOT IN ('rejected', 'expired', 'cancelled', 'converted')) AS open_quotes,
         (SELECT COALESCE(SUM(total_amount), 0) FROM quotations WHERE converted_order_id IS NULL AND COALESCE(status, '') NOT IN ('rejected', 'expired', 'cancelled', 'converted')) AS open_quotes_value,
         (SELECT COUNT(*) FROM purchase_orders WHERE COALESCE(status, '') NOT IN ('received', 'cancelled', 'closed', 'completed')) AS open_pos,
@@ -482,7 +486,7 @@ export async function getDashboardInsights(
       etaSample: int(ful?.eta_total),
       cancelRate: ratio(int(ful?.cancelled_cur), ordersCur),
       cancelRatePrev: ratio(int(ful?.cancelled_prev), ordersPrev),
-      returnRate: ratio(returnsInRange, deliveredCur > 0 ? deliveredCur : ordersCur),
+      returnRate: ratio(int(ful?.returned_cur), deliveredCur),
       returnsInRange,
       guestShare: ratio(int(ful?.guest_cur), ordersCur, 0),
     },
@@ -562,7 +566,8 @@ export async function getDashboardInsights(
         views,
         units: unitsSold,
         revenue: num(v.revenue),
-        conversion: ratio(unitsSold, views),
+        // Views are the shop's: orders placed in the shop out of them, not units, nor counter sales or typed invoices.
+        conversion: ratio(int(v.shop_orders), views),
       }
     }),
     marginByProduct: margins.map(m => {
@@ -597,5 +602,6 @@ export async function getDashboardInsights(
     trafficByHour,
     bySource: sources.map(s => ({ source: s.source, orders: int(s.n), revenue: num(s.revenue) })),
     topStates: states.map(s => ({ state: s.state, orders: int(s.n), revenue: num(s.revenue) })),
+    topCities: cities.map(c => ({ city: c.city, orders: int(c.n), revenue: num(c.revenue) })),
   }
 }

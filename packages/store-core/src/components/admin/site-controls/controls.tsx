@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, ReactNode, useEffect } from 'react'
+import { useState, ReactNode, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
@@ -95,6 +95,7 @@ export function TextControl({
   const [value, setValue] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const id = useId()
 
   async function persist(next: string) {
     setSaving(true)
@@ -112,6 +113,9 @@ export function TextControl({
 
   const field = (
     <input
+      id={id}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={hint ? `${id}-hint` : undefined}
       type={type}
       value={value}
       placeholder={placeholder}
@@ -127,9 +131,9 @@ export function TextControl({
 
   return (
     <div data-anchor="field">
-      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
-        <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
+      <label htmlFor={id} className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
+        <span id={`${id}-label`} className="text-sm font-medium text-foreground shrink-0">{label}</span>
+        {hint && <span id={`${id}-hint`} title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
       </label>
       {ai ? (
         <AIEnrichButton
@@ -176,6 +180,7 @@ export function TextAreaControl({
   const [value, setValue] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const id = useId()
 
   async function persist(next: string) {
     setSaving(true)
@@ -191,6 +196,9 @@ export function TextAreaControl({
 
   const field = (
     <textarea
+      id={id}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={hint ? `${id}-hint` : undefined}
       value={value}
       rows={rows}
       onChange={e => {
@@ -205,9 +213,9 @@ export function TextAreaControl({
 
   return (
     <div data-anchor="field">
-      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
-        <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
+      <label htmlFor={id} className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
+        <span id={`${id}-label`} className="text-sm font-medium text-foreground shrink-0">{label}</span>
+        {hint && <span id={`${id}-hint`} title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
       </label>
       {ai ? (
         <AIEnrichButton
@@ -266,6 +274,7 @@ export function NumberControl({
   const [saved, setSaved] = useState<string>(String(initial ?? ''))
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const id = useId()
 
   async function save() {
     const blank = value.trim() === ''
@@ -296,9 +305,9 @@ export function NumberControl({
 
   return (
     <div data-anchor="field">
-      <label className={`flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 ${allowEmpty ? 'flex-wrap gap-y-0' : ''} mb-1 min-w-0`}>
+      <label htmlFor={id} className={`flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 ${allowEmpty ? 'flex-wrap gap-y-0' : ''} mb-1 min-w-0`}>
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className={`text-xs text-foreground-muted max-md:whitespace-normal [@media(hover:none)]:whitespace-normal ${allowEmpty ? '' : 'truncate'}`}>{hint}</span>}
+        {hint && <span id={`${id}-hint`} title={hint} className={`text-xs text-foreground-muted max-md:whitespace-normal [@media(hover:none)]:whitespace-normal ${allowEmpty ? '' : 'truncate'}`}>{hint}</span>}
       </label>
       <div className="relative max-w-xs">
         {prefix && (
@@ -310,7 +319,9 @@ export function NumberControl({
           max={max}
           step={step}
           value={value}
+          id={id}
           aria-label={label}
+          aria-describedby={hint ? `${id}-hint` : undefined}
           onChange={e => {
             setValue(e.target.value)
             setDirty(true)
@@ -397,7 +408,7 @@ export function ToggleControl({
         <p className="text-sm font-semibold text-foreground">{label}</p>
         {note}
       </div>
-      <Toggle checked={checked} onChange={onChange} disabled={saving || !!locked || !canWrite} />
+      <Toggle checked={checked} onChange={onChange} ariaLabel={label} disabled={saving || !!locked || !canWrite} />
     </div>
   )
 }
@@ -448,7 +459,7 @@ export function SelectControl({
         <p className="text-sm font-semibold text-foreground">{label}</p>
         {hint && <p className="text-xs text-foreground-muted mt-0.5">{hint}</p>}
       </div>
-      <AdminSelect className="shrink-0" value={value} options={options} onChange={onChange} disabled={saving || !canWrite} sm />
+      <AdminSelect className="shrink-0" value={value} options={options} onChange={onChange} ariaLabel={label} disabled={saving || !canWrite} sm />
     </div>
   )
 }
@@ -523,6 +534,7 @@ export function KeyboardShortcutControl({
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const [isMac, setIsMac] = useState(false)
+  const id = useId()
   const [saving, setSaving] = useState(false)
 
   function parse(raw: string): { modifier: string; key: string } {
@@ -631,8 +643,8 @@ export function KeyboardShortcutControl({
   }))
 
   return (
-    <div data-anchor="field" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 px-3 rounded-lg border border-border-default bg-surface-secondary sm:flex">
-      <span title={label} className="min-w-0 sm:w-24 sm:shrink-0 text-sm font-medium text-foreground truncate">{label}</span>
+    <div data-anchor="field" role="group" aria-labelledby={`${id}-label`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 px-3 rounded-lg border border-border-default bg-surface-secondary sm:flex">
+      <span id={`${id}-label`} title={label} className="min-w-0 sm:w-24 sm:shrink-0 text-sm font-medium text-foreground truncate">{label}</span>
       <kbd className="w-20 h-control-sm shrink-0 inline-flex items-center justify-center px-2 rounded-lg border border-border-secondary bg-surface text-xs font-mono text-foreground-secondary select-none">
         {comboPreview || '—'}
       </kbd>

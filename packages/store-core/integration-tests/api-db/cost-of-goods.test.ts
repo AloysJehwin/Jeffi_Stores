@@ -65,7 +65,7 @@ describe.skipIf(!API_DB_ENABLED)('cost of goods sold in packs (real DB)', () => 
   it('is the same on the dashboard, which tells goods that run out by their pieces', async () => {
     const { getDashboardInsights } = await import('@/lib/shared/dashboard-insights')
     const insights = (startExpr: string, prevStartExpr: string, prevEndExpr: string) =>
-      getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr, days: 2 } as any, { revenue: 0, revenuePrev: 1000 })
+      getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr }, { revenue: 0, revenuePrev: 1000 })
     expect((await insights('NOW()', `TIMESTAMPTZ '${MONTH.from}'`, `TIMESTAMPTZ '${APRIL.from}'`)).money.grossPrev).toBe(500)
 
     // Three boxes since yesterday: 60 pieces last four days.

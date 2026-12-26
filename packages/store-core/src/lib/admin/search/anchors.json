@@ -294,6 +294,7 @@
     {"page":"/admin/myntra-ads","id":"ads-console-import-report","kind":"section","key":"admin.marketing.marketplace.adsConsole.importReport","tabs":["import"]},
     {"page":"/admin/myntra-ads","id":"tabs-campaigns","kind":"section","key":"admin.marketing.marketplace.adsConsole.tabs.campaigns","tabs":["campaigns"]},
     {"page":"/admin/offers","id":"overview-product-offers","kind":"section","key":"admin.commerce.offers.overview.productOffers","tabs":["overview"]},
+    {"page":"/admin/orders","id":"geography-top-cities","kind":"section","key":"admin.customers.crm.geography.topCities","tabs":["overview"]},
     {"page":"/admin/orders","id":"overview-by-channel","kind":"section","key":"admin.commerce.orders.overview.byChannel","tabs":["overview"]},
     {"page":"/admin/orders","id":"overview-cancellations-by-reason","kind":"section","key":"admin.commerce.orders.overview.cancellationsByReason","tabs":["overview"]},
     {"page":"/admin/orders","id":"overview-open-orders-now","kind":"section","key":"admin.commerce.orders.overview.openOrdersNow","tabs":["overview"]},

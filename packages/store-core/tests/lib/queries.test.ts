@@ -1325,6 +1325,8 @@ describe('getDashboardAnalytics — additional ranges', () => {
       rev_prev: '8000',
       ord: '4',
       ord_prev: '4',
+      paid_ord: '4',
+      paid_ord_prev: '4',
       cust: '2',
       cust_prev: '2',
     })
@@ -1332,6 +1334,13 @@ describe('getDashboardAnalytics — additional ranges', () => {
     const result = await getDashboardAnalytics('30d')
     expect(result.kpis.aov).toBe(2500)
     expect(result.kpis.revenuePct).toBe(25)
+  })
+
+  it('averages the paid revenue over the paid orders only, now and before', async () => {
+    mockQueryOne.mockResolvedValue({ rev: '900', rev_prev: '600', ord: '10', ord_prev: '8', paid_ord: '3', paid_ord_prev: '4', cust: '2', cust_prev: '2' })
+    mockQueryMany.mockResolvedValue([])
+    const { kpis } = await getDashboardAnalytics('30d')
+    expect([kpis.aov, kpis.aovPrev, kpis.aovPct]).toEqual([300, 150, 100])
   })
 
   it('trend rows have aov=0 when paidOrders=0', async () => {

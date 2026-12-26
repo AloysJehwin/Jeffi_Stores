@@ -30,7 +30,6 @@ export async function createCoupon(formData: FormData) {
   const region = await getStoreRegion()
   const valid_from = storeClockTime(formData.get('valid_from') || null, region)
   const valid_until = storeClockTime(formData.get('valid_until') || null, region)
-  const is_active = formData.get('is_active') === 'true'
   const eligible_user_ids = formData.getAll('eligible_user_ids') as string[]
 
   // Create-as-draft: is_draft = true (and is_active = false) so the coupon lives ONLY in the

@@ -353,17 +353,22 @@ function inferBucket(points: { label: string }[]): TrendBucket {
   return 'month'
 }
 
+// A day or time without a zone ('2026-12-26', '2026-12-26T15:00') is the store's own clock: it reads the same in every zone.
+const WALL_CLOCK = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/
+
 export function formatBucket(iso: string, bucket: TrendBucket, full: boolean, { locale = 'en', weekOf = englishWeekOf }: BucketWords = {}): string {
-  const d = new Date(iso)
+  const wall = WALL_CLOCK.test(iso)
+  const d = new Date(wall ? `${iso.length === 10 ? `${iso}T00:00` : iso}Z` : iso)
   if (isNaN(d.getTime())) return iso
-  const day = localDate(d, locale, { day: 'numeric', month: 'short' })
+  const show = (options: Intl.DateTimeFormatOptions) => (wall ? formatDate(d, locale, { ...options, timeZone: 'UTC' }) : localDate(d, locale, options))
+  const day = show({ day: 'numeric', month: 'short' })
   if (bucket === 'hour') {
-    const start = localDate(d, locale, { hour: '2-digit', minute: '2-digit', hour12: false })
+    const start = show({ hour: '2-digit', minute: '2-digit', hour12: false })
     return full ? `${day}, ${start}` : start
   }
-  if (bucket === 'month') return localDate(d, locale, { month: 'short', year: full ? 'numeric' : '2-digit' })
+  if (bucket === 'month') return show({ month: 'short', year: full ? 'numeric' : '2-digit' })
   if (bucket === 'week') return full ? weekOf(day) : day
-  return full ? localDate(d, locale, { weekday: 'short', day: 'numeric', month: 'short' }) : day
+  return full ? show({ weekday: 'short', day: 'numeric', month: 'short' }) : day
 }
 
 /**

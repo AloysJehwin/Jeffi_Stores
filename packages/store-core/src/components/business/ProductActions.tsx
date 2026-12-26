@@ -104,6 +104,8 @@ interface ProductActionsProps {
     unitLabel: string | null,
     unitMeta: { min: number; max: number | null; step: number; factor: number; dimension: string }
   ) => void
+  /** The quantity chosen, in the selling unit (the page's quote request starts from it). */
+  onQuantityChange?: (quantity: number) => void
   categoryId?: string | null
   productUnits?: ProductUnit[]
   extraDeliveryDays?: number
@@ -152,6 +154,7 @@ export default function ProductActions({
   onVariantChange,
   onSelectionChange,
   onUnitChange,
+  onQuantityChange,
   categoryId,
   productUnits: productUnitsProp,
   extraDeliveryDays = 0,
@@ -483,6 +486,10 @@ export default function ProductActions({
       dimension: sellUnit?.dimension ?? 'count',
     })
   }, [effectiveUnitKey, effectiveUnitLabel, qtyMin, qtyMax, qtyStep, unitFactor, sellUnit?.dimension])
+
+  useEffect(() => {
+    onQuantityChange?.(quantity)
+  }, [quantity]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAddToCart = async () => {
     if (addBlocked) {

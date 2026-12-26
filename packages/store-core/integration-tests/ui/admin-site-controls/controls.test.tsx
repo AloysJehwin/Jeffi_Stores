@@ -24,9 +24,11 @@ import {
   SectionCard,
   FullSpan,
   TextControl,
+  TextAreaControl,
   NumberControl,
   ToggleControl,
   SelectControl,
+  KeyboardShortcutControl,
 } from '@/components/admin/site-controls/controls'
 import AbroadChannels from '@/components/admin/site-controls/AbroadChannels'
 
@@ -208,6 +210,32 @@ describe('SelectControl', () => {
     expect(screen.getByText('Who sends SMS')).toBeInTheDocument()
     // AdminSelect shows the selected option's label on its trigger.
     expect(screen.getByText('Twilio')).toBeInTheDocument()
+  })
+})
+
+describe('every field is named by its label', () => {
+  beforeEach(() => {
+    canWrite = true
+  })
+
+  it('a screen reader reads the label, and the hint as the field’s description', () => {
+    render(
+      <>
+        <TextControl settingKey="store_name" label="Store name" hint="Shown in header" initial="Acme" />
+        <TextAreaControl settingKey="business_hours" label="Opening hours" initial="" />
+        <NumberControl settingKey="min_order" label="Minimum" hint="Per order" initial={500} />
+        <ToggleControl settingKey="guest_checkout" label="Guest checkout" initial={false} />
+        <SelectControl settingKey="messaging_provider" label="Messaging provider" initial="twilio" options={[{ value: 'twilio', label: 'Twilio' }]} />
+        <KeyboardShortcutControl settingKey="shortcut_search" label="Search" initial="mod+k" />
+      </>
+    )
+    expect(screen.getByRole('textbox', { name: 'Store name' })).toHaveAccessibleDescription('Shown in header')
+    expect(screen.getByLabelText('Store name')).toHaveDisplayValue('Acme')
+    expect(screen.getByRole('textbox', { name: 'Opening hours' })).not.toHaveAttribute('aria-describedby')
+    expect(screen.getByLabelText('Minimum')).toHaveAccessibleDescription('Per order')
+    expect(screen.getByRole('switch', { name: 'Guest checkout' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Messaging provider' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Search' })).toBeInTheDocument()
   })
 })
 

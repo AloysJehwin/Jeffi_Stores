@@ -136,6 +136,9 @@ function variantTouched(all: any[], variantId: string): boolean {
   return all.some((sv: any) => sv.variant_id === variantId)
 }
 
+// An option added in the draft: the form's id for it until it is published.
+const isNewOption = (variantId: string) => variantId.startsWith('temp-')
+
 type Client = { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> }
 
 // Locked read-modify-write of product_drafts.sub_variants: concurrent add/edit/delete calls
@@ -164,7 +167,7 @@ async function mutateSubVariants<T>(
 // set (created_at order) into the draft array so siblings aren't lost and order is
 // stable. Live rows are tagged `_seeded` so publish knows the whole set is staged.
 async function ensureVariantSeeded(client: Client, variantId: string, all: any[]): Promise<any[]> {
-  if (variantTouched(all, variantId)) return all
+  if (variantTouched(all, variantId) || isNewOption(variantId)) return all
   const live = (
     await client.query(`SELECT * FROM product_sub_variants WHERE variant_id = $1 ORDER BY created_at ASC`, [variantId])
   ).rows
@@ -197,6 +200,8 @@ export async function GET(req: NextRequest, { params }: Params) {
   try {
     const all = await getAllDraftSubVariants(draftId)
     if (!variantTouched(all, variantId)) {
+      // A new option of the draft (temp-…) has no live rows yet.
+      if (isNewOption(variantId)) return NextResponse.json({ sub_variants: [] })
       const live = await queryMany(`SELECT * FROM product_sub_variants WHERE variant_id = $1 ORDER BY created_at ASC`, [
         variantId,
       ])

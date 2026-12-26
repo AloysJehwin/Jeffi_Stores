@@ -34,4 +34,17 @@ describe('CouponForm', () => {
     await waitFor(() => expect(save).toBeDisabled())
     expect(save).toHaveTextContent('Saving')
   })
+
+  // A new coupon goes live active when it is published, so only a live coupon has the switch.
+  it('gives a new coupon no Active switch', () => {
+    render(asAdmin(<CouponForm action={action} submitLabel="Save as Draft" />, ['coupons:write']))
+    expect(screen.queryAllByRole('switch').length).toBe(0)
+    expect(document.querySelectorAll('input[name="is_active"]').length).toBe(0)
+  })
+
+  it('gives a live coupon its switch as it stands', () => {
+    render(asAdmin(<CouponForm action={action} submitLabel="Save" published defaultValues={{ is_active: false }} />, ['coupons:write']))
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
+    expect(document.querySelector('input[name="is_active"]')).toHaveValue('false')
+  })
 })

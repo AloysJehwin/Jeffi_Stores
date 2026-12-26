@@ -139,6 +139,11 @@ const FORMATS: Readonly<Record<string, AddressFormat>> = Object.freeze(Object.fr
 // Anywhere else: city required, region and a loose postcode optional.
 const GENERIC = row('', STREET, LINE_CITY, 'region', ['^[A-Z0-9][A-Z0-9 -]{0,8}[A-Z0-9]$', ''])
 
+/** Whether the country's addresses name a state (province, county…); most of Europe writes the town only. */
+export function addressHasRegion(country: string): boolean {
+  return addressFormat(country).fields.includes('region')
+}
+
 /** The format for a country code or English name; countries not in the table get the generic format. */
 export function addressFormat(country: string): AddressFormat {
   const code = countryCodeFor(country)

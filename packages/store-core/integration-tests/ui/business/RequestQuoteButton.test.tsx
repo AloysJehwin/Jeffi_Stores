@@ -223,4 +223,15 @@ describe('RequestQuoteButton', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body).items[0]).toMatchObject({ unit: 'Box', quantity: 2 })
   })
+
+  it("keeps the product page's quantity in the same unit", async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-2' } })))
+    render(<RequestQuoteButton items={[item({ unit: 'Box', quantity: 6 })]} unitMeta={{ key: 'Box', label: 'Box of 6', min: 2, max: 10, step: 2, factor: 6, dimension: 'count' }} />)
+    open()
+    expect(screen.getByLabelText('quote-qty')).toHaveValue(6)
+    fireEvent.change(screen.getByPlaceholderText(/Grade 10\.9/), { target: { value: 'n' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Quote' }))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body).items[0]).toMatchObject({ unit: 'Box', quantity: 6 })
+  })
 })
