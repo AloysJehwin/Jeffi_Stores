@@ -344,7 +344,7 @@ export async function getStockLedger(filters: {
       it.transaction_type,
       it.quantity_change,
       it.quantity_after,
-      it.reference_type,
+      CASE WHEN cs.id IS NOT NULL THEN 'cash_sale' ELSE it.reference_type END AS reference_type,
       it.reference_id,
       it.notes,
       it.unit_id,
@@ -365,8 +365,8 @@ export async function getStockLedger(filters: {
       sv.id AS sub_variant_id,
       sv.sub_variant_name,
       CASE
+        WHEN cs.id IS NOT NULL THEN cs.invoice_number
         WHEN it.reference_type IN ('order', 'order_line') THEN o.invoice_number
-        WHEN it.reference_type = 'cash_sale' THEN cs.invoice_number
         WHEN it.reference_type = 'grn'       THEN g.grn_number
         ELSE NULL
       END AS reference_label
@@ -376,7 +376,7 @@ export async function getStockLedger(filters: {
     LEFT JOIN product_sub_variants sv ON sv.id = it.sub_variant_id
     LEFT JOIN product_batches pb ON pb.id = it.batch_id
     LEFT JOIN orders o  ON it.reference_type IN ('order', 'order_line') AND o.id = it.reference_id
-    LEFT JOIN cash_sales cs ON it.reference_type = 'cash_sale' AND cs.id = it.reference_id
+    LEFT JOIN cash_sales cs ON it.reference_type IN ('order', 'cash_sale') AND cs.id = it.reference_id
     LEFT JOIN grns g    ON it.reference_type = 'grn'       AND g.id  = it.reference_id
     WHERE ${where} AND ${GROUP_KEY} = ANY($${i}::text[])
     ORDER BY array_position($${i}::text[], ${GROUP_KEY}), it.created_at DESC

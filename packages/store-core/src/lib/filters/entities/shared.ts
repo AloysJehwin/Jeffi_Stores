@@ -26,3 +26,7 @@ export function containsSearch(exprs: string[], q: string, idx: number): SearchC
     nextIdx: idx + 1,
   }
 }
+
+/** What a movement (it) belongs to. A counter sale takes its stock as an order does, so its rows say 'order'. */
+export const LEDGER_REFERENCE = `CASE WHEN it.reference_type = 'order' AND EXISTS (SELECT 1 FROM cash_sales lcs WHERE lcs.id = it.reference_id)
+  THEN 'cash_sale' ELSE it.reference_type END`

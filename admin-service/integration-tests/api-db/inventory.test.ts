@@ -206,6 +206,26 @@ describe.skipIf(!API_DB_ENABLED)('admin inventory API (real DB)', () => {
       expect(Array.isArray(body.transactions)).toBe(true)
       expect(body).toHaveProperty('total')
     })
+    it('names a counter sale by its number in the ledger and the overview, and finds it as one', async () => {
+      // The counter takes its stock as an order does: reference_type 'order', the sale's id.
+      const sale = (await db.queryOne<{ id: string }>(`INSERT INTO cash_sales (sale_number, invoice_number, subtotal, total_amount) VALUES ('LEDGER-1', 'TS/LEDGER/1', 10, 10) RETURNING id`))!.id
+      await db.query(
+        `INSERT INTO inventory_transactions (product_id, transaction_type, quantity_change, quantity_after, reference_type, reference_id) VALUES ($1, 'sale', -1, 9, 'order', $2)`,
+        [FIXTURES.product1, sale]
+      )
+      try {
+        const get = async (route: any, address: string) => (await route.GET(await apiRequest('GET', address, { sid: fullSid }))).json()
+        const mine = (rows: any[]) => rows.filter(r => r.reference_id === sale).map(r => [r.reference_type, r.reference_label])
+        expect(mine((await get(stock, `${url}?limit=50`)).transactions)).toEqual([['cash_sale', 'TS/LEDGER/1']])
+        expect(mine((await get(stock, `${url}?limit=50&reference=cash_sale`)).transactions)).toHaveLength(1)
+        expect(mine((await get(stock, `${url}?limit=50&reference=order`)).transactions)).toHaveLength(0)
+        const { recent } = await get(overview, 'http://localhost/api/admin/inventory/overview')
+        expect(recent).toContainEqual(expect.objectContaining({ reference_type: 'cash_sale', reference_label: 'TS/LEDGER/1' }))
+      } finally {
+        await db.query(`DELETE FROM inventory_transactions WHERE reference_id = $1`, [sale])
+        await db.query(`DELETE FROM cash_sales WHERE id = $1`, [sale])
+      }
+    })
     it('GET 200 valuation view', async () => {
       const res = await stock.GET(await apiRequest('GET', `${url}?view=valuation&limit=5`, { sid: fullSid }))
       expect(res.status).toBe(200)

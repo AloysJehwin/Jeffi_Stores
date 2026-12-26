@@ -1,4 +1,5 @@
 import type { Cube, Measure } from './types'
+import { LEDGER_REFERENCE } from '@/lib/filters/entities/shared'
 
 // Catalogue, stock, purchasing and returns.
 
@@ -117,7 +118,7 @@ export const movesCube: Cube = {
   joins: { p: 'LEFT JOIN products p ON p.id = it.product_id' },
   dims: {
     type: { sql: `COALESCE(it.transaction_type, 'other')`, kind: 'text', label: 'movementType' },
-    reference: { sql: `COALESCE(it.reference_type, 'manual')`, kind: 'text', label: 'reference' },
+    reference: { sql: `COALESCE(${LEDGER_REFERENCE}, 'manual')`, kind: 'text', label: 'reference' },
     product: { sql: 'it.product_id::text', name: `COALESCE(p.name, 'Deleted product')`, kind: 'text', label: 'product', joins: ['p'] },
   },
 }

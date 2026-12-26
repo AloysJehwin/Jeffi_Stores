@@ -1,7 +1,7 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { LEDGER_ALIASES, LEDGER_DEFAULT_DAYS, LEDGER_FIELDS, VALUATION_ALIASES, VALUATION_FIELDS } from '../fields/inventory'
-import { localTime } from './shared'
+import { LEDGER_REFERENCE, localTime } from './shared'
 
 // Inventory tabs: the stock ledger (inventory_transactions, high volume: default window, capped
 // count) and the valuation (one row per active product; its leaves carry the stock).
@@ -25,7 +25,7 @@ const LEDGER_SQL: Record<LedgerKey, FieldSql> = {
   direction: { kind: 'enum', virtual: { in: 'it.quantity_change > 0', out: 'it.quantity_change < 0' } },
   created: { kind: 'date', expr: 'it.created_at' },
   quantity: { kind: 'range', expr: 'abs(it.quantity_change)' },
-  reference: { kind: 'values', expr: 'it.reference_type' },
+  reference: { kind: 'values', expr: LEDGER_REFERENCE },
   product: { kind: 'values', lateral: { from: 'products p', link: 'p.id = it.product_id', expr: 'p.name' } },
   sku: { kind: 'values', fold: 'upper', expr: LEAF_SKU },
   tracked: { kind: 'bool', expr: '(it.batch_id IS NOT NULL OR it.lot_number IS NOT NULL OR it.serial_number IS NOT NULL)' },
@@ -38,7 +38,7 @@ export const LEDGER_SORTS: Record<string, string> = {
   type: 'MIN(it.transaction_type)',
   change: 'SUM(it.quantity_change)',
   balance: 'MAX(it.quantity_after)',
-  reference: 'MIN(it.reference_type)',
+  reference: `MIN(${LEDGER_REFERENCE})`,
   batch: 'MIN(COALESCE(it.serial_number, it.lot_number))',
 }
 
@@ -72,11 +72,11 @@ export const LEDGER_ENTITY: FilterEntity<LedgerKey> = {
       { key: 'change', label: 'Change', sql: 'it.quantity_change' },
       { key: 'balance', label: 'Balance', sql: 'it.quantity_after' },
       { key: 'unit', label: 'Unit', sql: 'it.unit_label' },
-      { key: 'reference_type', label: 'Reference type', sql: 'it.reference_type' },
+      { key: 'reference_type', label: 'Reference type', sql: LEDGER_REFERENCE },
       {
         key: 'reference',
         label: 'Reference',
-        sql: `CASE it.reference_type
+        sql: `CASE ${LEDGER_REFERENCE}
           WHEN 'order' THEN (SELECT o.invoice_number FROM orders o WHERE o.id = it.reference_id)
           WHEN 'order_line' THEN (SELECT o.invoice_number FROM orders o WHERE o.id = it.reference_id)
           WHEN 'cash_sale' THEN (SELECT cs.invoice_number FROM cash_sales cs WHERE cs.id = it.reference_id)

@@ -172,10 +172,10 @@ SELECT
      ORDER BY pb.expiry_date ASC LIMIT 20) t) AS expiring,
   (SELECT COALESCE(json_agg(t ORDER BY t.created_at DESC), '[]') FROM (
      SELECT MAX(it.created_at) AS created_at, it.transaction_type, SUM(it.quantity_change) AS quantity_change,
-            COUNT(*) AS rows, it.reference_type, MIN(it.unit_label) AS unit_label,
+            COUNT(*) AS rows, CASE WHEN COUNT(cs.id) > 0 THEN 'cash_sale' ELSE it.reference_type END AS reference_type, MIN(it.unit_label) AS unit_label,
             it.product_id, p.name, MIN(COALESCE(pv.variant_name || COALESCE(' / ' || sv.sub_variant_name, ''), '')) AS leaf_name,
-            MIN(CASE WHEN it.reference_type IN ('order', 'order_line') THEN o.invoice_number
-                     WHEN it.reference_type = 'cash_sale' THEN cs.invoice_number
+            MIN(CASE WHEN cs.id IS NOT NULL THEN cs.invoice_number
+                     WHEN it.reference_type IN ('order', 'order_line') THEN o.invoice_number
                      WHEN it.reference_type = 'grn' THEN g.grn_number END) AS reference_label,
             concat_ws(':', COALESCE(it.reference_id::text, MIN(it.id::text)), it.transaction_type, it.product_id, it.variant_id, it.sub_variant_id) AS key
      FROM inventory_transactions it
@@ -183,7 +183,7 @@ SELECT
      LEFT JOIN product_variants pv ON pv.id = it.variant_id
      LEFT JOIN product_sub_variants sv ON sv.id = it.sub_variant_id
      LEFT JOIN orders o ON it.reference_type IN ('order', 'order_line') AND o.id = it.reference_id
-     LEFT JOIN cash_sales cs ON it.reference_type = 'cash_sale' AND cs.id = it.reference_id
+     LEFT JOIN cash_sales cs ON it.reference_type IN ('order', 'cash_sale') AND cs.id = it.reference_id
      LEFT JOIN grns g ON it.reference_type = 'grn' AND g.id = it.reference_id
      WHERE it.created_at > (SELECT MAX(created_at) FROM inventory_transactions) - INTERVAL '120 days'${fi}
      GROUP BY it.reference_id, it.reference_type, it.transaction_type, it.product_id, it.variant_id, it.sub_variant_id, p.name,
