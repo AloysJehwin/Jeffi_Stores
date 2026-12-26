@@ -418,6 +418,7 @@ function decodeLineItemId(encoded: string) {
     discount_pct_raw,
     variant_name_raw,
     sub_variant_name_raw,
+    serialized_raw,
   ] = parts
   const mrp = parseFloat(mrp_raw) || 0
   const basePrice = parseFloat(base_price_raw) || 0
@@ -436,6 +437,7 @@ function decodeLineItemId(encoded: string) {
     inventory_quantity: inv_raw !== undefined && inv_raw !== '' ? parseFloat(inv_raw) : null,
     variant_name: variant_name_raw || '',
     sub_variant_name: sub_variant_name_raw || '',
+    serialized: serialized_raw === '1',
   }
 }
 
@@ -1502,6 +1504,7 @@ export default function LineItemsSection({
                                 discount_pct: d.discount_pct,
                                 mrp: d.mrp,
                                 inventory_quantity: d.inventory_quantity,
+                                serialized: d.serialized,
                                 buy_unit: item.buy_unit,
                                 buy_mode: item.buy_mode,
                                 sell_unit_factor: item.sell_unit_factor,
@@ -1547,6 +1550,7 @@ export default function LineItemsSection({
                                 discount_pct: d.discount_pct,
                                 mrp: d.mrp,
                                 inventory_quantity: d.inventory_quantity,
+                                serialized: d.serialized,
                                 buy_unit: item.buy_unit,
                                 buy_mode: item.buy_mode,
                                 sell_unit_factor: item.sell_unit_factor,

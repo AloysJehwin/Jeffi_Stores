@@ -177,8 +177,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await updateWeightedAvgCost(client, { productId, variantId, subVariantId, qtyReceived, unitCost })
 
         // Fetch perishable + serialized flags
-        const productRow = await client.query<{ perishable: boolean; serialized: boolean; is_digital: boolean }>(
-          'SELECT perishable, serialized, is_digital FROM products WHERE id = $1',
+        const productRow = await client.query<{ name: string; perishable: boolean; serialized: boolean; is_digital: boolean }>(
+          'SELECT name, perishable, serialized, is_digital FROM products WHERE id = $1',
           [productId]
         )
         if (productRow.rows[0]?.is_digital)
@@ -204,8 +204,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           const expectedSerials = Math.round(qtyReceived / (qtyStep > 0 ? qtyStep : 1))
           if (serials.filter(Boolean).length !== expectedSerials) {
             throw new Error(
-              `Product ${productId} is serialized — expected ${expectedSerials} serial number(s) ` +
-                `(${qtyReceived} base units ÷ ${qtyStep} qty_step), got ${serials.filter(Boolean).length}`
+              `Serial numbers for "${productRow.rows[0].name}" — expected ${expectedSerials} serial number(s), got ${serials.filter(Boolean).length}`
             )
           }
           for (const s of serials.filter(Boolean)) {

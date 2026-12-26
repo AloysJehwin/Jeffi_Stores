@@ -34,7 +34,7 @@ vi.mock('@/components/admin/AdminTypeahead', () => ({
       <input aria-label={placeholder} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} />
       <button
         onClick={() =>
-          onSelect({ id: 'p1|v1|100|18|9983|118|10|sv1|0|Large|', label: 'Hammer', sublabel: 'HM-1 · Tools' })
+          onSelect({ id: 'p1|v1|100|18|9983|118|10|sv1|0|Large||1', label: 'Hammer', sublabel: 'HM-1 · Tools' })
         }
       >
         pick-suggestion
@@ -466,6 +466,17 @@ describe('LineItemsSection', () => {
     expect(screen.getByText('HM-1')).toBeInTheDocument()
     expect(screen.getByDisplayValue('9983')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(c => /products\/p1\/units\?chain=1&variant_id=v1&sub_variant_id=sv1/.test(String(c[0])))).toBe(true)
+  })
+
+  it('asks for the serial number of a product found by name or SKU, as of a scanned one', async () => {
+    const asks = { renderLineAssignment: (i: LineItem) => (i.serialized ? <p>serials</p> : null), lineAssignmentSummary: () => ({ label: '0 of 1 serials', complete: false }) }
+    for (const mode of ['Name', 'SKU']) {
+      const { unmount } = mount([newLineItem(true)], asks)
+      fireEvent.click(screen.getByRole('button', { name: mode }))
+      fireEvent.click(screen.getByText('pick-suggestion'))
+      expect(await screen.findByText('0 of 1 serials')).toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('picking the same product on another line merges quantities', async () => {

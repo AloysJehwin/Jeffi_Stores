@@ -110,14 +110,15 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
     hsn_code: string | null
     inventory_quantity: number | null
     discount_pct: number | null
+    serialized: boolean | null
   }>(
-    `SELECT product_id, variant_id, sub_variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, inventory_quantity, discount_pct FROM (
+    `SELECT product_id, variant_id, sub_variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, inventory_quantity, discount_pct, serialized FROM (
        SELECT p.id AS product_id, NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id,
               p.name, NULL AS variant_name, NULL AS sub_variant_name,
               p.sku, p.base_price, p.mrp, COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               COALESCE(p.inventory_quantity,0)::numeric AS inventory_quantity,
               COALESCE(p.discount_pct,0)::numeric AS discount_pct,
-              p.search_vector
+              p.serialized, p.search_vector
        FROM products p
        WHERE p.is_active = true AND p.has_variants = false AND ${ls.product}
        UNION ALL
@@ -128,7 +129,7 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               COALESCE(pv.inventory_quantity,0)::numeric AS inventory_quantity,
               COALESCE(pv.discount_pct, p.discount_pct, 0)::numeric AS discount_pct,
-              p.search_vector
+              p.serialized, p.search_vector
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id
        WHERE pv.is_active = true AND p.is_active = true AND ${ls.variant}
@@ -141,7 +142,7 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               COALESCE(ps.inventory_quantity,0)::numeric AS inventory_quantity,
               COALESCE(ps.discount_pct, pv.discount_pct, p.discount_pct, 0)::numeric AS discount_pct,
-              p.search_vector
+              p.serialized, p.search_vector
        FROM product_sub_variants ps
        JOIN product_variants pv ON pv.id = ps.variant_id
        JOIN products p ON p.id = pv.product_id
@@ -169,6 +170,7 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
       r.discount_pct != null ? String(r.discount_pct) : '0',
       r.variant_name ?? '',
       r.sub_variant_name ?? '',
+      r.serialized ? '1' : '',
     ].join('|')
     const priceStr = r.base_price != null ? ` · ${sign}${r.base_price}` : ''
     return { id: encoded, label: displayName, sublabel: `${r.sku}${priceStr}` }

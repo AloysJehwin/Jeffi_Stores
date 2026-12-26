@@ -49,6 +49,16 @@ describe('canSuggest', () => {
   })
 })
 
+describe('suggest line items', () => {
+  it('says which product is sold by its serial number, so the line asks for it', async () => {
+    const row = { product_id: 'p1', variant_id: null, sub_variant_id: null, name: 'Radio', variant_name: null, sub_variant_name: null, sku: 'RAD', base_price: 1180, mrp: 1500, gst_percentage: 18, hsn_code: '8527', inventory_quantity: 3, discount_pct: 0 }
+    store.region = INDIA_REGION
+    vi.mocked(queryMany).mockResolvedValueOnce([{ ...row, serialized: true }, { ...row, serialized: false }] as never)
+    const items = await SUGGEST_HANDLERS.line_items('rad')
+    expect(items.map(i => i.id.split('|')[11])).toEqual(['1', ''])
+  })
+})
+
 describe('suggest sublabels', () => {
   it('counts a customer\'s orders with the right plural', async () => {
     vi.mocked(queryMany).mockResolvedValueOnce([

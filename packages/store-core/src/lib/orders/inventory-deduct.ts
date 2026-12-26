@@ -326,11 +326,7 @@ async function deductItems(
       // Exact, not >=: over-assignment silently marks the extra serials sold
       // (perSerialBase rescales the batch decrement, so nothing else complains).
       if (opts.requireSerialAssignments && manualSerials.length !== needed) {
-        const step = unit && unit.qty_step > 0 ? unit.qty_step : 1
-        throw new Error(
-          `Serial numbers for "${label}" — expected ${needed} serial number(s) ` +
-            `(${baseQty} base units / ${step} qty_step), got ${manualSerials.length}`
-        )
+        throw new Error(`Serial numbers for "${label}" — expected ${needed} serial number(s), got ${manualSerials.length}`)
       }
       await deductSerialized(client, referenceId, item, baseQty, needed, manualSerials, label)
       touchedPerishable.push({
