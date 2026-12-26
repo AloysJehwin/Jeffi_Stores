@@ -114,6 +114,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           invoice_date = $14, notes = $15,
           status = $16, invoice_number = $17,
           invoice_corrected_at = CASE WHEN $19::boolean THEN NOW() END,
+          paid_via = CASE WHEN $20::text = 'cash' AND payment_status = 'paid' AND paid_via IS NULL THEN NULL ELSE $20 END,
           updated_at = NOW()
         WHERE id = $18`,
         [
@@ -136,6 +137,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           moveToDraft ? null : order.invoice_number,
           id,
           !moveToDraft && !!order.invoice_number,
+          // The form shows cash for a paid invoice that says no way: saving it says none either.
+          paymentMode === 'credit' ? null : paymentMode,
         ]
       )
 

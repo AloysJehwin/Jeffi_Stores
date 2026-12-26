@@ -18,6 +18,9 @@ vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
 }))
 
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
+
 // ── Imports (after mocks) ─────────────────────────────────────────────────────
 
 import { PATCH } from '@admin/app/api/(admin)/admin/orders/[id]/payment-status/route'
@@ -105,10 +108,33 @@ describe('PATCH /api/admin/orders/[id]/payment-status', () => {
     const body = await res.json()
     expect(body.success).toBe(true)
     expect(body.payment_status).toBe('paid')
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('UPDATE orders'), ['paid', 'order-1'])
+    // How it was paid stays with the order; the database puts the day in.
+    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('paid_via = COALESCE($3, paid_via)'), ['paid', 'order-1', 'upi', null])
     const audit = mockQuery.mock.calls.find(c => String(c[0]).includes('admin_audit_log'))
     expect(audit).toBeDefined()
     expect(JSON.parse(String(audit![1]![6]))).toMatchObject({ payment_mode: 'upi' })
+  })
+
+  it("keeps the day the money came in, by the store's own calendar", async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T19:00:00Z') }) // already the 26th in India
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue(ORDER)
+    mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
+    region.getStoreRegion.mockResolvedValue({ timeZone: 'Asia/Kolkata', isIndia: true })
+    const day = async (paid_on: string, zone = 'Asia/Kolkata') => {
+      mockQuery.mockClear()
+      region.getStoreRegion.mockResolvedValue({ timeZone: zone, isIndia: zone === 'Asia/Kolkata' })
+      const res = await call({ payment_status: 'paid', payment_mode: 'bank_transfer', paid_on })
+      return res.status === 200 ? (mockQuery.mock.calls[0][1] as unknown[]).slice(2) : [res.status, (await res.json()).error, mockQuery.mock.calls.length]
+    }
+    // Noon there, so that the day is the same wherever it is read; today is now.
+    expect(await day('2026-12-23')).toEqual(['bank_transfer', new Date('2026-12-23T06:30:00Z')])
+    expect(await day('2026-12-26')).toEqual(['bank_transfer', new Date('2026-12-25T19:00:00Z')])
+    expect(await day('2026-12-25', 'Europe/Berlin')).toEqual(['bank_transfer', new Date('2026-12-25T19:00:00Z')])
+    // Tomorrow, no date, no such day.
+    for (const [bad, zone] of [['2026-12-27'], ['2026-12-26', 'Europe/Berlin'], ['23.12.2026'], ['2026-02-30']]) expect(await day(bad, zone)).toEqual([400, 'Invalid paid_on', 0])
+    vi.useRealTimers()
   })
 
   it('marks a partially paid invoice paid', async () => {
@@ -152,8 +178,10 @@ describe('PATCH /api/admin/orders/[id]/payment-status', () => {
     mockHasScope.mockReturnValue(true)
     mockQueryOne.mockResolvedValue({ ...ORDER, payment_status: 'paid' })
     mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
-    const res = await call({ payment_status: 'refunded', override: true, override_reason: 'Refunded by bank outside the app' })
+    const res = await call({ payment_status: 'refunded', payment_mode: 'cash', paid_on: '2026-12-01', override: true, override_reason: 'Refunded by bank outside the app' })
     expect(res.status).toBe(200)
+    // The order keeps how and when it was paid.
+    expect(mockQuery.mock.calls[0][1]).toEqual(['refunded', 'order-1', null, null])
     const audit = mockQuery.mock.calls.find(c => String(c[0]).includes('admin_audit_log'))
     expect(JSON.parse(String(audit![1]![6]))).toMatchObject({ override: true, reason: 'Refunded by bank outside the app' })
   })

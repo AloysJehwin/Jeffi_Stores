@@ -140,10 +140,11 @@ describe.skipIf(!API_DB_ENABLED)('what goods and bills take off the profit (real
       (await OPERATIONS_TOOLS.find(t => t.name === 'get_pl_summary')!.handler({ month: m })) as Record<string, number>,
     ]
     const { revenue, cogs, gross_profit, operating_expenses, operating_profit } = pl
-    expect(overview.current).toMatchObject({ revenue, cogs, gross_profit })
+    expect(overview.current).toMatchObject({ revenue, cogs, gross_profit, orders: pl.order_count })
+    expect(overview.by_channel.reduce((sum, c) => sum + c.count, 0)).toBe(pl.order_count)
     expect(overview.series!.reduce((sum, p) => sum + Number(p.cogs), 0)).toBe(cogs)
-    expect(told).toMatchObject({ revenue, cogs, gross_profit, operating_expenses, operating_profit })
-    return { revenue, cogs, gross_profit, operating_expenses, operating_profit }
+    expect(told).toMatchObject({ revenue, cogs, gross_profit, operating_expenses, operating_profit, order_count: pl.order_count })
+    return { revenue, cogs, gross_profit, operating_expenses, operating_profit, sales: pl.order_count }
   }
 
   beforeAll(async () => {
@@ -163,7 +164,7 @@ describe.skipIf(!API_DB_ENABLED)('what goods and bills take off the profit (real
     const order = await row('orders', `(order_number, status, payment_status, subtotal, total_amount, created_at) VALUES ($1, 'delivered', 'paid', 15000, 15000, '2019-06-10T10:00:00Z')`, [`P-${tag}`])
     await db.query(`INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES ($1, $2, 'x', 10, 1500, 15000)`, [order, steel])
 
-    expect(await month('2019-06')).toEqual({ revenue: 15000, cogs: 10000, gross_profit: 5000, operating_expenses: 3000, operating_profit: 2000 })
+    expect(await month('2019-06')).toEqual({ revenue: 15000, cogs: 10000, gross_profit: 5000, operating_expenses: 3000, operating_profit: 2000, sales: 1 })
 
     // The money still left the store.
     const june = { from: '2019-06-01', to: '2019-06-30' }
@@ -198,5 +199,24 @@ describe.skipIf(!API_DB_ENABLED)('what goods and bills take off the profit (real
     await db.query(`UPDATE cash_sales SET status = 'cancelled', payment_status = 'cancelled' WHERE id = $1`, [cancelled])
     await db.query(`UPDATE products SET cost_price = 20 WHERE id = $1`, [bolt])
     expect(await month('2019-09')).toMatchObject({ revenue: 1100, cogs: 240 + 60 + 50 + 120, gross_profit: 630 })
+  })
+
+  it('counts no sale for a free replacement, only the cost of its goods', async () => {
+    const mug = await product(40)
+    const order = async (total: number, replaces: string | null = null) => {
+      const id = await row('orders', `(order_number, status, payment_status, subtotal, total_amount, original_order_id, created_at) VALUES ($1, 'delivered', 'paid', $2, $2, $3, '2018-06-10T10:00:00Z')`, [`P-${tag}-${made.orders.length}`, total, replaces])
+      await db.query(`INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES ($1, $2, 'x', 1, 100, 100)`, [id, mug])
+      return id
+    }
+    const sold = await order(100)
+    // One a coupon paid for is a sale, of nothing.
+    await order(0)
+    await order(0, sold)
+    await sell('2018-06-11T10:00:00Z', 50, [{ product: mug, qty: 1, cost: 40 }])
+    expect(await month('2018-06')).toMatchObject({ revenue: 150, cogs: 4 * 40, sales: 3 })
+
+    // Transactions has the two that brought money in.
+    const { getTransactionsOverview } = await import('@/lib/finance/transactions')
+    expect((await getTransactionsOverview('2018-06-01', '2018-06-30')).current).toMatchObject({ inflow: 150, count: 2 })
   })
 })

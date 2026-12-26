@@ -230,6 +230,16 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     expect(upd.params[18]).toBe(true)
   })
 
+  it('keeps how a paid invoice was paid; credit says no way', async () => {
+    const kept = async (paymentMode: string) => {
+      const client = useClient()
+      expect((await PATCH(patchReq({ ...VALID_BODY, paymentMode }), params)).status).toBe(200)
+      const [upd] = sqlCalls(client, /UPDATE orders[\s\S]*paid_via = /)
+      return upd.params[Number(/ELSE \$(\d+) END,\s*updated_at/.exec(upd.sql)![1]) - 1]
+    }
+    expect([await kept('card'), await kept('credit')]).toEqual(['card', null])
+  })
+
   it('returns 400 with a field message when customerName is missing', async () => {
     const res = await PATCH(patchReq({ ...VALID_BODY, customerName: '' }), params)
     expect(res.status).toBe(400)

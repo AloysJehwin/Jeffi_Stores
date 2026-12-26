@@ -59,9 +59,24 @@ const NO_ROWS = (key: string, title: string): ExportSection => ({ key, title, ro
 // ── Overview ────────────────────────────────────────────────────────────────
 
 const OV_CHANNELS: Record<string, string> = { website: 'Website', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', store: 'Store / POS', b2b: 'B2B' }
-const OV_METHODS: Record<string, string> = { online: 'Online (prepaid)', cod: 'Cash on delivery', marketplace: 'Marketplace', upi: 'UPI QR', credit: 'Credit (B2B)', cash: 'Cash', card: 'Card' }
+// The ways money comes in and goes out (lib/finance/money-in.ts names them), the same in the overview and Transactions.
+const PAY_METHODS: Record<string, string> = {
+  bank_transfer: 'Bank transfer',
+  manual_method: 'Manual payment method',
+  upi: 'UPI',
+  cash: 'Cash',
+  cheque: 'Cheque',
+  card: 'Card',
+  online: 'Online',
+  cod: 'Cash on delivery',
+  marketplace: 'Marketplace',
+  credit: 'Credit',
+  wallet: 'Wallet',
+  unknown: 'Unknown',
+}
+const methodLabel = (m: string) => PAY_METHODS[m] ?? m.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 const OV_CHANNEL_FILTER = multi('channels', 'Sales channels', OV_CHANNELS, 'Untick a channel to leave it out of the sales-by-channel table and its total.')
-const OV_METHOD_FILTER = multi('methods', 'Payment methods', OV_METHODS, 'Untick a method to leave it out of the sales-by-method table and its total.')
+const OV_METHOD_FILTER = multi('methods', 'Payment methods', PAY_METHODS, 'Untick a method to leave it out of the sales-by-method table and its total.')
 
 const overviewRange = (ctx: ExportRunContext) => {
   const asked = { from: ctx.range.from ?? '', to: ctx.range.to ?? '' }
@@ -73,7 +88,7 @@ export const OVERVIEW_EXPORT = defineExport({
   title: 'Finance overview',
   noun: 'Rows',
   scope: SCOPE,
-  columns: [{ key: 'label', label: 'Payment method', id: true, width: 1.5 }, money('amount', 'Paid sales'), int('count', 'Sales')],
+  columns: [{ key: 'label', label: 'Payment method', id: true, width: 1.5 }, money('amount', 'Inflow'), int('count', 'Sales')],
   filters: [OV_CHANNEL_FILTER, OV_METHOD_FILTER],
   scopes: ['filtered'],
   dateRange: true,
@@ -84,15 +99,15 @@ export const OVERVIEW_EXPORT = defineExport({
     const d = await getFinanceOverview(range, { withGst: hasScope(ctx.admin.role, ctx.admin.scopes, 'gst:read') })
     const channels = narrowed(OV_CHANNEL_FILTER, ctx.filters)
     const methods = narrowed(OV_METHOD_FILTER, ctx.filters)
-    const row = (labels: Record<string, string>) => (r: { key: string; amount: number; count: number }): ExportRow => ({ label: labels[r.key] ?? r.key, amount: r.amount, count: r.count })
+    const row = (label: (key: string) => string) => (r: { key: string; amount: number; count: number }): ExportRow => ({ label: label(r.key), amount: r.amount, count: r.count })
     const c = d.current
     const out: ExportSection[] = [
-      { key: 'methods', title: 'Sales by payment method', rows: keep(d.by_method, methods, r => r.key).map(row(OV_METHODS)) },
+      { key: 'methods', title: 'Sales by payment method', rows: keep(d.by_method, methods, r => r.key).map(row(methodLabel)) },
       {
         key: 'channels',
         title: 'Sales by channel',
         columns: [{ key: 'label', label: 'Channel', id: true, width: 1.5 }, money('amount', 'Paid sales'), int('count', 'Sales')],
-        rows: keep(d.by_channel, channels, r => r.key).map(row(OV_CHANNELS)),
+        rows: keep(d.by_channel, channels, r => r.key).map(row(k => OV_CHANNELS[k] ?? k)),
       },
     ]
     // The key figures are the page's, for the whole period; leave them out once a table is narrowed.
@@ -354,22 +369,9 @@ export const RECEIVABLES_EXPORT = defineExport({
 
 // ── Transactions ────────────────────────────────────────────────────────────
 
-const TXN_METHODS: Record<string, string> = {
-  bank_transfer: 'Bank transfer',
-  manual_method: 'Manual payment method',
-  upi: 'UPI',
-  cash: 'Cash',
-  cheque: 'Cheque',
-  card: 'Card',
-  online: 'Online',
-  cod: 'Cash on delivery',
-  wallet: 'Wallet',
-  unknown: 'Unknown',
-}
 const TXN_KIND: Record<string, string> = { customer: 'Customer', supplier: 'Supplier', cash: 'Cash sale', order: 'Guest order' }
 const TXN_DIRECTION_FILTER = multi('directions', 'Direction', { inflow: 'Inflow (payments received)', outflow: 'Outflow (payments made)' })
-const TXN_METHOD_FILTER = multi('methods', 'Payment methods', TXN_METHODS, 'Untick a method to leave its transactions out of every figure.')
-const methodLabel = (m: string) => TXN_METHODS[m] ?? m.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+const TXN_METHOD_FILTER = multi('methods', 'Payment methods', PAY_METHODS, 'Untick a method to leave its transactions out of every figure.')
 
 export const TRANSACTIONS_EXPORT = defineExport({
   key: 'financial.transactions',

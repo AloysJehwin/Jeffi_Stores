@@ -142,7 +142,9 @@ function Body({
     })
 
   const eligible = d.top.filter(canSelect)
-  const allChecked = eligible.length > 0 && eligible.every(r => selected.has(r.id))
+  // What is booked is in the list: orders ticked in another period stay out.
+  const picked = eligible.filter(r => selected.has(r.id)).map(r => r.id)
+  const allChecked = eligible.length > 0 && picked.length === eligible.length
   const toggleAll = (on: boolean) =>
     setSelected(prev => {
       const next = new Set(prev)
@@ -199,14 +201,14 @@ function Body({
           {t('financial.cod.selectAll')}
         </label>
       )}
-      {selected.size > 0 && (
+      {picked.length > 0 && (
         <button
           type="button"
-          onClick={() => markRemitted(Array.from(selected))}
+          onClick={() => markRemitted(picked)}
           disabled={marking}
           className="control-sm relative hit-44 bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50 rounded-md"
         >
-          {marking ? t('financial.cod.marking') : t('financial.cod.markCount', { count: selected.size })}
+          {marking ? t('financial.cod.marking') : t('financial.cod.markCount', { count: picked.length })}
         </button>
       )}
     </div>

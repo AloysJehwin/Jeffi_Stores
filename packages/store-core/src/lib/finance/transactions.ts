@@ -2,17 +2,18 @@ import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { bucketFor, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
 import { storePeriod } from '@/lib/overview/store-period'
-import { SALES_REFUNDS, SOLD } from './money-back'
+import { SALES_REFUNDS } from './money-back'
+import { moneyIn, paidVia } from './money-in'
 
-// Finance → Transactions overview. All inflows and outflows unioned from sales (orders that count as sales, on their
-// day, and paid cash sales), expense payments and the refunds that went back (money-back.ts), aggregated for the period
+// Finance → Transactions overview. All inflows and outflows unioned from the money that came in on sales (money-in.ts),
+// expense payments and the refunds that went back (money-back.ts), each on its own day, aggregated for the period
 // (and the equal-length previous one for KPI deltas). Returns the FinanceOverviewContract<Totals> shape. `filter` (export only) leaves
 // directions or payment methods out of every figure. Days are the store's, in its own zone.
 
 
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
-const UNION_CTE = `
+const unionCte = () => `
   SELECT
     'outflow'::text AS direction,
     ep.payment_date::text AS txn_date,
@@ -32,17 +33,18 @@ const UNION_CTE = `
 
   SELECT
     'inflow'::text AS direction,
-    (COALESCE(o.invoice_date, o.created_at) AT TIME ZONE (SELECT public.store_tz()))::date::text AS txn_date,
-    o.total_amount::numeric AS amount,
-    COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), o.customer_name, 'Customer') AS party,
-    COALESCE(NULLIF(o.payment_mode, ''), 'online') AS method,
-    (CASE WHEN o.user_id IS NOT NULL THEN 'customer' ELSE 'order' END)::text AS party_type,
+    (m.at AT TIME ZONE (SELECT public.store_tz()))::date::text AS txn_date,
+    m.amount::numeric AS amount,
+    COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), o.customer_name, cs.customer_name, CASE WHEN m.sale_id IS NULL THEN 'Customer' ELSE 'Walk-in' END) AS party,
+    m.method,
+    (CASE WHEN m.sale_id IS NOT NULL THEN 'cash' WHEN o.user_id IS NOT NULL THEN 'customer' ELSE 'order' END)::text AS party_type,
     o.user_id,
     NULL::uuid AS supplier_id,
     NULL::uuid AS expense_id
-  FROM orders o
+  FROM (${moneyIn()}) m
+  LEFT JOIN orders o ON o.id = m.order_id
   LEFT JOIN users u ON u.id = o.user_id
-  WHERE ${SOLD('o')}
+  LEFT JOIN cash_sales cs ON cs.id = m.sale_id
 
   UNION ALL
 
@@ -51,7 +53,7 @@ const UNION_CTE = `
     (r.at AT TIME ZONE (SELECT public.store_tz()))::date::text AS txn_date,
     r.amount::numeric AS amount,
     COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), o.customer_name, 'Customer') AS party,
-    COALESCE(NULLIF(o.payment_mode, ''), 'online') AS method,
+    ${paidVia('o')} AS method,
     (CASE WHEN o.user_id IS NOT NULL THEN 'customer' ELSE 'order' END)::text AS party_type,
     o.user_id,
     NULL::uuid AS supplier_id,
@@ -59,21 +61,6 @@ const UNION_CTE = `
   FROM (${SALES_REFUNDS}) r
   JOIN orders o ON o.id = r.order_id
   LEFT JOIN users u ON u.id = o.user_id
-
-  UNION ALL
-
-  SELECT
-    'inflow'::text AS direction,
-    (cs.created_at AT TIME ZONE (SELECT public.store_tz()))::date::text AS txn_date,
-    cs.total_amount::numeric AS amount,
-    COALESCE(cs.customer_name, 'Walk-in') AS party,
-    COALESCE(NULLIF(cs.payment_mode, ''), 'cash') AS method,
-    'cash'::text AS party_type,
-    NULL::uuid AS user_id,
-    NULL::uuid AS supplier_id,
-    NULL::uuid AS expense_id
-  FROM cash_sales cs
-  WHERE cs.payment_status = 'paid'
 `
 
 export type TxnFilter = { directions?: string[]; methods?: string[] }
@@ -102,7 +89,7 @@ async function totals(p: Period, f?: TxnFilter): Promise<Totals> {
        COALESCE(SUM(amount) FILTER (WHERE direction = 'inflow'), 0) AS inflow,
        COALESCE(SUM(amount) FILTER (WHERE direction = 'outflow'), 0) AS outflow,
        COUNT(*) AS count
-     FROM (${UNION_CTE}) t
+     FROM (${unionCte()}) t
      WHERE txn_date >= $1 AND txn_date <= $2${x.sql}`,
     [p.from, p.to, ...x.params]
   ).catch(() => null)
@@ -118,7 +105,7 @@ async function seriesForBucket(p: Period, bucket: Bucket, f?: TxnFilter) {
        date_trunc($3::text, txn_date::date)::date::text AS label,
        COALESCE(SUM(amount) FILTER (WHERE direction = 'inflow'), 0) AS inflow,
        COALESCE(SUM(amount) FILTER (WHERE direction = 'outflow'), 0) AS outflow
-     FROM (${UNION_CTE}) t
+     FROM (${unionCte()}) t
      WHERE txn_date >= $1 AND txn_date <= $2${x.sql}
      GROUP BY 1 ORDER BY 1`,
     [p.from, p.to, bucket, ...x.params]
@@ -133,7 +120,7 @@ async function methodBreakdown(p: Period, f?: TxnFilter) {
        COALESCE(SUM(amount) FILTER (WHERE direction = 'inflow'), 0) AS inflow,
        COALESCE(SUM(amount) FILTER (WHERE direction = 'outflow'), 0) AS outflow,
        COUNT(*) AS count
-     FROM (${UNION_CTE}) t
+     FROM (${unionCte()}) t
      WHERE txn_date >= $1 AND txn_date <= $2${x.sql}
      GROUP BY method
      ORDER BY COALESCE(SUM(amount), 0) DESC NULLS LAST`,
@@ -158,7 +145,7 @@ async function partyBreakdown(p: Period, f?: TxnFilter) {
        COALESCE(SUM(amount) FILTER (WHERE direction = 'inflow'), 0) AS inflow,
        COALESCE(SUM(amount) FILTER (WHERE direction = 'outflow'), 0) AS outflow,
        COUNT(*) AS count
-     FROM (${UNION_CTE}) t
+     FROM (${unionCte()}) t
      WHERE txn_date >= $1 AND txn_date <= $2${x.sql}
      GROUP BY party
      ORDER BY SUM(amount) DESC NULLS LAST

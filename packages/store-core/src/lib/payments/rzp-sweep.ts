@@ -155,23 +155,26 @@ export async function razorpayPaidBeforeCancel(order: {
     const store = t ? { tenantId: t.tenantId, slug: t.slug } : null
     const { instance } = await getRazorpayInstanceFor(t?.tenantId)
     const captured = (list: any) => (Array.isArray(list?.items) ? list.items : []).find((p: any) => p.status === 'captured')
+    // It may have been paid a day or two ago.
+    const paidAt = (p: any) => (Number(p?.created_at) ? new Date(Number(p.created_at) * 1000) : null)
 
     if (order.rzp_order_id) {
       const p = captured(await instance.orders.fetchPayments(order.rzp_order_id))
-      if (p) return (await applyCapturedPayment(p, store)) === 'unmatched' ? 'unknown' : 'paid'
+      if (p) return (await applyCapturedPayment(p, store, paidAt(p))) === 'unmatched' ? 'unknown' : 'paid'
     }
     if (order.payment_link_id) {
       const link: any = await instance.paymentLink.fetch(order.payment_link_id)
       const paid = (link?.payments ?? []).find((x: any) => x.status === 'captured')
       if (link?.status === 'paid' && paid?.payment_id) {
-        await applyLinkPayment(link, await instance.payments.fetch(paid.payment_id), store)
+        const p = await instance.payments.fetch(paid.payment_id)
+        await applyLinkPayment(link, p, store, paidAt(p))
         return 'paid'
       }
     }
     if (order.razorpay_qr_id) {
       const p = captured(await instance.qrCode.fetchAllPayments(order.razorpay_qr_id))
       if (p) {
-        await applyQrPayment(await instance.qrCode.fetch(order.razorpay_qr_id), p, store)
+        await applyQrPayment(await instance.qrCode.fetch(order.razorpay_qr_id), p, store, paidAt(p))
         return 'paid'
       }
     }

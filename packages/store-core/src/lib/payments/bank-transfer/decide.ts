@@ -5,6 +5,8 @@ import { recordCapturedPayment } from '@/lib/payments/route-settlement'
 import { isCentralAccount } from '@/lib/payments/account-kind'
 import { afterProcessing } from '@/lib/orders/placement'
 import { sendPaymentStatusUpdate } from '@/lib/email'
+import { receivedOn } from '@/lib/finance/money-in'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { BankProofError, claimProof, getProof, releaseProof, type BankProof } from './proofs'
 import { MANUAL_MODE } from '@/lib/payments/manual-methods/catalog'
 
@@ -61,6 +63,7 @@ async function payOrder(order: Order, proof: BankProof, adminId: string | null, 
     gw,
     insertIfMissing: true,
     announced: true,
+    paidAt: receivedOn(proof.paid_on, (await getStoreRegion()).timeZone),
   })
   // Already in processing before the money was confirmed: its shipment was held back until now.
   if (order.status === 'processing') await afterProcessing(order.order_id)

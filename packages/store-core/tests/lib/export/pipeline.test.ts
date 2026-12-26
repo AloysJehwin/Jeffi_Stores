@@ -596,25 +596,32 @@ describe('the finance exports of a store abroad', () => {
     const { OVERVIEW_EXPORT } = await load()
     reports.overview.mockResolvedValue({
       current: { revenue: 500, net_sales: 480, gross_profit: 200, inflow: 500, outflow: 120, net_cash: 380, refunds_issued: 20 },
-      by_method: [{ key: 'card', amount: 500, count: 5 }],
+      by_method: [{ key: 'card', amount: 400, count: 4 }, { key: 'bank_transfer', amount: 75, count: 1 }, { key: 'gift_card', amount: 25, count: 1 }],
       by_channel: [{ key: 'website', amount: 300, count: 3 }, { key: 'amazon', amount: 200, count: 2 }],
     })
     const overview = (channels: string[], methods: string[]) => file(OVERVIEW_EXPORT, ['label', 'amount'], { channels, methods })
 
     store.region = GERMANY
-    const all = await overview(['website', 'store', 'b2b'], ['online', 'credit', 'cash', 'card'])
+    const ways = ['bank_transfer', 'manual_method', 'cash', 'cheque', 'card', 'online', 'credit', 'wallet', 'unknown']
+    const all = await overview(['website', 'store', 'b2b'], ways)
     expect(reports.overview).toHaveBeenLastCalledWith({ from: '2026-11-25', to: '2026-12-24' }, expect.anything())
     expect(all).toContain('Amazon,200.00')
     expect(all).toContain('Revenue,500.00,EUR')
-    const website = await overview(['website'], ['online', 'credit', 'cash', 'card'])
+    // Every way of paying by its name, a transfer not under cash.
+    expect(all).toContain('Payment method,Inflow')
+    expect(all).toContain('Card,400.00,EUR\r\nBank transfer,75.00,EUR\r\nGift Card,25.00,EUR\r\n')
+    const website = await overview(['website'], ways)
     expect(website).toContain('Website,300.00')
     expect(website).not.toContain('Amazon')
     expect(website).not.toContain('Revenue,')
 
     store.region = INDIA_REGION
-    expect(await overview(['website', 'amazon', 'myntra', 'ajio', 'flipkart', 'store', 'b2b'], ['online', 'cod', 'marketplace', 'upi', 'credit', 'cash', 'card'])).toContain('Revenue,500.00')
+    expect(await overview(['website', 'amazon', 'myntra', 'ajio', 'flipkart', 'store', 'b2b'], [...ways, 'cod', 'marketplace', 'upi'])).toContain('Revenue,500.00')
     expect(reports.overview).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' }, expect.anything())
-    expect(await overview(['website', 'store', 'b2b'], ['online', 'credit', 'cash', 'card'])).not.toContain('Amazon')
+    const transfers = await overview(['website', 'store', 'b2b'], ['bank_transfer'])
+    expect(transfers).not.toContain('Amazon')
+    expect(transfers).toContain('Bank transfer,75.00')
+    expect(transfers).not.toContain('Card,')
   }, 20_000)
 
   it('has no payouts of the Indian marketplaces', async () => {
