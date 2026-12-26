@@ -89,9 +89,7 @@ export async function updateCoupon(id: string, draftId: string | null, formData:
       redirect(ap(`/admin/coupons/${id}/view`, host))
     }
 
-    // Publishing activates the coupon — a create-draft (is_draft=true) moves out of the Drafts
-    // section onto the live list. The admin can deactivate afterwards from the live list.
-    if (intent === 'publish') draftFields.is_active = true
+    // A first publish takes the coupon live active (applyCouponContent); after that the Active switch decides.
     await saveDraftContent(couponDrafts, poolDb, lockId, draftFields)
 
     if (intent === 'publish') {

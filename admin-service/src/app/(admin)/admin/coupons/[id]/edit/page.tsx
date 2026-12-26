@@ -36,6 +36,7 @@ interface Coupon {
   valid_from: string | null
   valid_until: string | null
   is_active: boolean
+  is_draft: boolean
   auto_generated: boolean
   generated_for_user_id: string | null
   generated_for_campaign: string | null
@@ -202,6 +203,7 @@ export default async function EditCouponPage({
             lockId={lockId}
             action={updateCoupon.bind(null, id, lockId)}
             couponId={id}
+            published={!coupon.is_draft}
             submitLabel={isDraft ? undefined : t('coupons.form.saveChanges')}
             isDraft={isDraft}
             backUrl={backUrl}
