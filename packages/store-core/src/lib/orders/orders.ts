@@ -5,6 +5,7 @@ import { logActivity } from '@/lib/shared/activity'
 import { upiPaymentOpen } from '@/lib/payments/upi/intents'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { cartItemKey, fitToCart, type CartFit } from '@/lib/orders/cart-limit'
+import { orderCustomer } from '@/lib/orders/order-customer'
 import { moneyText } from '@/lib/orders/store-money'
 
 export const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
@@ -116,10 +117,7 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
     )
 
     if (opts.reason === 'auto_cancel_unpaid') {
-      const user = order.users
-      const userEmail = user?.email || order.customer_email
-      const userName =
-        (user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : order.customer_name) || 'Customer'
+      const { email: userEmail, name: userName } = orderCustomer(order)
 
       let redirectPath = '/products'
       if (order.order_type === 'direct') {
@@ -191,11 +189,9 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
     }).catch(() => {})
   }
 
-  const user = order.users
-  const userEmail = user?.email || order.customer_email
-  const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : order.customer_name
+  const { email: userEmail, name: userName } = orderCustomer(order)
 
-  if (userEmail && userName && mayContactBuyer(order.source)) {
+  if (userEmail && mayContactBuyer(order.source)) {
     sendOrderStatusUpdate(userEmail, userName, order.order_number, orderId, 'cancel_requested', order.status).catch(
       () => {}
     )

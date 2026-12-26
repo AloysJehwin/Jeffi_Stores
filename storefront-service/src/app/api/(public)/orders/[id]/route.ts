@@ -20,6 +20,7 @@ import { generateOrderInvoice, assignInvoiceNumber } from '@/lib/documents/invoi
 import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
 import { logActivity } from '@/lib/shared/activity'
 import { deductOrderStock } from '@/lib/orders/inventory-deduct'
+import { orderCustomer } from '@/lib/orders/order-customer'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
@@ -702,9 +703,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
         }
       }
 
-      const user = currentOrder.users
-      const userEmail = user?.email || currentOrder.customer_email
-      const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : currentOrder.customer_name
+      const { email: userEmail, name: userName } = orderCustomer(currentOrder)
 
       if (statusChanged && status === 'cancelled') {
         const orderWithAwb = await queryOne<{ awb_number: string | null; shipping_provider?: string | null; provider_order_id?: string | null; provider_shipment_id?: string | null; shipment_status?: string | null }>(
@@ -716,7 +715,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
         }
       }
 
-      if (userEmail && userName && mayContactBuyer(currentOrder.source)) {
+      if (userEmail && mayContactBuyer(currentOrder.source)) {
         if (statusChanged) {
           await sendOrderStatusUpdate(
             userEmail,

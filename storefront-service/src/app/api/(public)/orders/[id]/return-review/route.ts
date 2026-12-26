@@ -6,6 +6,7 @@ import { sendReturnStatusEmail, sendPaymentStatusUpdate } from '@/lib/email'
 import { deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { getRazorpayForPayment, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { applyRouteRefund } from '@/lib/payments/route-settlement'
+import { orderCustomer } from '@/lib/orders/order-customer'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
@@ -71,9 +72,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'No active return request found for this order.' }, { status: 404 })
     }
 
-    const user = order.users
-    const userEmail = user?.email || order.customer_email
-    const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : order.customer_name
+    const { email: userEmail, name: userName } = orderCustomer(order)
 
     if (action === 'approve') {
       if (order.status !== 'return_requested') {
@@ -88,7 +87,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await client.query(`UPDATE orders SET status = 'return_approved', updated_at = NOW() WHERE id = $1`, [orderId])
       })
 
-      if (userEmail && userName) {
+      if (userEmail) {
         sendReturnStatusEmail(userEmail, userName, order.order_number, orderId, 'approved', {
           returnType: returnRequest.type,
         }).catch(() => {})
@@ -134,7 +133,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await client.query(`UPDATE orders SET status = 'return_rejected', updated_at = NOW() WHERE id = $1`, [orderId])
       })
 
-      if (userEmail && userName) {
+      if (userEmail) {
         sendReturnStatusEmail(userEmail, userName, order.order_number, orderId, 'rejected', {
           adminNotes: adminNotes.trim(),
         }).catch(() => {})
@@ -170,7 +169,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await client.query(`UPDATE orders SET status = 'return_received', updated_at = NOW() WHERE id = $1`, [orderId])
       })
 
-      if (userEmail && userName) {
+      if (userEmail) {
         sendReturnStatusEmail(userEmail, userName, order.order_number, orderId, 'received', {
           returnType: returnRequest.type,
         }).catch(() => {})
@@ -373,7 +372,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                 const stockWarnings = await putBack()
 
                 // The mail names what went back, never what is still to come.
-                if (userEmail && userName) {
+                if (userEmail) {
                   sendPaymentStatusUpdate(
                     userEmail,
                     userName,
@@ -436,7 +435,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
         const stockWarnings = await putBack()
 
-        if (unpaid && userEmail && userName) sendReturnStatusEmail(userEmail, userName, order.order_number, orderId, 'closed_unpaid').catch(() => {})
+        if (unpaid && userEmail) sendReturnStatusEmail(userEmail, userName, order.order_number, orderId, 'closed_unpaid').catch(() => {})
 
         completeAutoTask('inspect_refund', orderId, { actorAdminId: admin.adminId }).catch(() => {})
 
@@ -653,7 +652,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
         if (restock !== false) restoreOrderStock(orderId, undefined, backLines).catch(() => {})
 
-        if (userEmail && userName) {
+        if (userEmail) {
           sendReturnStatusEmail(userEmail, userName, order.order_number, orderId, 'replacement_created', {
             replacementOrderNumber: newOrderNumber!,
             replacementOrderId: newOrderId!,

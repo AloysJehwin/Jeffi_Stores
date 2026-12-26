@@ -5,8 +5,8 @@
 // withdrawals. Each store is a tenant whose database is jeffi_test; the settings changed here are put back at the end.
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
+import { makeAdminSession, makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
 
 interface Mail {
@@ -400,6 +400,60 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       expect(await saved(id)).toMatchObject({ total: changed, due: changed, payment: 'completed' })
       expect(await runWithTenantContext({ ...store }, () => externalRefundCeiling(id))).toBe(changed)
     }, 30_000)
+  })
+
+  describe('typed by staff', () => {
+    it('mails the customer of an order without an account what one with an account gets, and nobody without an address', async () => {
+      const store = await openStore(GERMANY)
+      const staff = await makeAdminSession(await import('@/lib/auth/auth-sessions'), FIXTURES.adminId, ['orders:write'])
+      const change = (await import('@storefront/app/api/(public)/orders/[id]/route')).PATCH
+      const refund = (await import('@storefront/app/api/(public)/orders/[id]/refund/route')).POST
+      const review = (await import('@storefront/app/api/(public)/orders/[id]/cancel-review/route')).POST
+      const { applyLinkPayment } = await import('@/lib/payments/capture')
+      const ids: string[] = []
+      const call = async (route: (req: any, ctx: any) => Promise<Response>, method: string, id: string, body: unknown) => {
+        const req = await apiRequest(method, 'http://localhost/api/test', { sid: staff.sid, body })
+        const res = await runWithTenantContext({ ...store }, () => route(req, { params: Promise.resolve({ id }) }))
+        expect(res.status, JSON.stringify(await res.clone().json())).toBe(200)
+      }
+      /** The subjects an order's customer reads, through every way staff and the gateway settle it. */
+      const read = async (n: number, account: string | null, to: string | null) => {
+        const typed = async (what: string, status: string) => {
+          const number = `STAFF-${n}${what}-${sfx}`
+          const [order] = await rows(
+            `INSERT INTO orders (order_number, status, payment_status, source, subtotal, total_amount, currency, customer_name, customer_email, user_id, payment_link_id)
+             VALUES ($1, $2, 'unpaid', 'offline', 20, 20, 'EUR', 'Lena Vogel', $3, $4, $5) RETURNING id`,
+            [number, status, to, account, `plink_${number}`]
+          )
+          ids.push(order.id)
+          return { id: order.id as string, number }
+        }
+        const steps = await typed('a', 'pending')
+        await call(change, 'PATCH', steps.id, { status: 'confirmed' })
+        await call(change, 'PATCH', steps.id, { payment_status: 'paid' })
+        await call(refund, 'POST', steps.id, { external: { method: 'bank_transfer' } })
+        const cancelled = await typed('b', 'cancel_requested')
+        await call(review, 'POST', cancelled.id, { action: 'approve' })
+        const linked = await typed('c', 'confirmed')
+        await runWithTenantContext({ ...store }, () => applyLinkPayment({ id: `plink_${linked.number}` }, { id: `pay_${linked.number}`, amount: 2000 }, null))
+        await vi.waitFor(() => expect(mails.filter(m => m.templateName === 'new_order_admin' && m.subject.includes(linked.number))).toHaveLength(1), { timeout: 15_000 })
+        await new Promise(r => setTimeout(r, 300))
+        const about = mails.filter(m => m.templateName !== 'new_order_admin' && m.subject.includes(`STAFF-${n}`))
+        expect(about.every(m => m.to === to && m.html?.includes('Lena Vogel'))).toBe(true)
+        return about.map(m => m.subject.replace(`STAFF-${n}`, 'STAFF-').replace(sfx, '')).sort()
+      }
+      try {
+        const known = await read(1, userId, email)
+        // Confirmed, paid and refunded by hand; cancelled; ordered and paid by its payment link.
+        expect(known).toHaveLength(6)
+        expect(await read(2, null, `noaccount-${sfx}@jeffi.test`)).toEqual(known)
+        expect(await read(3, null, null)).toEqual([])
+      } finally {
+        await db.query(`DELETE FROM payments WHERE order_id = ANY($1::uuid[])`, [ids])
+        await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [ids])
+        await db.query(`DELETE FROM auth_sessions WHERE id = $1`, [staff.id])
+      }
+    }, 60_000)
   })
 
   describe('with a tax of their own', () => {

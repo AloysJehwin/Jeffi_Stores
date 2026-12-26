@@ -959,16 +959,13 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(vi.mocked(deductOrderStock)).toHaveBeenCalledExactlyOnceWith('legacy-new-order', {}, expect.anything())
   })
 
-  // --- approve: userEmail present but userName empty → email send skipped ---
-
-  it('approves when userName resolves empty (email skipped)', async () => {
-    const orderNoName = { ...MOCK_ORDER, users: { email: 'e@x.com', first_name: '', last_name: '' }, customer_name: '' }
+  it('writes to the customer of an order without an account (the join gives an object of nulls)', async () => {
+    const noAccount = { ...MOCK_ORDER, user_id: null, users: { email: null, first_name: null, last_name: null }, customer_name: 'Lena', customer_email: 'l@x.com' }
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
-    vi.mocked(db.queryOne).mockResolvedValueOnce(orderNoName).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(noAccount).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
     const res = await POST(makeRequest({ action: 'approve' }) as any, PARAMS)
     expect(res.status).toBe(200)
-    // userName is '' (falsy) so sendReturnStatusEmail must NOT be called
-    expect(vi.mocked(email.sendReturnStatusEmail)).not.toHaveBeenCalled()
+    expect(vi.mocked(email.sendReturnStatusEmail).mock.calls[0].slice(0, 2)).toEqual(['l@x.com', 'Lena'])
   })
 
   // --- approve: replacement-type return request → activity summary says "Replacement" ---

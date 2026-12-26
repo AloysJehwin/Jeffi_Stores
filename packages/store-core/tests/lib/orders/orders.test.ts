@@ -230,18 +230,16 @@ describe('cancelOrder fire-and-forget failures are swallowed', () => {
     expect((r as any).cancelRequested).toBe(true)
   })
 
-  it('auto-cancel falls back to customer fields when the user row has blank name/email', async () => {
-    vi.mocked(queryOne).mockResolvedValueOnce(order({ users: { email: null, first_name: '', last_name: '' } }))
+  // Without an account the join gives an object of nulls, not null.
+  it.each([{ email: null, first_name: null, last_name: null }, { email: null, first_name: '', last_name: '' }])('auto-cancel writes to the name and address on the order without an account (%o)', async users => {
+    vi.mocked(queryOne).mockResolvedValueOnce(order({ users }))
     await cancelOrder('o1', { reason: 'auto_cancel_unpaid' })
-    const call = vi.mocked(sendOrderAutoCancelledEmail).mock.calls[0]
-    expect(call[0]).toBe('c@acme.test') // customer_email fallback
-    expect(call[1]).toBe('Customer') // user present but blank name -> 'Customer'
+    expect(vi.mocked(sendOrderAutoCancelledEmail).mock.calls[0].slice(0, 2)).toEqual(['c@acme.test', order().customer_name])
   })
 
   it('cancel-request uses the customer name when the user name is blank', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce(order({ status: 'confirmed', payment_status: 'paid', users: { email: 'x@acme.test', first_name: '', last_name: '' } }))
     await cancelOrder('o1', { reason: 'user_request' })
-    // user email present, but name blank -> '' ; email still sent only if name truthy -> name '' so skipped
-    expect(sendOrderStatusUpdate).not.toHaveBeenCalled()
+    expect(vi.mocked(sendOrderStatusUpdate).mock.calls[0].slice(0, 2)).toEqual(['x@acme.test', order().customer_name])
   })
 })

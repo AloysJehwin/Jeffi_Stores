@@ -12,6 +12,7 @@ import { RAZORPAY_CURRENCY } from '@/lib/payments/razorpay-currency'
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { orderCustomer } from '@/lib/orders/order-customer'
 import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
 import { logActivity } from '@/lib/shared/activity'
@@ -20,6 +21,7 @@ import { recordCapturedPayment } from '@/lib/payments/route-settlement'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { isCentralAccount } from '@/lib/payments/account-kind'
 import { enqueueOutbox, outboxEnabled } from '@/lib/reliability/outbox'
 import { orderEffectEvents } from '@/lib/reliability/order-effects'
@@ -108,24 +110,23 @@ export async function recordPaymentDetails(payment: any, opts: { account?: 'plat
   )
 }
 
-function sendPaidNotifications(user: any, order: any, items: any[]) {
-  const name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
-  sendOrderConfirmationEmail(user.email, order, items).catch(() => {})
-  sendNewOrderNotification(order, items, user).catch(() => {})
-  sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
+/** `user` is null for an order without an account: its mails go to the address on it. */
+function sendPaidNotifications(user: any, order: any, items: any[], announced?: boolean) {
+  const { email, name } = orderCustomer({ ...order, users: user })
+  const to = mayContactBuyer(order.source) ? email : null
+  if (!announced) {
+    if (to) sendOrderConfirmationEmail(to, order, items).catch(() => {})
+    sendNewOrderNotification(order, items, user).catch(() => {})
+  }
+  if (to) sendPaymentStatusUpdate(to, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
 }
 
 async function notifyOrderPaid(userId: string | null, orderId: string, announced?: boolean) {
-  if (!userId) return
-  const user = await queryOne('SELECT * FROM users WHERE id = $1', [userId])
+  const user = userId ? await queryOne('SELECT * FROM users WHERE id = $1', [userId]) : null
   const order = await queryOne('SELECT * FROM orders WHERE id = $1', [orderId])
   const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1', [orderId])
-  if (!user || !order) return
-  if (announced) {
-    const name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
-    sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
-  } else sendPaidNotifications(user, order, items || [])
-  attributeConversion(userId, orderId).catch(() => {})
+  if ((userId && !user) || !order) return
+  sendPaidNotifications(user, order, items || [], announced)
 }
 
 /** A paid order linked to a WhatsApp chat gets its invoice and receipt there (never throws, never awaited). */
@@ -258,6 +259,7 @@ export async function markOrderPaid(opts: {
     return 'paid'
   }
   await notifyOrderPaid(record.user_id, orderId, opts.announced)
+  if (record.user_id) attributeConversion(record.user_id, orderId).catch(() => {})
 
   if (flipped) void afterOrderPlaced(orderId)
   if (flipped) notifyChatPaid(orderId)
@@ -385,12 +387,7 @@ export async function applyLinkPayment(link: any, payment: any, store: Store, pa
     return 'paid'
   }
 
-  if (order.user_id) {
-    const user = await queryOne('SELECT * FROM users WHERE id = $1', [order.user_id])
-    const fullOrder = await queryOne('SELECT * FROM orders WHERE id = $1', [order.id])
-    const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1', [order.id])
-    if (user && fullOrder) sendPaidNotifications(user, fullOrder, items || [])
-  }
+  await notifyOrderPaid(order.user_id, order.id)
 
   if (flipped) void afterOrderPlaced(order.id)
   if (flipped) notifyChatPaid(order.id)

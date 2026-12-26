@@ -16,6 +16,7 @@ import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { signedAmount } from '@/components/visitor/prices'
+import { orderCustomer } from '@/lib/orders/order-customer'
 import { moneyText } from '@/lib/orders/store-money'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -368,12 +369,10 @@ async function markOrderRefunded(
     metadata: { amount: opts.amount, ...(part ? { stillOwed: opts.stillOwed } : {}), ...opts.metadata, ...(opts.reason ? { reason: opts.reason } : {}) },
   }).catch(() => {})
 
-  const user = order.users
-  const userEmail = user?.email || order.customer_email
-  const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : order.customer_name
+  const { email: userEmail, name: userName } = orderCustomer(order)
 
   // The mail names what went back.
-  if (opts.notify && userEmail && userName) {
+  if (opts.notify && userEmail) {
     sendPaymentStatusUpdate(userEmail, userName, order.order_number, orderId, 'refunded', opts.amount).catch(() => {})
   }
 
