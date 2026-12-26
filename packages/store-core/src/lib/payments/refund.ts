@@ -66,6 +66,22 @@ export async function releaseRefund(orderId: string): Promise<void> {
   await query(`UPDATE orders SET refund_started_at = NULL WHERE id = $1`, [orderId]).catch(() => {})
 }
 
+/**
+ * What a refund return gives back once processed: its lines' refund (never more than the order cost; the whole order for a
+ * request without lines) less the return charge, which takes no more than that.
+ */
+export async function returnRefundSums(
+  order: { id?: string | null; total_amount: number | string; currency?: string | null },
+  items: Array<{ refund_amount: number | string }> | null | undefined
+): Promise<{ gross: number; charge: number; net: number }> {
+  const cost = parseFloat(String(order.total_amount))
+  const gross = items?.length
+    ? Math.min(items.reduce((sum, i) => sum + (parseFloat(String(i.refund_amount)) || 0), 0), Number.isFinite(cost) ? cost : Infinity)
+    : cost || 0
+  const charge = await returnChargeFor(order.id)
+  return { gross, charge: Math.min(charge, gross), net: Math.max(0, roundStoreCents(gross - charge, order.currency)) }
+}
+
 async function askedRefund(order: RefundOrderLike, returnRequest: ReturnRequestLike | null): Promise<number> {
   const total = parseFloat(String(order.total_amount)) || 0
   const isReturn = order.status === 'returned'

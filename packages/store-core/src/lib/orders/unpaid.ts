@@ -53,3 +53,40 @@ export async function unpaidPart(
   const charge = await returnChargeFor(order.id)
   return { amount: Math.max(0, Math.round((asked - charge) * 100) / 100) }
 }
+
+/** What pressing "Process Refund" does to an order now, as the return-review route does it. */
+export type RefundPlan =
+  | { kind: 'unpaid_part'; amount: number }
+  | { kind: 'nothing_paid' }
+  | { kind: 'charge_covers'; charge: number; gross: number }
+  | { kind: 'recorded' }
+  | { kind: 'gateway' | 'by_hand'; net: number; gross: number; charge: number }
+
+/**
+ * The plan for a refund return that is not finished yet, else null. `razorpayOn`: the store's Razorpay is switched on
+ * (isRazorpayEnabled); then a paid order with a completed Razorpay payment is refunded through it, any other money by hand.
+ */
+export async function refundPlan(
+  order: { id: string; total_amount: string | number; currency?: string | null; payment_status?: string | null; original_order_id?: string | null },
+  request: { id: string; type: string; status: string; items?: { refund_amount: string | number }[] | null } | null,
+  razorpayOn: boolean
+): Promise<RefundPlan | null> {
+  if (!request || request.type !== 'refund' || request.status === 'completed' || request.status === 'rejected') return null
+  const { returnRefundSums } = await import('@/lib/payments/refund')
+  const { gross, charge, net } = await returnRefundSums(order, request.items)
+  const status = await payingStatus(order)
+  if (!isPaid(status)) {
+    return request.items?.length && !(await everythingBack(order.id, request.id)) ? { kind: 'unpaid_part', amount: net } : { kind: 'nothing_paid' }
+  }
+  if (net <= 0 && charge > 0) return { kind: 'charge_covers', charge, gross }
+  if (status === 'refunded') return { kind: 'recorded' }
+  let gateway = false
+  if (net > 0 && status === 'paid' && razorpayOn) {
+    const { queryOne } = await import('@/lib/shared/db')
+    gateway = !!(await queryOne(
+      `SELECT 1 FROM payments WHERE order_id = $1 AND payment_gateway = 'razorpay' AND status = 'completed' AND COALESCE(transaction_id, '') <> '' LIMIT 1`,
+      [order.original_order_id || order.id]
+    ))
+  }
+  return { kind: gateway ? 'gateway' : 'by_hand', net, gross, charge }
+}

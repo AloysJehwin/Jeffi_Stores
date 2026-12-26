@@ -4000,6 +4000,16 @@
         "close": "Close the return"
       },
       "unpaidPart": "This order isn't paid yet. When the customer has paid, mark the order paid in Receivables and finish the return here, then record {amount} for what came back as refunded.",
+      "unpaidPartLinked": "This order isn't paid yet. When the customer has paid, mark the order paid in <link>Receivables</link> and finish the return here, then record {amount} for what came back as refunded.",
+      "next": {
+        "gateway": "Issue a refund of {amount} via Razorpay.",
+        "gatewayCharge": "Issue a refund of {net} via Razorpay: {gross} less the {charge} return charge.",
+        "byHand": "Close the return, then refund {amount} to the customer directly, the way they paid, and record it on this order.",
+        "byHandCharge": "Close the return, then refund {net} to the customer directly, the way they paid ({gross} less the {charge} return charge), and record it on this order.",
+        "chargeCovers": "Close the return without a refund: the {charge} return charge covers the {amount} returnable amount.",
+        "nothingPaid": "Close the return. Nothing was paid for this order, so nothing is owed.",
+        "recorded": "Close the return. Its refund is already recorded on this order."
+      },
       "nothingPaid": "Return closed. Nothing was paid for this order, so nothing is owed.",
       "partRefund": "Return closed. {sent} went back to the customer and {owed} is still owed. Record the rest on this order once it has gone back another way.",
       "alreadyProcessed": "This return was processed meanwhile. Reload the page to see it."
@@ -5454,7 +5464,7 @@
       "outstandingByAging": "Outstanding by aging",
       "aging": "Aging",
       "topDebtors": "Top debtors",
-      "overdueInvoices": "Overdue invoices",
+      "overdueInvoices": "Unpaid invoices",
       "outflowByMethod": "Outflow by method",
       "openBills": "Open bills",
       "topSuppliers": "Top suppliers by outstanding",
@@ -5534,7 +5544,7 @@
       "markPaid": "Mark paid",
       "markedPaid": "Marked as paid.",
       "markPaidFailed": "Could not mark as paid.",
-      "noUnpaidCustomers": "No unpaid customers in this period.",
+      "noUnpaidCustomers": "No unpaid customers.",
       "nothingOverdue": "Nothing overdue in this period."
     },
     "txn": {

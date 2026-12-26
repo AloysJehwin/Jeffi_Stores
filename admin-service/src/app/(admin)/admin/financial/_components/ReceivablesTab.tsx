@@ -8,6 +8,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast, SplitRow } from '@/components/admin/kit'
 import {
+  Badge,
   Banner,
   Kpi,
   Section,
@@ -19,7 +20,6 @@ import { CardTable } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { ReceivablesTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard } from '@/components/admin/kit/charts'
-import { delta } from '@/lib/overview/period'
 import {
   AGING_COLORS,
   AgingDonutCard,
@@ -33,8 +33,8 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import Ltr from '@/components/ui/Ltr'
 
-// Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
-// each row deep-links into orders/customers and the mark-paid button hits the existing write route.
+// Finance → Receivables. Figures, aging, debtors and the list are what is owed today; the period only moves
+// the trend chart. Each row deep-links into orders/customers and the mark-paid button hits the existing write route.
 
 type Totals = { outstanding: number; invoice_count: number; overdue: number; avg_days: number }
 type AgingKey = 'd0_30' | 'd31_60' | 'd60_plus'
@@ -48,7 +48,7 @@ type DebtorRow = {
   invoice_count: number
   oldest_days: number
 }
-type OverdueRow = {
+type OpenRow = {
   order_id: string
   order_number: string
   invoice_number: string | null
@@ -59,11 +59,12 @@ type OverdueRow = {
   days_outstanding: number
   aging_bucket: AgingKey
   payment_status: string
+  overdue: boolean
 }
-type Receivables = FinanceOverviewContract<Totals> & {
+type Receivables = Omit<FinanceOverviewContract<Totals>, 'previous'> & {
   by_aging: AgingRow[]
   top_debtors: DebtorRow[]
-  overdue: OverdueRow[]
+  open_invoices: OpenRow[]
 }
 
 const agingLabels = (t: T): Record<AgingKey, string> => ({
@@ -102,7 +103,6 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
   const toast = useActionToast()
   const [paying, setPaying] = useState<string | null>(null)
   const c = d.current
-  const p = d.previous
   const agingTotal = d.by_aging.reduce((s, r) => s + r.amount, 0)
 
   const markPaid = async (orderId: string) => {
@@ -145,7 +145,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
     { key: 'outstanding', label: t('financial.col.outstanding'), num: true, render: r => money(r.outstanding, 2) },
   ]
 
-  const overdueCols: Col<OverdueRow>[] = [
+  const openCols: Col<OpenRow>[] = [
     {
       key: 'invoice',
       label: t('financial.col.invoice'),
@@ -169,7 +169,17 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
         ),
     },
     { key: 'date', label: t('financial.col.date'), render: r => r.invoice_date },
-    { key: 'days', label: t('financial.col.days'), num: true, render: r => t('financial.receivables.daysShort', { days: r.days_outstanding }) },
+    {
+      key: 'days',
+      label: t('financial.col.days'),
+      num: true,
+      render: r => (
+        <span className="inline-flex items-center justify-end gap-2">
+          {r.overdue && <Badge tone="red">{t('financial.col.overdue')}</Badge>}
+          {t('financial.receivables.daysShort', { days: r.days_outstanding })}
+        </span>
+      ),
+    },
     { key: 'amount', label: t('financial.col.amount'), num: true, render: r => money(r.total_amount, 2) },
     {
       key: 'action',
@@ -196,24 +206,12 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
         <Kpi
           label={t('financial.kpi.outstanding')}
           value={money(c.outstanding, 2)}
-          delta={delta(c.outstanding, p.outstanding)}
-          invert
           highlight
           sub={t('financial.overview.unpaidCount', { count: count(c.invoice_count) })}
         />
-        <Kpi label={t('financial.kpi.overdue60')} value={money(c.overdue, 2)} delta={delta(c.overdue, p.overdue)} invert />
-        <Kpi
-          label={t('financial.kpi.avgDays')}
-          value={t('financial.receivables.daysShort', { days: c.avg_days })}
-          delta={delta(c.avg_days, p.avg_days)}
-          invert
-        />
-        <Kpi
-          label={t('financial.kpi.invoices')}
-          value={count(c.invoice_count)}
-          delta={delta(c.invoice_count, p.invoice_count)}
-          invert
-        />
+        <Kpi label={t('financial.kpi.overdue60')} value={money(c.overdue, 2)} />
+        <Kpi label={t('financial.kpi.avgDays')} value={t('financial.receivables.daysShort', { days: c.avg_days })} />
+        <Kpi label={t('financial.kpi.invoices')} value={count(c.invoice_count)} />
       </WidgetArea>
 
       <WidgetArea area="financial.receivables.charts" kind="blocks" cols={1}>
@@ -250,7 +248,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       </Section>
 
       <Section title={t('financial.section.overdueInvoices')}>
-        <CardTable rows={d.overdue} cols={overdueCols} rowKey={r => r.order_id} empty={t('financial.receivables.nothingOverdue')} />
+        <CardTable rows={d.open_invoices} cols={openCols} rowKey={r => r.order_id} empty={t('invoices.overview.noUnpaid')} />
       </Section>
     </div>
   )

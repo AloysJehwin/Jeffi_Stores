@@ -281,8 +281,8 @@ export const CASHFLOW_EXPORT = defineExport({
 // ── Receivables ─────────────────────────────────────────────────────────────
 
 const AGING: Record<string, string> = { d0_30: '0-30 days', d31_60: '31-60 days', d60_plus: '60+ days' }
-const RCV_AGING_FILTER = multi('aging', 'Aging', AGING, 'Untick a bucket to leave its invoices out of the overdue list and the aging table.')
-const RCV_STATUS_FILTER = multi('status', 'Payment status', { unpaid: 'Unpaid', partial: 'Partly paid' }, 'Applies to the overdue invoices list; the summaries cover every unpaid and partly paid invoice.')
+const RCV_AGING_FILTER = multi('aging', 'Aging', AGING, 'Untick a bucket to leave its invoices out of the unpaid invoices list and the aging table.')
+const RCV_STATUS_FILTER = multi('status', 'Payment status', { unpaid: 'Unpaid', partial: 'Partly paid' }, 'Applies to the unpaid invoices list; the summaries cover every unpaid and partly paid invoice.')
 
 export const RECEIVABLES_EXPORT = defineExport({
   key: 'financial.receivables',
@@ -295,6 +295,7 @@ export const RECEIVABLES_EXPORT = defineExport({
     { key: 'customer_name', label: 'Customer', width: 1.5 },
     { key: 'invoice_date', label: 'Invoice date', type: 'date' },
     int('days_outstanding', 'Days outstanding', { total: undefined }),
+    { key: 'overdue', label: 'Overdue' },
     { key: 'aging', label: 'Aging' },
     { key: 'payment_status', label: 'Payment status' },
     money('total_amount', 'Amount'),
@@ -308,14 +309,19 @@ export const RECEIVABLES_EXPORT = defineExport({
     const d = await getReceivablesOverview(periodOf(ctx))
     const aging = narrowed(RCV_AGING_FILTER, ctx.filters)
     const status = narrowed(RCV_STATUS_FILTER, ctx.filters)
-    const overdue = keep(keep(d.overdue, aging, r => r.aging_bucket), status, r => r.payment_status)
+    const open = keep(keep(d.open_invoices, aging, r => r.aging_bucket), status, r => r.payment_status)
     const buckets = keep(d.by_aging, aging, r => r.key)
     const c = d.current
     const out: ExportSection[] = [
       {
-        key: 'overdue',
-        title: 'Overdue invoices',
-        rows: overdue.map(r => ({ ...r, invoice_number: r.invoice_number ?? r.order_number, aging: AGING[r.aging_bucket] ?? r.aging_bucket })),
+        key: 'open',
+        title: 'Unpaid invoices',
+        rows: open.map(r => ({
+          ...r,
+          invoice_number: r.invoice_number ?? r.order_number,
+          overdue: r.overdue ? 'Overdue' : '',
+          aging: AGING[r.aging_bucket] ?? r.aging_bucket,
+        })),
       },
       {
         key: 'debtors',

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import type { RefundPlan } from '@/lib/orders/unpaid'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => '/admin/orders/o1' }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
@@ -37,7 +38,7 @@ describe('ReturnReview', () => {
     render(<ReturnReview orderId="o1" returnRequest={approved} />)
     expect(screen.getByRole('button', { name: 'Create RVP Pickup (Delhivery QC)' })).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/delhivery/pickup-locations')
-    expect(screen.getByText('₹19')).toBeInTheDocument()
+    expect(screen.getByText('₹19.00')).toBeInTheDocument()
   })
 
   it('has no Delhivery pickup in a German store, keeps the manual path and shows euros', () => {
@@ -85,12 +86,52 @@ describe('ReturnReview', () => {
     render(<ReturnReview orderId="o1" returnRequest={valued} {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'Process Refund' }))
   }
-  const UNPAID = "This order isn't paid yet. When the customer has paid, mark the order paid in Receivables and finish the return here, then record ₹900 for what came back as refunded."
+  const UNPAID = "This order isn't paid yet. When the customer has paid, mark the order paid in Receivables and finish the return here, then record ₹900.00 for what came back as refunded."
+  const RECEIVABLES = '/admin/financial?tab=receivables#c=section-overdue-invoices'
+  /** The sentences that name Receivables, each with its link. */
+  const toReceivables = () => screen.queryAllByRole('link', { name: 'Receivables' }).map(a => [a.closest('p')!.textContent, a.getAttribute('href')])
 
   it('says from the start that part of an unpaid order waits for the payment, and again at the last click', async () => {
     await processWith({ error: 'not paid', code: 'unpaid_part', amount: 900 }, 409, { unpaidPart: { amount: 900 } })
-    expect(screen.getByText(UNPAID)).toBeInTheDocument()
+    expect(toReceivables()).toEqual([[UNPAID, RECEIVABLES]])
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(UNPAID))
+  })
+
+  it('links the unpaid sentence straight to the unpaid invoices, once, above the button that finishes the return', () => {
+    render(<ReturnReview orderId="o1" returnRequest={approved} unpaidPart={{ amount: 900 }} plan={{ kind: 'unpaid_part', amount: 900 }} />)
+    expect(toReceivables()).toEqual([[UNPAID, RECEIVABLES]])
+    cleanup()
+    render(<ReturnReview orderId="o1" returnRequest={valued} unpaidPart={{ amount: 900 }} plan={{ kind: 'unpaid_part', amount: 900 }} />)
+    expect(toReceivables()).toEqual([[UNPAID, RECEIVABLES]])
+    expect(screen.getByRole('link', { name: 'Receivables' }).closest('p')!.nextElementSibling).toBe(screen.getByRole('button', { name: 'Process Refund' }))
+  })
+
+  it('says above the button what pressing it does for this order', () => {
+    const said: [RefundPlan, string][] = [
+      [{ kind: 'gateway', net: 127500, gross: 127500, charge: 0 }, 'Issue a refund of ₹1,27,500.00 via Razorpay.'],
+      [{ kind: 'gateway', net: 218.77, gross: 318.77, charge: 100 }, 'Issue a refund of ₹218.77 via Razorpay: ₹318.77 less the ₹100.00 return charge.'],
+      [
+        { kind: 'by_hand', net: 1000, gross: 1000, charge: 0 },
+        'Close the return, then refund ₹1,000.00 to the customer directly, the way they paid, and record it on this order.',
+      ],
+      [
+        { kind: 'by_hand', net: 900.5, gross: 1000.5, charge: 100 },
+        'Close the return, then refund ₹900.50 to the customer directly, the way they paid (₹1,000.50 less the ₹100.00 return charge), and record it on this order.',
+      ],
+      [{ kind: 'charge_covers', charge: 100, gross: 80 }, 'Close the return without a refund: the ₹100.00 return charge covers the ₹80.00 returnable amount.'],
+      [{ kind: 'nothing_paid' }, 'Close the return. Nothing was paid for this order, so nothing is owed.'],
+      [{ kind: 'recorded' }, 'Close the return. Its refund is already recorded on this order.'],
+    ]
+    for (const [plan, sentence] of said) {
+      render(<ReturnReview orderId="o1" returnRequest={valued} plan={plan} />)
+      expect(screen.getByRole('button', { name: 'Process Refund' }).previousElementSibling!.textContent).toBe(sentence)
+      cleanup()
+    }
+    region = GERMANY
+    render(<ReturnReview orderId="o1" returnRequest={valued} plan={{ kind: 'by_hand', net: 913.2, gross: 913.2, charge: 0 }} />)
+    expect(screen.getByRole('button', { name: 'Close the return' }).previousElementSibling!.textContent).toBe(
+      'Close the return, then refund €913.20 to the customer directly, the way they paid, and record it on this order.'
+    )
   })
 
   it('closes a return on an unpaid order saying nothing is owed', async () => {
@@ -107,7 +148,7 @@ describe('ReturnReview', () => {
   it('says what went back and what is still owed when the gateway held less', async () => {
     await processWith({ success: true, newStatus: 'returned', refundFailed: false, refundedAmount: 200, stillOwed: 900, grossRefund: 1200, charge: 100, netRefund: 1100 })
     await waitFor(() =>
-      expect(toast.warning).toHaveBeenCalledWith('Return closed. ₹200 went back to the customer and ₹900 is still owed. Record the rest on this order once it has gone back another way.')
+      expect(toast.warning).toHaveBeenCalledWith('Return closed. ₹200.00 went back to the customer and ₹900.00 is still owed. Record the rest on this order once it has gone back another way.')
     )
     expect(toast.success).not.toHaveBeenCalled()
   })
