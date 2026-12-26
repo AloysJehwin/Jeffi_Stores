@@ -195,7 +195,7 @@ describe.skipIf(!API_DB_ENABLED)('money in (real DB)', () => {
 
   it('is told the same way by the assistant, refunds as money out', async () => {
     const { OPERATIONS_TOOLS } = await import('@/lib/admin-agent/tools/operations')
-    const ask = async (name: string, input: object) => (await OPERATIONS_TOOLS.find(t => t.name === name)!.handler(input)) as any
+    const ask = async (name: string, input: Record<string, unknown>) => (await OPERATIONS_TOOLS.find(t => t.name === name)!.handler(input)) as any
     const week = async () => {
       const { receipts, payments } = await ask('get_cashflow_summary', { daysBack: 7 })
       return [receipts.total, payments.total]

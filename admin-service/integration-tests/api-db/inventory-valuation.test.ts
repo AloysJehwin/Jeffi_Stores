@@ -142,7 +142,7 @@ describe.skipIf(!API_DB_ENABLED)('the stock valuation (real DB)', () => {
       expect(await table(), JSON.stringify(settings)).toMatchObject({ rows: { standard: 119 }, totalValue: 1190 })
       expect(await exported()).toEqual({ standard: 1190 })
     }
-  })
+  }, 30_000)
 
   it('finds the rate a counter sale at home is taxed with', async () => {
     const CANADA: Rate[] = [
@@ -173,5 +173,5 @@ describe.skipIf(!API_DB_ENABLED)('the stock valuation (real DB)', () => {
     }
     // 19%, 19%, none, 5%, 5% + 9.975%, the same, 13%, 5%.
     expect(seen).toEqual([84.03, 84.03, 100, 95.24, 86.98, 86.98, 88.5, 95.24])
-  })
+  }, 30_000)
 })
