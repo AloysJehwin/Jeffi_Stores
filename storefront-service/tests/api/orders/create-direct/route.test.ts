@@ -13,7 +13,6 @@ vi.mock('@/lib/email', () => ({
   sendNewOrderNotification: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/catalog/gst', () => ({
-  isInterState: vi.fn().mockReturnValue(false),
   calculateGST: vi.fn().mockReturnValue({ totalTax: 45, taxableAmount: 455, cgst: 22.5, sgst: 22.5, igst: 0 }),
   round2: (n: number) => Math.round(n * 100) / 100,
 }))
@@ -663,8 +662,9 @@ describe('POST /api/orders/create-direct — targeted fallback branches', () => 
 
   // Lines 183-185: isGSTEnabled=true, isIGST=true path (inter-state order)
   it('calculates IGST for inter-state order when GST enabled', async () => {
-    const { isInterState, calculateGST } = await import('@/lib/catalog/gst')
-    vi.mocked(isInterState).mockReturnValue(true)
+    const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
+    vi.mocked(getFeatureFlags).mockResolvedValueOnce({ ...(await getFeatureFlags()), gstEnabled: true })
+    const { calculateGST } = await import('@/lib/catalog/gst')
     vi.mocked(calculateGST).mockReturnValue({
       totalTax: 90,
       taxableAmount: 500,
@@ -688,6 +688,7 @@ describe('POST /api/orders/create-direct — targeted fallback branches', () => 
       }) as any
     )
     expect(res.status).toBe(200)
+    expect(vi.mocked(calculateGST).mock.calls.map(c => c[2])).toEqual([true, true])
   })
 
   // Lines 213-214: shippingAddress present with addressLine2 and landmark
