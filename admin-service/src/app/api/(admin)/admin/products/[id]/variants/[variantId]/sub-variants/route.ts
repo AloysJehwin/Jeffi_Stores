@@ -121,7 +121,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   const row = await queryOne(
     `INSERT INTO product_sub_variants
        (variant_id, product_id, sku, sub_variant_name, price, mrp, price_ex_gst, mrp_ex_gst, discount_pct, stock_status, attributes, weight_grams, length_cm, breadth_cm, height_cm, package_type, gtin, mpn, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, CASE WHEN $17 IS NOT NULL THEN 'manual' END, CASE WHEN $17 IS NOT NULL THEN NOW() END, $19, $20)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, CASE WHEN $17::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $17::varchar IS NOT NULL THEN NOW() END, $19, $20)
      RETURNING *`,
     [
       variantId,
