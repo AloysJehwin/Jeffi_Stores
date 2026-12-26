@@ -11,6 +11,7 @@ import { approvedOnProvider, activeWhatsAppProvider } from '@/lib/messaging/wa-p
 import { fillActionSlots, plainSlug } from '@/lib/messaging/action-slots'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { logMessage } from '@/lib/shared/message-log'
+import { VIA_MESSAGING_SERVICE } from '@/lib/shared/log-columns'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
 import { headlineIn } from '@/lib/campaigns/headlines'
 import { smsTemplate } from '@/lib/messaging/sms-template'
@@ -300,7 +301,7 @@ async function sendWhatsAppPart(
       const { getStoreIdentity } = await import('@/lib/catalog/site-controls')
       const storeName = await getStoreIdentity().then(s => s.name).catch(() => '')
       logMessage({ channel: 'whatsapp', to: phone, from: 'messaging-service', body: res.body || t.body.replace(/\{\{\s*brand_name\s*\}\}/g, storeName).replace(/\{\{\s*(\d+)\s*\}\}/g, (_m, n) => variables[n] ?? ''),
-        kind, status: sent ? 'sent' : 'failed', error: res.error, providerSid: res.providerSid ?? res.id, provider: 'messaging-service', locale: res.locale, ...entity })
+        kind, status: sent ? 'sent' : 'failed', error: res.error, providerSid: res.providerSid ?? res.id, provider: VIA_MESSAGING_SERVICE, locale: res.locale, ...entity })
       return sent
     }
     // Not approved yet / slots not filled → the built-in template for this kind still goes out.
