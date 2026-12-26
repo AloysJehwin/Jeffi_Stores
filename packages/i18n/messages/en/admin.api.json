@@ -189,5 +189,8 @@
     "stock": "There is not enough stock for this order: {items}. Add the stock first, then ship the order."
   },
   "messageNoChannel": "This message has nothing to send yet. Choose a channel and its text first.",
-  "scheduleTimeOver": "This time is over. Pick a later one."
+  "scheduleTimeOver": "This time is over. Pick a later one.",
+  "enquiryKeysMissing": "Some values are missing. Copy all of them from {source}.",
+  "enquirySourceNoKey": "There is no key for {source} to try.",
+  "enquirySourceNotConnected": "Connect {source} first."
 }

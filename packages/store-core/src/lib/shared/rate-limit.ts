@@ -55,6 +55,8 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   { pattern: /^\/api\/webhooks\/outreach-workflows\/(chat|form)\//, config: { windowSecs: 60, max: 30 } },
   // Marketplace order pushes arrive in bursts from a few IPs; a token guards them.
   { pattern: /^\/(api\/webhooks\/(myntra|ajio|flipkart)|storefront\/v4|failureinventory)(\/|$)/, config: { windowSecs: 10, max: 2000 } },
+  // IndiaMART and JustDial send one enquiry a call, for all stores from the same few addresses.
+  { pattern: /^\/api\/webhooks\/enquiries\//, config: { windowSecs: 10, max: 100 } },
   { pattern: /^\/api\/webhooks\//, config: { windowSecs: 10, max: 200 } },
   { pattern: /^\/api\//, config: { windowSecs: 10, max: 60 } },
 ]
