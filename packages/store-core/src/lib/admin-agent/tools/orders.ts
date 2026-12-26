@@ -565,8 +565,7 @@ const propose_mark_invoice_paid: ToolDef = {
       orderLockedError(o.status) || manualPaymentStatusError(o.payment_status, 'paid', false, [...PAYMENT_STATUSES, 'partial'])
     if (ruleError) return err(`Invoice ${o.invoice_number} can't be marked paid: ${ruleError}`)
 
-    // Today on the store's clock abroad; an Indian store's day as before.
-    const on = paidAt || (abroad(o.currency) ? zonedToday((await storeRegion()).timeZone) : new Date().toISOString().slice(0, 10))
+    const on = paidAt || zonedToday((await storeRegion()).timeZone)
     return proposal(
       'mark_invoice_paid',
       {

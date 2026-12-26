@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { fromZonedWall, isWallTime, storeClockTime, zonedWall } from '@admin/app/(admin)/admin/coupons/_lib/store-clock'
 
 const BERLIN = 'Europe/Berlin'
-const INDIA = { isIndia: true, timeZone: 'Asia/Kolkata' }
-const GERMANY = { isIndia: false, timeZone: BERLIN }
+const INDIA = { timeZone: 'Asia/Kolkata' }
+const GERMANY = { timeZone: BERLIN }
 
 describe('coupon store clock', () => {
   it('reads a typed time on the zone clock, winter and summer', () => {
@@ -27,8 +27,8 @@ describe('coupon store clock', () => {
     expect(zonedWall(BERLIN, new Date('2026-07-01T08:00:00Z'))).toBe('2026-07-01T10:00')
   })
 
-  it('keeps an Indian store as typed and reads a German one on its clock', () => {
-    expect(storeClockTime('2026-12-31T23:45', INDIA)).toBe('2026-12-31T23:45')
+  it('reads a typed time on the clock of the store, Indian or German', () => {
+    expect(storeClockTime('2026-12-31T23:45', INDIA)).toBe('2026-12-31T18:15:00.000Z')
     expect(storeClockTime('2026-12-31T23:45', GERMANY)).toBe('2026-12-31T22:45:00.000Z')
     expect(storeClockTime(null, GERMANY)).toBeNull()
     expect(isWallTime('2026-12-31T23:45')).toBe(true)

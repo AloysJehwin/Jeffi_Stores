@@ -610,7 +610,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       const modes = region.isIndia ? PAY_MODES : PAY_MODES_ABROAD
       if (!modes.includes(mode)) throw new Error(`paymentMode must be one of: ${modes.join(', ')}`)
       let payDate = String(paidAt || '').trim()
-      if (!payDate) payDate = region.isIndia ? new Date().toISOString().slice(0, 10) : zonedToday(region.timeZone)
+      if (!payDate) payDate = zonedToday(region.timeZone)
       if (!/^\d{4}-\d{2}-\d{2}$/.test(payDate)) throw new Error('paidAt must be YYYY-MM-DD')
 
       const exp = await queryOne<{

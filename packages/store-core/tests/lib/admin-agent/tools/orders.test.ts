@@ -33,12 +33,11 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('marking an invoice paid', () => {
-  it('keeps an Indian invoice in rupees on the day it had', async () => {
+  it('keeps an Indian invoice in rupees, dated on the Indian clock', async () => {
     db.queryOne.mockResolvedValueOnce(invoice())
     const r = (await markPaid.handler({ invoiceNumber: 'INV-1', paymentMode: 'cash' })) as any
     expect(r.confirmation).toBe('Mark invoice INV-1 (₹236.00) as paid via cash?')
-    expect(JSON.stringify(r.ui_blocks)).toContain('₹236.00 by cash on 2026-12-24')
-    expect(region.getStoreRegion).not.toHaveBeenCalled()
+    expect(JSON.stringify(r.ui_blocks)).toContain('₹236.00 by cash on 2026-12-25')
   })
 
   it("reads an invoice abroad in its currency, dated on the store's clock", async () => {

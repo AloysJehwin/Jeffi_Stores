@@ -41,13 +41,10 @@ interface Coupon {
   generated_for_campaign: string | null
 }
 
-function toDatetimeLocal(val: string | null, timeZone?: string) {
+function toDatetimeLocal(val: string | null, timeZone: string) {
   if (!val) return ''
-  // Outside India the form shows the store's clock. A draft's bare time is UTC, as couponContentOf writes it.
-  if (timeZone) return zonedWall(timeZone, isWallTime(val) ? `${val}Z` : val)
-  // Drafts already hold the form's value; re-parsing it would read it in the server's zone.
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(val)) return val
-  return new Date(val).toISOString().slice(0, 16)
+  // The form shows the store's clock. A draft's bare time is UTC, as couponContentOf writes it.
+  return zonedWall(timeZone, isWallTime(val) ? `${val}Z` : val)
 }
 
 export default async function EditCouponPage({
@@ -171,8 +168,7 @@ export default async function EditCouponPage({
     redirect(ap(mine ? `/admin/coupons/${id}/edit?${qs}` : `/admin/coupons/${id}/view${back ? `?back=${encodeURIComponent(backUrl)}` : ''}`, host))
   }
   const df = (draftRow?.fields || {}) as any
-  const region = await getStoreRegion()
-  const zone = region.isIndia ? undefined : region.timeZone
+  const zone = (await getStoreRegion()).timeZone
   const lockId = draftRow!.id as string
   const [behind, siblings] = await Promise.all([draftBehind(couponDrafts, lockId), draftsOf(couponDrafts, id).then(d => d.length - 1)])
 

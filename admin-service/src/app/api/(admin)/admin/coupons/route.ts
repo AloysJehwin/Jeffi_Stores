@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'code, discount_type and discount_value are required' }, { status: 400 })
   }
 
-  // Outside India a typed time means the store's clock.
+  // A typed time means the store's clock.
   const region = isWallTime(valid_from) || isWallTime(valid_until) ? await getStoreRegion() : null
   const at = (v: unknown) => (region ? storeClockTime(v || null, region) : v || null)
   const translations = await trackTranslations('coupon', [])

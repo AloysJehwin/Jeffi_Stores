@@ -1072,7 +1072,7 @@ const propose_create_quotation: ToolDef = {
       buyer_pincode: buyerPincode || null,
       buyer_email: buyerEmail || null,
       notes: notes ? String(notes).slice(0, 500) : null,
-      quote_date: quoteDate || (region.isIndia ? new Date().toISOString().slice(0, 10) : zonedToday(region.timeZone)),
+      quote_date: quoteDate || zonedToday(region.timeZone),
       items: lines,
     }
     if (!payload.buyer_same && !(payload.buyer_name && payload.buyer_addr1 && payload.buyer_city))

@@ -1,4 +1,4 @@
-// Typed date-times ('YYYY-MM-DDTHH:MM', as DateTimePicker posts them) on the store's clock. India keeps what it did.
+// Typed date-times ('YYYY-MM-DDTHH:MM', as DateTimePicker posts them) on the store's clock.
 import { fromZonedWallTime, zonedWallTime } from '@jeffi/i18n'
 import type { StoreRegion } from '@/lib/region/store-region'
 
@@ -16,7 +16,7 @@ export function fromZonedWall(timeZone: string, value: string): string {
   return isWallTime(value) ? fromZonedWallTime(timeZone, value).toISOString() : value
 }
 
-/** A posted time: unchanged in India, else the moment it names on the store's clock. */
-export function storeClockTime<T>(value: T, region: Pick<StoreRegion, 'isIndia' | 'timeZone'>): T | string {
-  return !region.isIndia && isWallTime(value) ? fromZonedWall(region.timeZone, value) : value
+/** A posted time as the moment it names on the store's clock. The database would read it as UTC. */
+export function storeClockTime<T>(value: T, region: Pick<StoreRegion, 'timeZone'>): T | string {
+  return isWallTime(value) ? fromZonedWall(region.timeZone, value) : value
 }

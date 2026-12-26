@@ -41,11 +41,11 @@ describe('coupon times typed on the store clock', () => {
     expect(params()[9]).toBe('2026-12-31T22:45:00.000Z')
   })
 
-  it('keeps an Indian coupon as typed', async () => {
+  it('starts and ends an Indian coupon on the Indian clock', async () => {
     vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
     expect((await create({ valid_from: '2026-12-31T10:00', valid_until: '2026-12-31T23:45' })).status).toBe(201)
-    expect(params()[8]).toBe('2026-12-31T10:00')
-    expect(params()[9]).toBe('2026-12-31T23:45')
+    expect(params()[8]).toBe('2026-12-31T04:30:00.000Z')
+    expect(params()[9]).toBe('2026-12-31T18:15:00.000Z')
   })
 
   it('passes a moment that names its zone through without reading the region', async () => {

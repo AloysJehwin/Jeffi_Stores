@@ -62,7 +62,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!draftId || !body?.fields || typeof body.fields !== 'object') return NextResponse.json({ error: await adminApi('missingDraftidOrFields') }, { status: 400 })
   const row = await getDraftRow(couponDrafts, draftId)
   if (!row || row.coupon_id !== id) return NextResponse.json({ error: await adminApi('draftNotFound') }, { status: 404 })
-  // Outside India a typed time means the store's clock.
+  // A typed time means the store's clock.
   const typed = ['valid_from', 'valid_until'].filter(k => isWallTime(body.fields[k]))
   if (typed.length) {
     const region = await getStoreRegion()

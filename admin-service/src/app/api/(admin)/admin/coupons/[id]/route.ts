@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const updates: string[] = []
   const values: unknown[] = []
   let i = 1
-  // Outside India a typed time means the store's clock.
+  // A typed time means the store's clock.
   const region = isWallTime(body.valid_from) || isWallTime(body.valid_until) ? await getStoreRegion() : null
 
   for (const field of fields) {

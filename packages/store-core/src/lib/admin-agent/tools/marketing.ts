@@ -483,8 +483,7 @@ export const MARKETING_TOOLS: ToolDef[] = [
               { key: 'Discount', value: example },
               {
                 key: 'Valid for',
-                // The last day on the store's calendar abroad; an Indian store's text as before.
-                value: `${days} day${days === 1 ? '' : 's'} (until ${region.isIndia ? validUntil.toISOString().slice(0, 10) : zonedToday(region.timeZone, validUntil)})`,
+                value: `${days} day${days === 1 ? '' : 's'} (until ${zonedToday(region.timeZone, validUntil)})`,
               },
               { key: 'Campaign tag', value: camp },
             ],
