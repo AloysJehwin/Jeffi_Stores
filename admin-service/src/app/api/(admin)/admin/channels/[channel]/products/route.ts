@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { hasScope } from '@/lib/auth/scopes'
-import { PRODUCT_CHANNELS, type ProductChannel } from '@/lib/channels/product-channels'
+import { PRODUCT_CHANNELS, productChannel, type ProductChannel } from '@/lib/channels/product-channels'
 import { batchProducts, setListed, setNewProductsRule, type ChoiceTarget, type Moved, type UnitRef } from '@/lib/channels/product-choice'
 import { channelProducts, filterTarget, onSaleThere, targetIds } from '@/lib/channels/product-list'
 import { forgetWaiting } from '@/lib/channels/product-ready'
@@ -15,16 +15,6 @@ import { channelProductsEntity } from '@/lib/filters/entities/channel-products'
 export const dynamic = 'force-dynamic'
 // A push of a few products waits for the channel's answers.
 export const maxDuration = 300
-
-// Literal write scopes (the scope audit reads them from this file).
-const WRITE_SCOPE: Record<ProductChannel, string> = {
-  amazon: 'amazon:write',
-  flipkart: 'flipkart:write',
-  myntra: 'myntra:write',
-  ajio: 'ajio:write',
-  gmc: 'merchant_sync:write',
-  meta_ads: 'meta_ads:write',
-}
 
 /** More products than this are sent after the answer. */
 const WAIT_FOR = 50
@@ -81,7 +71,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   if (who instanceof NextResponse) return who
   const { channel, admin } = who
   const t = await getTranslations('admin.core')
-  if (!hasScope(admin.role, admin.scopes, WRITE_SCOPE[channel])) return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  if (!hasScope(admin.role, admin.scopes, productChannel(channel).writeScope)) return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   const parsed = Body.safeParse(await readJson(request))
   const invalid = () => NextResponse.json({ error: t('api.common.invalidRequest') }, { status: 400 })
   if (!parsed.success) return invalid()

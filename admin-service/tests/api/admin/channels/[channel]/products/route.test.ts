@@ -30,6 +30,7 @@ vi.mock('@/lib/channels/product-choice', async importOriginal => ({
 vi.mock('@/lib/channels/product-send', () => ({ sendNow: m.send }))
 
 import { GET, POST } from '@admin/app/api/(admin)/admin/channels/[channel]/products/route'
+import { PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
 
 const P1 = '11111111-1111-4111-8111-111111111111'
 const P2 = '22222222-2222-4222-8222-222222222222'
@@ -77,10 +78,14 @@ describe('the products of a sales channel', () => {
     expect(m.products).toHaveBeenCalledWith('amazon', { search: 'drill', listed: 'true', state: 'live' }, { sort: 'price', dir: 'desc', page: 3, pageSize: 100 })
   })
 
-  it("changing takes the channel's write scope", async () => {
-    const res = await post('myntra', { action: 'choose', listed: true, ids: [P1] })
+  it.each(PRODUCT_CHANNELS)('changing takes the write scope of that very channel: %s', async channel => {
+    const own = productChannel(channel).writeScope
+    m.requireAdminScope.mockResolvedValue({ ...WRITER, scopes: PRODUCT_CHANNELS.map(c => productChannel(c).writeScope).filter(s => s !== own) })
+    const res = await post(channel, { action: 'choose', listed: true, ids: [P1] })
     expect([res.status, (await res.json()).error]).toEqual([403, 'Insufficient permissions'])
     expect(m.setListed).not.toHaveBeenCalled()
+    m.requireAdminScope.mockResolvedValue({ ...WRITER, scopes: [own] })
+    expect((await post(channel, { action: 'choose', listed: true, ids: [P1] })).status).toBe(200)
   })
 
   it('puts products, options or everything the filters match on the channel', async () => {
