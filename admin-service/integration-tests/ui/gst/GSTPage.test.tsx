@@ -180,6 +180,39 @@ describe('the GST page', () => {
     ])
   })
 
+  it('shows sales abroad in table 6A and 3.1(b), and as waiting for an IRN', async () => {
+    const bill = (no: string | null) => ({ portCode: no && 'INMAA1', shippingBillNo: no, shippingBillDate: no && '2026-12-08' })
+    const table6a = [
+      { exportType: 'WPAY', invoiceNumber: 'TS/7', invoiceDate: '2026-12-05', invoiceValue: 3859, ...bill('1234567'), rate: 18, taxable: 2297.71, igst: 413.59 },
+      { exportType: 'WOPAY', invoiceNumber: 'TS/8', invoiceDate: '2026-12-06', invoiceValue: 1500, ...bill(null), rate: 0, taxable: 1500, igst: 0 },
+    ]
+    const sold = (no: string, export_type: string | null) => ({ invoice_number: no, invoice_date: '2026-12-05', customer_name: `Buyer of ${no}`, buyer_gstin: null, export_type, taxable_amount: '1', cgst_amount: '0', sgst_amount: '0', igst_amount: '0', total_amount: '1', irn: null, irn_ack_no: null, irn_ack_dt: null, irn_status: null })
+    const one = (url: string) => ({ ...gstr1(url), summary: { ...gstr1(url).summary, exportCount: 2 }, table6a, b2c: [sold('TS/6', null)], exports: [sold('TS/7', 'igst'), sold('TS/8', 'lut')] })
+    const three = {
+      ...GSTR3B,
+      table31: { ...GSTR3B.table31, zeroRated: { taxableValue: 3797.71, integratedTax: 413.59 } },
+      summary: { ...GSTR3B.summary, byGstRate: [{ gstRate: 18, isIgst: true, taxable: 10, cgst: 0, sgst: 0, igst: 1.8 }, { gstRate: 18, isIgst: true, exported: true, taxable: 2297.71, cgst: 0, sgst: 0, igst: 413.59 }] },
+    }
+    fetchMock.mockImplementation((url: string) => answer(url.includes('/gst/itc') ? ITC : url.includes('/gst/gstr1') ? one(url) : three))
+    await open()
+    expect(figure('Invoices')).toHaveTextContent('0 B2B · 2 B2C · 2 exports')
+    expect(screen.getByText('Exports, table 6A (2)')).toBeInTheDocument()
+    const row = (no: string) => screen.getAllByText(no).map(e => e.closest('tr')).find(Boolean)!.textContent
+    expect(row('TS/7')).toMatch(/With IGST \(WPAY\)1234567 · 08 Dec 2026 · INMAA1₹3,859\.0018%₹2,297\.71₹413\.59/)
+    expect(row('TS/8')).toMatch(/Under LUT, no tax \(WOPAY\)—₹1,500\.000%₹1,500\.00₹0\.00/)
+
+    fireEvent.click(screen.getByRole('tab', { name: 'GSTR-3B' }))
+    const zero = screen.getByText('3.1(b) Zero-rated supplies (exports)').closest('section, .card, div[class*="rounded"]')!
+    expect(zero).toHaveTextContent('₹3,797.71')
+    expect(zero).toHaveTextContent('₹413.59')
+    expect(screen.getAllByRole('cell', { name: 'Export' })).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('tab', { name: 'e-Invoice / IRN' }))
+    expect(screen.getByText('0 generated · 2 pending')).toBeInTheDocument()
+    expect(row('TS/6')).toContain('B2C')
+    expect(row('TS/8')).toContain('Export')
+  })
+
   it('shows no ledger of the month before when the one asked for fails', async () => {
     nav.tab = 'itc'
     render(asAdmin(<GSTPage />))

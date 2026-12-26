@@ -28,6 +28,7 @@ interface GSTSummary {
   totalTax: number
   b2bCount: number
   b2cCount: number
+  exportCount?: number
   totalInvoiceValue: number
   unpaidCount?: number
 }
@@ -47,7 +48,20 @@ interface RefundRow {
   left_out: boolean
   /** No money went back: goods of an order nobody had paid for. */
   unpaid?: boolean
+  export_type?: string | null
   lines: RefundLine[]
+}
+interface ExportRow {
+  exportType: 'WPAY' | 'WOPAY'
+  invoiceNumber: string
+  invoiceDate: string
+  invoiceValue: number
+  portCode: string | null
+  shippingBillNo: string | null
+  shippingBillDate: string | null
+  rate: number
+  taxable: number
+  igst: number
 }
 interface HsnRow {
   hsnCode: string
@@ -68,6 +82,7 @@ interface InvoiceRow {
   sgst_amount: string
   igst_amount: string
   total_amount: string
+  export_type?: string | null
   irn: string | null
   irn_ack_no: string | null
   irn_ack_dt: string | null
@@ -76,7 +91,10 @@ interface InvoiceRow {
 interface GSTR3BData {
   gstin: string
   legalName: string
-  table31: { outwardTaxable: { taxableValue: number; integratedTax: number; centralTax: number; stateTax: number } }
+  table31: {
+    outwardTaxable: { taxableValue: number; integratedTax: number; centralTax: number; stateTax: number }
+    zeroRated?: { taxableValue: number; integratedTax: number }
+  }
   summary: {
     totalInvoices: number
     totalTaxable: number
@@ -84,7 +102,7 @@ interface GSTR3BData {
     totalSgst: number
     totalIgst: number
     totalTax: number
-    byGstRate: { gstRate: number; isIgst: boolean; taxable: number; cgst: number; sgst: number; igst: number }[]
+    byGstRate: { gstRate: number; isIgst: boolean; exported?: true; taxable: number; cgst: number; sgst: number; igst: number }[]
   }
 }
 interface ITCRow {
@@ -168,22 +186,41 @@ function invoiceCols(t: T, fmtDate: FmtDate, b2b: boolean): DataCol<InvoiceRow &
     ...taxCols<InvoiceRow & K>(t, invTax),
   ]
 }
+// Table 6A: one row per invoice and rate.
+const exportCols = (t: T, fmtDate: FmtDate): DataCol<ExportRow & K>[] => [
+  { key: 'no', label: t('gst.col.invoiceNo'), sort: r => r.invoiceNumber, render: r => <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.invoiceNumber}</Ltr></span> },
+  { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.invoiceDate).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.invoiceDate)}</span> },
+  { key: 'type', label: t('gst.col.type'), sort: r => r.exportType, render: r => t(r.exportType === 'WPAY' ? 'gst.exports.withTax' : 'gst.exports.withoutTax') },
+  {
+    key: 'bill',
+    label: t('gst.col.shippingBill'),
+    sort: r => r.shippingBillNo ?? '',
+    render: r => <Ltr>{[r.shippingBillNo, r.shippingBillDate && fmtDate(r.shippingBillDate), r.portCode].filter(Boolean).join(' · ') || '—'}</Ltr>,
+  },
+  { key: 'value', label: t('gst.col.invoiceValue'), num: true, sort: r => r.invoiceValue, render: r => INR(r.invoiceValue) },
+  { key: 'rate', label: t('gst.col.gstRate'), num: true, sort: r => r.rate, render: r => `${r.rate}%` },
+  { key: 'taxable', label: t('gst.col.taxable'), num: true, sort: r => r.taxable, render: r => INR(r.taxable) },
+  { key: 'igst', label: 'IGST', num: true, sort: r => r.igst, render: r => INR(r.igst) },
+]
 const hsnCols = (t: T): DataCol<HsnRow & K>[] => [
   { key: 'hsn', label: t('gst.col.hsnCode'), sort: r => r.hsnCode, render: r => <span className="font-mono font-medium text-foreground">{r.hsnCode}</span> },
   { key: 'rate', label: t('gst.col.gstRate'), num: true, sort: r => r.gstRate, render: r => `${r.gstRate}%` },
   ...taxCols<HsnRow & K>(t, r => ({ taxable: r.taxableVal, cgst: r.cgstAmt, sgst: r.sgstAmt, igst: r.igstAmt, total: r.totalTax }), t('gst.col.totalTax')),
 ]
 type RateRow = GSTR3BData['summary']['byGstRate'][number] & K
+const supplyType = (r: RateRow) => (r.exported ? 'export' : r.isIgst ? 'inter' : 'intra')
 const rateCols = (t: T): DataCol<RateRow>[] => [
   { key: 'rate', label: t('gst.col.gstRate'), sortType: 'number', sort: r => r.gstRate, render: r => <span className="font-medium text-foreground">{r.gstRate}%</span> },
-  { key: 'type', label: t('gst.col.supplyType'), sort: r => (r.isIgst ? 'Inter-State' : 'Intra-State'), render: r => <span className="text-foreground-secondary">{r.isIgst ? t('gst.supply.inter') : t('gst.supply.intra')}</span> },
+  { key: 'type', label: t('gst.col.supplyType'), sort: supplyType, render: r => <span className="text-foreground-secondary">{t(`gst.supply.${supplyType(r)}`)}</span> },
   ...taxCols<RateRow>(t, r => ({ taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, igst: r.igst, total: r.cgst + r.sgst + r.igst }), t('gst.col.totalTax')),
 ]
+// A buyer with a GSTIN, or a sale abroad.
+const needsIrn = (r: InvoiceRow) => !!(r.export_type || r.buyer_gstin)
 const irnCols = (t: T, fmtDate: FmtDate, statuses: StatusMap, pending: string): DataCol<InvoiceRow & K>[] => [
   { key: 'no', label: t('gst.col.invoiceNo'), sort: r => r.invoice_number, render: r => <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span> },
   { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.invoice_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.invoice_date)}</span> },
   { key: 'customer', label: t('gst.col.customer'), sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate" title={r.customer_name}>{r.customer_name}</span> },
-  { key: 'type', label: t('gst.col.type'), sort: r => (r.buyer_gstin ? 'B2B' : 'B2C'), render: r => <span className={badgeCls(r.buyer_gstin ? 'blue' : 'muted')}>{r.buyer_gstin ? 'B2B' : 'B2C'}</span> },
+  { key: 'type', label: t('gst.col.type'), sort: r => (r.export_type ? 'export' : r.buyer_gstin ? 'B2B' : 'B2C'), render: r => <span className={badgeCls(needsIrn(r) ? 'blue' : 'muted')}>{r.export_type ? t('gst.supply.export') : r.buyer_gstin ? 'B2B' : 'B2C'}</span> },
   { key: 'amount', label: t('gst.col.amount'), num: true, sort: r => parseFloat(r.total_amount) || 0, render: r => <span className="font-medium text-foreground">{money(r.total_amount)}</span> },
   {
     key: 'irn',
@@ -191,7 +228,7 @@ const irnCols = (t: T, fmtDate: FmtDate, statuses: StatusMap, pending: string): 
     sort: r => r.irn ?? '',
     render: r => (
       <span className="block max-w-[120px] truncate font-mono text-xs text-foreground-secondary" title={r.irn || ''}>
-        {r.irn ? r.irn.slice(0, 16) + '…' : r.buyer_gstin ? <span className="text-amber-600 dark:text-amber-400">{pending}</span> : '—'}
+        {r.irn ? r.irn.slice(0, 16) + '…' : needsIrn(r) ? <span className="text-amber-600 dark:text-amber-400">{pending}</span> : '—'}
       </span>
     ),
   },
@@ -233,7 +270,7 @@ const itcCols = (t: T, fmtDate: FmtDate): DataCol<ITCRow & K>[] => [
 ]
 
 const refundNote = (r: RefundRow, t: T) =>
-  [r.unpaid ? t(r.full ? 'gst.refunds.allUnpaid' : 'gst.refunds.partUnpaid') : r.full && t('gst.refunds.full'), r.left_out && t('gst.refunds.notInTotals')].filter(Boolean).join(' · ')
+  [r.export_type && t('gst.supply.export'), r.unpaid ? t(r.full ? 'gst.refunds.allUnpaid' : 'gst.refunds.partUnpaid') : r.full && t('gst.refunds.full'), r.left_out && t('gst.refunds.notInTotals')].filter(Boolean).join(' · ')
 // One row per refund; the taxable value and tax it holds, one line per rate.
 const perRate = (r: RefundRow, f: (l: RefundLine) => React.ReactNode) => (
   <div className="space-y-0.5">{r.lines.map((l, i) => <div key={i}>{f(l)}</div>)}</div>
@@ -299,6 +336,8 @@ export default function GSTPage() {
   const [gstr1Summary, setGstr1Summary] = useState<GSTSummary | null>(null)
   const [gstr1B2B, setGstr1B2B] = useState<InvoiceRow[]>([])
   const [gstr1B2C, setGstr1B2C] = useState<InvoiceRow[]>([])
+  const [exported, setExported] = useState<InvoiceRow[]>([])
+  const [table6a, setTable6a] = useState<ExportRow[]>([])
   const [hsnSummary, setHsnSummary] = useState<HsnRow[]>([])
   const [refunds, setRefunds] = useState<RefundRow[]>([])
   const [gstr3b, setGstr3b] = useState<GSTR3BData | null>(null)
@@ -336,6 +375,8 @@ export default function GSTPage() {
       setGstr1Summary(d1.summary)
       setGstr1B2B(d1.b2b || [])
       setGstr1B2C(d1.b2c || [])
+      setExported(d1.exports || [])
+      setTable6a(d1.table6a || [])
       setHsnSummary(d1.hsnSummary || [])
       setRefunds(d1.refunds || [])
       setBySource(d1.bySource || [])
@@ -391,7 +432,7 @@ export default function GSTPage() {
     { id: 'itc', label: t('gst.tabs.itc') },
   ]
 
-  const allInvoices = [...gstr1B2B, ...gstr1B2C]
+  const allInvoices = [...gstr1B2B, ...gstr1B2C, ...exported]
   // Typed dates wait for Fetch Report; until then the figures are the old ones.
   const stale = !loading && (from !== applied.from || to !== applied.to || sources !== applied.sources)
   const figures = `transition-opacity ${stale ? 'opacity-60' : ''}`
@@ -480,7 +521,7 @@ export default function GSTPage() {
       {gstr1Summary && !loading && (
         <div data-tour="gst.summary" className={figures}>
         <WidgetArea area="gst.returns.kpis">
-          <Kpi label={t('gst.kpi.invoices')} value={String(gstr1Summary.totalInvoices)} sub={t('gst.kpi.b2bB2c', { b2b: gstr1Summary.b2bCount, b2c: gstr1Summary.b2cCount })} highlight />
+          <Kpi label={t('gst.kpi.invoices')} value={String(gstr1Summary.totalInvoices)} sub={[t('gst.kpi.b2bB2c', { b2b: gstr1Summary.b2bCount, b2c: gstr1Summary.b2cCount }), gstr1Summary.exportCount && t('gst.kpi.exports', { count: gstr1Summary.exportCount })].filter(Boolean).join(' · ')} highlight />
           <Kpi label={t('gst.kpi.taxableValue')} value={INR(gstr1Summary.totalTaxable)} />
           <Kpi label="CGST" value={INR(gstr1Summary.totalCgst)} />
           <Kpi label="SGST" value={INR(gstr1Summary.totalSgst)} />
@@ -509,6 +550,11 @@ export default function GSTPage() {
               <Card title={t('gst.b2cInvoices', { count: gstr1B2C.length })} flush>
                 <DataTable bare paged autoCards sortNs="b2c" rows={keyed(gstr1B2C)} cols={invoiceCols(t, fmtDate, false)} rowKey={kk} empty={t('gst.noB2c')} />
               </Card>
+              {exported.length > 0 && (
+                <Card title={t('gst.exports.title', { count: exported.length })} hint={table6a.some(r => !r.shippingBillNo) ? t('gst.exports.billLater') : undefined} flush>
+                  <DataTable bare paged autoCards sortNs="exp" rows={keyed(table6a)} cols={exportCols(t, fmtDate)} rowKey={kk} />
+                </Card>
+              )}
               <Card title={t('gst.hsnSummary')} flush>
                 <DataTable bare paged autoCards sortNs="hsn" rows={keyed(hsnSummary)} cols={hsnCols(t)} rowKey={kk} empty={t('gst.noHsn')} />
               </Card>
@@ -540,6 +586,14 @@ export default function GSTPage() {
                   <Kpi label={t('gst.kpi.stateTax')} value={INR(gstr3b.table31.outwardTaxable.stateTax)} />
                 </WidgetArea>
               </Card>
+              {!!gstr3b.table31.zeroRated?.taxableValue && (
+                <Card title={t('gst.zeroRated')}>
+                  <Fields>
+                    <Field label={t('gst.kpi.taxableValue')} value={INR(gstr3b.table31.zeroRated.taxableValue)} />
+                    <Field label={t('gst.kpi.integratedTax')} value={INR(gstr3b.table31.zeroRated.integratedTax)} />
+                  </Fields>
+                </Card>
+              )}
               <Card title={t('gst.byRate')} flush>
                 <DataTable bare paged autoCards sortNs="rate" rows={keyed(gstr3b.summary.byGstRate)} cols={rateCols(t)} rowKey={kk} empty={t('gst.noTaxLines')} />
               </Card>
@@ -566,7 +620,7 @@ export default function GSTPage() {
         <div className={figures}>
         <Card
           title={t('gst.irnStatusTitle')}
-          hint={allInvoices.length > 0 ? t('gst.irnHint', { generated: allInvoices.filter(r => r.irn).length, pending: allInvoices.filter(r => !r.irn && r.buyer_gstin).length }) : undefined}
+          hint={allInvoices.length > 0 ? t('gst.irnHint', { generated: allInvoices.filter(r => r.irn).length, pending: allInvoices.filter(r => !r.irn && needsIrn(r)).length }) : undefined}
           flush
         >
           <DataTable

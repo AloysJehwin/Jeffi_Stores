@@ -6211,6 +6211,7 @@
     "kpi": {
       "invoices": "Invoices",
       "b2bB2c": "{b2b} B2B · {b2c} B2C",
+      "exports": "{count, plural, one {{count} export} other {{count} exports}}",
       "taxableValue": "Taxable Value",
       "totalTax": "Total Tax",
       "integratedTax": "Integrated Tax (IGST)",
@@ -6234,11 +6235,18 @@
     "b2cInvoicesTitle": "B2C Invoices",
     "noB2b": "No B2B invoices in this period.",
     "noB2c": "No B2C invoices in this period.",
+    "exports": {
+      "title": "Exports, table 6A ({count})",
+      "withTax": "With IGST (WPAY)",
+      "withoutTax": "Under LUT, no tax (WOPAY)",
+      "billLater": "A shipping bill that comes after the return goes in as an amendment."
+    },
     "hsnSummary": "HSN Summary",
     "noHsn": "No HSN lines in this period.",
     "gstr3bSummary": "GSTR-3B Summary",
     "entity": "Entity",
     "outwardSupplies": "3.1 Details of Outward Supplies",
+    "zeroRated": "3.1(b) Zero-rated supplies (exports)",
     "byRate": "Tax Breakup by GST Rate",
     "noTaxLines": "No tax lines in this period.",
     "paymentOfTax": "6. Payment of Tax",
@@ -6289,11 +6297,14 @@
       "unitCost": "Unit Cost",
       "gstPct": "GST %",
       "refundedOn": "Refunded on",
-      "receivedOn": "Received on"
+      "receivedOn": "Received on",
+      "shippingBill": "Shipping bill",
+      "invoiceValue": "Invoice value"
     },
     "supply": {
       "inter": "Inter-State",
-      "intra": "Intra-State"
+      "intra": "Intra-State",
+      "export": "Export"
     },
     "cred": {
       "title": "E-way bill and e-invoice API",

@@ -177,4 +177,70 @@ describe.skipIf(!API_DB_ENABLED)('sales abroad of an Indian store (real DB)', ()
       expect(await orderOf(again.orderId)).toMatchObject({ export_type: 'igst', igst: 407.57 })
     })
   })
+
+  describe('the GST returns', () => {
+    const MARCH = ['2031-03-01', '2031-03-31'] as const
+    const APRIL = ['2031-04-01', '2031-04-30'] as const
+    const returns = () => import('@/lib/gst/returns')
+    /** The order gets its invoice, on this day of March 2031. */
+    const invoiced = async (id: string, no: string, day: number, over = '') => {
+      await sql(`UPDATE orders SET invoice_number = $2, invoice_date = $3::timestamptz, status = 'delivered', payment_status = 'paid'${over} WHERE id = $1`, [id, `${no}-${tag}`, `2031-03-${day}T08:00:00+05:30`])
+      return id
+    }
+    /** One with IGST and its shipping bill, one under the letter, and a sale to Karnataka: 3859 each for the exports. */
+    const threeSales = async () => {
+      const taxed = await invoiced((await comesIn(NEW_YORK, { total: 3859 })).orderId, 'EXP1', 10, `, export_port_code = 'INMAA1', export_shipping_bill_no = '1234567', export_shipping_bill_date = '2031-03-12'`)
+      await holdLetter()
+      const free = await invoiced((await comesIn(NEW_YORK, { total: 3859 })).orderId, 'EXP2', 11)
+      const home = await invoiced((await comesIn({ city: 'Bengaluru', state: 'Karnataka', postalCode: '560001', country: 'IN' }, { lines: [{ ...LINES[0], quantity: 1, unitTax: 180 }] })).orderId, 'HOME', 12)
+      return { taxed, free, home }
+    }
+
+    it('hold them in table 6A and 3.1(b) alone, to the paisa, and in the totals and the HSN summary', async () => {
+      await threeSales()
+      const { getGstr1, getGstr3b } = await returns()
+      const one = await getGstr1(...MARCH)
+      expect(one.table6a.map(({ invoiceNumber, invoiceDate: _, ...r }) => ({ no: invoiceNumber.split('-')[0], ...r }))).toEqual([
+        { no: 'EXP1', exportType: 'WPAY', invoiceValue: 3859, portCode: 'INMAA1', shippingBillNo: '1234567', shippingBillDate: '2031-03-12', rate: 5, taxable: 1093.05, igst: 54.65 },
+        { no: 'EXP1', exportType: 'WPAY', invoiceValue: 3859, portCode: 'INMAA1', shippingBillNo: '1234567', shippingBillDate: '2031-03-12', rate: 18, taxable: 2297.71, igst: 413.59 },
+        { no: 'EXP2', exportType: 'WOPAY', invoiceValue: 3859, portCode: null, shippingBillNo: null, shippingBillDate: null, rate: 0, taxable: 3859, igst: 0 },
+      ])
+      expect([...one.b2b, ...one.b2c].map(r => [r.invoice_number, r.place_of_supply])).toEqual([[`HOME-${tag}`, '29-Karnataka']])
+      expect(one.summary).toMatchObject({ totalInvoices: 3, b2bCount: 0, b2cCount: 1, exportCount: 2, totalTaxable: 8249.76, totalIgst: 648.24, totalCgst: 0, totalTax: 648.24, totalInvoiceValue: 8898 })
+      expect(one.hsnSummary.map(h => [h.hsnCode, h.gstRate, h.taxableVal, h.igstAmt]).sort()).toEqual([
+        ['4901', 0, 1147.7, 0],
+        ['4901', 5, 1093.05, 54.65],
+        ['8458', 0, 2711.3, 0],
+        ['8458', 18, 3297.71, 593.59],
+      ])
+
+      const three = await getGstr3b(...MARCH)
+      expect(three.table31.outwardTaxable).toEqual({ taxableValue: 1000, integratedTax: 180, centralTax: 0, stateTax: 0, cess: 0 })
+      expect(three.table31.zeroRated).toEqual({ taxableValue: 7249.76, integratedTax: 468.24, cess: 0 })
+      expect(three.table32.supplies).toEqual([{ gstRate: 18, taxableValue: 1000, igst: 180 }])
+      expect(three.table6.igst.tax).toBe(648.24)
+      expect(three.summary).toMatchObject({ totalInvoices: one.summary.totalInvoices, totalTaxable: one.summary.totalTaxable, totalTax: one.summary.totalTax })
+      expect(three.summary.byGstRate.map(r => [r.gstRate, !!r.exported, r.taxable, r.igst])).toEqual([
+        [0, true, 3859, 0],
+        [5, true, 1093.05, 54.65],
+        [18, false, 1000, 180],
+        [18, true, 2297.71, 413.59],
+      ])
+    })
+
+    it('list what went back on one in the month it went back, as an export with its own tax', async () => {
+      const { taxed, home } = await threeSales()
+      for (const [id, amount] of [[taxed, 3859], [home, 590]] as const)
+        await sql(
+          `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response) VALUES ($1, 'card', 'razorpay', $2, 3859, 'refunded', $3)`,
+          [id, `pay_${id}`, JSON.stringify({ partial_refunds: [{ id: `rf_${id}`, amount, purpose: 'refund', at: '2031-04-05T10:00:00Z' }] })]
+        )
+      const april = await (await returns()).getGstr1(...APRIL)
+      expect(april.refunds.map(r => [r.invoice_number.split('-')[0], r.amount, r.export_type ?? null, r.lines.map(l => [l.rate, l.taxable, l.cgst, l.igst])]).sort()).toEqual([
+        ['EXP1', 3859, 'igst', [[5, 1093.05, 0, 54.65], [18, 2297.71, 0, 413.59]]],
+        ['HOME', 590, null, [[18, 500, 0, 90]]],
+      ])
+      expect(april.table6a).toEqual([])
+    })
+  })
 })
