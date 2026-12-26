@@ -366,7 +366,7 @@ export async function getStockLedger(filters: {
       sv.sub_variant_name,
       CASE
         WHEN cs.id IS NOT NULL THEN cs.invoice_number
-        WHEN it.reference_type IN ('order', 'order_line') THEN o.invoice_number
+        WHEN it.reference_type IN ('order', 'order_line') THEN COALESCE(o.invoice_number, o.order_number)
         WHEN it.reference_type = 'grn'       THEN g.grn_number
         ELSE NULL
       END AS reference_label
