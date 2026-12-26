@@ -1,4 +1,4 @@
-import { queryOne, queryMany, queryCount, type AnalyticsRange } from './shared'
+import { BUSINESS_ORDER_SQL, queryOne, queryMany, queryCount, type AnalyticsRange } from './shared'
 import { getDashboardInsights, rangeDays, type DashboardInsights } from '@/lib/shared/dashboard-insights'
 import { DashboardStats } from '@/types'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
@@ -439,16 +439,13 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         COUNT(*) FILTER (WHERE f.first_order < ${startExpr}) AS returning_cust
       FROM in_range ir JOIN firsts f ON f.user_id = ir.user_id
     `),
-      // Business vs consumer (by orders in range; B2B = GSTIN present or business discount; outside India, where an online
-      // order carries no tax ID, a business account's order too)
+      // Business vs consumer (by orders in range)
       queryOne<Record<string, string>>(`
       SELECT COUNT(*) FILTER (WHERE b2b) AS business,
              COUNT(*) FILTER (WHERE NOT b2b) AS consumer,
              COALESCE(SUM(total_amount) FILTER (WHERE b2b), 0) AS business_rev,
              COALESCE(SUM(total_amount) FILTER (WHERE NOT b2b), 0) AS consumer_rev
-        FROM (SELECT o.total_amount,
-                     COALESCE(o.buyer_gstin, '') <> '' OR o.business_discount_amount > 0
-                       OR ((SELECT public.store_country()) <> 'IN' AND EXISTS (SELECT 1 FROM users u WHERE u.id = o.user_id AND u.user_type = 'business')) AS b2b
+        FROM (SELECT o.total_amount, ${BUSINESS_ORDER_SQL} AS b2b
                 FROM orders o WHERE o.created_at >= ${startExpr} AND o.payment_status = 'paid') x
     `),
       // Inventory health (active products) + real stock value from variants/sub-variants

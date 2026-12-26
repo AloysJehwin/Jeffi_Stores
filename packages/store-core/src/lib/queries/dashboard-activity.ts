@@ -1,4 +1,4 @@
-import { queryOne, queryMany, type AnalyticsRange } from './shared'
+import { BUSINESS_ORDER_SQL as BIZ, queryOne, queryMany, type AnalyticsRange } from './shared'
 import { dashboardWindow } from './dashboard'
 import { NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
 import type { ActivityChannel, ActivityDay, DashboardActivity } from '@/lib/dashboard/activity-types'
@@ -8,8 +8,7 @@ const WEEKS_MAX = 52
 const WEEKS_RANGE_MAX = 54 // a 12-month window can touch 54 calendar weeks
 const TTS_BUCKETS = ['<1d', '1-2d', '2-4d', '4-7d', '7d+'] as const
 
-// Channels are mutually exclusive: business buyer (GSTIN or business discount) first, then COD, then the rest.
-const BIZ = `(COALESCE(o.buyer_gstin, '') <> '' OR COALESCE(o.business_discount_amount, 0) > 0)`
+// Channels are mutually exclusive: business buyer first, then COD, then the rest.
 const COD = `COALESCE(o.payment_mode, '') ILIKE '%cod%'`
 const CHANNEL_SQL: Record<ActivityChannel, string> = {
   all: 'TRUE',

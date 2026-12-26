@@ -10,6 +10,10 @@ export function entityOrderBy(entity: FilterEntity, sort?: string, dir?: string,
   return orderByClause({ sorts, defaultSql: defaultSql ?? entity.defaultSql ?? `${entity.alias}.id DESC`, tiebreak: entity.tiebreak }, spec)
 }
 
+/** A business buyer's order `o`: a tax ID or business discount on it, or a business account's, whose order may carry neither. */
+export const BUSINESS_ORDER_SQL = `(COALESCE(o.buyer_gstin, '') <> '' OR COALESCE(o.business_discount_amount, 0) > 0
+  OR EXISTS (SELECT 1 FROM users bu WHERE bu.id = o.user_id AND bu.user_type = 'business'))`
+
 export type AnalyticsRange = 'today' | '7d' | '30d' | '90d' | 'month' | 'year'
 export type RevenuePeriod = '3m' | '6m' | '12m' | 'ytd' | 'all'
 
