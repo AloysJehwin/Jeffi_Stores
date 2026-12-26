@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Check, CloudOff, LayoutTemplate, Loader2, RotateCcw, Sparkles } from 'lucide-react'
 import { ChoiceCards } from '../../_ui'
+import { onCouponCame } from '../../_ui/coupons'
 import { Card } from '../../dashboard/_components/Card'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -173,21 +174,28 @@ export default function SiteStudio({
     if (follow) setPhase(phaseOf(next))
   }, [])
 
-  // A coupon came or went, here or elsewhere on the page: what the design costs now.
+  // A coupon came or went, here or elsewhere on the page: what the design costs now. One reading at a time, as a coupon
+  // field and the listener below may both ask for it.
   const [pricing, setPricing] = useState(false)
-  const onPrice = async () => {
-    setPricing(true)
-    try {
-      const v = await studioGet()
-      apply(v, false)
-      return v
-    } catch (e) {
-      showToast(studioErrorText(t, (e as Error).message), 'error')
-      return null
-    } finally {
-      setPricing(false)
+  const reading = useRef<Promise<StudioView | null> | null>(null)
+  const onPrice = useCallback(() => {
+    const read = async () => {
+      setPricing(true)
+      try {
+        const v = await studioGet()
+        apply(v, false)
+        return v
+      } catch (e) {
+        showToast(studioErrorText(t, (e as Error).message), 'error')
+        return null
+      } finally {
+        reading.current = null
+        setPricing(false)
+      }
     }
-  }
+    return (reading.current ??= read())
+  }, [apply, showToast, t])
+  useEffect(() => onCouponCame(() => void onPrice()), [onPrice])
 
   // Online payment turned out to be off for this owner: the design is built once the plan is paid instead.
   const payOffline = () => {

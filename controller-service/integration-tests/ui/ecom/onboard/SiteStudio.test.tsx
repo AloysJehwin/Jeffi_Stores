@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const m = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), pay: vi.fn(), toast: vi.fn() }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: m.toast }) }))
@@ -11,6 +11,7 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/BuildStep', () => ({ defaul
 
 import SiteStudio, { studioSummary, summaryAfter } from '@controller/app/(ecom)/ecom/onboard/_studio/SiteStudio'
 import { StudioError } from '@controller/app/(ecom)/ecom/onboard/_studio/api'
+import { announceCoupon } from '@controller/app/(ecom)/ecom/_ui/coupons'
 
 const theme = { primary: '#1f3a5f', accent: '#d08c2e', neutral: '#57534e', fontDisplay: 'Fraunces', fontBody: 'Inter', radius: 'lg', buttonShape: 'pill' }
 const direction = { id: 'd1', name: 'Ink and paper', theme, feel: 'editorial', layoutFeel: 'Wide rows', rationale: 'Paper colours', fontsHref: '' }
@@ -102,6 +103,16 @@ describe('Your site', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Build my site for free' }))
       expect(await screen.findByText('The build')).toBeInTheDocument()
       expect(m.pay).toHaveBeenLastCalledWith('ai', expect.objectContaining({ total: 0 }))
+    })
+
+    it('come by a link while the payment is open: the price is read once more, not twice', async () => {
+      m.get.mockResolvedValueOnce(unpaid)
+      draw()
+      await toPayment()
+      m.get.mockResolvedValue(less(500, 76.27))
+      act(() => announceCoupon())
+      expect(await screen.findByRole('button', { name: 'Pay ₹500 and build' })).toBeEnabled()
+      expect(m.get).toHaveBeenCalledTimes(2)
     })
 
     it('used in another tab meanwhile: the new price is shown, and nothing is paid until the owner presses again', async () => {

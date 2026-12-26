@@ -8178,6 +8178,10 @@
     "until": "Use it by {date}",
     "failed": "The coupon could not be checked. Try again.",
     "notHere": "Saved for later, it changes nothing here. It gives you: {gives}",
+    "link": {
+      "taken": "Coupon {code} is yours",
+      "refused": "Coupon {code} can’t be used"
+    },
     "gives": {
       "design": {
         "ai": {
