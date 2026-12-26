@@ -8,6 +8,7 @@ import {
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
+  UNITS_SOLD_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
@@ -227,7 +228,7 @@ export async function aggregateUserSignals(userId: string): Promise<UserSignals>
 async function bestSellerIds(excludeIds: string[], limit: number): Promise<string[]> {
   const rows = await queryMany<{ id: string }>(
     `SELECT p.id::text,
-            COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.product_id = p.id), 0) AS total_sold
+            ${UNITS_SOLD_SQL} AS total_sold
        FROM products p
       WHERE p.is_active = TRUE AND p.id <> ALL($1::uuid[])
       ORDER BY total_sold DESC, p.created_at DESC
@@ -278,7 +279,7 @@ export async function getCandidates(
   if (signals.topCategoryIds.length || signals.topBrandIds.length) {
     const rows = await queryMany<{ id: string }>(
       `SELECT p.id::text,
-              COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.product_id = p.id), 0) AS total_sold
+              ${UNITS_SOLD_SQL} AS total_sold
          FROM products p
         WHERE p.is_active = TRUE
           AND (p.category_id = ANY($1::uuid[]) OR p.brand_id = ANY($2::uuid[]))

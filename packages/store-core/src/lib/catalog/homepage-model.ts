@@ -7,6 +7,7 @@ import {
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
+  UNITS_SOLD_SQL,
 } from '@/lib/queries'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -123,7 +124,7 @@ async function getProductsForSource(
     minPriceSql: MIN_PRICE_SQL,
     variantStockTotalSql: VARIANT_STOCK_TOTAL_SQL,
     variantMinMrpSql: VARIANT_MIN_MRP_SQL,
-    totalSoldSql: `COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.product_id = p.id), 0)`,
+    totalSoldSql: UNITS_SOLD_SQL,
   })
   const params: unknown[] = [limit]
   if (source === 'category' && categorySlug) params.push(categorySlug)
