@@ -310,6 +310,9 @@ export const IRN_EXPORT = defineExport({
 
 const NO_GSTIN: ExportFilter = { key: 'gstin_only', label: 'Only suppliers with a GSTIN (ITC-eligible)', kind: 'toggle', default: false }
 
+// loadItcRows takes received and partly received orders only.
+const PO_STATUS: Record<string, string> = { received: 'Received', partial: 'Partial' }
+
 export const ITC_EXPORT = defineExport({
   key: 'gst.itc',
   title: 'ITC Ledger',
@@ -340,7 +343,7 @@ export const ITC_EXPORT = defineExport({
     if (ctx.filters.gstin_only === true) rows = rows.filter(r => r.supplier_gstin)
     const s = itcSummary(rows)
     return [
-      { key: 'lines', title: 'Line-level detail', rows: rows as unknown as Record<string, unknown>[] },
+      { key: 'lines', title: 'Line-level detail', rows: rows.map(r => ({ ...r, po_status: PO_STATUS[r.po_status] ?? r.po_status })) },
       {
         key: 'suppliers',
         title: 'By supplier',

@@ -14,11 +14,13 @@ vi.mock('@/lib/export/branding', () => ({
   loadBrand: vi.fn(async () => ({ name: 'Test Store', legalName: 'Test Traders', gstin: '22AAAAA0000A1Z5', address: 'Station Road, Raipur', phone: '', email: '', logo: null })),
   adminDisplayName: vi.fn(async () => 'Asha Admin'),
 }))
-const reports = vi.hoisted(() => ({ pl: vi.fn(), cashflow: vi.fn(), receivables: vi.fn(), overview: vi.fn() }))
+const reports = vi.hoisted(() => ({ pl: vi.fn(), cashflow: vi.fn(), receivables: vi.fn(), overview: vi.fn(), payables: vi.fn(), itc: vi.fn() }))
 vi.mock('@/lib/payments/financial', async importOriginal => ({ ...(await importOriginal<any>()), getPLReport: reports.pl }))
 vi.mock('@/lib/finance/cashflow', async importOriginal => ({ ...(await importOriginal<any>()), getCashflowOverview: reports.cashflow }))
 vi.mock('@/lib/finance/receivables', async importOriginal => ({ ...(await importOriginal<any>()), getReceivablesOverview: reports.receivables }))
 vi.mock('@/lib/finance/overview', async importOriginal => ({ ...(await importOriginal<any>()), getFinanceOverview: reports.overview }))
+vi.mock('@/lib/finance/payables', async importOriginal => ({ ...(await importOriginal<any>()), getPayablesOverview: reports.payables }))
+vi.mock('@/lib/gst/returns', async importOriginal => ({ ...(await importOriginal<any>()), loadItcRows: reports.itc }))
 const store = vi.hoisted(() => ({ region: null as unknown }))
 vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: vi.fn(async () => store.region) }))
 
@@ -530,6 +532,24 @@ describe('the finance exports of a store abroad', () => {
     store.region = INDIA_REGION
     await file(RECEIVABLES_EXPORT, ['invoice_number', 'total_amount'], filters)
     expect(reports.receivables).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' })
+  }, 20_000)
+
+  it("writes a supplier bill's and a purchase order's status in words", async () => {
+    const { PAYABLES_EXPORT } = await load()
+    const bill = (expense_number: string, status: string) => ({ expense_number, supplier_name: 'Acme', due_date: null, status, total_amount: 100, paid_amount: 40, days_overdue: 0 })
+    reports.payables.mockResolvedValue({ top: [bill('EXP-1', 'partial'), bill('EXP-2', 'unpaid')], by_dim: [], by_dim2: [], current: {} })
+    store.region = GERMANY
+    const bills = await file(PAYABLES_EXPORT, ['expense_number', 'status'], { status: ['unpaid', 'partial'] })
+    expect(bills).toContain('EXP-1,Partly paid\r\n')
+    expect(bills).toContain('EXP-2,Unpaid\r\n')
+
+    const { ITC_EXPORT } = await import('@/lib/export/definitions/gst')
+    store.region = INDIA_REGION
+    const line = { po_id: 'p1', po_number: 'PO-1', supplier_name: 'Acme', supplier_gstin: null, taxable_amount: 10, tax_amount: 1.8, po_status: 'partial' }
+    reports.itc.mockResolvedValue([line, { ...line, po_id: 'p2', po_number: 'PO-2', po_status: 'received' }])
+    const ledger = await file(ITC_EXPORT, ['po_number', 'po_status'], {})
+    expect(ledger).toContain('PO-1,Partial\r\n')
+    expect(ledger).toContain('PO-2,Received\r\n')
   }, 20_000)
 
   it('gives the overview its last 30 days, whole with its key figures until something is unticked', async () => {

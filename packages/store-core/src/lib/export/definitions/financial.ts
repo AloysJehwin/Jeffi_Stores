@@ -403,7 +403,8 @@ export const TRANSACTIONS_EXPORT = defineExport({
 
 // ── Payables ────────────────────────────────────────────────────────────────
 
-const PAY_STATUS_FILTER = multi('status', 'Bill status', { unpaid: 'Unpaid', partial: 'Partly paid' }, 'Applies to the open bills list; the supplier and aging tables cover every open bill.')
+const PAY_STATUS: Record<string, string> = { unpaid: 'Unpaid', partial: 'Partly paid' }
+const PAY_STATUS_FILTER = multi('status', 'Bill status', PAY_STATUS, 'Applies to the open bills list; the supplier and aging tables cover every open bill.')
 const PAY_OVERDUE_FILTER: ExportFilter = { key: 'overdue', label: 'Overdue bills only', kind: 'toggle', help: 'Open bills list only.' }
 
 export const PAYABLES_EXPORT = defineExport({
@@ -437,7 +438,7 @@ export const PAYABLES_EXPORT = defineExport({
     const bills = keep(d.top, status, r => r.status).filter(r => !overdueOnly || (r.days_overdue ?? 0) > 0)
     const c = d.current
     return [
-      { key: 'bills', title: 'Open bills', rows: bills.map(r => ({ ...r, balance: Math.max(r.total_amount - r.paid_amount, 0) })) },
+      { key: 'bills', title: 'Open bills', rows: bills.map(r => ({ ...r, status: PAY_STATUS[r.status] ?? r.status, balance: Math.max(r.total_amount - r.paid_amount, 0) })) },
       {
         key: 'suppliers',
         title: 'Top suppliers by outstanding',

@@ -1,6 +1,6 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity, type Sql } from '@jeffi/list-filters'
 import { TASK_FIELDS, TASK_KIND_SEGMENTS } from '../fields/tasks'
-import { col, localTime, STORE_TZ } from './shared'
+import { choicesOf, col, localTime, STORE_TZ, worded } from './shared'
 
 type TaskKey = FieldKeys<typeof TASK_FIELDS>
 
@@ -99,10 +99,10 @@ export const TASKS_ENTITY: FilterEntity<TaskKey> = {
   export: {
     columns: [
       col('key', 'Key', KEY),
-      col('type', 'Type', 'ct.type'),
+      col('type', 'Type', worded('ct.type', choicesOf(TASK_FIELDS, 'type'))),
       col('title', 'Task', 'ct.title'),
       col('status', 'Status', STATUS_NAME),
-      col('priority', 'Priority', 'ct.priority'),
+      col('priority', 'Priority', worded('ct.priority', choicesOf(TASK_FIELDS, 'priority'))),
       col('assigned', 'Assigned to', `(SELECT ${ASSIGNEE} FROM admins a JOIN users u ON u.id = a.user_id WHERE a.id = ct.assigned_to)`),
       col('due', 'Due', "to_char(ct.due_date, 'YYYY-MM-DD')"),
       col('sprint', 'Sprint', '(SELECT sp.name FROM task_sprints sp WHERE sp.id = ct.sprint_id)'),

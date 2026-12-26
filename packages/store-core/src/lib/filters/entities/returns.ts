@@ -1,6 +1,6 @@
 import { escapeLike, type ExportColumn, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
-import { REPLACEMENT_FIELDS, RETURN_FIELDS } from '../fields/returns'
-import { localTime } from './shared'
+import { REPLACEMENT_FIELDS, REQUEST_STATUS_OPTIONS, RETURN_FIELDS, RETURN_REASON_OPTIONS } from '../fields/returns'
+import { choicesOf, localTime, worded } from './shared'
 
 // return_requests rows of one type (refund = Returns, replacement = Replacements).
 
@@ -27,14 +27,14 @@ const SQL: Record<RequestKey, FieldSql> = {
 const COLUMNS: ExportColumn[] = [
   { key: 'order_number', label: 'Order no', sql: ORDER('order_number') },
   { key: 'raised_at', label: 'Raised on', sql: localTime('rr.created_at') },
-  { key: 'status', label: 'Status', sql: 'rr.status' },
-  { key: 'reason', label: 'Reason', sql: 'rr.reason' },
+  { key: 'status', label: 'Status', sql: worded('rr.status', REQUEST_STATUS_OPTIONS) },
+  { key: 'reason', label: 'Reason', sql: worded('rr.reason', RETURN_REASON_OPTIONS) },
   { key: 'customer', label: 'Customer', sql: ORDER('customer_name') },
   { key: 'units', label: 'Units', sql: ITEMS('quantity') },
   { key: 'amount', label: 'Amount', sql: ITEMS('refund_amount') },
   { key: 'pickup_awb', label: 'Pickup AWB', sql: 'rr.rvp_awb_number' },
   { key: 'received_at', label: 'Received on', sql: localTime('rr.received_at') },
-  { key: 'condition', label: 'Inspection', sql: 'rr.valuation_condition' },
+  { key: 'condition', label: 'Inspection', sql: worded('rr.valuation_condition', choicesOf(RETURN_FIELDS, 'valuation')) },
   { key: 'resolved_at', label: 'Closed on', sql: localTime('rr.resolved_at') },
 ]
 
