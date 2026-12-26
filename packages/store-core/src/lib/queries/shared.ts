@@ -77,13 +77,14 @@ export const VARIANT_MIN_MRP_SQL = lowestOf(MRP)
 // Prior price (rule 4(13)) of the card's shown price; product_prior_price() is in admin-service/database/functions.sql.
 export const PRIOR_PRICE_SQL = `public.product_prior_price(p.id, NULL, NULL)`
 
-// The units of product `p`, of an option or of a sub-option of it hold no single piece: something of it is sold only by the pack.
+// The default unit (unitDefaultOrderSql) of product `p`, of an option or of a sub-option of it isn't one piece: a pack of it is
+// what the shop sells. One that no piece comes before in its set is enough to know.
 const PACKS_ONLY_SQL = `EXISTS (SELECT 1 FROM product_units hp WHERE hp.product_id = p.id AND hp.factor <> 1 AND NOT EXISTS (
-    SELECT 1 FROM product_units h1 WHERE h1.product_id = hp.product_id AND h1.factor = 1
+    SELECT 1 FROM product_units h1 WHERE h1.product_id = hp.product_id AND h1.factor = 1 AND (NOT h1.is_base, h1.factor) < (NOT hp.is_base, hp.factor)
       AND COALESCE(h1.sub_variant_id, h1.variant_id, h1.product_id) = COALESCE(hp.sub_variant_id, hp.variant_id, hp.product_id)))`
 
-// The cheapest thing of product `p` that can be bought: each option on sale (`x`), else the product itself, with the pack it is
-// sold by (`u`) where no unit in force holds one piece.
+// The cheapest thing of product `p` that is sold: each option on sale (`x`), else the product itself, with the pack it is
+// sold by (`u`) where the default unit in force isn't one piece.
 const cheapestSql = (gstEnabled: boolean, what: string) => `(
     SELECT ${what} FROM (
       SELECT NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.base_price AS price, p.price_ex_gst, p.mrp WHERE p.has_variants IS NOT TRUE
@@ -98,9 +99,9 @@ const cheapestSql = (gstEnabled: boolean, what: string) => `(
     CROSS JOIN LATERAL (SELECT ${gstEnabled ? 'x.price' : 'COALESCE(NULLIF(x.price_ex_gst, 0), x.price)'} AS price) one
     LEFT JOIN LATERAL (
       SELECT s.* FROM (
-        SELECT pu.*, bool_or(pu.factor = 1) OVER () AS by_piece, row_number() OVER (ORDER BY ${unitDefaultOrderSql('pu')}) AS place
+        SELECT pu.*, row_number() OVER (ORDER BY ${unitDefaultOrderSql('pu')}) AS place
           FROM product_units pu WHERE ${unitScopeSql('pu', 'p.id', 'x.variant_id', 'x.sub_variant_id')}
-      ) s WHERE s.place = 1 AND NOT s.by_piece
+      ) s WHERE s.place = 1 AND s.factor <> 1
     ) u ON true
     WHERE x.price > 0
     ORDER BY one.price * COALESCE(u.factor, 1), u.factor NULLS FIRST LIMIT 1)`
@@ -109,8 +110,8 @@ const boughtSql = (gstEnabled: boolean, what: string) => `
   CASE WHEN ${PACKS_ONLY_SQL} THEN ${cheapestSql(gstEnabled, what)} END`
 
 /**
- * The cheapest thing of product `p` that can be bought, for a list's `sold_as` column (asSold puts it on the row): null for a
- * product sold by the piece throughout. Its `pack` is null where one piece can be bought.
+ * The cheapest thing of product `p` that is sold, for a list's `sold_as` column (asSold puts it on the row): null for a
+ * product sold by the piece throughout. Its `pack` is null where the shop sells it by the piece.
  */
 export const soldAsSql = (gstEnabled: boolean) => `(${boughtSql(
   gstEnabled,
@@ -129,7 +130,7 @@ const shownSql = (gstEnabled: boolean, expr: (price: string, mrp: string, pieces
   return `COALESCE(((
     WITH sets AS (
       SELECT COALESCE(pu.sub_variant_id, pu.variant_id, pu.product_id) AS scope, (array_agg(pu.product_id))[1] AS product_id,
-             CASE WHEN NOT bool_or(pu.factor = 1) THEN (array_agg(pu.factor ORDER BY ${unitDefaultOrderSql('pu')}))[1] END AS pieces
+             NULLIF((array_agg(pu.factor ORDER BY ${unitDefaultOrderSql('pu')}))[1], 1) AS pieces
         FROM product_units pu GROUP BY 1
     ), goods AS (
       SELECT pv.product_id, ${gstEnabled ? PRICE : PRICE_EX_GST} AS price, ${PRICE} > 0 AS priced, ${MRP} AS mrp,
@@ -158,7 +159,7 @@ const shownSql = (gstEnabled: boolean, expr: (price: string, mrp: string, pieces
   ) ->> p.id::text)::numeric, ${expr(own('p'), mrp('p', 'NULLIF(p.mrp, 0)'), '1')})`
 }
 
-/** The price a card says for product `p`: its lowest option's, a pack's where only packs are sold. The shop sorts, filters and compares by it. */
+/** The price a card says for product `p`: its lowest option's, a pack's where the shop sells packs. The shop sorts, filters and compares by it. */
 export const shownPriceSql = (gstEnabled: boolean) => shownSql(gstEnabled, (price, _mrp, pieces) => `${price} * ${pieces}`)
 
 /** That price is no less than `from` and no more than `to` (placeholders; null: no limit), with one look at it for both. */
@@ -191,9 +192,9 @@ export const PRODUCT_IN_STOCK_SQL = `
 
 /** One piece's price on staff pages, in mails and posts: the lowest option's where `p` has options, its own otherwise. */
 export const EFFECTIVE_PRICE_SQL = `COALESCE(CASE WHEN p.has_variants THEN NULLIF(${VARIANT_MIN_PRICE_SQL}, 0) END, p.base_price, 0)`
-/** What the shop asks for product `p`, for a mail or a post: that price, or a whole pack's where only packs are sold. With GST. */
+/** What the shop asks for product `p`, for a mail or a post: that price, or a whole pack's where the shop sells packs. With GST. */
 export const SOLD_PRICE_SQL = `COALESCE((${boughtSql(true, 'x.price * COALESCE(u.factor, 1)')}), ${EFFECTIVE_PRICE_SQL})`
-/** The name of that pack, null where one piece can be bought. */
+/** The name of that pack, null where the shop sells it by the piece. */
 export const SOLD_PACK_SQL = `(${boughtSql(true, "COALESCE(NULLIF(u.display_label, ''), u.unit)")})`
 /** Its lowest price of the last 30 days (rule 4(13)), null while none is recorded; a draft is recorded at 0. */
 export const SOLD_PRIOR_PRICE_SQL = `NULLIF(COALESCE(

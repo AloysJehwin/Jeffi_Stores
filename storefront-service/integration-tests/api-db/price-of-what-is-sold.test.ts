@@ -21,7 +21,7 @@ const CATEGORY = uid(2)
 const PARENT = uid(3) // the first main category: the listing's banners and the homepage's showcase
 // ₹23.60 a piece with 18% GST (₹20.00 without), MRP ₹30.00.
 const BOXED = uid(11) // only by the box of 10
-const MIXED = uid(12) // by the box or by the piece
+const MIXED = uid(12) // by the box or by the piece, the box its default unit
 const PLAIN = uid(13) // no units
 const FIVES = uid(14) // only by the pack of 4, at least 5 packs
 // Their options carry the price.
@@ -29,31 +29,37 @@ const HALF = uid(15) // ₹23.60 a piece but only by the dozen, or ₹50.00 by t
 const PACKS = uid(16) // ₹10.00 by the box of 10, or ₹30.00 by the pair
 const SUBS = uid(17) // sub-options: ₹12.00 by the five, ₹15.00 by the three
 const OWN = uid(18) // a box of 10 for the product, but its options, ₹14.00 and ₹20.00 (MRP ₹22.00), are sold by the piece
+const LOOSE = uid(19) // by the piece or by the box, the piece its default unit
+const NONE = uid(20) // by the box of 10 or the case of 100, neither marked as the default
 const [DOZEN, SINGLE, TENS, PAIRS, SIZE, LESS, MORE] = [uid(21), uid(22), uid(23), uid(24), uid(25), uid(26), uid(27)]
 const [SUB_FIVE, SUB_THREE] = [uid(31), uid(32)]
-const ALL = [BOXED, MIXED, PLAIN, FIVES, HALF, PACKS, SUBS, OWN]
+const ALL = [BOXED, MIXED, PLAIN, FIVES, HALF, PACKS, SUBS, OWN, LOOSE, NONE]
 const slug = (id: string) => `sold-${id}`
 
 // [price, MRP, has options, [pack, size, least quantity]]
 const WITH_GST: Record<string, unknown[]> = {
   [BOXED]: [236, 300, false, ['box', 10, 1]],
-  [MIXED]: [23.6, 30, false, null],
+  [MIXED]: [236, 300, false, ['box', 10, 1]],
   [PLAIN]: [23.6, 30, false, null],
   [FIVES]: [94.4, 120, false, ['pack', 4, 5]],
   [HALF]: [50, 60, true, null],
   [PACKS]: [60, null, true, ['pair', 2, 1]],
   [SUBS]: [45, null, true, ['three', 3, 1]],
   [OWN]: [14, 22, true, null],
+  [LOOSE]: [23.6, 30, false, null],
+  [NONE]: [236, 300, false, ['box', 10, 1]],
 }
 const WITHOUT_GST: Record<string, unknown[]> = {
   [BOXED]: [200, 254.24, false, ['box', 10, 1]],
-  [MIXED]: [20, 25.42, false, null],
+  [MIXED]: [200, 254.24, false, ['box', 10, 1]],
   [PLAIN]: [20, 25.42, false, null],
   [FIVES]: [80, 101.69, false, ['pack', 4, 5]],
   [HALF]: [42.37, 50.85, true, null],
   [PACKS]: [50.84, null, true, ['pair', 2, 1]],
   [SUBS]: [38.13, null, true, ['three', 3, 1]],
   [OWN]: [11.86, 18.64, true, null],
+  [LOOSE]: [20, 25.42, false, null],
+  [NONE]: [200, 254.24, false, ['box', 10, 1]],
 }
 
 describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
@@ -110,6 +116,10 @@ describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
     await unit('case', 100, { product: BOXED, base: false })
     await unit('box', 10, { product: MIXED })
     await unit('pc', 1, { product: MIXED, base: false })
+    await unit('pc', 1, { product: LOOSE })
+    await unit('box', 10, { product: LOOSE, base: false })
+    await unit('case', 100, { product: NONE, base: false })
+    await unit('box', 10, { product: NONE, base: false })
     await unit('pack', 4, { product: FIVES, least: 5 })
     await unit('dozen', 12, { product: HALF, variant: DOZEN })
     await unit('box', 10, { product: PACKS, variant: TENS })
@@ -215,7 +225,8 @@ describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
     }
     // The last is a piece's price, which a quotation goes by.
     expect(await pick(BOXED)).toEqual([236, 'box', 23.6])
-    expect(await pick(MIXED)).toEqual([23.6, null, 23.6])
+    expect(await pick(MIXED)).toEqual([236, 'box', 23.6])
+    expect(await pick(LOOSE)).toEqual([23.6, null, 23.6])
     expect(await pick(SUBS)).toEqual([45, 'three', 12])
   })
 
