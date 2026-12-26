@@ -29,8 +29,8 @@ function CustomerPopover({ order }: { order: any }) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
   const name = customerName(order, t('orders.guest'))
-  const email = order.users?.email || order.billing_email
-  const phone = order.users?.phone || order.billing_address?.phone
+  const email = order.users?.email || order.customer_email
+  const phone = order.users?.phone || order.customer_phone || order.billing_address?.phone
   return (
     <HoverCard
       trigger={
@@ -150,7 +150,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
       render: o => (
         <div className="min-w-0">
           <CustomerPopover order={o} />
-          <div className="mt-0.5 max-w-[220px] truncate text-xs text-foreground-muted" title={o.users?.email || o.billing_email || undefined}>{o.users?.email || o.billing_email}</div>
+          <div className="mt-0.5 max-w-[220px] truncate text-xs text-foreground-muted" title={o.users?.email || o.customer_email || undefined}>{o.users?.email || o.customer_email}</div>
         </div>
       ),
     },

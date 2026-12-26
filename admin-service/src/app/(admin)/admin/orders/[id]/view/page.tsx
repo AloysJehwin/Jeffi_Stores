@@ -343,6 +343,9 @@ export default async function OrderDetailsPage({
   const customerName = order.users
     ? `${order.users.first_name || ''} ${order.users.last_name || ''}`.trim() || order.customer_name || t('orders.guest')
     : order.customer_name || t('orders.guest')
+  // Without an account the order itself has them, as typed on an invoice or given by a guest.
+  const customerEmail: string | null = order.users?.email || order.customer_email
+  const customerPhone: string | null = order.users?.phone || order.customer_phone
   const changeVersion = order.updated_at ? new Date(order.updated_at).toISOString() : null
   const placedAt = `${f.date(order.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' })} ${f.date(order.created_at, { hour: '2-digit', minute: '2-digit' })}`
   // Paid, or on its way: a cash or credit order gets its number at Processing.
@@ -982,7 +985,7 @@ export default async function OrderDetailsPage({
                     'Customer'
                   : order.customer_name || 'Customer'
               }
-              customerEmail={order.users?.email || order.billing_email || ''}
+              customerEmail={customerEmail || ''}
             />
           )}
 
@@ -998,8 +1001,8 @@ export default async function OrderDetailsPage({
           <div data-tour="orderDetail.customer"><Card title={t('orders.columns.customer')}>
               <Fields cols={1}>
                 <Field label={t('orders.view.name')} value={<span className="font-medium">{customerName}</span>} />
-                <Field label={t('orders.view.email')} value={order.users?.email || order.billing_email} copy={order.users?.email || order.billing_email || undefined} />
-                {order.users?.phone && <Field label={t('orders.view.phone')} value={india ? `+91 ${order.users.phone.replace(/^\+91|^91/, '')}` : order.users.phone} />}
+                <Field label={t('orders.view.email')} value={customerEmail} copy={customerEmail || undefined} />
+                {customerPhone && <Field label={t('orders.view.phone')} value={india ? `+91 ${customerPhone.replace(/^\+91|^91/, '')}` : customerPhone} />}
               </Fields>
             </Card></div>
 

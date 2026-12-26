@@ -137,8 +137,8 @@ export default function OrderDetailModal({ order, onClose }: Props) {
               value={
                 <div>
                   <p className="font-semibold">{customer}</p>
-                  {(o.users?.email || o.billing_email) && <p className="text-xs text-foreground-secondary">{o.users?.email || o.billing_email}</p>}
-                  {(o.users?.phone || o.billing_address?.phone) && <p className="text-xs text-foreground-secondary">{o.users?.phone || o.billing_address?.phone}</p>}
+                  {(o.users?.email || o.customer_email) && <p className="text-xs text-foreground-secondary">{o.users?.email || o.customer_email}</p>}
+                  {(o.users?.phone || o.customer_phone || o.billing_address?.phone) && <p className="text-xs text-foreground-secondary">{o.users?.phone || o.customer_phone || o.billing_address?.phone}</p>}
                   {o.users?.id && (
                     <Link href={ap(`/admin/customers/${o.users.id}/view`)} className="mt-1 inline-block text-xs text-accent-500 hover:underline">
                       {t('orders.detail.viewCustomer')}

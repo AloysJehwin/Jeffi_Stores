@@ -158,7 +158,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                 </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
                   <Field label={t('orders.columns.customer')} value={customerName(selected, guest)} />
-                  <Field label={t('orders.mobile.contact')} value={selected.users?.email || selected.billing_email || '—'} />
+                  <Field label={t('orders.mobile.contact')} value={selected.users?.email || selected.customer_email || '—'} />
                   <Field label={t('orders.columns.date')} value={shortDate(selected.created_at)} />
                   <Field
                     label={t('orders.columns.edd')}
