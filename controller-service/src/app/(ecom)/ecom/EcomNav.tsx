@@ -45,6 +45,8 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
   // The page's own path: no /ecom, no language prefix.
   const bare = splitLocalePrefix(pathname.replace(/^\/ecom(?=\/|$)/, '') || '/').pathname
   if (HIDE_ON.includes(bare) || bare.startsWith('/dashboard')) return null
+  // On phones the wizard's step bar is the one that stays at the top, so this header scrolls away there.
+  const wizard = bare.startsWith('/onboard')
 
   const close = () => setMenuOpen(false)
 
@@ -65,7 +67,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-40 backdrop-blur-md transition-[background-color,box-shadow] duration-300 ${scrolled ? 'shadow-[0_1px_0_0_var(--org-sand-deep)]' : ''}`}
+      className={`fixed top-0 inset-x-0 z-40 backdrop-blur-md transition-[background-color,box-shadow] duration-300 ${wizard ? 'max-md:absolute' : ''} ${scrolled ? 'shadow-[0_1px_0_0_var(--org-sand-deep)]' : ''}`}
       style={{ backgroundColor: scrolled ? 'rgb(236 220 191 / 0.82)' : 'rgb(246 238 224 / 0.6)' }}
     >
       <div className="w-full px-4 sm:px-6 lg:px-10 h-14 flex items-center justify-between gap-2 sm:gap-0">
