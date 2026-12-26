@@ -253,6 +253,28 @@ describe('business ProductActions', () => {
     expect(screen.getAllByText(/6,000\.00/).length).toBeGreaterThan(0)
   })
 
+  it("an option's pack price is named by the pack, with what it holds and what one piece costs", () => {
+    const units = [
+      { id: 'u1', variant_id: null, sub_variant_id: null, unit: 'box', factor: 6, is_base: true, is_purchase_default: true, display_label: 'Box of 6', dimension: 'count' },
+      { id: 'u2', variant_id: null, sub_variant_id: null, unit: 'bolt', factor: 1, is_base: false, is_purchase_default: false, display_label: null, dimension: 'count' },
+      { id: 'u3', variant_id: 'v2', sub_variant_id: null, unit: 'sheet', factor: '2.880000', is_base: true, is_purchase_default: true, display_label: null, dimension: 'area' },
+    ]
+    const { container } = render(<ProductActions {...base({ variants: [variant(), variant({ id: 'v2', variant_name: 'White', sku: 'H-WHT', price: 50, mrp: null })], productUnits: units })} />)
+    expect(container).toHaveTextContent('₹6,000.00/ Box of 6')
+    expect(container).toHaveTextContent('(1 Box of 6 = 6 bolt · ₹1,000.00 / bolt)')
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    expect(container).toHaveTextContent('₹144.00/ sheet')
+    expect(container).toHaveTextContent('(1 sheet = 2.88 m² · ₹50.00 / m²)')
+  })
+
+  it('without options the price of one piece says so beside the price of the box', () => {
+    const { container } = render(
+      <ProductActions {...base({ productUnits: [{ id: 'u1', variant_id: null, sub_variant_id: null, unit: 'box', factor: 6, is_base: true, is_purchase_default: true, display_label: null, dimension: 'count' }] })} />
+    )
+    expect(container).toHaveTextContent('₹1,000.00/ pc')
+    expect(container).toHaveTextContent('₹6,000.00 / box(1 box = 6 pc × ₹1,000.00)')
+  })
+
   it('enforces the minimum order quantity', () => {
     render(<ProductActions {...base({ moq: 10 })} />)
     expect(screen.getByLabelText('qty')).toHaveAttribute('data-min', '10')

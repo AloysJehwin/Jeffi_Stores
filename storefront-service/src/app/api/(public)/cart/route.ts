@@ -20,7 +20,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { offeredAddonIds, withCartAddons } from '@/lib/catalog/product-addons'
 import { getPriorPrices } from '@/lib/catalog/prior-price'
 import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
-import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { sellingUnitPrice, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { calendarDay, zonedToday } from '@jeffi/i18n'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { roundStoreMoney } from '@/lib/orders/store-money'
@@ -287,7 +287,7 @@ async function post(request: NextRequest) {
         [productId, buyMode, effectiveVariantId, effectiveSubVariantId]
       )
       if (unitRow) {
-        priceAtAddition = roundStoreMoney(priceAtAddition * Number(unitRow.factor), region.currency)
+        priceAtAddition = roundStoreMoney(sellingUnitPrice(priceAtAddition, unitRow.factor), region.currency)
       }
     }
 

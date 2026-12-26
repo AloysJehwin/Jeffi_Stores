@@ -261,6 +261,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
               <p className="text-[10px] text-foreground-muted">
                 {t('unitRules.hint')}
               </p>
+              <p className="text-[11px] text-foreground-muted">{t('unitWords.rulesUnused')}</p>
             </>
           )}
         </div>

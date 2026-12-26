@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  contentLabel,
+  sellingUnitPrice,
   unitDefaultOrderSql,
   unitInForce,
   unitLevelInForce,
@@ -54,6 +56,29 @@ describe('unitInForce', () => {
   it('no name (or the generic "unit") → the default', () => {
     expect(unitInForce(rows, 'v1', 's1')?.unit).toBe('pack')
     expect(unitInForce(rows, 'v1', null, 'unit')?.unit).toBe('pc')
+  })
+})
+
+describe('a unit that holds several', () => {
+  const box = { unit: 'box', factor: '10.000000', dimension: 'count', display_label: 'Box' }
+
+  it('names what it holds: the single unit of its set, else a piece or the measure', () => {
+    expect(contentLabel([box, { unit: 'bolt', factor: '1', display_label: 'Bolt' }], box)).toBe('Bolt')
+    expect(contentLabel([box, { unit: 'nos', factor: 1, display_label: null }], box)).toBe('nos')
+    expect(contentLabel([box], box)).toBe('pc')
+    const held = (dimension: string) => contentLabel([], { unit: 'sheet', factor: '2.88', dimension })
+    expect(['length', 'area', 'volume', 'weight', 'custom'].map(held)).toEqual(['m', 'm²', 'L', 'kg', 'pc'])
+  })
+  it('a unit that holds one needs no such name', () => {
+    expect(contentLabel([box], { unit: 'pc', factor: '1.000000', dimension: 'count' })).toBeNull()
+    expect(contentLabel([], { unit: 'm', dimension: 'length' })).toBeNull()
+    expect(contentLabel([], null)).toBeNull()
+  })
+  it('costs the price of one times what it holds', () => {
+    expect(sellingUnitPrice(236, box.factor)).toBe(2360)
+    expect(sellingUnitPrice(50, '2.88')).toBe(50 * 2.88)
+    expect(sellingUnitPrice(236, null)).toBe(236)
+    expect(sellingUnitPrice(236, 1)).toBe(236)
   })
 })
 

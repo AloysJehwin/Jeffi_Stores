@@ -565,7 +565,10 @@
       "subVariantsEditedNamed": "Sub-variants ({type}) are edited in the Sub-variants tab.",
       "editSubVariants": "Edit sub-variants",
       "saveFirstForUnits": "Save the product first to configure selling units for this variant.",
-      "unitRoleNote": "Used by any sub-variant that has no unit of its own."
+      "unitRoleNote": "Used by any sub-variant that has no unit of its own.",
+      "sellsInProduct": "Sells in the product's units",
+      "sellsInVariant": "Sells in the variant's units",
+      "setOwnUnits": "Set its own units"
     },
     "subVariantList": {
       "perBaseUnit": "Prices are per base unit <b>{unit}</b>. Pricing, stock and shipping are set per sub-variant.",
@@ -584,7 +587,7 @@
     },
     "units": {
       "title": "Selling Units & Conversions",
-      "intro": "Configure alternate units (e.g. box of 100, sheet of 4'×8', tin of 5 L). The pricing engine multiplies the base price by the factor automatically. Stock always lives in the BASE unit. Units configured here apply to <b>every variant</b> by default — open a variant to override per-variant. For bulk discounts, attach a tiered_price rule to the unit instead of overriding the price."
+      "intro": "What customers buy in, e.g. a box of 100, a sheet of 4'×8' or a tin of 5 L. Prices are typed for one piece (or one metre, m², litre, kg): a unit that holds more costs that many times as much. Stock of boxes and packs is counted in pieces. These units apply to <b>every variant</b> that has none of its own."
     },
     "confirm": {
       "digitalTitle": "Convert to a digital product?",
@@ -1101,6 +1104,7 @@
       "printLabel": "Print label",
       "deleteProduct": "Delete product",
       "openProduct": "Open {name}",
+      "differentUnits": "The variants sell in different units",
       "actions": "Actions",
       "inv": "Inv",
       "listed": "Listed"
@@ -1373,6 +1377,10 @@
         "shelf": "Shelf",
         "matchedVia": "matched via {source}",
         "seeSubVariants": "see sub-variants"
+      },
+      "units": {
+        "same": "{count, plural, one {Applies to its one variant} other {Same for all {count} variants}}",
+        "different": "Sold in different units: see the variants below"
       },
       "stockNotAssigned": "Product published, but existing stock was not assigned: {error} You can re-open the product edit form and assign the stock again.",
       "ai": {
@@ -8041,7 +8049,7 @@
       "subVariantOwn": "Sub-variant-specific unit.",
       "variantInherited": "Click Override to set a variant-specific unit.",
       "variantOwn": "Variant-specific unit.",
-      "product": "The unit stock and base price are measured in."
+      "product": "The unit customers buy in."
     },
     "noUnit": "No unit set",
     "inheritsFrom": {
@@ -8079,6 +8087,40 @@
     "qtyStepLocked": "Qty step (locked to 1)",
     "saving": "Saving…",
     "update": "Update"
+  },
+  "unitWords": {
+    "of": "{name} of {content}",
+    "per": "Per {unit}",
+    "piece": "piece",
+    "metre": "metre",
+    "litre": "litre",
+    "counted": {
+      "pc": "{count, plural, one {{quantity} piece} other {{quantity} pieces}}",
+      "box": "{count, plural, one {{quantity} box} other {{quantity} boxes}}",
+      "pack": "{count, plural, one {{quantity} pack} other {{quantity} packs}}",
+      "set": "{count, plural, one {{quantity} set} other {{quantity} sets}}",
+      "pair": "{count, plural, one {{quantity} pair} other {{quantity} pairs}}",
+      "roll": "{count, plural, one {{quantity} roll} other {{quantity} rolls}}",
+      "sheet": "{count, plural, one {{quantity} sheet} other {{quantity} sheets}}",
+      "bundle": "{count, plural, one {{quantity} bundle} other {{quantity} bundles}}",
+      "case": "{count, plural, one {{quantity} case} other {{quantity} cases}}",
+      "kit": "{count, plural, one {{quantity} kit} other {{quantity} kits}}",
+      "dozen": "{count, plural, one {{quantity} dozen} other {{quantity} dozen}}",
+      "other": "{quantity} × {unit}"
+    },
+    "price": "{price} per {unit}",
+    "atLeast": "At least {amount}",
+    "atMost": "At most {amount}",
+    "steps": "In steps of {amount}",
+    "shopDefault": "Default in the shop",
+    "purchaseDefault": "Default on purchase orders",
+    "inStock": "In stock: {amount}",
+    "rest": "{packs} and {pieces}",
+    "lessThanOne": "less than 1 {unit}",
+    "tier": "From {amount}: {price}",
+    "tierExGst": "From {amount}: {price}, before GST",
+    "bonus": "Buy {buy}, get {extra} more free",
+    "rulesUnused": "Not used in orders yet"
   },
   "unitRules": {
     "minQtyPositive": "Min qty must be > 0",

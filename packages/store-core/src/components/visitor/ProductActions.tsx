@@ -29,7 +29,7 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
 import AddonChoices from '@/components/shared/AddonChoices'
 import type { AddonLayout, AddonShow } from '@/components/shared/addon-choice-styles'
-import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { contentLabel, sellingUnitPrice, unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useShopperPrices } from './useShopperPrices'
 import { TaxNote } from '@/components/shared/CheckoutTax'
@@ -478,17 +478,14 @@ export function useProductPurchase({
   }, [addonOffers])
   const toggleAddon = (id: string) => setSelectedAddonIds(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))
   const addonMeasured = isContinuous
-  // baseUnit = the factor-1 unit that is distinct from the sell unit (e.g. "pc" when selling by "pair")
-  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  const baseUnitLabel =
-    baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
+  const baseUnitLabel = contentLabel(unitSet, sellUnit)
   const showPerBasePrice = unitFactor !== 1
   // The label shown after "Rs. X /". Hide the whole "/ unit" suffix when there
   // is no meaningful per-unit label (generic pieces/units) so we never render a
-  // dangling "/".
-  const perUnitLabel = showPerBasePrice ? (baseUnitLabel ?? effectiveUnitLabel) : effectiveUnitLabel
+  // dangling "/". Sold in packs, the price of one says so: "/ pc".
+  const perUnitLabel = baseUnitLabel ?? effectiveUnitLabel
   const GENERIC_UNITS = new Set(['unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'each'])
-  const showPerUnit = !!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase())
+  const showPerUnit = showPerBasePrice || (!!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase()))
   const qtyStep =
     sellUnit?.dimension === 'count'
       ? 1
@@ -887,7 +884,7 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
   )
 }
 
-/** The live price for the selection; `compact` is the price line alone, without the total and savings. */
+/** The live price for the selection; `compact` is the price and what a pack holds, without the total and savings. */
 export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; compact?: boolean }) {
   const t = useTranslations('storefront.product.price')
   const tp = useTranslations('storefront.product')
@@ -895,6 +892,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
   const priceText = (n: number) => prices.amount(n, amount => t('rupees', { amount }))
   const { deliveryExtra } = useStoreConfig()
   const { effectivePrice, effectiveMrp, effectiveUnitLabel, unitFactor, quantity, mrpDiscount } = s
+  const packPrice = sellingUnitPrice(effectivePrice, unitFactor)
   const priceLine = (
     <div className={compact ? 'flex items-baseline gap-2 flex-wrap' : 'flex items-baseline gap-2 flex-wrap mb-1'}>
       <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">{priceText(effectivePrice)}</span>
@@ -916,12 +914,26 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
   const prior = announcesReduction(effectivePrice, effectiveMrp, s.discountPct) ? (
     <PriorPriceNote prior={s.priorPrice} className={compact ? 'mt-1' : 'mb-2'} />
   ) : null
+  // Selling unit price (e.g. per pair/box) and what the unit holds, on its own line
+  const pack = s.showPerBasePrice ? (
+    <div className={compact ? 'mt-1' : 'mb-1'}>
+      <span className="text-base font-semibold text-foreground">
+        {priceText(packPrice)}{' '}
+        / <UnitLabel label={effectiveUnitLabel} />
+      </span>
+      <span className="text-xs text-foreground-muted ms-2">
+        (1 <UnitLabel label={effectiveUnitLabel} /> = {prices.number(unitFactor, { maximumFractionDigits: 6 })}{' '}
+        <UnitLabel label={s.baseUnitLabel ?? effectiveUnitLabel} /> × {priceText(effectivePrice)})
+      </span>
+    </div>
+  ) : null
   if (compact) {
-    if (!prior && !deliveryExtra) return priceLine
+    if (!prior && !pack && !deliveryExtra) return priceLine
     return (
       <div>
         {priceLine}
         {prior}
+        {pack}
         {deliveryExtra && <TaxNote onTop digital={!s.delivered} className="mt-1 text-xs text-foreground-muted" />}
       </div>
     )
@@ -931,19 +943,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
       {/* Big orange = base unit price (per m, per kg, per pc etc.) */}
       {priceLine}
       {prior}
-      {/* Selling unit price (e.g. per pair/box) on its own line */}
-      {s.showPerBasePrice && (
-        <div className="mb-1">
-          <span className="text-base font-semibold text-foreground">
-            {priceText(effectivePrice * unitFactor)}{' '}
-            / <UnitLabel label={effectiveUnitLabel} />
-          </span>
-          <span className="text-xs text-foreground-muted ms-2">
-            (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-            <UnitLabel label={s.baseUnitLabel ?? effectiveUnitLabel} /> × {priceText(effectivePrice)})
-          </span>
-        </div>
-      )}
+      {pack}
 
       {/* Total = selling unit price × qty */}
       <div className="flex items-center gap-2 mb-2">
@@ -954,7 +954,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
             : tp('bundle.total', { count: quantity })}
         </span>
         <span className="text-base font-semibold text-foreground">
-          {priceText(effectivePrice * unitFactor * quantity)}
+          {priceText(packPrice * quantity)}
         </span>
       </div>
 
@@ -964,7 +964,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
             {t('off', { percent: mrpDiscount })}
           </span>
           <span className="text-sm text-foreground-secondary">
-            {prices.amount((effectiveMrp! - effectivePrice) * unitFactor * quantity, amount => t('youSave', { amount }), amount => t('youSaveAmount', { amount }))}
+            {prices.amount(sellingUnitPrice(effectiveMrp! - effectivePrice, unitFactor) * quantity, amount => t('youSave', { amount }), amount => t('youSaveAmount', { amount }))}
           </span>
         </div>
       )}
