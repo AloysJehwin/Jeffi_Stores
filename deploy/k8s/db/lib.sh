@@ -23,6 +23,7 @@ refuse_if_aws_retired() {
 AZ_RG=${AZ_RG:-jeffi-prod-cin}
 AZ_KEY_VAULT=${AZ_KEY_VAULT:-jeffi-prod-kv}
 source "$REPO/deploy/k8s/db/target.sh"
+source "$REPO/deploy/k8s/db/retry-locks.sh"
 AZ_PG_HOST=${AZ_PG_HOST:-} # the host the apps use (kv-sync.sh): az_db sets it from the target
 AZ_PG_PORT=${AZ_PG_PORT:-15433} # pod: local end of the port-forward, apart from the RDS tunnel's PORT, which restores hold at the same time
 # pod: plain TCP through the port-forward: it is already inside the API server's TLS tunnel and lands on the pod's

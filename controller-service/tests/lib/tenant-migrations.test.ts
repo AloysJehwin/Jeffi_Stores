@@ -94,6 +94,28 @@ describe('applySchemaToTenant', () => {
     expect(mockQuery).toHaveBeenCalledTimes(3)
   }, 10_000)
 
+  it('goes again while live traffic holds a table, five times at most', async () => {
+    vi.useFakeTimers()
+    try {
+      const busy = Object.assign(new Error('deadlock detected'), { code: '40P01' })
+      const pool = { query: (...a: any[]) => mockQuery(...a) } as any
+      mockQuery.mockRejectedValueOnce(busy).mockRejectedValueOnce(busy).mockResolvedValueOnce({}).mockResolvedValueOnce(liveRows(['id']))
+      const done = expect(applySchemaToTenant(pool, SQL, new Map([['t', ['id']]]))).resolves.toBeUndefined()
+      await vi.runAllTimersAsync()
+      await done
+      expect(mockQuery).toHaveBeenCalledTimes(4)
+
+      mockQuery.mockReset().mockRejectedValue(busy)
+      const lost = expect(applySchemaToTenant(pool, SQL, new Map())).rejects.toThrow(/deadlock detected/)
+      await vi.runAllTimersAsync()
+      await lost
+      expect(mockQuery).toHaveBeenCalledTimes(5)
+    } finally {
+      mockQuery.mockReset()
+      vi.useRealTimers()
+    }
+  })
+
   it('does not retry a real schema error and reports the failing statement', async () => {
     mockQuery.mockRejectedValueOnce(
       Object.assign(new Error('column "source" does not exist'), {

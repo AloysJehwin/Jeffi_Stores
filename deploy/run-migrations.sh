@@ -38,6 +38,10 @@ else
   SSL_ENV=""
 fi
 
+# A file waits 20s for a table live traffic holds, then lets go and starts over (every file is safe to run twice).
+source "$REPO/deploy/k8s/db/retry-locks.sh"
+export PGOPTIONS="${PGOPTIONS:-} -c lock_timeout=20s"
+
 psql_cmd() {
   env $SSL_ENV psql $PSQL_ARGS -v ON_ERROR_STOP=1 "$@"
 }
@@ -86,7 +90,7 @@ for f in "${PENDING[@]}"; do
   name=$(basename "$f")
   echo ""
   echo ">> Applying: $name"
-  psql_cmd -f "$f"
+  retry_locks psql_cmd -f "$f" || exit 3
   psql_cmd -c "INSERT INTO schema_migrations (filename) VALUES ('$name');" > /dev/null
   echo "   Done: $name"
 done

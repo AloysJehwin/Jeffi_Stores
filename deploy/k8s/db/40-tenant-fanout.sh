@@ -39,9 +39,15 @@ done
 kill $srv 2>/dev/null
 exit $rc
 EOF
+rendered() { platform_manifests "local-$SHA" | kubectl create --dry-run=client -f - -o json; }
 job() {
-  platform_manifests "local-$SHA" | kubectl create --dry-run=client -f - -o json |
-    python3 -I "$REPO/deploy/k8s/bootstrap/release-job.py" "$CTRL" "$JOB" "$SCRIPT" "FANOUT_CALLS=$CALLS" "FANOUT_SHA=$SHA" "FANOUT_SLUG=$SLUG"
+  python3 -I "$REPO/deploy/k8s/bootstrap/release-job.py" "$CTRL" "$JOB" "$SCRIPT" "FANOUT_CALLS=$CALLS" "FANOUT_SHA=$SHA" "FANOUT_SLUG=$SLUG" <<<"$MANIFESTS"
+}
+# A config map that comes with this release reaches the cluster in the prep stage, after this Job, whose pod can't
+# start without it: the ones not there yet are put there first. One that is there stays as it is until prep.
+new_config() {
+  local have; have=$(kubectl -n jeffi get configmap -o name) || return 1
+  python3 -I "$REPO/deploy/k8s/bootstrap/release-job.py" --new-config "$CTRL" $have <<<"$MANIFESTS"
 }
 
 k8s_tunnel
@@ -51,13 +57,17 @@ if [ "$SHA" = live ]; then
   [ "$SHA" != "$img" ] || { echo "the live controller runs $img, not a local-<sha> tag" >&2; exit 1; }
 fi
 JOB=tenant-db-$SHA-$HALF
+MANIFESTS=$(rendered)
+CONFIG=$(new_config)
 say "Store tenant databases ($HALF${SLUG:+, $SLUG only}) from the controller image local-$SHA"
 if $DRY_RUN; then
+  [ -z "$CONFIG" ] || echo "Dry run: would first create $(grep -oE '"name": "[^"]+"' <<<"$CONFIG" | cut -d'"' -f4 | tr '\n' ' ')"
   echo "live controller: $(kubectl -n jeffi get deploy/$CTRL -o jsonpath='{.spec.template.spec.containers[0].image}')"
   job | kubectl create --dry-run=server -f - -o name | sed 's/$/ validated by the API server, not created/'
   echo "Dry run: would run$(for c in $CALLS; do printf ' POST %s' "${c#*:}"; done) in job/$JOB (gitSha $SHA)."
   exit 0
 fi
+[ -z "$CONFIG" ] || kubectl apply -f - <<<"$CONFIG"
 kubectl -n jeffi delete job "$JOB" --ignore-not-found --wait=true >/dev/null
 job | kubectl create -f -
 # Until the pod runs (the image pull), then its log (each tenant's result), then the Job's verdict.
@@ -67,7 +77,7 @@ for _ in $(seq 1 120); do
     Running*|Succeeded*|Failed*) break ;;
     *ErrImagePull*|*ImagePullBackOff*|*CreateContainerConfigError*|*InvalidImageName*)
       kubectl -n jeffi describe pod -l "job-name=$JOB" | tail -15 >&2
-      echo "job/$JOB cannot start ($st); is local-$SHA in ECR?" >&2; exit 1 ;;
+      echo "job/$JOB cannot start ($st): the events above say why (local-$SHA not in ECR, or a secret it reads not in the cluster)" >&2; exit 1 ;;
   esac
   sleep 5
 done
