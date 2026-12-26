@@ -1,4 +1,5 @@
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
+import { CORRECTION } from '@/lib/orders/stock-note'
 import { orderItemPiecesSql, saleItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // What went back to the shopper on each order, and when, out of the payments' own entries: a gateway refund (Razorpay
@@ -108,9 +109,15 @@ export const refundedBackOf = (o: string) =>
 export const allBack = (o: string, back: string) => `(COALESCE(${back}, 0) > 0 AND COALESCE(${back}, 0) >= ${o}.total_amount - 0.01)`
 
 /**
+ * Stock row `t` is goods an order's customer sent back. Pieces a correction of the order took off its lines
+ * (lib/orders/stock-correction.ts) are none: the lines hold that much less already.
+ */
+export const SENT_BACK = (t: string) => `(${t}.reference_type = 'order' AND ${t}.transaction_type = 'return' AND ${t}.notes IS DISTINCT FROM '${CORRECTION}')`
+
+/**
  * The cost of sold orders' lines that went back to stock, on the day they came back: order_id, amount, at. A line's cost
- * times the share of what the order took from stock for it that returned, by the order's stock ledger; a line the ledger
- * says nothing of keeps its cost, as before.
+ * times the share of what the order took from stock for it (as corrected since) that returned, by the order's stock
+ * ledger; a line the ledger says nothing of keeps its cost, as before.
  */
 export const RETURNED_COST = `
   SELECT r.reference_id AS order_id, r.created_at AS at, LEAST(r.quantity_change / s.sold, 1) * li.cost AS amount
@@ -118,14 +125,15 @@ export const RETURNED_COST = `
     JOIN orders mb_s ON mb_s.id = r.reference_id
     CROSS JOIN LATERAL (
       SELECT -SUM(t.quantity_change) AS sold FROM inventory_transactions t
-       WHERE t.reference_type = 'order' AND t.reference_id = r.reference_id AND t.transaction_type = 'sale' AND t.product_id = r.product_id
+       WHERE t.reference_type = 'order' AND t.reference_id = r.reference_id AND t.product_id = r.product_id
+         AND (t.transaction_type = 'sale' OR (t.transaction_type = 'return' AND t.notes = '${CORRECTION}'))
          AND t.variant_id IS NOT DISTINCT FROM r.variant_id AND t.sub_variant_id IS NOT DISTINCT FROM r.sub_variant_id) s
     CROSS JOIN LATERAL (
       SELECT SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)) AS cost
         FROM order_items oi JOIN products p ON p.id = oi.product_id LEFT JOIN product_variants pv ON pv.id = oi.variant_id
        WHERE oi.order_id = r.reference_id AND oi.product_id = r.product_id
          AND oi.variant_id IS NOT DISTINCT FROM r.variant_id AND oi.sub_variant_id IS NOT DISTINCT FROM r.sub_variant_id) li
-   WHERE r.reference_type = 'order' AND r.transaction_type = 'return' AND r.quantity_change > 0 AND s.sold > 0 AND ${SOLD('mb_s')}`
+   WHERE ${SENT_BACK('r')} AND r.quantity_change > 0 AND s.sold > 0 AND ${SOLD('mb_s')}`
 
 /**
  * What the goods of counter sale `id` cost the store: what each line kept when it was sold; a line from before, or one

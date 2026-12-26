@@ -214,9 +214,10 @@ describe.skipIf(!API_DB_ENABLED)('goods that came back unpaid, in the GST return
 
   it('counts a cash-on-delivery parcel that came home undelivered, on the day its goods went back to stock', async () => {
     const o = await order('2001-11-25T10:00:00Z', [[1, 118]], { status: 'returned', payment: 'cod_pending', changed: '2001-12-28T10:00:00Z' })
-    const restocked = (day: string) =>
-      sql(`INSERT INTO inventory_transactions (transaction_type, quantity_change, quantity_after, reference_type, reference_id, created_at) VALUES ('return', 1, 1, 'order', $1, $2)`, [o.id, day])
-    // No stock entry: the day the order was last changed.
+    const restocked = (day: string, notes: string | null = null) =>
+      sql(`INSERT INTO inventory_transactions (transaction_type, quantity_change, quantity_after, reference_type, reference_id, created_at, notes) VALUES ('return', 1, 1, 'order', $1, $2, $3)`, [o.id, day, notes])
+    // No stock entry but a correction's, which is no parcel coming home: the day the order was last changed.
+    await restocked('2001-11-28T10:00:00Z', 'correction')
     expect(await totals(NOV)).toEqual([1, 18])
     expect(await listed(DEC)).toEqual([[o.no, '2001-12-28', 118, [[18, 100, 18]], 'unpaid, all']])
     await restocked('2001-11-29T10:00:00Z')

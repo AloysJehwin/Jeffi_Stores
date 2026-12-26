@@ -1,4 +1,4 @@
-import { ORDER_CHANGE, moneyBack } from '@/lib/finance/money-back'
+import { ORDER_CHANGE, SENT_BACK, moneyBack } from '@/lib/finance/money-back'
 import { STORE_TODAY, STORE_TZ, inStoreDays } from '@/lib/finance/store-days'
 
 // The invoices the GST returns count, one rule for every place that says how much GST the store charged in a period:
@@ -27,7 +27,7 @@ export const ORDER_PAID = (o: string) => `${o}.payment_status IN ('paid', 'cod_c
 const UNPAID = (o: string) => `NOT COALESCE(${ORDER_PAID(o)}, false)`
 const NO_RETURN = (o: string) => `NOT EXISTS (SELECT 1 FROM return_requests gq WHERE gq.order_id = ${o}.id AND gq.status = 'completed')`
 const HOME_AT = (o: string) => `COALESCE((SELECT MAX(gt.created_at) FROM inventory_transactions gt
-      WHERE gt.reference_type = 'order' AND gt.reference_id = ${o}.id AND gt.transaction_type = 'return'), ${o}.updated_at)`
+      WHERE gt.reference_id = ${o}.id AND ${SENT_BACK('gt')}), ${o}.updated_at)`
 const CLOSED = `gq.type = 'refund' AND gq.status = 'completed'`
 const CLOSED_AT = (r: string) => `COALESCE(${r}.resolved_at, ${r}.updated_at)`
 

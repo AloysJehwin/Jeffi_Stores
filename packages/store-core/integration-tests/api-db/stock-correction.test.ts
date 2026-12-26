@@ -86,6 +86,16 @@ describe.skipIf(!API_DB_ENABLED)('stock correction of a changed order (real DB)'
       (await db.queryMany<any>(`SELECT lot_number, SUM(quantity_remaining)::float AS q FROM product_batches WHERE product_id = $1 GROUP BY lot_number`, [p])).map(b => [b.lot_number, b.q])
     )
 
+  /** What the goods of these orders cost the store in month `m`, all of it dated there: Finance and the P&L agree. */
+  const costIn = async (m: string, ...ids: string[]) => {
+    await db.query(`UPDATE orders SET created_at = $2 WHERE id = ANY($1::uuid[])`, [ids, `${m}-10T10:00:00Z`])
+    await db.query(`UPDATE inventory_transactions SET created_at = $2 WHERE reference_id = ANY($1::uuid[])`, [ids, `${m}-20T10:00:00Z`])
+    const range = { from: `${m}-01`, to: `${m}-28` }
+    const { cogs } = await (await import('@/lib/finance/overview')).periodTotals(range, false)
+    expect((await (await import('@/lib/payments/financial')).getPLReport(range.from, range.to)).totals.cogs).toBe(cogs)
+    return cogs
+  }
+
   beforeAll(async () => {
     requireTestDb()
     db = await import('@/lib/shared/db')
@@ -209,6 +219,28 @@ describe.skipIf(!API_DB_ENABLED)('stock correction of a changed order (real DB)'
       expect(await stock(q)).toBe(20)
     })
 
+    it('keeps the cost of the pieces that stayed, and weighs a later return on what the invoice then holds', async () => {
+      // A month in which nothing else was sold; a box costs the store 40.
+      const m = copy === 'store-core' ? '2016-02' : '2016-03'
+      const p = await product(200)
+      await db.query(`UPDATE products SET cost_price = 4 WHERE id = $1`, [p])
+      const halved = await order([{ p, n: 10 }])
+      const cut = await order([{ p, n: 3 }])
+      for (const id of [halved, cut]) await deduct.deductOrderStock(id)
+      expect(await costIn(m, halved, cut)).toBe(13 * 40)
+      await change(halved, c => setQty(c, halved, p, 5))
+      expect(await costIn(m, halved, cut)).toBe(8 * 40)
+      await change(cut, c => setQty(c, cut, p, 2))
+      expect(await costIn(m, halved, cut)).toBe(7 * 40)
+
+      // One of the two boxes comes back; then two more go out on the other invoice.
+      const line = (await db.queryOne<any>(`SELECT id FROM order_items WHERE order_id = $1`, [cut]))!.id
+      await restore.restoreOrderStock(cut, undefined, [{ orderItemId: line, quantity: 1 }])
+      expect(await costIn(m, halved, cut)).toBe(6 * 40)
+      await change(halved, c => setQty(c, halved, p, 7))
+      expect(await costIn(m, halved, cut)).toBe(8 * 40)
+    })
+
     it('gives batch pieces back to a batch they came from and takes more as the sale takes them', async () => {
       const p = await product(0, 'perishable')
       const batch = (lot: string, quantity: number, days: number) =>
@@ -310,6 +342,8 @@ describe.skipIf(!API_DB_ENABLED)('stock correction of a changed order (real DB)'
     expect((await ledger(id)).at(-1)).toMatchObject({ type: 'return', qty: 10, notes: sc.CORRECTION })
     expect(await adj.applyAdjustment(fewer)).toEqual({ applied: false, reason: 'already_applied' })
     expect(await stock(p)).toBe(20)
+    await db.query(`UPDATE products SET cost_price = 4 WHERE id = $1`, [p])
+    expect(await costIn('2016-04', id)).toBe(2 * 40)
 
     // Staff hear it when they make the change; nothing is written.
     await expect(propose(5)).rejects.toMatchObject({ status: 409, message: 'Insufficient stock for "Pencils" — available: 20, required: 30' })
