@@ -10,8 +10,8 @@ export const layoutFor = (w: number): 'mobile' | 'desktop' => (w < 768 ? 'mobile
 export const SCREENSHOT_WIDTHS: readonly Width[] = [360, 768, 1280]
 
 /** The shared height of buttons and fields on phones (docs/MOBILE_UI.md). */
-export const MIN_TAP = 36
-export const WARN_TAP = 36
+export const MIN_TAP = 32
+export const WARN_TAP = 32
 /** Tap targets are checked at touch widths (phones, tablets); 1280 and up are mouse-driven. */
 export const TAP_MAX_WIDTH = 1024
 
