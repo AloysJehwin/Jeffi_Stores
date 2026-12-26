@@ -1,23 +1,31 @@
 import { orderAddressJoinSql } from '@jeffi/gst'
+import { adminApi } from '@/lib/i18n/api-text'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { presignObjectGet } from '@/lib/shared/s3'
+import { awaitsPayment, leavesUnpaid } from '@/lib/orders/awaits-payment'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 import { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 import { listBoxes } from './boxes'
 import { LINE_WH, WAITING_STATUSES, defaultWarehouseId } from './queue'
-import { SESSION_COLS, sessionFromRow } from './session-core'
+import { SESSION_COLS, isOpen, sessionFromRow } from './session-core'
 import { getPackingSettings } from './settings'
 import { tallyLines } from './logic'
 import { PackingError, type PackBox, type PackEventRow, type PackItem, type PackPhoto, type PackageRow, type PackingSettings, type SessionRow, type Tally } from './types'
 
 /** Opens the order's session for a warehouse, or resumes the existing one. */
 export async function openSession(orderId: string, adminId: string, warehouseId?: string | null): Promise<{ session: SessionRow; created: boolean }> {
-  const order = await queryOne<{ id: string; status: string; warehouse_id: string | null }>(`SELECT id, status, warehouse_id FROM orders WHERE id = $1`, [orderId])
+  const order = await queryOne<{ id: string; status: string; warehouse_id: string | null; awaits_payment: boolean }>(
+    `SELECT id, status, warehouse_id, ${awaitsPayment()} AS awaits_payment FROM orders o WHERE id = $1`,
+    [orderId]
+  )
   if (!order) throw new PackingError('Order not found', 404)
   const wh = warehouseId || order.warehouse_id || (await defaultWarehouseId())
   const find = () => queryOne(`SELECT ${SESSION_COLS} FROM pack_sessions WHERE order_id = $1 AND warehouse_id IS NOT DISTINCT FROM $2 AND status <> 'cancelled'`, [orderId, wh])
   const existing = await find()
-  if (existing) return { session: sessionFromRow(existing), created: false }
+  const session = existing && sessionFromRow(existing)
+  // A box sealed before the payment came in question stays reachable; packing itself waits.
+  if (session && !(order.awaits_payment && isOpen(session))) return { session, created: false }
+  if (order.awaits_payment) throw new PackingError(await adminApi('packing.awaitsPayment'), 409)
   if (!WAITING_STATUSES.includes(order.status)) throw new PackingError(`Order is ${order.status}; only confirmed or processing orders can be packed`, 409)
   const lines = await queryOne<{ n: number }>(`SELECT COUNT(*)::int AS n FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.order_id = $1 AND oi.is_digital IS NOT TRUE AND ${LINE_WH} IS NOT DISTINCT FROM $2`, [orderId, wh])
   if (!lines?.n) throw new PackingError('Nothing to pack for this warehouse', 422)
@@ -43,6 +51,8 @@ export interface BenchOrder {
   paymentMode: string | null
   isCod: boolean
   codAmount: number
+  /** Goes out unpaid (on credit). */
+  unpaid: boolean
   notes: string | null
   hasGift: boolean
   invoiceNumber: string | null
@@ -234,6 +244,7 @@ export async function loadBench(sessionId: string): Promise<BenchPayload> {
       paymentMode: o.payment_mode ?? null,
       isCod,
       codAmount: isCod ? Number(o.total_amount) : 0,
+      unpaid: leavesUnpaid(o),
       notes: o.notes ?? null,
       hasGift: /gift/i.test(o.notes ?? ''),
       invoiceNumber: o.invoice_number ?? null,

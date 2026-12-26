@@ -327,6 +327,32 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
     }, 30_000)
   })
 
+  describe('where new orders go straight to processing', () => {
+    it('starts processing once staff approve the payment, not before', async () => {
+      const store = await openStore({ ...GERMANY, order_default_status: 'processing' })
+      await db.query(`DELETE FROM cart_items WHERE user_id = $1`, [userId])
+      const mug = await addProduct(20, 300)
+      await putInCart(mug, 2)
+      const placed = await post(store, 'cartOrder', { paymentMethod: 'manual_method', manualMethodId: PAYPAL.id, shippingAddress: BERLIN })
+      expect(placed.status, JSON.stringify(placed.body)).toBe(200)
+      const { id, total } = placed.body.order
+      const now = async () => (await rows(`SELECT status, payment_status AS payment FROM orders WHERE id = $1`, [id]))[0]
+      const { afterOrderPlaced } = await import('@/lib/orders/placement')
+      const { decideBankProof } = await import('@/lib/payments/bank-transfer/decide')
+
+      // What the checkout starts after its answer.
+      await runWithTenantContext({ ...store }, () => afterOrderPlaced(id))
+      expect(await now()).toEqual({ status: 'confirmed', payment: 'pending' })
+
+      const [proof] = await rows(
+        `INSERT INTO bank_transfer_proofs (order_id, utr, amount, paid_on, method, currency) VALUES ($1, $2, $3, CURRENT_DATE, $4, 'EUR') RETURNING id`,
+        [id, `REF${sfx}`, total, JSON.stringify(PAYPAL)]
+      )
+      await runWithTenantContext({ ...store }, () => decideBankProof(proof.id, 'approve', { adminId: null, store: null }))
+      await vi.waitFor(async () => expect(await now()).toEqual({ status: 'processing', payment: 'paid' }), { timeout: 15_000 })
+    }, 30_000)
+  })
+
   describe('with a tax of their own', () => {
     const addRate = (name: string, country: string, rate: number, more: { region?: [string, string]; taxClass?: string; onShipping?: boolean } = {}) =>
       db.query(

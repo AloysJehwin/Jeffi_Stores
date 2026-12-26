@@ -181,6 +181,9 @@
     "shippedInFuture": "The shipping time cannot be in the future.",
     "orderChanged": "The order changed meanwhile. Reload it and try again."
   },
+  "packing": {
+    "awaitsPayment": "This order is still waiting for its payment. Approve the payment on the order's page first, then pack it."
+  },
   "topUpInConsole": "The store's owner adds balance in the Jeffi console.",
   "startProcessing": {
     "address": "The customer asked for another delivery address. Approve or reject it first, then ship the order.",

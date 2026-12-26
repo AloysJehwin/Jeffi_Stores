@@ -17,6 +17,7 @@ vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
   queryOne: vi.fn(),
 }))
+vi.mock('@/lib/orders/placement', () => ({ afterOrderPlaced: vi.fn(async () => {}), afterProcessing: vi.fn(async () => null) }))
 
 // ── Imports (after mocks) ─────────────────────────────────────────────────────
 
@@ -24,6 +25,7 @@ import { PATCH } from '@admin/app/api/(admin)/admin/orders/[id]/payment-status/r
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
+import { afterOrderPlaced, afterProcessing } from '@/lib/orders/placement'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -117,6 +119,27 @@ describe('PATCH /api/admin/orders/[id]/payment-status', () => {
     mockQueryOne.mockResolvedValue({ ...ORDER, payment_status: 'partial' })
     mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
     expect((await call({ payment_status: 'paid' })).status).toBe(200)
+  })
+
+  it.each([
+    ['bank_transfer', 'confirmed', 'placed'],
+    ['manual_method', 'confirmed', 'placed'],
+    ['manual_method', 'processing', 'shipment'],
+    ['manual_method', 'pending', null],
+    ['manual', 'confirmed', null],
+    ['cod', 'confirmed', null],
+  ])('an order by %s, %s: what an approved proof starts', async (payment_mode, status, starts) => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ ...ORDER, status, payment_status: 'pending', payment_mode })
+    mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
+    expect((await call({ payment_status: 'failed' })).status).toBe(200)
+    expect([vi.mocked(afterOrderPlaced).mock.calls, vi.mocked(afterProcessing).mock.calls]).toEqual([[], []])
+
+    expect((await call({ payment_status: 'paid' })).status).toBe(200)
+    expect(String(mockQueryOne.mock.lastCall![0])).toContain('payment_mode')
+    expect(vi.mocked(afterOrderPlaced).mock.calls).toEqual(starts === 'placed' ? [['order-1']] : [])
+    expect(vi.mocked(afterProcessing).mock.calls).toEqual(starts === 'shipment' ? [['order-1']] : [])
   })
 
   it('refuses a bare "refunded" without an override', async () => {

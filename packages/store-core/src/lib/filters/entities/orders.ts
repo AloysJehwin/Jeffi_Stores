@@ -10,7 +10,7 @@ import {
   type FilterEntity,
 } from '@jeffi/list-filters'
 import { orderAddressSql } from '@jeffi/gst'
-import { CANCEL_REASON_SQL, NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
+import { CANCEL_REASON_SQL, NEEDS_SHIP_SQL, TO_SHIP_SQL } from '@/lib/overviews/orders'
 import { BUCKET_STATUSES, QUEUE_BUCKETS } from '@/lib/marketplace/queue-buckets'
 import {
   ORDER_ALIASES,
@@ -86,7 +86,7 @@ const SQL: Record<OrderKey, FieldSql> = {
   courier: { kind: 'bool', expr: `(${NEEDS_SHIP_SQL})` },
   late_to_ship: {
     kind: 'flag',
-    expr: (ctx, bind) => `o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}
+    expr: (ctx, bind) => `${TO_SHIP_SQL}
       AND COALESCE(o.confirmed_at, o.created_at) < NOW() - make_interval(days => ${bind(Number(ctx.handlingDays ?? 3))}::int)`,
   },
   overdue: {

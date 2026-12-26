@@ -1,4 +1,5 @@
 import { orderAddressJoinSql } from '@jeffi/gst'
+import { awaitsPayment, leavesUnpaid } from '@/lib/orders/awaits-payment'
 import { queryMany, queryOne } from '@/lib/shared/db'
 
 /** The warehouse a line ships from: its own, else the order's, else the default one. */
@@ -32,6 +33,8 @@ export interface QueueRow {
   ageMinutes: number
   paymentMode: string | null
   isCod: boolean
+  /** Goes out unpaid (on credit). */
+  unpaid: boolean
   hasNote: boolean
   hasGift: boolean
   status: string
@@ -41,7 +44,7 @@ export interface QueueRow {
 
 export const WAITING_STATUSES = ['confirmed', 'processing']
 
-/** Orders waiting for a bench in a warehouse: drafts (left mid-pack) first, then oldest first. Paid-and-unconfirmed orders are not here: they are not ready. */
+/** Orders waiting for a bench in a warehouse: drafts (left mid-pack) first, then oldest first. Not ready, so not here: orders not confirmed, and those still to be paid in advance. */
 export async function packQueue(warehouseId: string): Promise<QueueRow[]> {
   const rows = await queryMany(
     `SELECT o.id, o.order_number, o.status, o.payment_mode, o.payment_status, o.notes, o.created_at,
@@ -53,7 +56,7 @@ export async function packQueue(warehouseId: string): Promise<QueueRow[]> {
        FROM orders o
        JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
        ${orderAddressJoinSql('sa', 'o')}
-      WHERE o.status = ANY($2::text[])
+      WHERE o.status = ANY($2::text[]) AND NOT ${awaitsPayment()}
         AND ${LINE_WH} = $1
         AND NOT EXISTS (SELECT 1 FROM pack_sessions ps WHERE ps.order_id = o.id AND ps.warehouse_id = $1 AND ps.status NOT IN ('cancelled', 'packing'))
       GROUP BY o.id, sa.full_name, sa.city
@@ -72,6 +75,7 @@ export async function packQueue(warehouseId: string): Promise<QueueRow[]> {
     ageMinutes: Math.max(0, Math.round(Number(r.age_min))),
     paymentMode: r.payment_mode ?? null,
     isCod: r.payment_mode === 'cod' && r.payment_status !== 'cod_collected',
+    unpaid: leavesUnpaid(r),
     hasNote: !!(r.notes && String(r.notes).trim()),
     hasGift: /gift/i.test(r.notes ?? ''),
     status: r.status,
@@ -101,7 +105,7 @@ export async function pickList(warehouseId: string): Promise<PickBin[]> {
                 ORDER BY ss.quantity DESC LIMIT 1)) AS bin
        FROM orders o
        JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
-      WHERE o.status = ANY($2::text[]) AND ${LINE_WH} = $1
+      WHERE o.status = ANY($2::text[]) AND NOT ${awaitsPayment()} AND ${LINE_WH} = $1
         AND NOT EXISTS (SELECT 1 FROM pack_sessions ps WHERE ps.order_id = o.id AND ps.warehouse_id = $1 AND ps.status <> 'cancelled')
       GROUP BY oi.product_id, oi.variant_id`,
     [warehouseId, WAITING_STATUSES]

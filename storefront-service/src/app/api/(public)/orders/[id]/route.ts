@@ -14,6 +14,7 @@ import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser, requireAdminScope } from '@/lib/auth/jwt'
 import { listSharedNotesForOrder } from '@/lib/shared/customer-notes'
 import { addressChangeBlockReason, hasPendingAddressChange } from '@/lib/orders/address-change'
+import { afterPaidByHand } from '@/lib/orders/awaits-payment'
 import { sendOrderStatusUpdate, sendPaymentStatusUpdate } from '@/lib/email'
 import { generateOrderInvoice, assignInvoiceNumber } from '@/lib/documents/invoice'
 import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
@@ -388,7 +389,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     const currentOrder = await queryOne(
       `
       SELECT
-        o.order_number, o.status, o.payment_status, o.total_amount, o.currency, o.source,
+        o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount, o.currency, o.source,
         o.user_id, o.customer_name, o.customer_email, o.gclid, o.gbraid, o.wbraid,
         json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM orders o
@@ -661,6 +662,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     }
     // "Create the shipment automatically" (Site Controls): register the AWB now; a failure leaves a task.
     const shipment = statusChanged && status === 'processing' ? await afterProcessing(orderId) : null
+    if (paymentStatusChanged && payment_status === 'paid' && !statusChanged) await afterPaidByHand(orderId, currentOrder)
 
     const response = NextResponse.json({ success: true, ...(shipment ? { shipment } : {}) })
 

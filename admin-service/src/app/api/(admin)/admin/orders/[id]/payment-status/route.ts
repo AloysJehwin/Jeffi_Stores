@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
+import { afterPaidByHand } from '@/lib/orders/awaits-payment'
 import { PAYMENT_STATUSES, manualPaymentStatusError, orderLockedError } from '@/lib/orders/status-flow'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -46,8 +47,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
     }
 
-    const order = await queryOne<{ id: string; order_number: string; status: string; payment_status: string }>(
-      'SELECT id, order_number, status, payment_status FROM orders WHERE id = $1',
+    const order = await queryOne<{ id: string; order_number: string; status: string; payment_status: string; payment_mode?: string | null }>(
+      'SELECT id, order_number, status, payment_status, payment_mode FROM orders WHERE id = $1',
       [id]
     )
     if (!order) return NextResponse.json({ error: await adminApi('orderNotFound') }, { status: 404 })
@@ -60,7 +61,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (order.payment_status === payment_status) return NextResponse.json({ success: true, payment_status })
 
     await query('UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE id = $2', [payment_status, id])
-    if (payment_status === 'paid') void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(id)).catch(() => {})
+    if (payment_status === 'paid') {
+      await afterPaidByHand(id, order)
+      void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(id)).catch(() => {})
+    }
 
     await logAdminAudit({
       adminId: admin.adminId,
