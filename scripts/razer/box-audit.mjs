@@ -60,6 +60,18 @@ export function phoneFacts() {
   }
 
   const TEXTY = /^(text|search|email|url|tel|number|password|date|datetime-local|time|month|week|)$/
+  // How tall an element's own words stand. A grown tap area (.hit-44::before) counts into scrollHeight, so it is away meanwhile.
+  const noTapArea = new CSSStyleSheet()
+  noTapArea.replaceSync('[data-audit-words]::before, [data-audit-words]::after { display: none !important }')
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, noTapArea]
+  const wordsHigh = el => {
+    if (el.scrollHeight - el.clientHeight <= 2) return 0
+    el.setAttribute('data-audit-words', '')
+    const h = el.scrollHeight
+    el.removeAttribute('data-audit-words')
+    return h
+  }
+
   const controls = []
   for (const el of document.querySelectorAll('button, a[href], input, select, textarea, summary, [role="button"], [role="combobox"], [role="tab"], [role="switch"]')) {
     if (!seen(el) || el.parentElement?.closest('button, a[href], [role="button"]') || design(el)) continue
@@ -77,11 +89,14 @@ export function phoneFacts() {
     const [tw, th] = tap(el)
     const s = css(el)
     // Words taller than the pinned box they stand in (a label that wraps in a one-line button) are cut or run over its edge.
-    const cut = /^(button|tab|link)$/.test(kind) && el.clientHeight && el.scrollHeight - el.clientHeight > 2 ? { cut: el.scrollHeight } : {}
+    const high = /^(button|tab|link)$/.test(kind) && el.clientHeight ? wordsHigh(el) : 0
+    const cut = high - el.clientHeight > 2 ? { cut: high } : {}
     // An option of a segmented bar: the bar around it is the box that has to be 36.
     const bar = el.parentElement?.matches('[role="group"], [role="radiogroup"], [role="tablist"]') ? el.parentElement.getBoundingClientRect() : null
     controls.push({ kind, h: round(r.height * 10) / 10, w: round(r.width), x: round(r.left), right: round(vw - r.right), y: round(r.top + scrollY), tap: [tw, th], font: parseFloat(s.fontSize), text: label(el), boxed: boxed(el), layer: layer(el), cls: cls(el), at: place(el), inline: s.display === 'inline', disabled: !!el.disabled || el.getAttribute('aria-disabled') === 'true', ...cut, ...(bar && bar.height > r.height + 1 ? { frame: round(bar.height * 10) / 10 } : {}) })
   }
+
+  document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== noTapArea)
 
   // Controls that stand side by side: boxed ones of different heights in one line.
   const rows = []
