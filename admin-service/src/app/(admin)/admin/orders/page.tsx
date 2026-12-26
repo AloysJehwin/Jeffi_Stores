@@ -19,7 +19,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import RevenueTrendChart from '@/components/admin/RevenueTrendChart'
-import { Kpi, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost, TabLinks } from '@/components/admin/kit'
+import { Kpi, ListFilters, PageBody, PageHeader, PrimarySlot, SplitRow, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { LoadingChart, LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import OrdersTable from './_components/OrdersTable'
 import BulkOrderMailButton from './_components/BulkOrderMailButton'
@@ -120,17 +120,19 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         title={t('orders.page.title')}
         description={t('orders.page.description')}
         actions={
-          // Phones only: packing-slip QR codes move an order on.
-          <RequireScope scope="quick_scan:read">
-            <Link
-              href={ap('/admin/scan', host)}
-              aria-label={t('orders.page.scanPackingSlip')}
-              title={t('orders.page.scanPackingSlip')}
-              className="control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground md:hidden"
-            >
-              <ScanLine className="h-4 w-4" aria-hidden />
-            </Link>
-          </RequireScope>
+          // Phones only: packing-slip QR codes move an order on. The main action there, so it keeps the primary slot.
+          <PrimarySlot>
+            <RequireScope scope="quick_scan:read">
+              <Link
+                href={ap('/admin/scan', host)}
+                aria-label={t('orders.page.scanPackingSlip')}
+                title={t('orders.page.scanPackingSlip')}
+                className="control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground md:hidden"
+              >
+                <ScanLine className="h-4 w-4" aria-hidden />
+              </Link>
+            </RequireScope>
+          </PrimarySlot>
         }
       />
 

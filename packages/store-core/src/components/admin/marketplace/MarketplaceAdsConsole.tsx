@@ -8,6 +8,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { PrimarySlot } from '@/components/admin/kit/core'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChannelAlerts } from '@/components/admin/channels/ChannelPanels'
@@ -97,10 +98,12 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
           channel === 'flipkart_ads' ? (
             <div className="flex flex-wrap items-center gap-2">
               <span data-tour="marketplaceAds.portal" className="inline-flex">{portalLink}</span>
-              <a data-tour="marketplaceAds.create" href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" title={t('marketplace.adsConsole.flipkartCreate')} className={`${btnPrimary} ${phoneIcon}`}>
-                <ExternalLink className="w-4 h-4 max-md:hidden" />
-                <Plus aria-hidden className="w-4 h-4 md:hidden" /> {t('marketplace.adsConsole.flipkartCreate')}
-              </a>
+              <PrimarySlot>
+                <a data-tour="marketplaceAds.create" href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" title={t('marketplace.adsConsole.flipkartCreate')} className={`${btnPrimary} ${phoneIcon}`}>
+                  <ExternalLink className="w-4 h-4 max-md:hidden" />
+                  <Plus aria-hidden className="w-4 h-4 md:hidden" /> {t('marketplace.adsConsole.flipkartCreate')}
+                </a>
+              </PrimarySlot>
             </div>
           ) : (
             <span data-tour="marketplaceAds.portal" className="inline-flex">{portalLink}</span>

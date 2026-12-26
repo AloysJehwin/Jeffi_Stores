@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { useState } from 'react'
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
-import { ActionCorner } from '@/components/admin/kit/core'
+import { ActionCorner, PageActionsTarget, PrimarySlot } from '@/components/admin/kit/core'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: any) => (
@@ -68,6 +68,22 @@ describe('ActionCorner on phones', () => {
     expect(container.querySelector('.action-corner')).toHaveAttribute('data-fold', 'inline')
     expect(screen.queryByRole('menu')).toBeNull()
     expect(screen.getByRole('button', { name: 'Export' })).not.toHaveAttribute('role')
+  })
+
+  it('keeps the main action out of the fold: PrimarySlot puts it in the header primary slot', () => {
+    const { container } = render(
+      <PageActionsTarget>
+        <button type="button">Export</button>
+        <Share />
+        <PrimarySlot>
+          <button type="button">Save</button>
+        </PrimarySlot>
+      </PageActionsTarget>
+    )
+    expect(items().map(i => i.textContent)).toEqual(['Export', 'Share'])
+    const save = screen.getByRole('button', { name: 'Save' })
+    expect(save).not.toHaveAttribute('role')
+    expect(save.parentElement).toBe(container.querySelector('[data-fold-primary]'))
   })
 
   it('folds a customise action even when it stands alone, and only on phones', () => {

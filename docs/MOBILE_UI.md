@@ -49,7 +49,8 @@ options are 36 inside a 4 px frame), pager button and main action. There is no s
 1. **Top bar.** Its icon buttons are 44.
 2. **Header line**, at least 44: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
    and "…". `PageHeader` and `DetailHeader` fold their other actions behind "…" (`ActionCorner`), a menu that works by
-   keyboard.
+   keyboard. The main action takes the header's primary slot (`TabAction`, or `PrimarySlot` around an `ActionButton` or
+   an outside link), so it is never folded; from md up it stands after Share.
 3. **Tabs** (`TabStrip`, `Tabs`, `TabLinks`). A tab's tools (`TabActionsPortal`) go on the line under them.
 4. **Tools line.** The period is at the start, the tools at the end.
 5. **Search line** (`DataToolbar`). The field fills the line, then come the filter button and "…".

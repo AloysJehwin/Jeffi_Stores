@@ -704,6 +704,16 @@ export function TabAction({
   return at ? createPortal(el, at) : el
 }
 
+/** A page's main action that is not a TabAction (an ActionButton, an outside link) in the same slot: beside "…" on
+ * phones, after the other actions from md up; inline where the page has no header. Nothing renders before mount. */
+export function PrimarySlot({ children }: { children: React.ReactNode }) {
+  const at = useSyncExternalStore(onCorner, corner, () => null)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  if (!mounted) return null
+  return at ? createPortal(children, at) : <>{children}</>
+}
+
 export interface Col<T> {
   key: string
   label: string

@@ -49,7 +49,8 @@ export function ActionButton({
   action: KitAction
   variant?: 'primary' | 'secondary'
   size?: 'md' | 'lg'
-  /** Never folded behind the header's More toggle on phones. */
+  /** Marks the main action. Only a header's primary slot (DetailHeader's `primary`, PrimarySlot) keeps it out of the
+   * fold on phones; in a PageHeader's `actions` it folds with the rest. */
   primaryAction?: boolean
 }) {
   const t = useTranslations('admin.kit')
