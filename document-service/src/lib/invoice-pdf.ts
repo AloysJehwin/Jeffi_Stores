@@ -922,17 +922,15 @@ export async function generateInvoicePDF(
 
     // HSN / tax-summary table — omitted entirely for a tax-free Bill of Supply and outside GST.
     if (!plain) {
-      ensureSpace(60)
-      let cx = LM
-      const hsnY = y
-
+      // A row per code and rate, as on the quotation: goods without a code, or one code at two rates, share no rate.
       const hsnMap = new Map<
         string,
-        { taxable: number; rate: number; cgst: number; sgst: number; igst: number; totalTax: number }
+        { hsn: string; taxable: number; rate: number; cgst: number; sgst: number; igst: number; totalTax: number }
       >()
       for (const item of items) {
-        const key = item.hsn_code || 'N/A'
-        const ex = hsnMap.get(key) || { taxable: 0, rate: item.gst_rate, cgst: 0, sgst: 0, igst: 0, totalTax: 0 }
+        const hsn = item.hsn_code || 'N/A'
+        const key = `${hsn}__${item.gst_rate}`
+        const ex = hsnMap.get(key) || { hsn, taxable: 0, rate: item.gst_rate, cgst: 0, sgst: 0, igst: 0, totalTax: 0 }
         ex.taxable += item.taxable_amount
         ex.cgst += item.cgst_amount
         ex.sgst += item.sgst_amount
@@ -940,6 +938,10 @@ export async function generateInvoicePDF(
         ex.totalTax += item.cgst_amount + item.sgst_amount + item.igst_amount
         hsnMap.set(key, ex)
       }
+
+      ensureSpace(48 + 12 * hsnMap.size)
+      let cx = LM
+      const hsnY = y
 
       const hsnCols = order.is_igst
         ? [
@@ -1047,17 +1049,17 @@ export async function generateInvoicePDF(
       let hsnTotalTaxable = 0
       let hsnTotalTax = 0
       doc.font(F).fontSize(7)
-      for (const [hsn, vals] of hsnMap) {
+      for (const vals of hsnMap.values()) {
         cx = LM
         hsnTotalTaxable += vals.taxable
         hsnTotalTax += vals.totalTax
 
         let rowData: string[]
         if (order.is_igst) {
-          rowData = [hsn, fmt(vals.taxable), `${vals.rate}%`, fmt(vals.igst), fmt(vals.totalTax)]
+          rowData = [vals.hsn, fmt(vals.taxable), `${vals.rate}%`, fmt(vals.igst), fmt(vals.totalTax)]
         } else {
           rowData = [
-            hsn,
+            vals.hsn,
             fmt(vals.taxable),
             `${vals.rate / 2}%`,
             fmt(vals.cgst),
