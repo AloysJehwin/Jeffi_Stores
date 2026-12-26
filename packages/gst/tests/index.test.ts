@@ -11,6 +11,7 @@ import {
   quotationParties,
   round2,
   calculateGST,
+  halveTaxes,
   getFinancialYear,
   generateInvoiceNumber,
   isRegistered,
@@ -149,6 +150,29 @@ describe('calculateGST', () => {
     const r = calculateGST(112.03, 12, false)
     expect(round2(r.cgst + r.sgst)).toBe(r.totalTax)
     expect(r.igst).toBe(0)
+  })
+})
+
+describe('halveTaxes', () => {
+  it('halves each tax so that the two add up to it; the odd paise take turns', () => {
+    expect(halveTaxes([36, 17.91, 18.01, 18.03, 0])).toEqual([
+      { cgst: 18, sgst: 18 },
+      { cgst: 8.96, sgst: 8.95 },
+      { cgst: 9, sgst: 9.01 },
+      { cgst: 9.02, sgst: 9.01 },
+      { cgst: 0, sgst: 0 },
+    ])
+  })
+
+  it('keeps CGST and SGST of an invoice within a paisa, however many lines have an odd tax', () => {
+    const paise = Array.from({ length: 3001 }, (_, i) => i * 7 + 1)
+    let apart = 0
+    halveTaxes(paise.map(p => p / 100)).forEach((h, i) => {
+      const [c, s] = [Math.round(h.cgst * 100), Math.round(h.sgst * 100)]
+      expect(c + s).toBe(paise[i])
+      apart += c - s
+      expect([0, 1]).toContain(apart)
+    })
   })
 })
 
