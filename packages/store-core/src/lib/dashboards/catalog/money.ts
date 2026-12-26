@@ -1,3 +1,4 @@
+import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import type { Cube, Measure } from './types'
 
 // Payments, refunds, disputes, settlements, expenses, cash sales and AI spend.
@@ -99,7 +100,7 @@ export const channelPayoutsCube: Cube = {
   scope: 'financial:read',
   from: 'marketplace_settlements ms',
   time: { settled: { sql: 'COALESCE(ms.settled_on, ms.period_end)', type: 'date' } },
-  dims: { channel: { sql: 'ms.channel', kind: 'enum', label: 'channel', values: ['amazon', 'myntra', 'ajio', 'flipkart'] } },
+  dims: { channel: { sql: 'ms.channel', kind: 'enum', label: 'channel', values: [...MARKETPLACE_SOURCES] } },
 }
 
 export const channelPayoutMeasures: Measure[] = [

@@ -21,9 +21,11 @@ import { localizedFields } from './ColumnMapper'
 import { download, postForm } from './files'
 import { ListingsLoading } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { CHANNEL_LABEL, type MarketplaceChannel } from '@/lib/marketplace/types'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
-type Channel = 'myntra' | 'ajio' | 'flipkart'
-const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+type Channel = MarketplaceChannel
+const LABEL: Record<Channel, string> = CHANNEL_LABEL
 const PAGE = 60
 
 const STATUS_TONE: Record<ListingStatus, Tone> = { unmapped: 'muted', mapped: 'blue', submitted: 'amber', live: 'green', rejected: 'red', inactive: 'muted' }
@@ -36,7 +38,7 @@ const subtitle = (u: ListingUnitView) => [u.variantName, u.subVariantName].filte
  * exported into the portal's category template, photo packs, and API submission. */
 export default function ListingsMapper({ channel }: { channel: Channel }) {
   const name = LABEL[channel]
-  const base = `/api/admin/${channel}/listings`
+  const base = `${consoleApiBase(channel)}/listings`
   const canWrite = useCanWrite(channel)
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
@@ -535,7 +537,7 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const toast = useActionToast()
-  const base = `/api/admin/${channel}/listings/export`
+  const base = `${consoleApiBase(channel)}/listings/export`
   const [category, setCategory] = useState(categories[0] ?? '')
   const [file, setFile] = useState<File | null>(null)
   const [info, setInfo] = useState<InspectResult | null>(null)

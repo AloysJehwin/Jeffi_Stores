@@ -10,6 +10,7 @@ import { CHANNEL_NAME, type Channel } from './queue-shared'
 import { MarketplaceOverviewLoading } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
 // Overview tab: today's and the week's orders, what needs action (accept, SLA, dispatch, returns),
 // and the last pushes from the marketplace.
@@ -23,7 +24,7 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async (quiet = false) => {
-    const r = await api<Overview>(`/api/admin/${channel}/console`)
+    const r = await api<Overview>(`${consoleApiBase(channel)}/console`)
     if (r.ok) {
       setData(r.data)
       setError(null)

@@ -2,6 +2,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import type { ReturnDecision } from './adapter'
 import { returnDecisions } from './returns'
+import { salesChannel } from './channels'
 import type { Logistics, MarketplaceMode, MarketStatus, OrderChannel, ReturnStatus } from './types'
 import type { ChannelCounts, FulfilmentAction, MarketplaceOrderDetail } from './fulfilment-contract'
 import { actionSpecs } from './order-actions'
@@ -235,6 +236,9 @@ const PORTAL_URL: Partial<Record<OrderChannel, (id: string) => string>> = {
   ajio: () => 'https://seller.ajio.com',
 }
 
+// A channel of the description: its order page, {orderId} filled in.
+const orderPortalUrl = (channel: string, id: string): string | null => salesChannel(channel)?.orderUrl?.replace('{orderId}', encodeURIComponent(id)) ?? null
+
 interface DetailRow {
   id: string
   channel: OrderChannel
@@ -335,7 +339,7 @@ export async function marketplaceOrderDetail(orderId: string, mode: MarketplaceM
       : null,
     returns: returns.map(r => ({ id: r.id, externalReturnId: r.external_return_id, type: r.return_type, status: r.status, reason: r.reason, refundAmount: r.refund_amount, restocked: r.restocked })),
     recentEvents: events.map(e => ({ receivedAt: iso(e.received_at)!, type: e.event_type, status: e.status, lastError: e.last_error })),
-    portalUrl: PORTAL_URL[row.channel]?.(row.external_order_id) ?? null,
+    portalUrl: PORTAL_URL[row.channel]?.(row.external_order_id) ?? orderPortalUrl(row.channel, row.external_order_id),
   }
 }
 

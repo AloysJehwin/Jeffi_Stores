@@ -1,12 +1,18 @@
 import { queryMany, queryOne, query } from '@/lib/shared/db'
 import { runChange } from './change-log'
 import type { ChangeActor } from './types'
+import { marketplaceSpecs, sharedRouteSpecs, type MarketplaceChannelId } from '@/lib/marketplace/channels'
 
 // Which brands each sales channel may receive. Marketplaces gate brands (Amazon brand approval,
 // Myntra/AJIO/Flipkart brand authorisation), so a brand is pushed there only once it's approved. Google and
 // the Meta catalogue take every brand unless the store marks one not approved.
-export const BRAND_GATED_CHANNELS = { amazon: true, myntra: true, ajio: true, flipkart: true, gmc: false, meta_ads: false } as const
-export type GatedChannel = keyof typeof BRAND_GATED_CHANNELS
+const FIXED_GATES = { amazon: true, myntra: true, ajio: true, flipkart: true, gmc: false, meta_ads: false } as const
+export type GatedChannel = keyof typeof FIXED_GATES | MarketplaceChannelId
+// The description's sales channels without a fixed entry gate brands as their brandApproval says.
+export const BRAND_GATED_CHANNELS = {
+  ...FIXED_GATES,
+  ...Object.fromEntries(sharedRouteSpecs().filter(c => marketplaceSpecs().includes(c)).map(c => [c.id, c.brandApproval])),
+} as Record<GatedChannel, boolean>
 export type ApprovalStatus = 'approved' | 'pending' | 'not_approved'
 export const APPROVAL_STATUSES: ApprovalStatus[] = ['approved', 'pending', 'not_approved']
 

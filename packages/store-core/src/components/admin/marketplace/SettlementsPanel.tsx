@@ -20,9 +20,11 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { SettlementsLoading } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { CHANNEL_LABEL, type MarketplaceChannel } from '@/lib/marketplace/types'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
-type Channel = 'myntra' | 'ajio' | 'flipkart'
-const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+type Channel = MarketplaceChannel
+const LABEL: Record<Channel, string> = CHANNEL_LABEL
 const OVERDUE_DAYS = 20
 
 const fmtDate = (v: string | null, locale: string) => (v ? formatDate(v.slice(0, 10), locale, { day: 'numeric', month: 'short', year: 'numeric' }, 'UTC') : '-')
@@ -91,7 +93,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
   const t = useTranslations('admin.marketing')
   const locale = useLocale()
   const name = LABEL[channel]
-  const base = `/api/admin/${channel}/settlements`
+  const base = `${consoleApiBase(channel)}/settlements`
   const canWrite = useCanWrite(channel)
   const [range, setRange] = useState(() => lastDays(90))
   const [data, setData] = useState<(ChannelSettlementsView & { fields: Field[] }) | null>(null)
@@ -237,7 +239,7 @@ function ImportDialog({ channel, file, onClose, onDone }: { channel: Channel; fi
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const toast = useActionToast()
-  const url = `/api/admin/${channel}/settlements/import`
+  const url = `${consoleApiBase(channel)}/settlements/import`
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [mapping, setMapping] = useState<SettlementMapping>({})
   const [checked, setChecked] = useState('')

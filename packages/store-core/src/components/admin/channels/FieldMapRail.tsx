@@ -13,6 +13,7 @@ import type { FieldMapScreen } from '@/lib/channel-standard/field-maps/screen'
 import type { StandardChannel } from '@/lib/channel-standard/types'
 import type { ColumnSource, TemplateSheet } from '@/lib/marketplace/catalog-export'
 import { SearchPick, type PickOption } from './FieldMapEditor'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
 const NAME: Record<StandardChannel, string> = { amazon: 'Amazon', flipkart: 'Flipkart', myntra: 'Myntra', ajio: 'AJIO' }
 const MANY = 8
@@ -41,7 +42,7 @@ export function AddCategory({ channel, primary, onAdded }: { channel: StandardCh
     form.set('category', '')
     form.set('attributeKeys', '[]')
     setBusy(true)
-    const r = await postForm<Read>(`/api/admin/${channel}/listings/export?action=inspect`, form)
+    const r = await postForm<Read>(`${consoleApiBase(channel)}/listings/export?action=inspect`, form)
     setBusy(false)
     if (!r.ok || !r.data.sheets?.length) return toast.error(r.data.error || t('channels.fieldMap.rail.readFailed'))
     setRead(r.data)

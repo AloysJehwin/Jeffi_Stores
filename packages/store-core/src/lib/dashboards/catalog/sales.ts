@@ -1,6 +1,7 @@
 import { orderAddressJoinSql } from '@jeffi/gst'
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/orders/status-flow'
 import { STORE_TZ, type Cube, type Measure } from './types'
+import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import { gstLeftOut } from '@/lib/gst/invoice-set'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
@@ -16,7 +17,7 @@ const PRIOR = (cmp: 'NOT EXISTS' | 'EXISTS') =>
      AND (o2.user_id = o.user_id OR (o.user_id IS NULL AND lower(o2.customer_email) = lower(o.customer_email))))`
 const STATE = `COALESCE(NULLIF(TRIM(a.state), ''), 'Unknown')`
 const CITY = `COALESCE(NULLIF(TRIM(a.city), ''), 'Unknown')`
-export const SOURCES = ['online', 'offline', 'business', 'cash_sale', 'amazon', 'myntra', 'ajio', 'flipkart']
+export const SOURCES = ['online', 'offline', 'business', 'cash_sale', ...MARKETPLACE_SOURCES]
 
 export const ordersCube: Cube = {
   id: 'orders',
@@ -209,7 +210,7 @@ export const marketplaceCube: Cube = {
   from: 'marketplace_orders mo',
   time: { placed: { sql: 'COALESCE(mo.placed_at, mo.created_at)', type: 'ts' } },
   dims: {
-    channel: { sql: 'mo.channel', kind: 'enum', label: 'channel', values: ['amazon', 'myntra', 'ajio', 'flipkart'] },
+    channel: { sql: 'mo.channel', kind: 'enum', label: 'channel', values: [...MARKETPLACE_SOURCES] },
     status: {
       sql: 'mo.status',
       kind: 'enum',

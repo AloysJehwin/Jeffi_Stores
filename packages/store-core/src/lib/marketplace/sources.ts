@@ -1,8 +1,10 @@
-// Order sources that are marketplace sales (client-safe: no imports).
-export const MARKETPLACE_SOURCES = ['amazon', 'myntra', 'ajio', 'flipkart'] as const
-export type MarketplaceSource = (typeof MARKETPLACE_SOURCES)[number]
+// Order sources that are marketplace sales (client-safe: reads only channels.ts).
+import { salesChannels, type SalesChannelId } from './channels'
 
-export const MARKETPLACE_LABELS: Record<MarketplaceSource, string> = { amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+export type MarketplaceSource = SalesChannelId
+export const MARKETPLACE_SOURCES: readonly MarketplaceSource[] = salesChannels().map(c => c.id as MarketplaceSource)
+
+export const MARKETPLACE_LABELS = Object.fromEntries(salesChannels().map(c => [c.id, c.name])) as Record<MarketplaceSource, string>
 
 export function isMarketplaceSource(s: string | null | undefined): s is MarketplaceSource {
   return !!s && (MARKETPLACE_SOURCES as readonly string[]).includes(s)

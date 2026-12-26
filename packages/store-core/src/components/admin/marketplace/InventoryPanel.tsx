@@ -13,9 +13,11 @@ import type { InventoryRow, InventoryView } from '@/lib/marketplace/stock'
 import AjioStockFile from './AjioStockFile'
 import { InventoryLoading } from './skeletons'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { CHANNEL_LABEL, type MarketplaceChannel } from '@/lib/marketplace/types'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
-type Channel = 'myntra' | 'ajio' | 'flipkart'
-const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+type Channel = MarketplaceChannel
+const LABEL: Record<Channel, string> = CHANNEL_LABEL
 
 const drifted = (r: InventoryRow) => r.ourPrice != null && r.listedPrice != null && Math.abs(r.ourPrice - r.listedPrice) >= 0.01
 
@@ -97,7 +99,7 @@ const fileColumns = (t: T) => columns(t).filter(c => c.key !== 'at').map(c => (c
  * `byFile`: the channel takes it as an uploaded file, not a push. */
 export default function InventoryPanel({ channel, byFile = false }: { channel: Channel; byFile?: boolean }) {
   const name = LABEL[channel]
-  const base = `/api/admin/${channel}/stock`
+  const base = `${consoleApiBase(channel)}/stock`
   const canWrite = useCanWrite(channel)
   const t = useTranslations('admin.marketing')
   const toast = useActionToast()
