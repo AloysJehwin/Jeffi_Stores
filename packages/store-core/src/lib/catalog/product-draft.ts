@@ -32,6 +32,8 @@ const axisOrNull = (v: unknown) => (isAxisKind(v) ? v : null)
 const trimOrNull = (v: unknown) => String(v ?? '').trim() || null
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** A sub-variant added in the draft: no row of its own yet. */
+const isDraftSubId = (id: unknown) => String(id ?? '').startsWith('draft-sv-')
 
 /** Staged sub-variants under the ids their new options (temp-…) have once published; rows of one no longer in the draft go. */
 export function subVariantsUnderOwnIds(subVariants: any[], ownId: Map<string, string>): any[] {
@@ -147,7 +149,8 @@ async function assertStagedUnitChangesAllowed(productId: string, units: any[]): 
 
   await guard({ variantId: null, subVariantId: null }, productBase)
   for (const [vid, staged] of variantBases) await guard({ variantId: vid, subVariantId: null }, staged)
-  for (const [svid, staged] of subVariantBases) await guard({ variantId: null, subVariantId: svid }, staged)
+  // A new sub-variant has no stock yet.
+  for (const [svid, staged] of subVariantBases) if (!isDraftSubId(svid)) await guard({ variantId: null, subVariantId: svid }, staged)
 }
 
 /**
@@ -935,7 +938,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     // with or without a _seeded tag — and are NOT a change: re-applying them used to
     // re-activate sub-variants the toggle-OFF step above had just retired. Variants
     // turned OFF are skipped entirely so staged adds for them are never inserted.
-    const isNewSubVariant = (sv: any) => !sv.id || String(sv.id).startsWith('draft-sv-')
+    const isNewSubVariant = (sv: any) => !sv.id || isDraftSubId(sv.id)
     // A new option has its own id only now: its staged sub-variants still carry its draft id (temp-…).
     const ownId = new Map<string, string>()
     for (const v of validVariants) {
@@ -962,6 +965,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     }
     for (const vid of subsOffVariantIds) touchedVariantIds.delete(vid)
     if (variantsOff) touchedVariantIds.clear()
+    // Draft id (draft-sv-…) → the row written for it.
+    const ownSubId = new Map<string, string>()
     if (touchedVariantIds.size > 0) {
       const num = (x: any): number | null => {
         if (x == null || x === '') return null
@@ -981,7 +986,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
         const svsForVariant = staged.filter((sv: any) => sv.variant_id === vid)
         const keepIds = svsForVariant
           .map((sv: any) => sv.id)
-          .filter((id: any) => id && !String(id).startsWith('draft-sv-'))
+          .filter((id: any) => id && !isDraftSubId(id))
 
         // Soft-deactivate sub-variants of this variant that the draft dropped.
         await client.query(
@@ -1007,13 +1012,15 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
               targetId = hit.id
             }
           }
+          if (targetId && sv.id && isNewSubVariant(sv)) ownSubId.set(String(sv.id), targetId)
           if (!targetId) {
-            await client.query(
+            const made = await client.query<{ id: string }>(
               `INSERT INTO product_sub_variants (variant_id, product_id, sku, sub_variant_name, price, mrp,
                  price_ex_gst, mrp_ex_gst, attributes, is_active, inventory_quantity, discount_pct, stock_status,
                  weight_grams, length_cm, breadth_cm, height_cm, package_type, subscription_price,
                  subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23::varchar IS NOT NULL THEN NOW() END, $24, $25, NOW(), NOW())`,
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23::varchar IS NOT NULL THEN NOW() END, $24, $25, NOW(), NOW())
+               RETURNING id`,
               [
                 vid,
                 productId,
@@ -1042,6 +1049,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 optionDeliveryColumns(sv)?.charge ?? null,
               ]
             )
+            if (sv.id && made.rows[0]) ownSubId.set(String(sv.id), made.rows[0].id)
           } else {
             // UPDATE by id. Stock is out-of-band: an active row keeps its quantity, a
             // revived (inactive) row restarts at 0.
@@ -1646,13 +1654,17 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
 
     // UPSERT sub-variant-level units from draft (scope: sub_variant_id set). The draft may
     // carry variant_id null; the row gets its sub-variant's variant. Cleared ones are deleted first.
-    const clearedSubVariantUnitIds = (units as any[])
+    // Units of a sub-variant added in this draft go to its new row, those of one never written nowhere.
+    const ownUnits = (units as any[])
+      .map(u => (ownSubId.has(u.sub_variant_id) ? { ...u, sub_variant_id: ownSubId.get(u.sub_variant_id) } : u))
+      .filter(u => !isDraftSubId(u.sub_variant_id))
+    const clearedSubVariantUnitIds = ownUnits
       .filter((u: any) => u._cleared && u.sub_variant_id && u.sub_variant_id !== 'null')
       .map((u: any) => u.sub_variant_id)
     for (const svid of clearedSubVariantUnitIds) {
       await client.query(`DELETE FROM product_units WHERE product_id = $1 AND sub_variant_id = $2`, [productId, svid])
     }
-    const subVariantUnits = (units as any[]).filter(
+    const subVariantUnits = ownUnits.filter(
       (u: any) =>
         !u._cleared && u.sub_variant_id && u.sub_variant_id !== 'null' && !variantsOff && !purgedSubIds.has(u.sub_variant_id)
     )
@@ -1714,7 +1726,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     // upserts so the inherit checks see the new units, and BEFORE any final stock
     // recompute. In-stock serials, batches and shelf are deleted; inventory set to 0
     // at the grain and every child that inherits it. Sold/reserved serials are kept.
-    for (const scope of scopesToWipe(units as any[])) {
+    for (const scope of scopesToWipe(ownUnits)) {
       await wipeStockForScope(client, productId, scope)
     }
 

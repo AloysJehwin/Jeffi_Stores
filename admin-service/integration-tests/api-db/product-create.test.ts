@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/tenancy/get-host', () => ({ getHost: vi.fn(async () => 'localhost') }))
 vi.mock('@/lib/catalog/product-action-auth', () => ({ productsWriteError: vi.fn(async () => null) }))
-vi.mock('@/lib/admin/draft-locks', () => ({ actionActor: vi.fn(async () => null), lockNewDraft: vi.fn(async () => {}) }))
+vi.mock('@/lib/admin/draft-locks', async orig => ({ ...(await orig<object>()), actionActor: vi.fn(async () => null), lockNewDraft: vi.fn(async () => {}) }))
 vi.mock('@/lib/i18n/content/save', () => ({ trackTranslations: vi.fn(async () => vi.fn(async () => {})) }))
 vi.mock('@/lib/shared/google-sheets', () => ({ syncProductToSheet: vi.fn(async () => {}) }))
 vi.mock('@/lib/merchant/sync', () => ({ syncProductToMerchant: vi.fn(async () => {}) }))
@@ -91,6 +91,33 @@ describe.skipIf(!API_DB_ENABLED)('add a product (real DB)', () => {
     expect(await barcodes('product_variants', id)).toEqual([
       { gtin: '4006381333948', gtin_source: 'manual', dated: true },
       { gtin: null, gtin_source: null, dated: false },
+    ])
+  })
+
+  it('a sub-option added in a draft is published with its own selling units', async () => {
+    const option = { price: '118', mrp: '150', price_ex_gst: '100', weight_grams: '500', package_type: 'flat_poly_m' }
+    const id = await save({ has_variants: 'true', variant_type: 'Size', variants_json: JSON.stringify([{ ...option, variant_name: 'A5' }]) })
+    const variant = (await db.queryOne<{ id: string }>('SELECT id FROM product_variants WHERE product_id = $1', [id]))!.id
+    const units = await db.queryMany('SELECT * FROM product_units WHERE product_id = $1', [id])
+    const sub = (n: number, name: string) => ({ id: `draft-sv-${n}`, variant_id: variant, sku: `${id.slice(0, 8)}-${n}`, sub_variant_name: name, price: '118', mrp: '150', price_ex_gst: '100', is_active: true })
+    const own = (svId: string, unit: string, factor: number, base: boolean) => ({ variant_id: variant, sub_variant_id: svId, unit, factor, is_base: base, dimension: 'count', qty_step: 1, min_qty: 1 })
+    await db.query('INSERT INTO product_drafts (product_id, sub_variants, units) VALUES ($1, $2::jsonb, $3::jsonb)', [
+      id,
+      JSON.stringify([sub(1, 'Ruled'), sub(2, 'Plain')]),
+      // The last one belongs to a sub-option added and taken out again.
+      JSON.stringify([...units, own('draft-sv-1', 'pcs', 1, true), own('draft-sv-1', 'box', 10, false), own('draft-sv-9', 'pcs', 1, true)]),
+    ])
+    const { publishProductDraft } = await import('@/lib/catalog/product-draft')
+    await publishProductDraft(id)
+    const rows = await db.queryMany<{ name: string; unit: string | null; factor: string | null }>(
+      `SELECT sv.sub_variant_name AS name, pu.unit, pu.factor::float8 AS factor FROM product_sub_variants sv
+         LEFT JOIN product_units pu ON pu.sub_variant_id = sv.id WHERE sv.product_id = $1 ORDER BY 1, 3`,
+      [id]
+    )
+    expect(rows).toEqual([
+      { name: 'Plain', unit: null, factor: null },
+      { name: 'Ruled', unit: 'pcs', factor: 1 },
+      { name: 'Ruled', unit: 'box', factor: 10 },
     ])
   })
 
