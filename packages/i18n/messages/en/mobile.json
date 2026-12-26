@@ -930,6 +930,7 @@
     "noneWithStars": "No {stars}-star reviews",
     "showMore": "Show more reviews ({count} remaining)",
     "verified": "Verified",
+    "waiting": "Only you see this until the store has looked at it.",
     "editYours": "Edit your review",
     "readMore": "Read more",
     "photoNumber": "Review photo {number}",

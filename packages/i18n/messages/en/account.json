@@ -392,7 +392,7 @@
       "loginRequired": "Please login to submit a review",
       "createFieldsRequired": "Product ID, rating, and comment are required",
       "alreadyReviewed": "You have already reviewed this product",
-      "submitted": "Review submitted successfully!",
+      "submitted": "Thank you for your review! It appears once the store has looked at it.",
       "submitFailed": "Failed to submit review",
       "missingToken": "Missing token",
       "invalidToken": "Invalid or expired token",

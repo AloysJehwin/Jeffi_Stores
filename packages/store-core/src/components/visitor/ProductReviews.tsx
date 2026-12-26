@@ -867,6 +867,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                         </div>
                       </div>
 
+                      {!review.is_approved && <p className="text-xs text-foreground-muted mb-2">{t('waiting')}</p>}
                       {textOf(review).title && <p className="font-semibold text-sm text-foreground mb-1">{textOf(review).title}</p>}
                       <div className="flex items-center gap-3">
                         <div className="flex-1 min-w-0">
