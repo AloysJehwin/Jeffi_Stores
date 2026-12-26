@@ -87,7 +87,8 @@ interface GSTR3BData {
 }
 interface ITCRow {
   po_number: string
-  order_date: string
+  grn_number: string | null
+  received_date: string
   supplier_name: string
   supplier_gstin: string | null
   product_name: string
@@ -96,10 +97,11 @@ interface ITCRow {
   tax_rate: string
   taxable_amount: string
   tax_amount: string
+  claimable: boolean
 }
 interface ITCData {
-  summary: { lineCount: number; totalTaxable: number; totalTax: number }
-  supplierSummary: { supplierName: string; gstin: string | null; poCount: number; taxable: number; tax: number }[]
+  summary: { lineCount: number; totalTaxable: number; totalTax: number; noGstinTaxable: number; noGstinTax: number }
+  supplierSummary: { supplierName: string; gstin: string | null; claimable: boolean; poCount: number; taxable: number; tax: number }[]
   rows: ITCRow[]
 }
 
@@ -195,24 +197,37 @@ const irnCols = (t: T, fmtDate: FmtDate, statuses: StatusMap, pending: string): 
   { key: 'ackdt', label: t('gst.col.ackDate'), sortType: 'date', sort: r => (r.irn_ack_dt ? new Date(r.irn_ack_dt).getTime() : 0), render: r => <span className="whitespace-nowrap text-xs text-foreground-secondary">{r.irn_ack_dt ? fmtDate(r.irn_ack_dt) : '—'}</span> },
   { key: 'status', label: t('gst.col.status'), sort: r => r.irn_status ?? '', render: r => <StatusBadge status={r.irn_status} map={statuses} label={r.irn_status && statuses[r.irn_status] ? undefined : t('gst.noIrn')} /> },
 ]
+// The tax on goods of a supplier without a GSTIN can't be claimed.
+const itcTax = (t: T, tax: string, claimable: boolean, weight = 'font-medium') =>
+  claimable ? <span className={`${weight} text-green-700 dark:text-green-400`}>{tax}</span> : <span className="text-foreground-muted">{tax}<span className="block text-xs">{t('gst.notClaimable')}</span></span>
 type SupRow = ITCData['supplierSummary'][number] & K
 const supplierCols = (t: T): DataCol<SupRow>[] => [
   { key: 'supplier', label: t('gst.col.supplier'), sort: r => r.supplierName.toLowerCase(), render: r => <span className="block max-w-[220px] truncate font-medium text-foreground" title={r.supplierName}>{r.supplierName}</span> },
-  { key: 'gstin', label: 'GSTIN', sort: r => r.gstin ?? '', render: r => <span className="font-mono text-xs text-foreground-secondary">{r.gstin || <span className="italic text-foreground-muted">{t('gst.col.noGstin')}</span>}</span> },
+  { key: 'gstin', label: 'GSTIN', sort: r => r.gstin ?? '', render: r => <span className="font-mono text-xs text-foreground-secondary">{r.gstin}{!r.claimable && <span className="block italic text-foreground-muted">{r.gstin ? t('gst.col.badGstin') : t('gst.col.noGstin')}</span>}</span> },
   { key: 'pos', label: t('gst.col.pos'), num: true, sort: r => r.poCount, render: r => r.poCount },
   { key: 'taxable', label: t('gst.col.taxable'), num: true, sort: r => r.taxable, render: r => INR(r.taxable) },
-  { key: 'tax', label: t('gst.col.itcTax'), num: true, sort: r => r.tax, render: r => <span className="font-medium text-green-700 dark:text-green-400">{INR(r.tax)}</span> },
+  { key: 'tax', label: t('gst.col.itcTax'), num: true, sort: r => r.tax, render: r => itcTax(t, INR(r.tax), r.claimable) },
 ]
 const itcCols = (t: T, fmtDate: FmtDate): DataCol<ITCRow & K>[] => [
-  { key: 'po', label: t('gst.col.poNo'), sort: r => r.po_number, render: r => <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.po_number}</Ltr></span> },
-  { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.order_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.order_date)}</span> },
+  {
+    key: 'po',
+    label: t('gst.col.poNo'),
+    sort: r => r.po_number,
+    render: r => (
+      <div className="space-y-0.5 whitespace-nowrap">
+        <span className="font-medium text-foreground"><Ltr>{r.po_number}</Ltr></span>
+        {r.grn_number && <div className="text-xs text-foreground-muted"><Ltr>{r.grn_number}</Ltr></div>}
+      </div>
+    ),
+  },
+  { key: 'date', label: t('gst.col.receivedOn'), sortType: 'date', sort: r => new Date(r.received_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.received_date)}</span> },
   { key: 'supplier', label: t('gst.col.supplier'), sort: r => (r.supplier_name ?? '').toLowerCase(), render: r => <span className="block max-w-[140px] truncate" title={r.supplier_name}>{r.supplier_name}</span> },
   { key: 'product', label: t('gst.col.product'), sort: r => (r.product_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate" title={r.product_name}>{r.product_name}</span> },
   { key: 'qty', label: t('gst.col.qty'), num: true, sort: r => Number(r.quantity) || 0, render: r => fmtQty(r.quantity) },
   { key: 'unit', label: t('gst.col.unitCost'), num: true, sort: r => parseFloat(r.unit_cost) || 0, render: r => money(r.unit_cost) },
   { key: 'rate', label: t('gst.col.gstPct'), num: true, sort: r => parseFloat(r.tax_rate) || 0, render: r => `${parseFloat(r.tax_rate)}%` },
   { key: 'taxable', label: t('gst.col.taxable'), num: true, sort: r => parseFloat(r.taxable_amount) || 0, render: r => money(r.taxable_amount) },
-  { key: 'itc', label: 'ITC', num: true, sort: r => parseFloat(r.tax_amount) || 0, render: r => <span className="font-medium text-green-700 dark:text-green-400">{money(r.tax_amount)}</span> },
+  { key: 'itc', label: 'ITC', num: true, sort: r => parseFloat(r.tax_amount) || 0, render: r => itcTax(t, money(r.tax_amount), r.claimable) },
 ]
 
 // One row per refund; the taxable value and tax it holds, one line per rate.
@@ -565,6 +580,7 @@ export default function GSTPage() {
                   <Kpi label={t('gst.kpi.poLineItems')} value={String(itcData.summary.lineCount)} sub={t('gst.kpi.fromReceivedPos')} />
                   <Kpi label={t('gst.kpi.totalTaxablePurchases')} value={INR(itcData.summary.totalTaxable)} />
                   <Kpi label={t('gst.kpi.totalItc')} value={INR(itcData.summary.totalTax)} sub={t('gst.kpi.verifySupplier')} highlight />
+                  <Kpi label={t('gst.kpi.noGstin')} value={INR(itcData.summary.noGstinTax)} sub={`${t('gst.col.taxable')} ${INR(itcData.summary.noGstinTaxable)}`} />
                 </WidgetArea>
               </Card>
               <Card title={t('gst.bySupplier')} flush>
@@ -586,9 +602,12 @@ export default function GSTPage() {
                           <div className="font-medium text-foreground [overflow-wrap:anywhere]"><Ltr>{r.po_number}</Ltr></div>
                           <div className="truncate text-xs text-foreground-secondary" title={r.supplier_name}>{r.supplier_name}</div>
                         </div>
-                        <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-green-700 dark:text-green-400">{money(r.tax_amount)}</span>
+                        <span className="shrink-0 whitespace-nowrap text-end tabular-nums">{itcTax(t, money(r.tax_amount), r.claimable, 'font-semibold')}</span>
                       </div>
-                      <div className="text-xs text-foreground-muted break-words">{r.product_name}</div>
+                      <div className="flex items-start justify-between gap-3 text-xs text-foreground-muted">
+                        <span className="min-w-0 break-words">{r.product_name}</span>
+                        <span className="shrink-0 whitespace-nowrap">{fmtDate(r.received_date)}</span>
+                      </div>
                     </div>
                   )}
                 />

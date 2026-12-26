@@ -5,6 +5,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
 import { buyerStateCode } from '@/lib/shipping/buyer-state'
 import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
+import { itcLines } from './input-tax'
 import { CASH_SALE_PAID, ORDER_PAID, STORE_STATE_CODE, gstCashSale, gstOrder, refundsInPeriod } from './invoice-set'
 
 // GSTR-1 and GSTR-3B from the period's invoices as invoice-set.ts counts them: orders (every channel) and counter
@@ -514,9 +515,14 @@ export function parseSources(raw: string | null): string[] | null {
 export interface ItcRow {
   po_id: string
   po_number: string
-  order_date: string | Date
+  /** The goods receipt; null for pieces only the order calls received. */
+  grn_number: string | null
+  received_date: string
+  supplier_id: string
   supplier_name: string
   supplier_gstin: string | null
+  /** The supplier has a GSTIN: the tax can be claimed. */
+  claimable: boolean
   product_name: string
   sku: string
   quantity: number | string
@@ -531,44 +537,53 @@ export async function loadItcRows(from: string, to: string): Promise<ItcRow[]> {
   return queryMany<ItcRow>(
     `
       SELECT
-        po.id AS po_id,
+        i.po_id,
         po.po_number,
-        po.order_date,
+        g.grn_number,
+        i.received_date::text AS received_date,
+        s.id AS supplier_id,
         s.name AS supplier_name,
         s.gstin AS supplier_gstin,
+        i.claimable,
         poi.product_name,
         COALESCE(poi.sku, '') AS sku,
-        poi.quantity,
-        poi.unit_cost,
-        COALESCE(poi.tax_rate, 0)::numeric AS tax_rate,
-        ROUND(poi.quantity * poi.unit_cost, 2) AS taxable_amount,
-        ROUND(poi.quantity * poi.unit_cost * COALESCE(poi.tax_rate, 0) / 100, 2) AS tax_amount,
+        i.quantity,
+        i.unit_cost,
+        i.tax_rate,
+        i.taxable AS taxable_amount,
+        i.tax AS tax_amount,
         po.status AS po_status
-      FROM purchase_order_items poi
-      JOIN purchase_orders po ON po.id = poi.po_id
+      FROM (${itcLines('$1', '$2')}) i
+      JOIN purchase_order_items poi ON poi.id = i.po_item_id
+      JOIN purchase_orders po ON po.id = i.po_id
       JOIN suppliers s ON s.id = po.supplier_id
-      WHERE po.order_date >= $1
-        AND po.order_date < ($2::date + interval '1 day')
-        AND po.status IN ('received', 'partial')
-      ORDER BY po.order_date ASC, po.po_number ASC
+      LEFT JOIN grns g ON g.id = i.grn_id
+      ORDER BY i.received_date, po.po_number, g.grn_number, poi.product_name, poi.id
     `,
     [from, to]
   )
 }
 
 export function itcSummary(rows: ItcRow[]) {
-  const totalTaxable = rows.reduce((s, r) => s + num(r.taxable_amount), 0)
-  const totalTax = rows.reduce((s, r) => s + num(r.tax_amount), 0)
-  const by: Record<string, { supplierName: string; gstin: string | null; taxable: number; tax: number; pos: Set<string> }> = {}
+  const sum = (of: ItcRow[], k: 'taxable_amount' | 'tax_amount') => round2(of.reduce((s, r) => s + num(r[k]), 0))
+  const noGstin = rows.filter(r => !r.claimable)
+  const by: Record<string, { supplierName: string; gstin: string | null; claimable: boolean; taxable: number; tax: number; pos: Set<string> }> = {}
   for (const r of rows) {
-    const k = r.supplier_name
-    by[k] ??= { supplierName: r.supplier_name, gstin: r.supplier_gstin, taxable: 0, tax: 0, pos: new Set() }
+    const k = r.supplier_id
+    by[k] ??= { supplierName: r.supplier_name, gstin: r.supplier_gstin, claimable: r.claimable, taxable: 0, tax: 0, pos: new Set() }
     by[k].taxable += num(r.taxable_amount)
     by[k].tax += num(r.tax_amount)
     by[k].pos.add(r.po_id)
   }
   return {
-    summary: { lineCount: rows.length, totalTaxable: round2(totalTaxable), totalTax: round2(totalTax) },
-    supplierSummary: Object.values(by).map(s => ({ supplierName: s.supplierName, gstin: s.gstin, poCount: s.pos.size, taxable: round2(s.taxable), tax: round2(s.tax) })),
+    /** totalTax is what can be claimed; noGstinTax the tax of suppliers without a GSTIN, on noGstinTaxable of the total. */
+    summary: {
+      lineCount: rows.length,
+      totalTaxable: sum(rows, 'taxable_amount'),
+      totalTax: sum(rows.filter(r => r.claimable), 'tax_amount'),
+      noGstinTaxable: sum(noGstin, 'taxable_amount'),
+      noGstinTax: sum(noGstin, 'tax_amount'),
+    },
+    supplierSummary: Object.values(by).map(s => ({ supplierName: s.supplierName, gstin: s.gstin, claimable: s.claimable, poCount: s.pos.size, taxable: round2(s.taxable), tax: round2(s.tax) })),
   }
 }

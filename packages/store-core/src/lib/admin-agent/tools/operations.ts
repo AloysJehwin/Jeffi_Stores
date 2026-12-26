@@ -1,6 +1,7 @@
 import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
+import { itcLines } from '@/lib/gst/input-tax'
 import { gstInvoices } from '@/lib/gst/invoice-set'
 import type { ToolDef } from '../tools'
 import { describeProp, storeRegion } from '../region'
@@ -337,7 +338,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
   {
     name: 'get_gst_summary',
     description:
-      'GST output (sales) and input (purchase ITC) totals for a calendar month, counted as the GST returns count them: every numbered invoice, paid or not, counter sales included. Use as a quick sanity check before exporting GSTR-1 / GSTR-3B. Defaults to current month.',
+      'GST output (sales) and input (purchase ITC) totals for a calendar month, counted as the GST returns count them: every numbered invoice, paid or not, counter sales included. Input tax is that of the goods received in the month; suppliers without a GSTIN stand apart, theirs cannot be claimed. Use as a quick sanity check before exporting GSTR-1 / GSTR-3B. Defaults to current month.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -358,14 +359,14 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
          FROM (${gstInvoices('$1', '$2')}) g`,
         [from, to]
       )
-      const itc = await queryOne<{ taxable: string; tax: string; lines: number }>(
-        `SELECT COALESCE(SUM(poi.quantity * poi.unit_cost), 0)::text AS taxable,
-                COALESCE(SUM(poi.quantity * poi.unit_cost * COALESCE(poi.tax_rate, 0) / 100), 0)::text AS tax,
-                COUNT(*)::int AS lines
-         FROM purchase_order_items poi
-         JOIN purchase_orders po ON po.id = poi.po_id
-         WHERE po.order_date >= $1 AND po.order_date < ($2::date + interval '1 day')
-           AND po.status IN ('received','partial')`,
+      const itc = await queryOne<{ taxable: string; tax: string; lines: number; no_gstin_taxable: string; no_gstin_tax: string; no_gstin_lines: number }>(
+        `SELECT COALESCE(SUM(i.taxable) FILTER (WHERE i.claimable), 0)::text     AS taxable,
+                COALESCE(SUM(i.tax) FILTER (WHERE i.claimable), 0)::text         AS tax,
+                COUNT(*) FILTER (WHERE i.claimable)::int                         AS lines,
+                COALESCE(SUM(i.taxable) FILTER (WHERE NOT i.claimable), 0)::text AS no_gstin_taxable,
+                COALESCE(SUM(i.tax) FILTER (WHERE NOT i.claimable), 0)::text     AS no_gstin_tax,
+                COUNT(*) FILTER (WHERE NOT i.claimable)::int                     AS no_gstin_lines
+         FROM (${itcLines('$1', '$2')}) i`,
         [from, to]
       )
       const totalOutTax = parseFloat(out?.cgst || '0') + parseFloat(out?.sgst || '0') + parseFloat(out?.igst || '0')
@@ -387,6 +388,11 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
           taxable: round2(parseFloat(itc?.taxable || '0')),
           tax: round2(itcTax),
           line_count: itc?.lines || 0,
+          not_claimable_supplier_without_gstin: {
+            taxable: round2(parseFloat(itc?.no_gstin_taxable || '0')),
+            tax: round2(parseFloat(itc?.no_gstin_tax || '0')),
+            line_count: itc?.no_gstin_lines || 0,
+          },
         },
         net_tax_payable: round2(totalOutTax - itcTax),
       }

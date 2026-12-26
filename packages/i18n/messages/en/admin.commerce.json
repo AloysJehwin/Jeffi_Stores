@@ -6188,7 +6188,8 @@
       "fromReceivedPos": "From received POs",
       "totalTaxablePurchases": "Total Taxable Purchases",
       "totalItc": "Total ITC Claimable",
-      "verifySupplier": "Verify with supplier invoices"
+      "verifySupplier": "Verify with supplier invoices",
+      "noGstin": "Without GSTIN, not claimable"
     },
     "selectRange": "Select a date range and click Fetch Report.",
     "b2bInvoices": "B2B Invoices ({count})",
@@ -6220,6 +6221,7 @@
     "bySupplier": "By Supplier",
     "noSuppliers": "No suppliers in this period.",
     "lineDetail": "Line-level Detail",
+    "notClaimable": "Not claimable",
     "noReceivedPos": "No received purchase orders in this period.",
     "noteLabel": "Note:",
     "itcNote": "ITC is claimable only from suppliers with valid GSTIN. Verify all amounts against supplier tax invoices before filing GSTR-3B Table 4.",
@@ -6242,6 +6244,7 @@
       "status": "Status",
       "supplier": "Supplier",
       "noGstin": "No GSTIN",
+      "badGstin": "Not a valid GSTIN",
       "pos": "POs",
       "itcTax": "ITC (Tax)",
       "poNo": "PO No",
@@ -6249,7 +6252,8 @@
       "qty": "Qty",
       "unitCost": "Unit Cost",
       "gstPct": "GST %",
-      "refundedOn": "Refunded on"
+      "refundedOn": "Refunded on",
+      "receivedOn": "Received on"
     },
     "supply": {
       "inter": "Inter-State",

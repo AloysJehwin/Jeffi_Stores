@@ -13,6 +13,7 @@ import type { FinanceOverviewContract } from './overview-contract'
 import { aiTotals } from './ai-costs'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { OWED, RETURNED_COST, SALES_REFUNDS, SOLD } from './money-back'
+import { itcClaimable } from '@/lib/gst/input-tax'
 import { gstTotals } from '@/lib/gst/invoice-set'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
@@ -103,9 +104,7 @@ export async function periodTotals(r: Range, withGst: boolean): Promise<PeriodTo
        (SELECT COALESCE(SUM(ep.amount), 0) FROM expense_payments ep
          WHERE ep.payment_date BETWEEN $1::date AND $2::date AND ${LIVE_PAYOUT}) AS supplier_payments,
        CASE WHEN $3::boolean THEN (SELECT tax FROM (${gstTotals('$1', '$2')}) g) END AS gst_output,
-       CASE WHEN $3::boolean THEN (SELECT COALESCE(SUM(ROUND(poi.quantity * poi.unit_cost * COALESCE(poi.tax_rate, 0) / 100, 2)), 0)
-         FROM purchase_order_items poi JOIN purchase_orders po ON po.id = poi.po_id
-         WHERE po.status IN ('received', 'partial') AND po.order_date BETWEEN $1::date AND $2::date) END AS gst_itc`,
+       CASE WHEN $3::boolean THEN ${itcClaimable('$1', '$2')} END AS gst_itc`,
     [r.from, r.to, withGst]
   )
   const revenue = n(row?.revenue)

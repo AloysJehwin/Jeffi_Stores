@@ -308,6 +308,7 @@ export const IRN_EXPORT = defineExport({
   },
 })
 
+const NO_CLAIM = 'Without GSTIN, not claimable'
 const NO_GSTIN: ExportFilter = { key: 'gstin_only', label: 'Only suppliers with a GSTIN (ITC-eligible)', kind: 'toggle', default: false }
 
 export const ITC_EXPORT = defineExport({
@@ -317,7 +318,9 @@ export const ITC_EXPORT = defineExport({
   scope: SCOPE,
   columns: [
     { key: 'po_number', label: 'PO No', id: true, width: 1.2 },
-    { key: 'order_date', label: 'Date', type: 'date', id: true },
+    // The day the goods came in; the key is the one saved presets hold.
+    { key: 'order_date', label: 'Received on', type: 'date', id: true },
+    { key: 'grn_number', label: 'Receipt No', optional: true, width: 1.2 },
     { key: 'supplier_gstin', label: 'Supplier GSTIN', id: true, width: 1.4 },
     { key: 'supplier_name', label: 'Supplier', width: 1.4 },
     { key: 'product_name', label: 'Product', width: 1.8 },
@@ -327,6 +330,7 @@ export const ITC_EXPORT = defineExport({
     { key: 'tax_rate', label: 'GST %', type: 'percent' },
     money('taxable_amount', 'Taxable'),
     money('tax_amount', 'ITC'),
+    money('no_gstin_tax', NO_CLAIM),
     { key: 'po_status', label: 'PO status', optional: true },
   ],
   filters: [NO_GSTIN],
@@ -337,10 +341,12 @@ export const ITC_EXPORT = defineExport({
   sections: async ctx => {
     const p = period(ctx)
     let rows = await loadItcRows(p.from, p.to)
-    if (ctx.filters.gstin_only === true) rows = rows.filter(r => r.supplier_gstin)
+    if (ctx.filters.gstin_only === true) rows = rows.filter(r => r.claimable)
     const s = itcSummary(rows)
+    // Tax that can't be claimed has a column of its own, so that both add up.
+    const lines = rows.map(r => ({ ...r, order_date: r.received_date, tax_amount: r.claimable ? r.tax_amount : null, no_gstin_tax: r.claimable ? null : r.tax_amount }))
     return [
-      { key: 'lines', title: 'Line-level detail', rows: rows as unknown as Record<string, unknown>[] },
+      { key: 'lines', title: 'Line-level detail', rows: lines },
       {
         key: 'suppliers',
         title: 'By supplier',
@@ -350,12 +356,14 @@ export const ITC_EXPORT = defineExport({
           { key: 'poCount', label: 'POs', type: 'int', total: 'sum' },
           money('taxable', 'Taxable'),
           money('tax', 'ITC (Tax)'),
+          money('no_gstin_tax', NO_CLAIM),
         ],
-        rows: s.supplierSummary,
+        rows: s.supplierSummary.map(r => ({ ...r, tax: r.claimable ? r.tax : null, no_gstin_tax: r.claimable ? null : r.tax })),
         summary: [
           { label: 'PO line items', value: s.summary.lineCount, type: 'int' },
           { label: 'Total taxable purchases', value: s.summary.totalTaxable, type: 'money' },
           { label: 'Total ITC claimable', value: s.summary.totalTax, type: 'money' },
+          { label: NO_CLAIM, value: s.summary.noGstinTax, type: 'money' },
         ],
       },
     ]
