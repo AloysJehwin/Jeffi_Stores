@@ -201,6 +201,24 @@ describe('ConnectPanel', () => {
       expect(screen.queryByText('Notice address for Fynd Konnect (holds the token)')).toBeNull()
     })
 
+    it('asks for the Konnect address in live, until one is typed', () => {
+      routeFetch([])
+      const base = jio('konnect', { connected: true, mode: 'live' })
+      const host = { key: 'konnect_host', label: 'Konnect address', secret: false, set: false, value: null, placeholder: 'Only if Fynd gave you an address of your own', showWhen: { key: 'connect_via', value: 'konnect' }, askWhenLive: 'Ask' }
+      const ask = 'Ask Fynd for your Konnect address and type it here.'
+      const { unmount } = setup({ ...base, fields: [...base.fields, host] })
+      const input = screen.getByLabelText('Konnect address')
+      expect(input).not.toHaveAttribute('placeholder', host.placeholder)
+      expect(screen.getByText(ask)).toBeInTheDocument()
+      fireEvent.change(input, { target: { value: 'https://konnect.example.com' } })
+      expect(screen.queryByText(ask)).toBeNull()
+      expect(screen.getByLabelText('Konnect address')).toBe(input)
+      unmount()
+      setup({ ...base, mode: 'sandbox', fields: [...base.fields, host] })
+      expect(screen.getByLabelText('Konnect address')).toHaveAttribute('placeholder', host.placeholder)
+      expect(screen.queryByText(ask)).toBeNull()
+    })
+
     it('gives the notice address with the token in it, for Konnect', () => {
       routeFetch([])
       setup(jio('konnect', { connected: true, mode: 'sandbox', hasPushToken: true }), true, { token: 'tok 1' })

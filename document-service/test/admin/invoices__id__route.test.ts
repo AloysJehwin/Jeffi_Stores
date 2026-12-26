@@ -409,7 +409,7 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     const upd = sqlCalls(client, /UPDATE orders SET/)[0]
     expect(upd.params.slice(0, 5)).toEqual(['Bengaluru Traders', '9000000002', 'accounts@traders.test', '29AAAPS1234S1ZH', true])
     expect(sqlCalls(client, /SET billing_address_snapshot = n\.j/)[0].params).toEqual([
-      'Bengaluru Traders', '9000000002', '1 MG Road', null, 'Bengaluru', 'Karnataka', '560001', ORDER_ID,
+      'Bengaluru Traders', '9000000002', '1 MG Road', null, 'Bengaluru', 'Karnataka', '560001', ORDER_ID, null, null,
     ])
     const ship = sqlCalls(client, /SET shipping_address_snapshot = n\.j/)[0].params
     expect([ship[0], ship[3], ship[7]]).toEqual(['Test Customer', 'Chennai', '9876543210'])

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "1ea9bbbdf0746f6e665e1127017cd5f091bfc7cba04e5f6925f5dd813ecc3fd4",
+ "manifestHash": "4043d53d59857e427ad504b4d182712f711421ed3b110c37e49d4bb6363323f6",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -27930,6 +27930,16 @@
        }
       ]
      },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "buyerGstin": {
       "anyOf": [
        {
@@ -28019,6 +28029,16 @@
           ]
          },
          "postalCode": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "country": {
           "anyOf": [
            {
             "type": "string"
@@ -29266,6 +29286,16 @@
        }
       ]
      },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "buyerGstin": {
       "anyOf": [
        {
@@ -29355,6 +29385,16 @@
           ]
          },
          "postalCode": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "country": {
           "anyOf": [
            {
             "type": "string"
@@ -29738,6 +29778,16 @@
        }
       ]
      },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "buyerGstin": {
       "anyOf": [
        {
@@ -29827,6 +29877,16 @@
           ]
          },
          "postalCode": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "country": {
           "anyOf": [
            {
             "type": "string"
@@ -39860,6 +39920,16 @@
        }
       ]
      },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "buyerGstin": {
       "anyOf": [
        {
@@ -39949,6 +40019,16 @@
           ]
          },
          "postalCode": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "country": {
           "anyOf": [
            {
             "type": "string"

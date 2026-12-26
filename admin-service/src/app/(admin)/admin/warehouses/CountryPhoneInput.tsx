@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { fieldInputCls } from '@/components/admin/kit'
@@ -23,12 +24,16 @@ export default function CountryPhoneInput({
 }) {
   const locale = useLocale()
   const t = useTranslations('admin.commerce')
+  // PhoneInput takes the country once: an empty field starts anew when the form's country changes, a typed number stays.
+  const [at, setAt] = useState({ country, start: country })
+  if (at.country !== country) setAt({ country, start: value ? at.start : country })
   const field = (
     <PhoneInput
+      key={at.start}
       id={id}
       value={value}
       onChange={onChange}
-      defaultCountry={country}
+      defaultCountry={at.start}
       inputClassName={`${fieldInputCls} min-w-0 flex-1`}
       picker={p => (
         <AdminSelect

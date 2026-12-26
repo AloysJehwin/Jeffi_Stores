@@ -2714,7 +2714,8 @@
           },
           "konnect_host": {
             "label": "Konnect address",
-            "placeholder": "Only if Fynd gave you an address of your own"
+            "placeholder": "Only if Fynd gave you an address of your own",
+            "live": "Ask Fynd for your Konnect address and type it here."
           },
           "seller_id": {
             "label": "JioMart seller ID",
@@ -3046,7 +3047,7 @@
       },
       "jiomart": {
         "description": "JioMart orders, labels and dispatch through Fynd Konnect or the portal's files, listings, stock, returns and payouts",
-        "needs": "A JioMart seller account. To work by itself: a Fynd Konnect account, its user name and password, and your selling location IDs. Otherwise only the files from the JioMart seller portal."
+        "needs": "A JioMart seller account. To work by itself: a Fynd Konnect account, its user name and password, the Konnect address Fynd gives you, and your selling location IDs. Otherwise only the files from the JioMart seller portal."
       },
       "amazon": {
         "needs": "An Amazon Seller Central account and an SP-API app of your own: its LWA client ID and secret, and the app ID."

@@ -5718,10 +5718,10 @@
     },
     "marketplace": {
       "nothingSettled": "{count, plural, one {{count} pedido entregado sin nada liquidado} many {{count} pedidos entregados sin nada liquidado} other {{count} pedidos entregados sin nada liquidado}}",
-      "periodSub": "Myntra, AJIO y Amazon en este periodo",
-      "receivableSub": "Pedidos entregados de Myntra y AJIO sin nada liquidado",
+      "periodSub": "Todos los marketplaces en este periodo",
+      "receivableSub": "Pedidos de marketplaces entregados sin nada liquidado",
       "overdueSub": "Sin liquidar más de 20 días después de la entrega",
-      "note": "Los abonos de Myntra y AJIO provienen de los informes de liquidación importados en sus pestañas de Liquidaciones. Las liquidaciones de Amazon las lee el proceso de informes de Amazon y se muestran aquí tal como llegan.",
+      "note": "Los abonos se leen del propio marketplace cuando este lo permite, o provienen del informe de liquidación importado en su pestaña de Liquidaciones. Las liquidaciones de Amazon las lee el proceso de informes de Amazon y se muestran aquí tal como llegan.",
       "noPayouts": "No hay abonos de marketplaces en este periodo."
     },
     "aiCosts": {

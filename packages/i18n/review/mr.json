@@ -44506,5 +44506,6 @@
   "documents.page.paymentStatus.partial": "claude (session translation)",
   "documents.page.paymentStatus.cancelled": "claude (session translation)",
   "documents.page.paymentStatus.codPending": "claude (session translation)",
-  "documents.page.paymentStatus.codCollected": "claude (session translation)"
+  "documents.page.paymentStatus.codCollected": "claude (session translation)",
+  "admin.marketing.marketplace.fields.connect.jiomart.konnect_host.live": "claude (session translation)"
 }

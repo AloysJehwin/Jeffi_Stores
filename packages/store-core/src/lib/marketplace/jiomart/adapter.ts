@@ -4,7 +4,7 @@ import { AdapterUnavailableError, type InventoryResult, type MarketplaceAdapter,
 import { marketplaceRequest } from '../http'
 import { pickArr, pickNum, pickStr } from '../mapping'
 import type { NormalizedOrder, OrderChannel } from '../types'
-import { KonnectError, isObj, konnectClient, konnectList, type KonnectClient, type Obj } from '../konnect/client'
+import { KonnectError, inRun, isObj, konnectClient, konnectList, type KonnectClient, type Obj } from '../konnect/client'
 import { noticeValid, type NoticeSecret } from '../konnect/notices'
 import { KONNECT_ORDER, konnectEvents, konnectInvoice, konnectOrderId, konnectStatus, normalizeKonnectOrder, readKonnectOrder } from '../konnect/orders'
 import { JIOMART, JIOMART_KONNECT_CODE, connectVia, jiomartFieldProblems, locationIds } from './channel'
@@ -54,6 +54,7 @@ export function jiomartKonnect(creds: Creds): KonnectClient {
 }
 
 const fail = (e: unknown): OrderActionResult => ({ ok: false, message: e instanceof Error ? e.message : String(e) })
+const runError = (e: unknown) => (e instanceof KonnectError ? new KonnectError(inRun(e.message), e.status) : e)
 
 function itemsOf(rec: Obj | null, lineIds?: string[]): { orderItemId: string; quantity: number }[] {
   return pickArr(rec, KONNECT_ORDER.items)
@@ -168,7 +169,7 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
       return res.map(r => ({ sku: r.sku, warehouseId: r.location, ok: r.ok, ...(r.error ? { error: r.error } : {}) }))
     },
     async test() {
-      const missing = jiomartFieldProblems(creds.fields)
+      const missing = jiomartFieldProblems(creds.fields, creds.mode === 'live')
       if (missing.length) return { ok: false, message: missing.join(' ') }
       try {
         client.forget()
@@ -193,7 +194,7 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
       // A polled record is fresh; a row of the portal's report is what the seller downloaded.
       if (!event.externalOrderId || event.type.startsWith('poll:') || event.type.startsWith('report:')) return event
       const hint = konnectStatus(event.payload)
-      const rec = await readKonnectOrder(client, event.externalOrderId, hint)
+      const rec = await readKonnectOrder(client, event.externalOrderId, hint).catch(e => Promise.reject(runError(e)))
       if (!rec) throw new KonnectError('Fynd Konnect does not show this order yet; it is read again on the next run.', 404)
       return { ...event, payload: rec }
     },
@@ -218,14 +219,14 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
           failures.push(e)
         }
       }
-      if (failures.length === POLL_STATES.length) throw failures[0]
+      if (failures.length === POLL_STATES.length) throw runError(failures[0])
       return events
     },
     async pushInventory(updates) {
       const rows = updates.map(u => ({ location_id: u.warehouseId || primary, sku: u.sku, quantity: Math.max(0, Math.floor(u.quantity)) }))
       const missing = rows.filter(r => !r.location_id)
       const res = await client.updateInventory(rows.filter(r => r.location_id))
-      const out: InventoryResult[] = res.map(r => ({ sku: r.key, warehouseId: r.location ?? null, ok: r.ok, ...(r.error ? { error: r.error } : {}) }))
+      const out: InventoryResult[] = res.map(r => ({ sku: r.key, warehouseId: r.location ?? null, ok: r.ok, ...(r.error ? { error: inRun(r.error) } : {}) }))
       for (const r of missing) out.push({ sku: r.sku, warehouseId: null, ok: false, error: 'Enter a selling location ID in the JioMart settings.' })
       return out
     },

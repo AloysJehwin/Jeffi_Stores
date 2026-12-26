@@ -290,7 +290,7 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
       'Bengaluru Traders', '9000000002', 'accounts@traders.test', '29AAAPS1234S1ZH', true,
     ])
     expect(calls.find(a => String(a[0]).includes('SET billing_address_snapshot = n.j'))![1]).toEqual([
-      'Bengaluru Traders', '9000000002', '1 MG Road', null, 'Bengaluru', 'Karnataka', '560001', DRAFT_ID,
+      'Bengaluru Traders', '9000000002', '1 MG Road', null, 'Bengaluru', 'Karnataka', '560001', DRAFT_ID, null, null,
     ])
     expect(calls.find(a => String(a[0]).includes('SET shipping_address_snapshot = n.j'))![1][7]).toBe('9876543210')
 

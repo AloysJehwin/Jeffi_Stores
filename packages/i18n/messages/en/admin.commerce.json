@@ -5727,10 +5727,10 @@
     },
     "marketplace": {
       "nothingSettled": "{count} delivered order(s) with nothing settled",
-      "periodSub": "Myntra, AJIO and Amazon in this period",
-      "receivableSub": "Delivered Myntra and AJIO orders with nothing settled",
+      "periodSub": "All marketplaces in this period",
+      "receivableSub": "Delivered marketplace orders with nothing settled",
       "overdueSub": "Unsettled 20+ days after delivery",
-      "note": "Myntra and AJIO payouts come from the settlement reports imported on their Settlements tabs. Amazon settlements are read by the Amazon reports job and shown here as they are.",
+      "note": "Payouts are read from the marketplace itself where it offers that, or come from the settlement report imported on its Settlements tab. Amazon settlements are read by the Amazon reports job and shown here as they are.",
       "noPayouts": "No marketplace payouts in this period."
     },
     "aiCosts": {

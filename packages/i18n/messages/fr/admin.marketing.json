@@ -935,7 +935,8 @@
           },
           "konnect_host": {
             "label": "Adresse de Konnect",
-            "placeholder": "Seulement si Fynd vous a donné une adresse à vous"
+            "placeholder": "Seulement si Fynd vous a donné une adresse à vous",
+            "live": "Demandez votre adresse de Konnect à Fynd et saisissez-la ici."
           },
           "seller_id": {
             "label": "ID vendeur JioMart",
@@ -1097,7 +1098,7 @@
       },
       "jiomart": {
         "description": "Commandes, étiquettes et expédition JioMart via Fynd Konnect ou les fichiers du portail, ainsi que les annonces, le stock, les retours et les versements",
-        "needs": "Un compte vendeur JioMart. Pour que tout se fasse automatiquement : un compte Fynd Konnect, son nom d'utilisateur et son mot de passe, et les ID de vos points de vente (selling location). Sinon, seulement les fichiers du portail vendeur JioMart."
+        "needs": "Un compte vendeur JioMart. Pour que tout se fasse automatiquement : un compte Fynd Konnect, son nom d'utilisateur et son mot de passe, l'adresse de Konnect que Fynd vous donne, et les ID de vos points de vente (selling location). Sinon, seulement les fichiers du portail vendeur JioMart."
       },
       "amazon": {
         "needs": "Un compte Amazon Seller Central et votre propre application SP-API : son ID client et son secret client LWA, et l'ID de l'application."

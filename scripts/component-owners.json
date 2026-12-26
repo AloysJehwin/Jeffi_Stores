@@ -1029,6 +1029,7 @@
   "packages/store-core/src/hooks/useAnchoredPosition.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/hooks/useAutosaveDraft.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/hooks/useBarcodeScanner.ts": ["admin"],
+  "packages/store-core/src/hooks/useCountryOptions.ts": ["admin"],
   "packages/store-core/src/hooks/useDraftLock.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/hooks/useDraftsList.ts": ["admin"],
   "packages/store-core/src/hooks/useEditSession.ts": ["controller","admin"],

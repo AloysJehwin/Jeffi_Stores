@@ -1,5 +1,5 @@
 import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
-import { isInterStateSupply, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
+import { isInterStateSupply, taxOrderRows, typedCountry, writeOrderBilling } from '@jeffi/gst'
 import { invoiceUrlForOrder } from '@/lib/shared/customer-links'
 import { productLabel } from '@/lib/catalog/product-label'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
@@ -16,7 +16,11 @@ import { lockNewDraft, type DraftActor } from '@/lib/admin/draft-locks'
 import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store-money'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { countryNameFor } from '@/lib/shared/address-formats'
+import { countryNameFor, isCountryCode } from '@/lib/shared/address-formats'
+import type { StoreRegion } from '@jeffi/i18n'
+
+/** An ISO code. Only the form of a store abroad sends one; in an Indian store it changes nothing. */
+const zCountry = z.string().trim().toUpperCase().refine(isCountryCode, 'Choose the country').nullish()
 
 /** The "Buyer (Bill to)" when it is not the consignee; its GSTIN is the invoice's buyerGstin. */
 export const billToSchema = z.object({
@@ -28,12 +32,14 @@ export const billToSchema = z.object({
   city: z.string().nullish(),
   state: z.string().nullish(),
   postalCode: z.string().nullish(),
+  country: zCountry,
 })
 export type BillTo = z.infer<typeof billToSchema>
 
 /** writeOrderBilling's address of a typed buyer. */
-export const billingOf = (b: BillTo) => ({
+export const billingOf = (b: BillTo, region: Pick<StoreRegion, 'isIndia'>) => ({
   name: b.name, phone: b.phone || '', line1: b.addressLine1, line2: b.addressLine2, city: b.city, state: b.state, postalCode: b.postalCode,
+  country: typedCountry(region, b.country),
 })
 
 /** POST /api/admin/orders/create: an offline invoice typed in the admin. */
@@ -46,6 +52,7 @@ export const createOrderSchema = z.object({
   city: z.string().nullish(),
   state: z.string().nullish(),
   postalCode: z.string().nullish(),
+  country: zCountry,
   buyerGstin: z.string().nullish(),
   billTo: billToSchema.nullish(),
   /** The account staff picked as the order's customer (TYPED_ORDER_ACCOUNT). */
@@ -149,7 +156,7 @@ export async function createOfflineInvoice(
          VALUES ($1, $2, $3, $4, $5, $6, $7, 'shipping', $8, $9)
          RETURNING id`,
         [customerName, addressLine1 || '', addressLine2 || null, city || '', state || '', postalCode || '', customerPhone || '',
-          countryNameFor(country), country]
+          ...(typedCountry(region, data.country) ?? [countryNameFor(country), country])]
       )
       const addressId = addrResult.rows[0].id
 
@@ -232,7 +239,7 @@ export async function createOfflineInvoice(
       const orderId = orderResult.rows[0].id
       const finalOrderNumber = orderResult.rows[0].order_number
       await client.query(TYPED_ORDER_ACCOUNT, [orderId, data.customerId ?? null, buyer.email, buyer.phone])
-      if (billTo) await writeOrderBilling(client, orderId, billingOf(billTo))
+      if (billTo) await writeOrderBilling(client, orderId, billingOf(billTo, region))
 
       // Map each item's client-side temp_id to its persisted order_items row id
       // so batch/serial assignments (keyed by temp_id) resolve to real rows.

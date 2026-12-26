@@ -3407,11 +3407,11 @@
   "admin.commerce.financial.kpi.won": "claude-opus-5-5",
   "admin.commerce.financial.kpi.yourShare": "claude-opus-5-5",
   "admin.commerce.financial.marketplace.noPayouts": "claude-opus-5-5",
-  "admin.commerce.financial.marketplace.note": "claude-opus-5-5",
+  "admin.commerce.financial.marketplace.note": "claude (session translation)",
   "admin.commerce.financial.marketplace.nothingSettled": "claude-opus-5-5",
   "admin.commerce.financial.marketplace.overdueSub": "claude-opus-5-5",
-  "admin.commerce.financial.marketplace.periodSub": "claude-opus-5-5",
-  "admin.commerce.financial.marketplace.receivableSub": "claude-opus-5-5",
+  "admin.commerce.financial.marketplace.periodSub": "claude (session translation)",
+  "admin.commerce.financial.marketplace.receivableSub": "claude (session translation)",
   "admin.commerce.financial.messaging.bounced": "claude-opus-5-5",
   "admin.commerce.financial.messaging.direction.marketing": "claude-opus-5-5",
   "admin.commerce.financial.messaging.direction.promo": "claude-opus-5-5",
@@ -33650,5 +33650,6 @@
   "documents.page.paymentStatus.partial": "claude (session translation)",
   "documents.page.paymentStatus.cancelled": "claude (session translation)",
   "documents.page.paymentStatus.codPending": "claude (session translation)",
-  "documents.page.paymentStatus.codCollected": "claude (session translation)"
+  "documents.page.paymentStatus.codCollected": "claude (session translation)",
+  "admin.marketing.marketplace.fields.connect.jiomart.konnect_host.live": "claude (session translation)"
 }

@@ -45,6 +45,33 @@ describe('JioMart through Fynd Konnect: sign-in', () => {
     expect(api.calls).toHaveLength(0)
   })
 
+  it('asks for the live address Fynd gives, in every answer and without calling anybody', async () => {
+    const ask = 'Ask Fynd for your Konnect address and type it here.'
+    // Saved before the address was a must: the channel still stands.
+    const a = jiomartAdapter(creds({ mode: 'live', session: { konnect_token: 'tok-1', konnect_token_expires_at: String(Date.now() + 86_400_000) } }))
+    expect(await a.test()).toEqual({ ok: false, message: ask })
+    await expect(a.pollOrders!(new Date())).rejects.toThrow(ask)
+    expect(await a.pushInventory([{ sku: 'DRILL-500', quantity: 4 }])).toEqual([{ sku: 'DRILL-500', warehouseId: 'LOC-1', ok: false, error: ask }])
+    expect(await a.orderAction({ action: 'pack', externalOrderId: 'J-1' })).toEqual({ ok: false, message: ask })
+    await expect(a.document!('label', 'J-1')).rejects.toThrow(ask)
+    expect(api.calls).toHaveLength(0)
+    const typed = jiomartAdapter(creds({ mode: 'live', fields: { ...fields, konnect_host: 'https://konnect.example.com' } }))
+    expect(await typed.test()).toEqual({ ok: true, message: 'Fynd Konnect accepted the sign-in (live account).' })
+  })
+
+  it('promises the next run in a run only: nothing comes back to a pressed button', async () => {
+    vi.stubGlobal('setTimeout', (fn: () => void) => void queueMicrotask(fn))
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('fetch failed'))))
+    const a = jiomartAdapter(creds())
+    const later = 'Fynd Konnect could not be reached. Try again in a few minutes.'
+    expect(await a.test()).toEqual({ ok: false, message: later })
+    expect(await a.orderAction({ action: 'ready_to_dispatch', externalOrderId: 'J-1' })).toEqual({ ok: false, message: later })
+    const next = 'Fynd Konnect could not be reached. It is tried again on the next run.'
+    await expect(a.pollOrders!(new Date())).rejects.toThrow(next)
+    expect((await a.pushInventory([{ sku: 'DRILL-500', quantity: 4 }]))[0].error).toBe(next)
+    await expect(a.hydrate!({ key: 'k', type: 'order', externalOrderId: 'J-1', occurredAt: null, payload: {} })).rejects.toThrow(next)
+  })
+
   it('renews an ended token once and goes on', async () => {
     const a = jiomartAdapter(creds())
     await a.pushInventory([{ sku: 'DRILL-500', quantity: 4 }])

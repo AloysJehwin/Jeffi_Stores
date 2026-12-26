@@ -320,7 +320,7 @@ describe('InvoicesClient', () => {
 
   it('sends the account picked from the search, the buyer’s where the bill goes to somebody else', async () => {
     sp = new URLSearchParams('view=create')
-    const found = (id: string, name: string) => ({ id, full_name: name, email: `${id}@x.test`, phone: '+919000000083', address_line1: '1 MG Road', city: 'Bengaluru', state: 'Karnataka', postal_code: '560001' })
+    const found = (id: string, name: string) => ({ id, full_name: name, email: `${id}@x.test`, phone: '+919000000083', address_line1: '1 MG Road', city: 'Bengaluru', state: 'Karnataka', postal_code: '560001', country: 'France', country_code: 'FR' })
     const lists = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation(async (url: string, init?: any) =>
       url === '/api/admin/customers/search?q=Asha' ? json(true, { results: [found('u1', 'Asha Rao')] })
@@ -346,7 +346,11 @@ describe('InvoicesClient', () => {
     expect(await create(1)).toMatchObject({ customerId: 'u1', customerName: 'Asha Rao', customerPhone: '9000000083' })
     fireEvent.click(screen.getByText('Same as consignee').parentElement!.querySelector('button')!)
     await pick(/^Search buyer/, 'Acme', 'Acme Traders')
-    expect(await create(2)).toMatchObject({ customerId: 'u2', billTo: { name: 'Acme Traders' } })
+    const billed = await create(2)
+    expect(billed).toMatchObject({ customerId: 'u2', billTo: { name: 'Acme Traders' } })
+    // An Indian invoice asks for no country and sends none.
+    expect(screen.queryByText('Country')).not.toBeInTheDocument()
+    expect([billed, billed.billTo].filter(x => 'country' in x)).toEqual([])
   })
 
   it('hides the create form actions without write access', async () => {
@@ -398,6 +402,65 @@ describe('InvoicesClient', () => {
       const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/orders/create')!
       expect(JSON.parse(post[1].body)).toMatchObject({ customerName: 'Lena Graf', paymentMode: 'card', customerPhone: '+49301234567' })
       expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/payments/qr-intents')).toBe(false)
+    })
+
+    const countries = () => screen.getAllByText('Country').map(l => l.closest('div')!.querySelector('button')!)
+    const phones = () => screen.getAllByRole('combobox', { name: 'Country code' })
+    const choose = (select: HTMLElement, name: string) => {
+      fireEvent.click(select)
+      fireEvent.click(screen.getByRole('option', { name }))
+    }
+
+    it('each address has a country, the store’s until another is chosen or comes with the customer; labels, phone and the request follow it', async () => {
+      sp = new URLSearchParams('view=create')
+      const marie = { id: 'u3', full_name: 'Marie Martin', email: 'marie@x.test', phone: '+33612345678', address_line1: '12 Rue Exemple', city: 'Paris', state: '', postal_code: '75001', country: 'France', country_code: 'FR' }
+      const lists = fetchMock.getMockImplementation()!
+      fetchMock.mockImplementation(async (url: string, init?: any) =>
+        url === '/api/admin/customers/search?q=Marie' ? json(true, { results: [marie] })
+        : url === '/api/admin/orders/create' ? json(false, { error: 'No' }, 400)
+        : lists(url, init))
+      render(asAdmin(<InvoicesClient canWrite />))
+      await screen.findByText('New Offline Invoice')
+      expect([countries()[0].textContent, phones()[0].textContent]).toEqual(['Germany', 'Germany +49'])
+
+      choose(countries()[0], 'United States')
+      expect(phones()[0]).toHaveTextContent('United States +1')
+      expect(screen.getByText('State')).toBeInTheDocument()
+      expect(screen.getByText('ZIP code')).toBeInTheDocument()
+
+      fireEvent.change(screen.getByPlaceholderText(/^Search existing customer/), { target: { value: 'Marie' } })
+      fireEvent.click(await screen.findByRole('button', { name: /Marie Martin/ }))
+      expect([countries()[0].textContent, phones()[0].textContent]).toEqual(['France', 'France +33'])
+      expect(screen.getByText('Postal code')).toBeInTheDocument()
+      // A number already there keeps its own country.
+      choose(countries()[0], 'Belgium')
+      expect(phones()[0]).toHaveTextContent('France +33')
+
+      fireEvent.click(screen.getByText('Same as consignee').parentElement!.querySelector('button')!)
+      expect(countries().map(b => b.textContent)).toEqual(['Belgium', 'Germany'])
+      choose(countries()[1], 'Austria')
+      expect(phones()[1]).toHaveTextContent('Austria +43')
+      fireEvent.click(screen.getByText('fill-line'))
+      fireEvent.click(screen.getByRole('button', { name: 'Create Invoice' }))
+      const sent = () => fetchMock.mock.calls.find(c => c[0] === '/api/admin/orders/create')
+      await waitFor(() => expect(sent()).toBeTruthy())
+      expect(JSON.parse(sent()![1].body)).toMatchObject({ customerPhone: '+33612345678', city: 'Paris', country: 'BE', billTo: { country: 'AT' } })
+    })
+
+    it('opens a draft with the countries it was saved with, and saves them again', async () => {
+      const at = { full_name: 'Marie Martin', phone: '+33612345678', address_line1: '12 Rue Exemple', city: 'Paris', postal_code: '75001', country: 'France', country_code: 'FR' }
+      const order = { status: 'draft', order_number: 'DFT-1', customer_name: 'Wiener Handel', customer_phone: '+4366412345678', shipping_address: at, billing_address: { ...at, full_name: 'Wiener Handel', phone: '+4366412345678', address_line1: 'Ring 4', city: 'Wien', postal_code: '1010', country: 'Austria', country_code: 'AT' } }
+      const lists = fetchMock.getMockImplementation()!
+      fetchMock.mockImplementation(async (url: string, init?: any) =>
+        url === '/api/admin/orders/d1?names=stored' ? json(true, { order, items: [{ id: 'l1', product_name: 'Bench', quantity: '1', unit_price: '119', gst_rate: '19' }] }) : lists(url, init))
+      sp = new URLSearchParams('view=edit&edit=d1')
+      render(asAdmin(<InvoicesClient canWrite />))
+      await waitFor(() => expect(countries().map(b => b.textContent)).toEqual(['France', 'Austria']))
+      expect(phones().map(b => b.textContent)).toEqual(['France +33', 'Austria +43'])
+      fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }))
+      const saved = () => fetchMock.mock.calls.find(c => c[0] === '/api/admin/invoices/drafts/d1' && c[1]?.method === 'PATCH')
+      await waitFor(() => expect(saved()).toBeTruthy())
+      expect(JSON.parse(saved()![1].body)).toMatchObject({ country: 'FR', billTo: { name: 'Wiener Handel', country: 'AT' } })
     })
   })
 

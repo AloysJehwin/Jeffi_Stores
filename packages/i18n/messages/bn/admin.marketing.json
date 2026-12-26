@@ -2520,7 +2520,8 @@
           },
           "konnect_host": {
             "label": "Konnect-এর ঠিকানা",
-            "placeholder": "শুধু যদি Fynd আপনাকে আলাদা ঠিকানা দিয়ে থাকে"
+            "placeholder": "শুধু যদি Fynd আপনাকে আলাদা ঠিকানা দিয়ে থাকে",
+            "live": "Fynd-এর কাছ থেকে আপনার Konnect-এর ঠিকানা চেয়ে নিন এবং এখানে লিখুন।"
           },
           "seller_id": {
             "label": "JioMart বিক্রেতা ID",
@@ -2842,7 +2843,7 @@
       },
       "jiomart": {
         "description": "Fynd Konnect বা পোর্টালের ফাইল দিয়ে JioMart অর্ডার, লেবেল ও ডিসপ্যাচ, সঙ্গে লিস্টিং, স্টক, রিটার্ন ও পেআউট",
-        "needs": "JioMart বিক্রেতা অ্যাকাউন্ট। নিজে থেকে চলার জন্য: Fynd Konnect অ্যাকাউন্ট, তার ইউজারনেম ও পাসওয়ার্ড, এবং আপনার selling location ID। না হলে শুধু JioMart সেলার পোর্টালের ফাইল।"
+        "needs": "JioMart বিক্রেতা অ্যাকাউন্ট। নিজে থেকে চলার জন্য: Fynd Konnect অ্যাকাউন্ট, তার ইউজারনেম ও পাসওয়ার্ড, Fynd-এর দেওয়া Konnect-এর ঠিকানা, এবং আপনার selling location ID। না হলে শুধু JioMart সেলার পোর্টালের ফাইল।"
       },
       "amazon": {
         "needs": "Amazon Seller Central অ্যাকাউন্ট ও আপনার নিজের SP-API অ্যাপ: তার LWA ক্লায়েন্ট ID ও সিক্রেট, এবং অ্যাপ ID।"

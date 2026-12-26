@@ -935,7 +935,8 @@
           },
           "konnect_host": {
             "label": "Alamat Konnect",
-            "placeholder": "Hanya jika Fynd memberi Anda alamat sendiri"
+            "placeholder": "Hanya jika Fynd memberi Anda alamat sendiri",
+            "live": "Minta alamat Konnect Anda kepada Fynd, lalu ketik di sini."
           },
           "seller_id": {
             "label": "ID penjual JioMart",
@@ -1097,7 +1098,7 @@
       },
       "jiomart": {
         "description": "Pesanan, label, dan pengiriman JioMart melalui Fynd Konnect atau file dari portal, juga listing, stok, pengembalian barang, dan pembayaran",
-        "needs": "Akun penjual JioMart. Agar berjalan otomatis: akun Fynd Konnect, nama pengguna dan kata sandinya, serta ID lokasi penjualan (selling location) Anda. Jika tidak, cukup file dari portal penjual JioMart."
+        "needs": "Akun penjual JioMart. Agar berjalan otomatis: akun Fynd Konnect, nama pengguna dan kata sandinya, alamat Konnect dari Fynd, serta ID lokasi penjualan (selling location) Anda. Jika tidak, cukup file dari portal penjual JioMart."
       },
       "amazon": {
         "needs": "Akun Amazon Seller Central dan aplikasi SP-API Anda sendiri: LWA client ID dan client secret-nya, serta ID aplikasi."

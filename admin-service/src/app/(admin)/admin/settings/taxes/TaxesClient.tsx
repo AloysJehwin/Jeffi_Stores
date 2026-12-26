@@ -1,12 +1,13 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Percent, Plus, Save, Trash2 } from 'lucide-react'
 import { COUNTRIES, taxAddedAtCheckout } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useCountryOptions } from '@/hooks/useCountryOptions'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Ltr from '@/components/ui/Ltr'
 import Toggle from '@/components/ui/Toggle'
@@ -39,7 +40,6 @@ interface Props {
 
 export default function TaxesClient({ initialRates, charge: charges, pricesIncludeTax, storeCountry, taxId }: Props) {
   const t = useTranslations('admin.commerce.taxes')
-  const locale = useLocale()
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const [charge, setCharge] = useState(charges)
@@ -51,17 +51,7 @@ export default function TaxesClient({ initialRates, charge: charges, pricesInclu
   const [failed, setFailed] = useState<{ message: string; rate: number | null } | null>(null)
   const added = useRef(0)
 
-  const countries = useMemo(() => {
-    let display: Intl.DisplayNames | null = null
-    try {
-      display = new Intl.DisplayNames([locale], { type: 'region' })
-    } catch {
-      display = null
-    }
-    return Object.values(COUNTRIES)
-      .map(c => ({ value: c.code, label: display?.of(c.code) ?? c.english }))
-      .sort((a, b) => a.label.localeCompare(b.label, locale))
-  }, [locale])
+  const countries = useCountryOptions()
   const home = countries.find(c => c.value === storeCountry)?.label ?? storeCountry
   const usual = usualRates(storeCountry)
 

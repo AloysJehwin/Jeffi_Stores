@@ -131,7 +131,7 @@ describe('EnquiryDetailClient', () => {
 
   it('answers by mail with words the staff member can change, and nothing goes out before', async () => {
     draw()
-    fireEvent.click(screen.getByRole('button', { name: 'Send an email' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Email' }))
     const box = await screen.findByRole('dialog')
     expect(within(box).getByText('To ravi@example.test')).toBeInTheDocument()
     expect(within(box).getByLabelText('Subject')).toHaveValue('Your enquiry about Angle grinder')
@@ -146,7 +146,7 @@ describe('EnquiryDetailClient', () => {
 
   it('opens WhatsApp with a first message', () => {
     draw()
-    fireEvent.click(screen.getByRole('button', { name: 'Text on WhatsApp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'WhatsApp' }))
     const wa = screen.getByTestId('wa')
     expect(wa).toHaveAttribute('data-url', '/api/admin/enquiries/e1/whatsapp')
     expect(wa).toHaveTextContent('Hi Ravi, Thank you for your enquiry on IndiaMART about Angle grinder. | your enquiry about Angle grinder')
@@ -196,7 +196,7 @@ describe('EnquiryDetailClient', () => {
     draw(['enquiries:read'])
     expect(screen.getByText('Asked twice')).toBeInTheDocument()
     expect(screen.getByText('Vikram')).toBeInTheDocument()
-    for (const name of ['Make a quotation', 'Send an email', 'Text on WhatsApp', 'Remind me', 'Choose a product', 'Choose an account', 'Delete']) expect(screen.queryByRole('button', { name })).toBeNull()
+    for (const name of ['Make a quotation', 'Email', 'WhatsApp', 'Remind me', 'Choose a product', 'Choose an account', 'Delete']) expect(screen.queryByRole('button', { name })).toBeNull()
     expect(screen.queryByLabelText('Assigned to')).toBeNull()
   })
 })

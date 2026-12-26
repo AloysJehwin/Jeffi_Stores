@@ -5718,10 +5718,10 @@
     },
     "marketplace": {
       "nothingSettled": "{count, plural, one {{count} commande livrée sans aucun règlement} many {{count} commandes livrées sans aucun règlement} other {{count} commandes livrées sans aucun règlement}}",
-      "periodSub": "Myntra, AJIO et Amazon sur cette période",
-      "receivableSub": "Commandes Myntra et AJIO livrées sans aucun règlement",
+      "periodSub": "Toutes les places de marché sur cette période",
+      "receivableSub": "Commandes des places de marché livrées sans aucun règlement",
       "overdueSub": "Non réglé plus de 20 jours après la livraison",
-      "note": "Les versements Myntra et AJIO proviennent des rapports de règlement importés dans leurs onglets Règlements. Les règlements Amazon sont lus par la tâche des rapports Amazon et affichés ici tels quels.",
+      "note": "Les versements sont lus directement sur la place de marché quand elle le permet, ou proviennent du rapport de règlement importé dans son onglet Règlements. Les règlements Amazon sont lus par la tâche des rapports Amazon et affichés ici tels quels.",
       "noPayouts": "Aucun versement des places de marché sur cette période."
     },
     "aiCosts": {

@@ -3,7 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
-import { isInterStateSupply, orderAddressJoinSql, taxOrderRows, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
+import { isInterStateSupply, orderAddressJoinSql, taxOrderRows, typedCountry, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
 import { ORDER_EXTRAS, orderTotal } from '../../lib/order-total'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
@@ -125,8 +125,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
       await writeOrderAddress(client, id, {
         name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode, phone: customerPhone || '',
+        country: typedCountry(region, parsed.data.country),
       })
-      if (billTo !== undefined) await writeOrderBilling(client, id, billTo ? billingOf(billTo) : null)
+      if (billTo !== undefined) await writeOrderBilling(client, id, billTo ? billingOf(billTo, region) : null)
 
       await client.query(`DELETE FROM order_items WHERE order_id = $1`, [id])
 

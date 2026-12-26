@@ -42,6 +42,7 @@ function localizedField(t: ReturnType<typeof useTranslations>, ch: Channel, f: M
     label: own(`${base}.label`, f.label),
     placeholder: f.placeholder && own(`${base}.placeholder`, f.placeholder),
     options: f.options?.map(o => ({ ...o, label: own(`${base}.options.${o.value}`, o.label) })),
+    askWhenLive: f.askWhenLive && own(`${base}.live`, f.askWhenLive),
   }
 }
 
@@ -142,6 +143,7 @@ export default function ConnectPanel({
   }
   const field = (raw: MarketplaceConnectionStatus['fields'][number]) => {
     const f = localizedField(t, ch, raw)
+    const ask = mode === 'live' ? f.askWhenLive : undefined
     return f.options ? (
       <div key={f.key} className="min-w-0 text-xs text-foreground-muted">
         {f.label}
@@ -161,11 +163,13 @@ export default function ConnectPanel({
           className={`${fieldInputCls} mt-1`}
           type={f.secret ? 'password' : 'text'}
           autoComplete="off"
+          aria-label={f.label}
           disabled={!canWrite}
-          placeholder={f.secret && f.set ? t('marketplace.connect.savedSecret') : f.placeholder ?? undefined}
+          placeholder={ask ? 'https://' : f.secret && f.set ? t('marketplace.connect.savedSecret') : f.placeholder ?? undefined}
           value={values[f.key] ?? ''}
           onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value }))}
         />
+        {ask && !values[f.key]?.trim() && <span className="mt-1 block text-amber-700 dark:text-amber-400">{ask}</span>}
       </label>
     )
   }
