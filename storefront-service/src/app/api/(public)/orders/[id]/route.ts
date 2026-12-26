@@ -19,7 +19,7 @@ import { generateOrderInvoice, assignInvoiceNumber } from '@/lib/documents/invoi
 import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
 import { logActivity } from '@/lib/shared/activity'
 import { deductOrderStock } from '@/lib/orders/inventory-deduct'
-import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
@@ -447,7 +447,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
       // An order that already took its stock (a replacement does when it is created) isn't asked for it again.
       const items = await queryMany<any>(
         `SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.quantity, oi.buy_unit, oi.product_name, oi.variant_name,
-          COALESCE(oi.base_quantity, oi.quantity * COALESCE(${orderItemFactorSql()}, 1)) AS base_qty,
+          ${orderItemPiecesSql()} AS base_qty,
           CASE
             WHEN oi.sub_variant_id IS NOT NULL THEN (SELECT inventory_quantity FROM product_sub_variants WHERE id = oi.sub_variant_id)
             WHEN oi.variant_id IS NOT NULL THEN (SELECT inventory_quantity FROM product_variants WHERE id = oi.variant_id)

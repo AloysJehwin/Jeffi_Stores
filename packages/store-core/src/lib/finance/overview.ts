@@ -14,6 +14,7 @@ import { aiTotals } from './ai-costs'
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { OWED, RETURNED_COST, SALES_REFUNDS, SOLD } from './money-back'
 import { gstTotals } from '@/lib/gst/invoice-set'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // Finance overview in SQL. Revenue, refunds and COGS follow getPLReport; cash in/out follow
 // getCashflow; receivables and payables follow getReceivablesAging / getPayables, with failed,
@@ -66,7 +67,7 @@ const cogsJoin = `
   JOIN order_items oi ON oi.order_id = s.id AND s.kind = 'order' AND s.costed
   JOIN products p ON p.id = oi.product_id
   LEFT JOIN product_variants pv ON pv.id = oi.variant_id`
-const cogsExpr = `oi.quantity * COALESCE(pv.cost_price, p.cost_price, 0)`
+const cogsExpr = `${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)`
 
 export interface PeriodTotals {
   revenue: number

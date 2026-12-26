@@ -1,5 +1,6 @@
 import type { Period } from '@/lib/overview/period'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // Shared catalogue overview SQL and helpers (products, categories, brands, offers).
 // Sales follow the Finance overview: paid orders not cancelled/returned/draft, dated by
@@ -26,7 +27,7 @@ export const soldLines = (extra = '') => `
            oi.total_price AS value,
            CASE WHEN COALESCE(oi.taxable_amount, 0) > 0 THEN oi.taxable_amount
                 ELSE oi.total_price / (1 + COALESCE(oi.gst_rate, 0) / 100) END AS net,
-           oi.quantity * COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0)) AS cost,
+           ${orderItemPiecesSql()} * COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0)) AS cost,
            ${istDay(ORDER_DATE)} AS d,
            (${inIst(ORDER_DATE, 1, 2)}) AS cur,
            ${ORDER_DATE} AS at

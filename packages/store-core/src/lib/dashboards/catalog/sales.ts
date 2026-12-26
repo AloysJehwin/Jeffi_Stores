@@ -2,6 +2,7 @@ import { orderAddressJoinSql } from '@jeffi/gst'
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/orders/status-flow'
 import { STORE_TZ, type Cube, type Measure } from './types'
 import { gstLeftOut } from '@/lib/gst/invoice-set'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // Orders, order lines and marketplace orders. The order definitions follow lib/overviews/orders
 // and the Orders overview route, so a catalog tile and the page's own tile agree.
@@ -172,7 +173,7 @@ export const linesCube: Cube = {
   },
 }
 
-const COST = `COALESCE(v.cost_price, p.cost_price, 0) * oi.quantity`
+const COST = `COALESCE(v.cost_price, p.cost_price, 0) * ${orderItemPiecesSql()}`
 const COST_JOINS = ['p', 'v']
 const l = (id: string, group: string, expr: string, format: Measure['format'], extra: Partial<Measure> = {}): Measure => ({
   id: `lines.${id}`,

@@ -11,6 +11,11 @@ export function orderItemFactorSql(oi = 'oi'): string {
     LIMIT 1))`
 }
 
+/** SQL: the pieces an order_items row took, for whatever is kept per piece: stock, weight, cost. */
+export function orderItemPiecesSql(oi = 'oi'): string {
+  return `COALESCE(${oi}.base_quantity, ${oi}.quantity * COALESCE(${orderItemFactorSql(oi)}, 1))`
+}
+
 /** SQL: the selling-unit name for an order_items row. */
 export function orderItemUnitSql(oi = 'oi'): string {
   return `COALESCE(NULLIF(${oi}.buy_unit, 'unit'), ${oi}.sold_unit)`

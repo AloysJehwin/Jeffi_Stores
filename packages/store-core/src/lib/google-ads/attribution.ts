@@ -2,6 +2,7 @@ import { queryOne } from '@/lib/shared/db'
 import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
 import type { DateRange } from './queries'
 import { INDIA_REGION } from '@/lib/region/store-region'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // Our side of the ROAS: orders that arrived from a Google Ads click (orders.gclid / gbraid / wbraid,
 // captured at checkout). Revenue is what the customer actually paid on non-cancelled orders,
@@ -78,7 +79,7 @@ export async function googleAdsOrderStats(range: DateRange, timeZone: string = I
        (SELECT COUNT(*)::int FROM ads_orders) AS orders,
        (SELECT COALESCE(SUM(total_amount), 0) FROM ads_orders) AS revenue,
        (SELECT COALESCE(SUM(tax_amount), 0) FROM ads_orders) AS tax,
-       (SELECT COALESCE(SUM(oi.quantity * COALESCE(pv.cost_price, p.cost_price, 0)), 0)
+       (SELECT COALESCE(SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)), 0)
           FROM order_items oi
           JOIN ads_orders ao ON ao.id = oi.order_id
           LEFT JOIN products p ON p.id = oi.product_id

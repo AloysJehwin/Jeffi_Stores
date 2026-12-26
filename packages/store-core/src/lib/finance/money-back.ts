@@ -1,4 +1,5 @@
 import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // What went back to the shopper on each order, and when, out of the payments' own entries: a gateway refund (Razorpay
 // or PhonePe, in paise), each partial_refunds entry, an external_refund and the legacy variantChangeRefund (paise). A
@@ -117,7 +118,7 @@ export const RETURNED_COST = `
        WHERE t.reference_type = 'order' AND t.reference_id = r.reference_id AND t.transaction_type = 'sale' AND t.product_id = r.product_id
          AND t.variant_id IS NOT DISTINCT FROM r.variant_id AND t.sub_variant_id IS NOT DISTINCT FROM r.sub_variant_id) s
     CROSS JOIN LATERAL (
-      SELECT SUM(oi.quantity * COALESCE(pv.cost_price, p.cost_price, 0)) AS cost
+      SELECT SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)) AS cost
         FROM order_items oi JOIN products p ON p.id = oi.product_id LEFT JOIN product_variants pv ON pv.id = oi.variant_id
        WHERE oi.order_id = r.reference_id AND oi.product_id = r.product_id
          AND oi.variant_id IS NOT DISTINCT FROM r.variant_id AND oi.sub_variant_id IS NOT DISTINCT FROM r.sub_variant_id) li

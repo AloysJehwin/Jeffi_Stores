@@ -5,6 +5,7 @@ import { gstInvoices } from '@/lib/gst/invoice-set'
 import type { ToolDef } from '../tools'
 import { describeProp, storeRegion } from '../region'
 import { formatMoney, zonedToday, type StoreRegion } from '@jeffi/i18n'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
@@ -301,7 +302,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
                 COUNT(*)::int                        AS orders
          FROM (
            SELECT o.total_amount, o.tax_amount,
-                  (SELECT COALESCE(SUM(oi.quantity * COALESCE(pv.cost_price, p.cost_price, 0)), 0)
+                  (SELECT COALESCE(SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)), 0)
                    FROM order_items oi
                    JOIN products p ON p.id = oi.product_id
                    LEFT JOIN product_variants pv ON pv.id = oi.variant_id

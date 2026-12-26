@@ -3,6 +3,7 @@ import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { STORE_TODAY, storeDay } from '@/lib/finance/store-days'
 import { gstTotals } from '@/lib/gst/invoice-set'
 import type { AnalyticsRange } from '@/lib/queries'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 export interface RangeWindow {
   startExpr: string
@@ -372,7 +373,7 @@ export async function getDashboardInsights(
       SELECT p.id::text AS id, p.name,
              SUM(oi.total_price) AS revenue,
              SUM(oi.quantity) AS units,
-             SUM(oi.quantity * COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0), 0)) AS cogs,
+             SUM(${orderItemPiecesSql()} * COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0), 0)) AS cogs,
              COALESCE(SUM(oi.quantity) FILTER (WHERE COALESCE(NULLIF(pv.cost_price, 0), NULLIF(p.cost_price, 0), 0) > 0), 0) AS costed_units
         FROM order_items oi
         JOIN orders o ON o.id = oi.order_id
