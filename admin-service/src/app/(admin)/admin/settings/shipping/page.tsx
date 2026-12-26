@@ -12,7 +12,7 @@ export default async function ShippingZonesPage() {
   if (region.isIndia) notFound()
   const zones = await loadShippingZones()
   return (
-    <div className="space-y-5 max-md:space-y-4">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <ShippingZonesClient initialZones={zones} storeCountry={region.country} currency={region.currency} />
       <Ship24Card />
     </div>
