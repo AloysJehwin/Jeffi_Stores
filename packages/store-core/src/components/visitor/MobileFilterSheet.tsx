@@ -12,7 +12,7 @@ import { countryName } from '@/components/visitor/pdp/spec-groups'
 import { PRODUCT_SORTS, filterOn, productSortKey, type ProductSortId } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
 import { useSortLabel } from './listing/sort-labels'
-import { priceCuts, shortBandAmount } from './prices'
+import { openBand, priceCuts, shortBandAmount } from './prices'
 import { useShopperPrices } from './useShopperPrices'
 
 type Category = { id: string; name: string; parent_category_id: string | null }
@@ -132,6 +132,7 @@ export default function MobileFilterSheet({
   const router = useLocaleRouter()
   const searchParams = useSearchParams()
   const t = useTranslations('storefront.listing')
+  const ts = useTranslations('storefront.search')
   const tc = useTranslations('common')
   const locale = useLocale()
   const sortLabel = useSortLabel()
@@ -143,7 +144,7 @@ export default function MobileFilterSheet({
     ? [
         { label: t('priceUnder', { price: short(cuts[0]) }), min: '', max: String(cuts[0]) },
         ...cuts.slice(1).map((max, i) => ({ label: `${short(cuts[i])}–${short(max)}`, min: String(cuts[i]), max: String(max) })),
-        { label: `${short(cuts[cuts.length - 1])}+`, min: String(cuts[cuts.length - 1]), max: '' },
+        { label: openBand(short(cuts[cuts.length - 1]), prices.currency, price => ts('fromPrice', { price })), min: String(cuts[cuts.length - 1]), max: '' },
       ]
     : []
 

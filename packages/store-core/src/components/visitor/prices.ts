@@ -62,11 +62,15 @@ export function bandAmount(amount: number, currency: string | null | undefined, 
   return formatMoney(amount, { currency: storeCurrency(currency), locale, fractionDigits: 0 })
 }
 
-/** A band bound for narrow chips: thousands as "k" after the sign ("₹2k", "$500", "CHF 2k"). */
+/** A band bound for narrow chips: rupees print thousands as "k" ("₹2k"), any other currency the whole amount. */
 export function shortBandAmount(amount: number, currency: string | null | undefined, locale = 'en'): string {
-  if (amount < 1000 || amount % 100 !== 0) return bandAmount(amount, currency, locale)
-  const sign = currencySign(currency, locale)
-  return `${sign}${/[A-Za-z]$/.test(sign) ? ' ' : ''}${amount / 1000}k`
+  if (!isRupees(currency) || amount < 1000 || amount % 100 !== 0) return bandAmount(amount, currency, locale)
+  return `${currencySign(currency, locale)}${amount / 1000}k`
+}
+
+/** The last band's chip: "₹10,000+", in another currency "From €2,000" in the reader's words (`from`). */
+export function openBand(bound: string, currency: string | null | undefined, from: (price: string) => string): string {
+  return isRupees(currency) ? `${bound}+` : from(bound)
 }
 
 /** An amount after its sign with fixed decimals and no grouping, as log lines and staff notes print it ("₹1234",
