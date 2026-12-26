@@ -100,9 +100,8 @@ describe.skipIf(!API_DB_ENABLED)('switching a category or brand off and on (real
 
   type Way = (kind: 'category' | 'brand', entityId: string, on: boolean) => Promise<void>
   const inTheList: Way = async (kind, entityId, on) => {
-    const names = kind === 'brand' ? { name: 'Acme', slug: `acme-${tools.slice(0, 8)}` } : {}
     const res = await routes[kind].PATCH(
-      await apiRequest('PATCH', `http://localhost/api/admin/x/${entityId}`, { sid, body: { ...names, is_active: on } }),
+      await apiRequest('PATCH', `http://localhost/api/admin/x/${entityId}`, { sid, body: { is_active: on } }),
       { params: Promise.resolve({ id: entityId }) }
     )
     expect(res.status).toBe(200)
@@ -136,6 +135,24 @@ describe.skipIf(!API_DB_ENABLED)('switching a category or brand off and on (real
       await flip('brand', acme, true)
       expect(await onSale()).toBe('DRILL HAMMER LEVEL')
     })
+  })
+
+  it('the switch changes nothing else about a brand; a new name does not switch it off', async () => {
+    const brand = () => db.queryOne(`SELECT name, slug, description, website, logo_url, is_active, return_allowed, return_window_days FROM brands WHERE id = $1`, [acme])
+    await db.query(`UPDATE brands SET logo_url = 'https://cdn.test/acme.png', website = 'https://acme.test', return_window_days = 14 WHERE id = $1`, [acme])
+    const before = await brand()
+    await inTheList('brand', acme, false)
+    expect(await brand()).toEqual({ ...before, is_active: false })
+    await inTheList('brand', acme, true)
+    expect(await brand()).toEqual(before)
+
+    const res = await routes.brand.PATCH(
+      await apiRequest('PATCH', `http://localhost/api/admin/brands/${acme}`, { sid, body: { name: 'Acme Tools', slug: before!.slug } }),
+      { params: Promise.resolve({ id: acme }) }
+    )
+    expect(res.status).toBe(200)
+    expect(await brand()).toEqual({ ...before, name: 'Acme Tools' })
+    expect(await onSale()).toBe('DRILL HAMMER LEVEL SHED')
   })
 
   it('a product of an off category and an off brand comes back with the second of them, in any order', async () => {

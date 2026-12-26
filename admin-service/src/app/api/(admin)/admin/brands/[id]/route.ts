@@ -60,22 +60,24 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json(updated)
   }
 
+  const existingBrand = await queryOne<any>('SELECT * FROM brands WHERE id = $1', [id])
+  // As with a category: a body may carry only what changed (the list's switch), a key it leaves out keeps the stored value.
   const {
-    name,
-    slug,
-    description,
-    website,
-    logo_url,
-    is_active,
-    return_allowed,
-    return_window_days,
-    replacement_allowed,
-    replacement_window_days,
+    name = existingBrand?.name,
+    slug = 'name' in body ? undefined : existingBrand?.slug,
+    description = existingBrand?.description,
+    website = existingBrand?.website,
+    logo_url = existingBrand?.logo_url,
+    is_active = existingBrand?.is_active,
+    return_allowed = existingBrand?.return_allowed,
+    return_window_days = existingBrand?.return_window_days,
+    replacement_allowed = existingBrand?.replacement_allowed,
+    replacement_window_days = existingBrand?.replacement_window_days,
   } = body
 
   if (!name?.trim()) return NextResponse.json({ error: await adminApi('nameRequired') }, { status: 400 })
 
-  const parsed = parseBody(patchSchema, { name: body.name, slug: body.slug })
+  const parsed = parseBody(patchSchema, { name, slug: body.slug })
   if (!parsed.ok) return parsed.response
 
   const computedSlug =
@@ -84,8 +86,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
-
-  const existingBrand = await queryOne<any>('SELECT * FROM brands WHERE id = $1', [id])
 
   const translations = await trackTranslations('brand', [id])
   await query(

@@ -44,18 +44,7 @@ function StatusCell({ brand }: { brand: Brand }) {
       const res = await fetch(`/api/admin/brands/${brand.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: brand.name,
-          slug: brand.slug,
-          description: brand.description,
-          website: brand.website,
-          logo_url: null,
-          is_active: next,
-          return_allowed: brand.return_allowed,
-          return_window_days: brand.return_window_days,
-          replacement_allowed: brand.replacement_allowed,
-          replacement_window_days: brand.replacement_window_days,
-        }),
+        body: JSON.stringify({ is_active: next }),
       })
       if (!res.ok) setIsActive(!next)
     } catch {
