@@ -630,7 +630,7 @@ describe('the finance exports of a store abroad', () => {
     const { AI_COSTS_EXPORT } = await load()
     const row = (key: string) => ({ key, calls: 1, price_inr: 2, failed: 0 })
     reports.ai.mockResolvedValue({ by_feature: [], by_provider: ['azure', 'sarvam', 'platform', 'auto'].map(row), by_capability: [], top_refs: [], current: { calls: 4, price_inr: 8, failed: 0, unpaid: 0 } })
-    expect(await file(AI_COSTS_EXPORT, ['label'], { providers: ['azure', 'sarvam', 'platform', 'auto'] })).toContain('Azure,1,2.00,0\r\nSarvam,1,2.00,0\r\nJeffi,1,2.00,0\r\nUnknown,1,2.00,0\r\n')
+    expect(await file(AI_COSTS_EXPORT, ['label'], { providers: ['azure', 'sarvam', 'platform', 'auto'] })).toContain('Azure,1,2.00,0\r\nSarvam,1,2.00,0\r\nFixed price,1,2.00,0\r\nUnknown,1,2.00,0\r\n')
   }, 20_000)
 
   it("writes a supplier bill's and a purchase order's status in words", async () => {

@@ -5498,7 +5498,8 @@
       "shortWallet": "વૉલેટ ઓછું હોવા છતાં ચાલ્યા",
       "unpaidBanner": "વૉલેટમાં પૂરતા પૈસા ન હોવા છતાં {count} AI કૉલ ચાલ્યા. AI ફીચર ચાલુ રાખવા વૉલેટ ટૉપ અપ કરો.",
       "noUsage": "આ સમયગાળામાં AI નો વપરાશ નથી.",
-      "topReferences": "ટોચના રેફરન્સ"
+      "topReferences": "ટોચના રેફરન્સ",
+      "fixedPrice": "નિશ્ચિત કિંમત"
     },
     "disputes": {
       "status": {

@@ -5498,7 +5498,8 @@
       "shortWallet": "कम वॉलेट बैलेंस पर चले",
       "unpaidBanner": "{count} AI कॉल तब चलीं जब वॉलेट में पूरा पैसा नहीं था। AI फ़ीचर चालू रखने के लिए वॉलेट टॉप अप करें।",
       "noUsage": "इस अवधि में AI का इस्तेमाल नहीं हुआ।",
-      "topReferences": "टॉप रेफ़रेंस"
+      "topReferences": "टॉप रेफ़रेंस",
+      "fixedPrice": "तय कीमत"
     },
     "disputes": {
       "status": {

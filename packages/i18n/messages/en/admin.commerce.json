@@ -5728,7 +5728,8 @@
       "shortWallet": "Ran with a short wallet",
       "unpaidBanner": "{count} AI calls ran while the wallet could not cover them. Top up the wallet to keep AI features running.",
       "noUsage": "No AI usage in this period.",
-      "topReferences": "Top references"
+      "topReferences": "Top references",
+      "fixedPrice": "Fixed price"
     },
     "disputes": {
       "status": {

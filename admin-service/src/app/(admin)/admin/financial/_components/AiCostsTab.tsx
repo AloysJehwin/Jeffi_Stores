@@ -66,7 +66,8 @@ function Body({ d }: { d: AiCosts }) {
   const p = d.previous
   const amt = (row: { price_inr: number }) => row.price_inr
   const label = t('financial.kpi.chargedToWallet')
-  const provider = (key: string) => (key === 'auto' ? t('financial.txnMethod.unknown') : aiProviderLabel(key))
+  const provider = (key: string) =>
+    key === 'auto' ? t('financial.txnMethod.unknown') : key === 'platform' ? t('financial.aiCosts.fixedPrice') : aiProviderLabel(key)
 
   const cols: Col<Grouped>[] = [
     { key: 'feature', label: t('financial.col.feature'), render: r => aiFeatureText(core, r.key) },

@@ -32983,5 +32983,6 @@
   "email.owner.billing.addonNames.ad_free": "claude (session translation)",
   "email.owner.billing.addonNames.messaging_addon": "claude (session translation)",
   "email.owner.billing.addonNames.showcase_site": "claude (session translation)",
-  "email.owner.billing.addonNames.showcase_multilingual": "claude (session translation)"
+  "email.owner.billing.addonNames.showcase_multilingual": "claude (session translation)",
+  "admin.commerce.financial.aiCosts.fixedPrice": "claude (session translation)"
 }

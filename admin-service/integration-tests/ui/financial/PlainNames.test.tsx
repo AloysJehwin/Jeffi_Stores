@@ -48,7 +48,7 @@ describe('Finance names what it lists', () => {
     const c = totals('calls', 'price_inr', 'failed', 'unpaid')
     const by_provider = ['azure', 'anthropic', 'platform', 'auto'].map(key => ({ key, calls: 1, price_inr: 1, failed: 0 }))
     show(<AiCostsTab />, { current: c, previous: c, by_capability: [], by_provider, by_feature: [], providers: by_provider.map(p => p.key), top_refs: [] })
-    expect(firstCells('By provider')).toEqual(['Azure', 'Anthropic (Claude)', 'Jeffi', 'Unknown'])
+    expect(firstCells('By provider')).toEqual(['Azure', 'Anthropic (Claude)', 'Fixed price', 'Unknown'])
   })
 
   it("Payables: how far a bill is paid, in the orders' words", () => {

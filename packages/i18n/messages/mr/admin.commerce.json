@@ -5498,7 +5498,8 @@
       "shortWallet": "कमी वॉलेट शिल्लक असताना चालले",
       "unpaidBanner": "वॉलेटमध्ये पुरेसे पैसे नसताना {count} AI कॉल चालले. AI फीचर सुरू ठेवण्यासाठी वॉलेट टॉप अप करा.",
       "noUsage": "या कालावधीत AI वापर नाही.",
-      "topReferences": "टॉप संदर्भ"
+      "topReferences": "टॉप संदर्भ",
+      "fixedPrice": "निश्चित किंमत"
     },
     "disputes": {
       "status": {

@@ -84,7 +84,7 @@ export const AI_PROVIDER_LABEL: Record<string, string> = {
   openai: 'OpenAI',
   azure: 'Azure',
   sarvam: 'Sarvam',
-  platform: 'Jeffi',
+  platform: 'Fixed price',
   auto: 'Unknown',
 }
 export const aiProviderLabel = (provider: string): string => AI_PROVIDER_LABEL[provider] ?? spellOut(provider)

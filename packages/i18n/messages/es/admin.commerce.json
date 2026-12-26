@@ -5675,7 +5675,8 @@
       "shortWallet": "Ejecutado con saldo insuficiente",
       "unpaidBanner": "{count, plural, one {Se ejecutó {count} llamada de IA} many {Se ejecutaron {count} llamadas de IA} other {Se ejecutaron {count} llamadas de IA}} cuando el saldo no alcanzaba para cubrirlas. Recarga el saldo para que las funciones de IA sigan funcionando.",
       "noUsage": "No hay uso de IA en este periodo.",
-      "topReferences": "Referencias principales"
+      "topReferences": "Referencias principales",
+      "fixedPrice": "Precio fijo"
     },
     "disputes": {
       "status": {
