@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bookmark, Link2, PackageOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { matchScan } from '@/lib/packing/logic'
+import { benchSealProblems, matchScan } from '@/lib/packing/logic'
 import type { PickBin, QueueRow } from '@/lib/packing/queue'
 import type { HoldReason, PackEventKind } from '@/lib/packing/types'
 import { useActionToast } from '@/components/admin/kit'
@@ -177,7 +177,14 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
     await reload()
   }
 
-  async function savePackages(pkgs: PackageInput[]) {
+  // Box and weight changes on their way to the server; seal() waits for them.
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
+  function savePackages(pkgs: PackageInput[]): Promise<void> {
+    const run = putPackages(pkgs)
+    saving.current = Promise.all([saving.current, run])
+    return run
+  }
+  async function putPackages(pkgs: PackageInput[]) {
     const b = benchRef.current
     if (!b) return
     const r = await call(packingUrl.packages(b.session.id), { method: 'PUT', json: { packages: pkgs } })
@@ -205,20 +212,34 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
     else setBench(null)
   }
 
+  function sealRefused(problems: string[], error?: string | null) {
+    say(t('seal.blocked'), { tone: 'warn', sub: problems.length ? problems.map(p => t(`seal.problems.${p}`)).join(' · ') : error ?? undefined })
+  }
+
   async function seal() {
-    const b = benchRef.current
-    if (!b) return
+    const open = benchRef.current
+    if (!open) return
     setBusy(true)
     try {
+      // A weight still in its field counts: leaving the field saves it.
+      document.getElementById('pack-weight')?.blur()
+      await saving.current
+      // Asked before the order moves, on the server's state: a refused seal changes nothing.
+      const now = await call<BenchPayload>(packingUrl.session(open.session.id))
+      if (!now.ok) return say(now.error ?? t('errors.generic'), { tone: 'error' })
+      const b = now.data
+      setBench(b)
+      const missing = benchSealProblems(b).filter(p => p.severity === 'block')
+      if (missing.length) return sealRefused(missing.map(p => p.code))
       // The existing status PATCH deducts stock and numbers the invoice; the scanned lots and serials ride along.
-      if (b.order.status === 'confirmed') {
+      // No longer open here (sealed or put on hold elsewhere): the seal below says so.
+      if (b.order.status === 'confirmed' && b.session.status === 'packing') {
         const m = await moveOrder(b.order.id, 'processing', b.assignments)
         if (!m.ok) return say(m.error ?? t('errors.generic'), { tone: 'error' })
       }
       const s = await call(packingUrl.seal(b.session.id), { method: 'POST' })
       if (!s.ok) {
-        const problems: string[] = s.data.problems ?? []
-        say(t('seal.blocked'), { tone: 'warn', sub: problems.length ? problems.map(p => t(`seal.problems.${p}`)).join(' · ') : s.error ?? undefined })
+        sealRefused(s.data.problems ?? [], s.error)
         return await reload()
       }
       let awb: string | null = null

@@ -33,7 +33,8 @@ function benchPayload(over: Record<string, any> = {}) {
   }
 }
 
-type Handler = (url: string, init?: RequestInit) => { status?: number; body: unknown } | undefined
+type Answer = { status?: number; body: unknown } | undefined
+type Handler = (url: string, init?: RequestInit) => Answer | Promise<Answer>
 let calls: { url: string; method: string; body?: any }[] = []
 let queue: any[] = []
 let benchOver: Record<string, any> = {}
@@ -47,7 +48,7 @@ function install() {
       let body: any
       try { body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined } catch { body = undefined }
       calls.push({ url, method, body })
-      const r = extra(url, init) ??
+      const r = (await extra(url, init)) ??
         (url.includes('/queue') ? { body: { queue } }
         : url.includes('/pick-list') ? { body: { bins: [] } }
         : url.endsWith('/packing/sessions') ? { body: { session: { id: 's1' } } }
@@ -217,6 +218,45 @@ describe('BenchView', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
     expect(await screen.findByText('Enter the weight')).toBeTruthy()
     expect(calls.filter(c => /\/packing\/sessions$/.test(c.url))).toHaveLength(1)
+  })
+
+  it('leaves the order where it is when the parcel is not ready', async () => {
+    extra = (url, init) => (url.endsWith('/seal') && init?.method === 'POST' ? { status: 422, body: { error: 'The box is not ready to seal', problems: ['incomplete'] } } : undefined)
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
+    expect(await screen.findByText('Some items are not packed')).toBeTruthy()
+    expect(sent(/\/api\/orders\/o1$/, 'PATCH')).toBeUndefined()
+    expect(calls.filter(c => /\/packing\/sessions$/.test(c.url))).toHaveLength(1)
+  })
+
+  it.each([
+    ['the field was just left', true],
+    ['the cursor is still in the field', false],
+  ])('takes along the weight typed before Seal when %s', async (_, left) => {
+    let weight: number | null = null
+    extra = async (url, init) => {
+      const method = init?.method ?? 'GET'
+      if (method === 'PUT' && url.endsWith('/packages')) {
+        await new Promise(r => setTimeout(r, 30))
+        weight = JSON.parse(String(init!.body)).packages[0].weightGrams
+        return { body: {} }
+      }
+      if (url.endsWith('/seal')) return weight ? { body: {} } : { status: 422, body: { error: 'The box is not ready to seal', problems: ['noWeight'] } }
+      if (!url.includes('/packing/sessions/s1') || method !== 'GET') return undefined
+      const p = benchPayload({ packed: 2 })
+      return { body: { ...p, packages: [{ id: 'pk1', packageNo: 1, boxId: null, weightGrams: weight, awbNumber: null, items: [] }], settings: { ...p.settings, requireWeight: true } } }
+    }
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    const field = await screen.findByLabelText('Weight')
+    field.focus()
+    fireEvent.change(field, { target: { value: '0.85' } })
+    if (left) fireEvent.blur(field)
+    fireEvent.click(screen.getByRole('button', { name: /Seal & next/ }))
+    await waitFor(() => expect(calls.filter(c => /\/packing\/sessions$/.test(c.url)).at(-1)!.body.orderId).toBe('o2'))
+    expect(weight).toBe(850)
+    expect(screen.queryByText('Enter the weight')).toBeNull()
   })
 
   it('does not move the order when the status PATCH fails', async () => {

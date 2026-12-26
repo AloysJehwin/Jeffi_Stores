@@ -1,6 +1,6 @@
 import { TIME_ZONE } from '@jeffi/i18n'
 import { zoneWords } from '@/lib/export/region'
-import type { PackBox, PackItem, PackEventRow, PackingSettings, SealProblem, Tally, TallyLine } from './types'
+import type { PackageRow, PackBox, PackItem, PackEventRow, PackingSettings, PackPhoto, SealProblem, Tally, TallyLine } from './types'
 
 type TallyEvent = Pick<PackEventRow, 'kind' | 'orderItemId' | 'quantity' | 'undoneAt'>
 
@@ -121,6 +121,12 @@ export function sealProblems(state: SealState, s: PackingSettings): SealProblem[
     if (off > s.weightTolerancePct) out.push({ code: 'weightOff', severity: 'warn' })
   }
   return out
+}
+
+/** The order on the bench: the server asks before it seals, the bench before it moves the order. */
+export function benchSealProblems(b: { tally: Tally; items: PackItem[]; packages: PackageRow[]; photos: PackPhoto[]; boxes: PackBox[]; settings: PackingSettings }): SealProblem[] {
+  const box = b.boxes.find(x => x.id === b.packages[0]?.boxId) ?? null
+  return sealProblems({ tally: b.tally, packages: b.packages, photoCount: b.photos.length, expectedGrams: expectedWeightGrams(b.items, b.tally, box) }, b.settings)
 }
 
 export interface ScanResolve {
