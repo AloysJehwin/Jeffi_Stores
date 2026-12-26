@@ -844,7 +844,7 @@ export default function RequestQuoteButton({
                       <div className="flex gap-3">
                         <button
                           onClick={handleSubmit}
-                          disabled={loading || !fields.some(itemHasInput) || hasOverLimit}
+                          disabled={loading || hasOverLimit}
                           className="ui-btn flex-1 min-w-0 min-h-11 flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {loading && (
