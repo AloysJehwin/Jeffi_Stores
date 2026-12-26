@@ -64,7 +64,7 @@ describe('AdminReplacementsClient', () => {
     expect(screen.getByText('RVP123')).toBeInTheDocument()
     expect(screen.getByText('TRK77')).toBeInTheDocument()
     expect(screen.getByText('Power Drill')).toBeInTheDocument()
-    expect(screen.getByText('Value: ₹1000')).toBeInTheDocument()
+    expect(screen.getByText('Value: ₹1,000.00')).toBeInTheDocument()
     expect(screen.getByText('Stopped working')).toBeInTheDocument()
   })
 

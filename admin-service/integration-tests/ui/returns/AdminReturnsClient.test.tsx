@@ -66,8 +66,16 @@ describe('AdminReturnsClient', () => {
     expect(screen.getByText('Damaged in transit')).toBeInTheDocument()
     expect(screen.getByText('RVP123')).toBeInTheDocument()
     expect(screen.getByText('Power Drill')).toBeInTheDocument()
-    expect(screen.getByText(/Total refund: ₹1000/)).toBeInTheDocument()
+    expect(screen.getByText('Total refund: ₹1,000.00')).toBeInTheDocument()
     expect(screen.getByText('Arrived cracked')).toBeInTheDocument()
+  })
+
+  it('writes rupees with their paise and commas, as the order page does', async () => {
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ total_amount: '5686.45', currency: 'INR', items: [{ ...row().items[0], quantity: '7.000', unit_price: '812.35', refund_amount: '5686.45' }] })], total: 1 }))
+    render(asAdmin(<AdminReturnsClient />))
+    expect(await screen.findByText('Total refund: ₹5,686.45')).toBeInTheDocument()
+    expect(screen.getByText('Qty 7 × ₹812.35')).toBeInTheDocument()
+    expect(screen.getByText('₹5,686.45', { selector: 'p' })).toBeInTheDocument()
   })
 
   it('names a withdrawal asked on the order page', async () => {
