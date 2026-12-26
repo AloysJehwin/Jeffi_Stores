@@ -296,6 +296,7 @@ export async function renderPdf(doc: ExportDocument, run: <T>(fn: () => Promise<
       const tail =
         (empty ? 20 : 0) +
         (sums.length ? 10 + sums.reduce((h, m) => h + Math.max(12, heightOf(m.label, body, 8, W() * 0.4)), 0) : 0) +
+        (s.note ? 6 + heightOf(s.note, body, 8, W()) : 0) +
         (note ? 10 + Math.max(20, heightOf(note, body, 8, W())) : 0)
       table(s, i, lines, tail)
       if (empty) {
