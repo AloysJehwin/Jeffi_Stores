@@ -106,6 +106,7 @@ beforeEach(() => {
       const body = init?.body ? JSON.parse(String(init.body)) : null
       calls.push({ url, body })
       if (server.signedOut && url === '/api/checkout/intents') return { ok: false, status: 401, json: async () => ({ error: 'Unauthorized' }) }
+      if (server.signedOut && url === '/api/coupons/apply') return { ok: false, status: 401, json: async () => ({ error: 'Sign in to use this coupon.' }) }
       const json =
         url.startsWith('/api/checkout/intents/') ? { mode: 'cart', addressId: 'a1', shippingCharge: 40 }
         : url === '/api/checkout/intents' ? { intent: 'new-intent' }
@@ -215,6 +216,15 @@ describe('cart and checkout parts', () => {
     render(<CartView />)
     fireEvent.click(screen.getByRole('button', { name: /proceed to checkout/i }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/login?redirect=/checkout'))
+  })
+
+  it('sends a shopper the coupon check finds signed out to sign in, back to the cart with the code', async () => {
+    server.signedOut = true
+    render(<CartView />)
+    fireEvent.change(screen.getByPlaceholderText('Coupon code'), { target: { value: 'save10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    const link = await screen.findByRole('link', { name: 'Sign in to use this coupon.' })
+    expect(link.getAttribute('href')).toContain('/login?redirect=%2Fcart%3Fcoupon%3DSAVE10')
   })
 })
 

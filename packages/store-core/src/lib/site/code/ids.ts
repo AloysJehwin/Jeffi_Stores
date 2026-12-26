@@ -35,6 +35,7 @@ function closed(v: CodeValue, vars: Vars): boolean {
       return closed(v.v, vars)
     case 'eq':
     case 'cmp':
+    case 'sum':
       return closed(v.a, vars) && closed(v.b, vars)
     case 'cond':
       return closed(v.test, vars) && closed(v.then, vars) && closed(v.else, vars)
@@ -70,6 +71,8 @@ function fold(v: CodeValue, vars: Vars): CodeValue {
       return { k: 'eq', a: fold(v.a, vars), b: fold(v.b, vars) }
     case 'cmp':
       return { k: 'cmp', op: v.op, a: fold(v.a, vars), b: fold(v.b, vars) }
+    case 'sum':
+      return { k: 'sum', a: fold(v.a, vars), b: fold(v.b, vars) }
     case 'cond':
       return { k: 'cond', test: fold(v.test, vars), then: fold(v.then, vars), else: fold(v.else, vars) }
     case 'obj':

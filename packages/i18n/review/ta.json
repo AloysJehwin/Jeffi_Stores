@@ -43633,5 +43633,6 @@
   "controller.ecom.coupons.refused.notNew": "claude (session translation)",
   "controller.ecom.coupons.refused.region": "claude (session translation)",
   "controller.ecom.coupons.refused.taken": "claude (session translation)",
-  "controller.ecom.coupons.refused.tooManyTries": "claude (session translation)"
+  "controller.ecom.coupons.refused.tooManyTries": "claude (session translation)",
+  "checkout.errors.coupon.signIn": "claude (session translation)"
 }

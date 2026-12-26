@@ -588,7 +588,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={formBusy}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 max-md:leading-tight rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
@@ -743,7 +743,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={formBusy || !phoneOk || !dobOk || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 max-md:leading-tight rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
@@ -843,7 +843,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={otp.length !== 6 || formBusy || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 max-md:leading-tight rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>

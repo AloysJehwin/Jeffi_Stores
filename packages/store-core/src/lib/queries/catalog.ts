@@ -1,5 +1,5 @@
 import { buildWhere, type FilterQuery } from '@jeffi/list-filters'
-import { queryOne, queryMany, queryCount, entityOrderBy, PRIOR_PRICE_SQL } from './shared'
+import { queryOne, queryMany, queryCount, entityOrderBy, PRIOR_PRICE_SQL, OPTION_ORDER_SQL, SUB_OPTION_ORDER_SQL } from './shared'
 import { buildSearchClause, buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, type FilterParams } from '@/lib/catalog/product-attribute-filters'
 import { PRODUCTS_ENTITY, productQuickClauses } from '@/lib/filters/entities/products'
@@ -100,7 +100,7 @@ export async function getProduct(id: string) {
                   'subscription_prices', sv.subscription_prices,
                   'extra_delivery_days', sv.extra_delivery_days, 'extra_delivery_charge', sv.extra_delivery_charge
                 )
-                ORDER BY sv.is_active DESC, sv.sub_variant_name
+                ORDER BY sv.is_active DESC, ${SUB_OPTION_ORDER_SQL}
               )
                FROM product_sub_variants sv WHERE sv.variant_id = pv.id),
               '[]'::json
@@ -109,7 +109,7 @@ export async function getProduct(id: string) {
             'sub_variant_stock_total', COALESCE((SELECT COUNT(*) FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true AND sv.stock_status != 'Out of Stock'), 0),
             'sub_variant_inventory_total', COALESCE((SELECT SUM(sv.inventory_quantity) FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true), 0)
           )
-          ORDER BY pv.is_active DESC, pv.variant_name
+          ORDER BY pv.is_active DESC, ${OPTION_ORDER_SQL}
         )
          FROM product_variants pv WHERE pv.product_id = p.id),
         '[]'::json

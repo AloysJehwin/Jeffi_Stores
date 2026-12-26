@@ -214,8 +214,9 @@ export async function renderBreadcrumbs(ctx: RenderCtx, props: Record<string, un
   const t = await getTranslations('storefront.categories')
   if (ctx.renderItem) {
     const render = ctx.renderItem
+    // Without a class of its own the nav adds no box, so the theme's row around it spaces the crumbs.
     return (
-      <nav aria-label={t('breadcrumbNav')} className={className}>
+      <nav aria-label={t('breadcrumbNav')} className={className ?? 'contents'}>
         {crumbs.map((c, i) => render(c, i))}
       </nav>
     )

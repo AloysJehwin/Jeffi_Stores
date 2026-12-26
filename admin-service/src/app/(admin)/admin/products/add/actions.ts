@@ -425,11 +425,11 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
       // Supplier rows name an option by its SKU, or by its name when none was typed.
       const variantIdBySku = new Map<string, string>()
       const variantIdByName = new Map<string, string>()
-      for (const variant of variants) {
+      for (const [at, variant] of variants.entries()) {
         const variantSku = variantSkuFor(variant)
         const inserted = await db.queryOne<{ id: string }>(
-          `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, true, $24, $25::jsonb, CASE WHEN $10::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $10::varchar IS NOT NULL THEN NOW() END, $26, $27)
+          `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, true, $24, $25::jsonb, CASE WHEN $10::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $10::varchar IS NOT NULL THEN NOW() END, $26, $27, NOW() + $28::int * interval '1 microsecond')
            RETURNING id`,
           [
             productId,
@@ -460,6 +460,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
             JSON.stringify(normalizeSubscriptionPrices(variant.subscription_prices)),
             optionDeliveryColumns(variant)?.days ?? null,
             optionDeliveryColumns(variant)?.charge ?? null,
+            at,
           ]
         )
         if (!inserted) continue

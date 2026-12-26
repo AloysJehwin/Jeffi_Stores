@@ -416,7 +416,8 @@
       "expired": "Kupon ini sudah kedaluwarsa",
       "usageLimit": "Kupon ini telah mencapai batas penggunaan",
       "userLimit": "Anda telah menggunakan kupon ini sebanyak batas maksimum",
-      "minPurchase": "Kupon ini memerlukan pembelian minimum sebesar {amount}"
+      "minPurchase": "Kupon ini memerlukan pembelian minimum sebesar {amount}",
+      "signIn": "Masuk untuk memakai kupon ini."
     },
     "shipping": {
       "invalidDestination": "Kode pos tujuan tidak valid",

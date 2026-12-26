@@ -124,6 +124,20 @@ export default function Section() {
     expect(out).toMatch(/class="group block opacity-60 cs-test"[^>]*><h3[^>]*>Cotton Blue/)
   })
 
+  it("adds a list's index and a number, and joins text as + does otherwise", async () => {
+    const r = check(
+      wrap("<ol>{STEPS.map((s, i) => <li key={s}>{`0${i + 1}`} · {i + 1} · {'No. ' + (i + 1)} · {i + 1 + '.'} · {'#' + i + 1} {s}</li>)}</ol>", `const STEPS = ['Pick', 'Pack', 'Ship']`)
+    )
+    if (!r.ok) throw new Error(JSON.stringify(r.issues))
+    expect(JSON.stringify(r.ast)).toContain('{"k":"sum","a":{"k":"path","root":"i","path":[]},"b":{"k":"lit","v":1}}')
+    const out = await html(r.ast)
+    expect(out).toContain('01 · 1 · No. 1 · 1. · #01 Pick')
+    expect(out).toContain('03 · 3 · No. 3 · 3. · #21 Ship')
+    expect(evalValue({ k: 'sum', a: { k: 'lit', v: 2 }, b: { k: 'lit', v: 3 } }, new Map())).toBe(5)
+    // A side that turns out to be text joins, as + does.
+    expect(evalValue({ k: 'sum', a: { k: 'path', root: 'p', path: ['code'] }, b: { k: 'lit', v: 1 } }, new Map([['p', { code: 'A' }]]))).toBe('A1')
+  })
+
   it('scopes every rule but keyframe steps to the marked elements, and keeps hover / dark / group variants working', async () => {
     const { compileSectionCss, cardScope, CSS_FORMAT } = await import('@/lib/site/code/css')
     const css = await compileSectionCss(['animate-spin', 'hover:underline', 'dark:bg-black', 'group-hover:scale-105', 'space-y-4', 'md:flex', 'supports-[display:grid]:grid', 'bogus-class'], 'cs-abc')

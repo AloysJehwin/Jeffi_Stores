@@ -188,6 +188,16 @@ describe('SignupClient', () => {
     expect(screen.getByRole('button', { name: 'Resend in 50s' })).toBeInTheDocument()
   })
 
+  it('lets a button grow with its words on phones, at least 36 px, so a label in two lines stays inside', async () => {
+    render(<SignupClient />)
+    const send = screen.getByRole('button', { name: 'Send Verification Code' })
+    await toOtp()
+    for (const b of [send, screen.getByRole('button', { name: 'Verify & Create Account' })]) {
+      expect(b).toHaveClass('max-md:min-h-control', 'max-md:leading-tight')
+      expect(b).not.toHaveClass('max-md:h-control')
+    }
+  })
+
   it('verifies the code once the policies are accepted, creates the account and leaves', async () => {
     params = new URLSearchParams('redirect=/account')
     auth.signup.mockResolvedValue(undefined)

@@ -416,7 +416,8 @@
       "expired": "This coupon has expired",
       "usageLimit": "This coupon has reached its usage limit",
       "userLimit": "You have already used this coupon the maximum number of times",
-      "minPurchase": "Minimum purchase of {amount} required for this coupon"
+      "minPurchase": "Minimum purchase of {amount} required for this coupon",
+      "signIn": "Sign in to use this coupon."
     },
     "shipping": {
       "invalidDestination": "Invalid destination pincode",

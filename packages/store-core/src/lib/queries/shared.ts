@@ -21,6 +21,12 @@ export type RevenuePeriod = '3m' | '6m' | '12m' | 'ytd' | 'all'
 export const UNITS_SOLD_SQL = `COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN orders so ON so.id = oi.order_id
     WHERE oi.product_id = p.id AND COALESCE(so.status, '') NOT IN ('draft', 'cancelled')), 0)`
 
+const SIZES = `ARRAY['XXXS','XXS','XS','S','M','L','XL','XXL','2XL','XXXL','3XL','4XL','5XL']`
+/** Options `pv` as entered; options saved together before that was kept go cheapest first, then by size and name. */
+export const OPTION_ORDER_SQL = `pv.created_at, pv.price, array_position(${SIZES}, upper(btrim(pv.variant_name))), pv.variant_name`
+/** Sub-options `sv` the same way. */
+export const SUB_OPTION_ORDER_SQL = `sv.created_at, sv.price, array_position(${SIZES}, upper(btrim(sv.sub_variant_name))), sv.sub_variant_name`
+
 export const VARIANT_STOCK_TOTAL_SQL = `
   COALESCE((SELECT COUNT(*) FROM product_variants pv
     WHERE pv.product_id = p.id AND pv.is_active = true

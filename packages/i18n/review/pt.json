@@ -7767,5 +7767,6 @@
   "storefront.listing.sort.bestSellers": "claude (session translation)",
   "storefront.reviews.waiting": "claude (session translation)",
   "mobile.filters.sorts.bestSellers": "claude (session translation)",
-  "mobile.reviews.waiting": "claude (session translation)"
+  "mobile.reviews.waiting": "claude (session translation)",
+  "checkout.errors.coupon.signIn": "claude (session translation)"
 }

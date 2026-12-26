@@ -416,7 +416,8 @@
       "expired": "Dieser Gutschein ist abgelaufen",
       "usageLimit": "Dieser Gutschein hat sein Nutzungslimit erreicht",
       "userLimit": "Sie haben diesen Gutschein bereits so oft wie maximal möglich verwendet",
-      "minPurchase": "Für diesen Gutschein ist ein Mindestbestellwert von {amount} erforderlich"
+      "minPurchase": "Für diesen Gutschein ist ein Mindestbestellwert von {amount} erforderlich",
+      "signIn": "Melden Sie sich an, um diesen Gutschein zu verwenden."
     },
     "shipping": {
       "invalidDestination": "Ungültige Ziel-Postleitzahl",

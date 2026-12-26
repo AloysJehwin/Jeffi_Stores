@@ -401,4 +401,15 @@ describe('CartMobileBar', () => {
     rerender(<CartMobileBar c={parts({ user: null, unsure: true })} />)
     expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled()
   })
+
+  it('lets its button wrap rather than squeeze the total, 36 px high on phones', () => {
+    const { rerender } = render(<CartMobileBar c={parts()} />)
+    const checkout = screen.getByRole('button', { name: 'Checkout' })
+    expect(checkout).not.toHaveClass('shrink-0')
+    expect(checkout).toHaveClass('max-md:min-h-control')
+    rerender(<CartMobileBar c={parts({ user: null })} />)
+    const login = screen.getByRole('link', { name: 'Login to checkout' })
+    expect(login).not.toHaveClass('shrink-0')
+    expect(login).toHaveClass('text-center', 'max-md:min-h-control')
+  })
 })

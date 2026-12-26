@@ -105,6 +105,16 @@ describe('CheckoutReviewPage', () => {
     expect(screen.getByTestId('address-modal')).toHaveAttribute('data-first', 'true')
   })
 
+  it('fades its locked buttons, since the brand colour paints over a grey one', async () => {
+    fetchMock.mockImplementation(async (url: string) => (url === '/api/user/addresses' ? ok({ addresses: [] }) : ok({})))
+    render(<CheckoutReviewPage />)
+    await screen.findByText('No saved addresses found')
+    for (const locked of [screen.getByRole('button', { name: /Place Order/ }), screen.getByRole('button', { name: 'Apply' })]) {
+      expect(locked).toBeDisabled()
+      expect(locked).toHaveClass('disabled:opacity-50')
+    }
+  })
+
   it('sends the order to an address just added, though the account has another default', async () => {
     const chennai = { ...address, id: 'a4', full_name: 'Arun Kumar', address_line1: '5 Mount Road', city: 'Chennai', state: 'TN', postal_code: '600001', is_default: false }
     added.address = chennai

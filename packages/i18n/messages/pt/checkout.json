@@ -416,7 +416,8 @@
       "expired": "Este cupom expirou",
       "usageLimit": "Este cupom atingiu o limite de uso",
       "userLimit": "Você já usou este cupom o número máximo de vezes",
-      "minPurchase": "Compra mínima de {amount} necessária para este cupom"
+      "minPurchase": "Compra mínima de {amount} necessária para este cupom",
+      "signIn": "Entre na sua conta para usar este cupom."
     },
     "shipping": {
       "invalidDestination": "CEP de destino inválido",

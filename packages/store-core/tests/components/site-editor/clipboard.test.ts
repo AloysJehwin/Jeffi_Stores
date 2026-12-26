@@ -96,6 +96,7 @@ describe('paste', () => {
     expect(pasteOps(target, [source.t === 'el' ? source.children[3] : source], 'e2')).toEqual({ error: 'This part can only appear once on the page' })
     const inner = source.t === 'el' && source.children[2].t === 'cmp' ? source.children[2].render!.body : source
     expect(looseRoots(inner)).toEqual(new Set(['p']))
+    expect(looseRoots({ t: 'expr', value: { k: 'sum', a: { k: 'path', root: 'i', path: [] }, b: { k: 'lit', v: 1 } } })).toEqual(new Set(['i']))
     expect(pasteOps(target, [inner], 'e2')).toHaveProperty('error')
     expect(pasteOps(target, [], 'e2')).toEqual({ error: 'Nothing copied yet' })
   })

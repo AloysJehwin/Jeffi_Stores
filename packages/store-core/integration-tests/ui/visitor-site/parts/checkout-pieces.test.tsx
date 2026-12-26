@@ -308,6 +308,14 @@ describe('PlaceOrderButton / CheckoutMobileBar', () => {
     expect(screen.getByRole('button')).toBeDisabled()
   })
 
+  it('fades the locked button and its phone twin, since the brand colour paints over a lighter one', () => {
+    const { unmount } = render(<PlaceOrderButton c={parts({ submitDisabled: true })} />)
+    expect(screen.getByRole('button')).toHaveClass('disabled:opacity-50')
+    unmount()
+    render(<CheckoutMobileBar c={parts({ submitDisabled: true })} />)
+    expect(screen.getByRole('button', { name: 'Pay now' })).toHaveClass('disabled:opacity-50')
+  })
+
   it('shows a notice instead of the button when orders cannot be accepted', () => {
     render(<PlaceOrderButton c={parts({ noPaymentMethod: true })} />)
     expect(screen.queryByRole('button')).toBeNull()
@@ -335,6 +343,13 @@ describe('PlaceOrderButton / CheckoutMobileBar', () => {
     expect(screen.getByRole('button', { name: 'Place order' })).toBeInTheDocument()
     rerender(<CheckoutMobileBar c={parts({ isSubmitting: true })} />)
     expect(screen.getByRole('button', { name: 'Placing…' })).toBeInTheDocument()
+  })
+
+  it('mobile bar lets its button wrap rather than squeeze the total, 36 px high on phones', () => {
+    render(<CheckoutMobileBar c={parts()} />)
+    const pay = screen.getByRole('button', { name: 'Pay now' })
+    expect(pay).not.toHaveClass('shrink-0')
+    expect(pay).toHaveClass('max-md:min-h-control')
   })
 
   it('mobile bar is absent without a payment method', () => {
