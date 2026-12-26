@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { DEFAULT_LOCALE, LOCALE_INFO, TIME_ZONE, storeLocaleChoices, type Locale } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, LOCALE_INFO, TIME_ZONE, intlTag, storeLocaleChoices, type Locale } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import DatePicker from '@/components/ui/DatePicker'
@@ -33,12 +33,12 @@ export const DAY_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 type Mode = RecurringInput['contentMode']
 type Item = NonNullable<RecurringInput['content']['items']>[number]
 
-/** A run time in the rule's time zone. */
+/** A run time in the rule's time zone, written as the admin's other dates are (intlTag: "Sat, 26 Dec, 10:00 am"). */
 export function useFmt(tz?: string) {
   const locale = useLocale()
   return useCallback(
     (iso: string | null) =>
-      iso ? new Intl.DateTimeFormat(locale, { timeZone: tz || undefined, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '-',
+      iso ? new Intl.DateTimeFormat(intlTag(locale), { timeZone: tz || undefined, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '-',
     [locale, tz]
   )
 }
