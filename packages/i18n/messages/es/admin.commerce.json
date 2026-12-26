@@ -4876,7 +4876,8 @@
       "supplierCode": "Código del proveedor: {code}",
       "expectedFromLead": "Según el plazo de entrega del proveedor ({days, plural, one {{days} día} many {{days} días} other {{days} días}})",
       "optionMissing": "{product} tiene variantes. Elige la que vas a pedir.",
-      "pickAgain": "Vuelve a elegir el producto"
+      "pickAgain": "Vuelve a elegir el producto",
+      "lineTotalRequired": "Introduce el total de la línea (0 si la mercancía es gratuita)"
     },
     "supplierProducts": {
       "title": "Productos de {supplier}",

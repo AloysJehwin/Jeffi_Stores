@@ -4699,7 +4699,8 @@
       "supplierCode": "સપ્લાયર કોડ: {code}",
       "expectedFromLead": "સપ્લાયરના લીડ ટાઇમ પ્રમાણે ({days, plural, one {{days} દિવસ} other {{days} દિવસ}})",
       "optionMissing": "{product}ના વેરિઅન્ટ છે. જે ઓર્ડર કરી રહ્યા છો તે પસંદ કરો.",
-      "pickAgain": "પ્રોડક્ટ ફરી પસંદ કરો"
+      "pickAgain": "પ્રોડક્ટ ફરી પસંદ કરો",
+      "lineTotalRequired": "લાઇનનો કુલ સરવાળો દાખલ કરો (માલ મફત હોય તો 0)"
     },
     "supplierProducts": {
       "title": "{supplier} ની પ્રોડક્ટ",

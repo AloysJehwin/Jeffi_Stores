@@ -4699,7 +4699,8 @@
       "supplierCode": "पुरवठादार कोड: {code}",
       "expectedFromLead": "पुरवठादाराच्या लीड टाइमनुसार ({days, plural, one {{days} दिवस} other {{days} दिवस}})",
       "optionMissing": "{product} ला व्हेरियंट आहेत. जो ऑर्डर करत आहात तो निवडा.",
-      "pickAgain": "उत्पादन पुन्हा निवडा"
+      "pickAgain": "उत्पादन पुन्हा निवडा",
+      "lineTotalRequired": "ओळीची एकूण रक्कम टाका (माल मोफत असल्यास 0)"
     },
     "supplierProducts": {
       "title": "{supplier} चे प्रॉडक्ट",

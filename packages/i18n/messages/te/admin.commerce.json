@@ -4699,7 +4699,8 @@
       "supplierCode": "సరఫరాదారు కోడ్: {code}",
       "expectedFromLead": "సరఫరాదారు లీడ్ టైమ్ ఆధారంగా ({days, plural, one {{days} రోజు} other {{days} రోజులు}})",
       "optionMissing": "{product}కు వేరియంట్‌లు ఉన్నాయి. ఆర్డర్ చేస్తున్నదాన్ని ఎంచుకోండి.",
-      "pickAgain": "ఉత్పత్తిని మళ్లీ ఎంచుకోండి"
+      "pickAgain": "ఉత్పత్తిని మళ్లీ ఎంచుకోండి",
+      "lineTotalRequired": "లైన్ మొత్తాన్ని నమోదు చేయండి (సరుకు ఉచితమైతే 0)"
     },
     "supplierProducts": {
       "title": "{supplier} నుండి ప్రోడక్ట్‌లు",

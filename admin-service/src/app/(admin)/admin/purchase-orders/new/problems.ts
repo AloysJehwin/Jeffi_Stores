@@ -3,7 +3,7 @@ import type { useTranslations } from 'next-intl'
 // What keeps a purchase order from being saved, by the item's number on the page and its field.
 
 type T = ReturnType<typeof useTranslations>
-type Line = { product_id: string; product_name: string; quantity: string }
+type Line = { product_id: string; product_name: string; quantity: string; line_total_incl_gst: string }
 
 const itemProblem = (t: T, number: number, issue: string) => t('lineItems.issues.itemProblem', { number, issue })
 const untouched = (l: Line) => !l.product_id && !l.product_name
@@ -15,6 +15,8 @@ export function linesProblem(lines: Line[], t: T): string | null {
     if (untouched(l)) continue
     if (!l.product_id) return itemProblem(t, i + 1, t('purchaseOrders.form.pickAgain'))
     if (!(parseFloat(l.quantity) > 0)) return itemProblem(t, i + 1, t('lineItems.issues.quantity'))
+    // Left empty it would be bought for 0, and the receipt would halve the product's cost.
+    if (Number.isNaN(parseFloat(l.line_total_incl_gst))) return itemProblem(t, i + 1, t('purchaseOrders.form.lineTotalRequired'))
   }
   return null
 }

@@ -4876,7 +4876,8 @@
       "supplierCode": "Kode pemasok: {code}",
       "expectedFromLead": "Berdasarkan waktu tunggu pemasok ({days, plural, other {{days} hari}})",
       "optionMissing": "{product} punya varian. Pilih yang akan dipesan.",
-      "pickAgain": "Pilih lagi produknya"
+      "pickAgain": "Pilih lagi produknya",
+      "lineTotalRequired": "Masukkan total baris (0 jika barangnya gratis)"
     },
     "supplierProducts": {
       "title": "Produk dari {supplier}",

@@ -82,6 +82,15 @@ describe('new purchase order page', () => {
     expect(posted()).toHaveLength(0)
   })
 
+  it('asks for a line total left empty instead of ordering for 0, and takes a typed 0', async () => {
+    await submit(line({ line_total_incl_gst: '' }))
+    await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Item 1: Enter the line total (0 if the goods are free)', 'error'))
+    expect(posted()).toHaveLength(0)
+    cleanup()
+    await submit(line({ line_total_incl_gst: '0' }))
+    await waitFor(() => expect(posted()).toHaveLength(1))
+  })
+
   it('asks for an item when none is picked, and for one whose product is gone to be picked again', async () => {
     await submit(line(blank))
     await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Add at least one line item', 'error'))
@@ -142,6 +151,8 @@ describe('new purchase order page', () => {
       // The words typed are marked inside the name.
       fireEvent.mouseDown(await screen.findByText((_, el) => el?.tagName === 'BUTTON' && !!el.textContent?.startsWith(label)))
       await waitFor(() => expect(screen.queryByPlaceholderText('Search by product name...')).toBeNull())
+      const totals = screen.getAllByPlaceholderText('0.00')
+      fireEvent.change(totals[totals.length - 1], { target: { value: '80' } })
     }
     await pick('Notebook — Red — Ruled')
     fireEvent.click(screen.getAllByRole('button', { name: 'Add Item' })[0])
