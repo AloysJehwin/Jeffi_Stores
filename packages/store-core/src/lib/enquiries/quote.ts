@@ -1,6 +1,7 @@
 import 'server-only'
 import { getStateCode, stateNameFromCode } from '@/lib/catalog/gst'
 import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { countryCodeFor, countryNameFor } from '@/lib/shared/address-formats'
 import { queryOne } from '@/lib/shared/db'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 import { catalogueLines, QuoteDraftError, storeDraft, type QuoteAdmin } from '@/lib/support/wa-ai/quote-draft'
@@ -90,7 +91,7 @@ export async function quoteEnquiry(id: string, admin: QuoteAdmin): Promise<Enqui
   const draft = await storeDraft(admin, {
     consignee_name: e.buyer_company || e.buyer_name || e.buyer_phone || 'Customer',
     consignee_addr1: e.buyer_address,
-    consignee_addr2: foreign ? [e.buyer_state, e.buyer_country].filter(Boolean).join(', ') : null,
+    consignee_addr2: foreign ? [e.buyer_state, countryNameFor(countryCodeFor(e.buyer_country) ?? e.buyer_country ?? '')].filter(Boolean).join(', ') : null,
     consignee_city: e.buyer_city,
     consignee_state: foreign ? null : stateOf(e.buyer_state, e.buyer_pincode),
     consignee_pincode: e.buyer_pincode,

@@ -72,11 +72,20 @@ describe('EnquiryDetailClient', () => {
     expect(screen.getByText('Buy lead')).toBeInTheDocument()
     expect(screen.getByText('10 pieces')).toBeInTheDocument()
     expect(screen.getByText(/Please send your best price/)).toBeInTheDocument()
-    expect(screen.getByText('12 Mill Road, Pune 411001, Maharashtra, IN')).toBeInTheDocument()
+    expect(screen.getByText('12 Mill Road, Pune 411001, Maharashtra')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:+919876543210')
     // Fields without a place of their own are still there.
     expect(screen.getByText('EXTRA_FIELD')).toBeInTheDocument()
     expect(screen.queryByText(/do not call/)).toBeNull()
+  })
+
+  it('names the country of a buyer abroad, never by its code, and not the own one', () => {
+    for (const [given, shown] of [['AE', ', United Arab Emirates'], ['Nepal', ', Nepal'], ['India', ''], ['Elsewhere', ', Elsewhere'], [null, '']] as const) {
+      current = enquiry({ buyer_state: null, buyer_country: given })
+      const { unmount } = draw()
+      expect(screen.getByText(`12 Mill Road, Pune 411001${shown}`)).toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('makes a quotation and opens it for editing', async () => {

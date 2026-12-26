@@ -132,6 +132,12 @@ describe.skipIf(!API_DB_ENABLED)('working on enquiries (real DB)', () => {
     await endPool()
   })
 
+  it("writes the country's name on the quotation for a buyer abroad", async () => {
+    const id = await add('abroad', { SENDER_CITY: 'Dubai', SENDER_STATE: 'Dubai', SENDER_PINCODE: '', SENDER_COUNTRY_ISO: 'AE' })
+    const { quotationId } = (await quote.quoteEnquiry(id, boss))!
+    expect(await db.queryOne(`SELECT consignee_city, consignee_addr2 FROM quotations WHERE id = $1`, [quotationId])).toEqual({ consignee_city: 'Dubai', consignee_addr2: 'Dubai, United Arab Emirates' })
+  })
+
   it('goes from enquiry to quotation, to order, to won', async () => {
     const id = await add('way', { QUERY_MESSAGE: 'Need 25 pieces' })
     await db.query(`UPDATE channel_enquiries SET quantity = '25 Piece' WHERE id = $1`, [id])
