@@ -508,7 +508,7 @@ export async function createRVPShipment(params: {
 
   const pkg = data.packages[0]
   if (pkg.status === 'Fail' || pkg.err_code) {
-    throw new Error(pkg.remarks?.join('; ') || `RVP creation failed (${pkg.err_code})`)
+    throw new Error(delhiveryRefusal(pkg.remarks?.join('; ') || `RVP creation failed (${pkg.err_code})`))
   }
 
   if (!pkg.waybill) {
@@ -657,9 +657,8 @@ export async function fetchDelhiveryInvoiceCharges(q: InvoiceChargeQuery): Promi
   }
 }
 
-// Delhivery rejects packages whose consignee looks fake or carries characters it can't store
-// (ER0005 "suspicious order/consignee"): placeholder phones (9999999999), symbols like & # ; % " and
-// emoji/newlines in the name or address. Every shipment's consignee goes through this first.
+// Delhivery refuses placeholder phones (9999999999) and can't store symbols like & # ; % " or emoji and newlines in
+// the name or address. Every shipment's consignee goes through this first.
 const courierText = (s: string | null | undefined, max: number) =>
   (s ?? '')
     .normalize('NFKD')
@@ -696,6 +695,18 @@ export function courierConsignee(o: {
   if (!/[A-Za-z]{2,}/.test(name) || /^(test|customer|na|n\/a|abc|xyz)$/i.test(name)) problems.push('a real consignee name')
   if (!phone) problems.push('a valid 10-digit mobile number')
   if (address.replace(/[^A-Za-z0-9]/g, '').length < 8) problems.push('a complete street address')
-  if (problems.length) return { ok: false, error: `Delhivery will reject this shipment as suspicious — the delivery address needs ${problems.join(', ')}. Edit the order's address and try again.` }
+  if (problems.length) return { ok: false, error: `Delhivery can't take this shipment yet: the delivery address needs ${problems.join(', ')}. Edit the order's address and try again.` }
   return { ok: true, name, phone: phone!, address, city: courierText(o.city, 50), state: courierText(o.state, 50) }
+}
+
+/** A refused booking as staff should read it. Delhivery's blocks hang on the customer, not on what the order says
+ *  (its help pages, "Common Remarks"), so another try gets the same answer. Any other remark stays as Delhivery wrote it. */
+export function delhiveryRefusal(remark: string): string {
+  const why = /suspicious order\/consignee/i.test(remark)
+    ? 'Delhivery has blocked this customer in its own system and will not take the parcel.'
+    : /historical delivery outcomes/i.test(remark)
+      ? "Delhivery has blocked this customer's number because many parcels to it came back."
+      : null
+  if (!why) return remark
+  return `${why} Trying again or changing the address will not help. Ask your Delhivery contact to check the block, or use another courier. (${remark})`
 }

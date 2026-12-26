@@ -21,7 +21,7 @@ import {
   PAYMENT_STATUS_OPTIONS,
   SHIPMENT_STATUS_OPTIONS,
 } from '../fields/orders'
-import { localTime, STORE_TZ } from './shared'
+import { localTime, STORE_TZ, worded } from './shared'
 
 type OrderKey = FieldKeys<typeof ORDER_FIELDS>
 
@@ -239,10 +239,6 @@ export const ORDER_SORTS: Record<string, string> = {
 }
 
 const col = (key: string, label: string, sql: string): ExportColumn => ({ key, label, sql })
-
-/** A stored code in the words of the list's filters ("cod_collected" → "COD collected"); a code they don't know as it is. */
-const worded = (sql: string, options: readonly { value: string; label: string }[]) =>
-  `CASE ${sql}::text ${options.map(o => `WHEN '${o.value}' THEN '${o.label.replace(/'/g, "''")}'`).join(' ')} ELSE ${sql}::text END`
 
 // A manual method by the name the shopper chose it by, as the order's page and mails call it ("SEPA transfer").
 const MANUAL_METHOD_NAME = `(SELECT NULLIF(btrim(p.gateway_response->'method'->>'name'), '') FROM payments p

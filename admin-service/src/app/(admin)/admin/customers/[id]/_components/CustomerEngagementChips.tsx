@@ -178,7 +178,8 @@ function WhatsAppChip({
 export default function CustomerEngagementChips({ customerId, phone, marketingOptOut, autoOpenChat }: Props) {
   const { whatsapp } = useMessagingChannels()
   return (
-    <div className="grid grid-cols-2 gap-2 mb-5">
+    // Two beside each other where both have room for their words, else one below the other.
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(max(8.5rem,calc(50%_-_0.25rem)),1fr))] gap-2 mb-5">
       <SupportChatChip customerId={customerId} autoOpen={autoOpenChat} />
       {whatsapp && <WhatsAppChip customerId={customerId} phone={phone} marketingOptOut={marketingOptOut} />}
     </div>

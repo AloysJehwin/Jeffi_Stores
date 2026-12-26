@@ -69,7 +69,7 @@ const ROLE_IDS = ['super_admin', 'admin', 'moderator']
 
 /** The platform's sign-in policy, read only: it is set in the controller for every store. */
 function PolicySummary({ policy, updatedAt }: { policy: AuthPolicy; updatedAt: string | null }) {
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const t = useTranslations('admin.core')
   const label = useFactorLabel()
   const list = (xs: string[]) => (xs.length ? xs.join(', ') : t('security.none'))
@@ -85,7 +85,7 @@ function PolicySummary({ policy, updatedAt }: { policy: AuthPolicy; updatedAt: s
     [t('security.policy.lasts'), t('security.policy.minutes', { count: policy.stepUpMinutes })],
   ]
   return (
-    <Card title={t('security.policy.title')} hint={updatedAt ? t('security.policy.hintChanged', { when: when(updatedAt, timeZone) }) : t('security.policy.hint')}>
+    <Card title={t('security.policy.title')} hint={updatedAt ? t('security.policy.hintChanged', { when: when(updatedAt, region) }) : t('security.policy.hint')}>
       <dl className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="min-w-0">
@@ -120,7 +120,8 @@ export default function AccountSecurityPanel() {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
   const label = useFactorLabel()
   const [data, setData] = useState<Overview | null>(null)
   const [error, setError] = useState('')
@@ -413,7 +414,7 @@ export default function AccountSecurityPanel() {
               {session ? (
                 <>
                   <p>{t('security.session.signedInWith', { methods: session.methods.map(label).join(' + ') || t('security.session.unknownMethods') })}</p>
-                  <p className={sub}>{session.stepUpAt ? t('security.session.lastConfirmed', { when: when(session.stepUpAt, timeZone) }) : t('security.session.notConfirmed')}</p>
+                  <p className={sub}>{session.stepUpAt ? t('security.session.lastConfirmed', { when: when(session.stepUpAt, region) }) : t('security.session.notConfirmed')}</p>
                 </>
               ) : (
                 <p className="text-foreground-muted">{t('security.session.untracked')}</p>

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { ArrowUpDown, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
-import { money, moneySign } from '../../lib/format'
+import { moneySign, priceBand } from '../../lib/format'
 import { Button, Caption, Checkbox, Chip, ChipGroup, IconButton, ModalSheet, Radio, Subheading, Text, TextButton, TextField, cn, type IconComponent } from '../../ui'
 import { PRODUCT_SORTS, activeFilterCount, filterOn, humanizeLabel, productSortKey, sortLabel, splitList, type ListingParams, type ProductSortId } from './listing'
 import type { ListingFacetValue as FacetValue, ListingFacets as FilterFacets } from '../../api/products'
@@ -69,12 +69,11 @@ export function SortButton({ value, onPress }: { value: ProductSortId; onPress: 
   return <Chip label={value === 'featured' ? tr('sort') : label} icon={ArrowUpDown} selected={value !== 'featured'} onPress={onPress} />
 }
 
-// A null label is "Under 500"; the ranges read the same in every language, after the store's currency sign.
-const PRICE_PRESETS: { label: ((sign: string) => string) | null; min: string; max: string }[] = [
-  { label: null, min: '', max: '500' },
-  { label: c => `${c}500–${c}2k`, min: '500', max: '2000' },
-  { label: c => `${c}2k–${c}10k`, min: '2000', max: '10000' },
-  { label: c => `${c}10k+`, min: '10000', max: '' },
+const PRICE_PRESETS = [
+  { min: '', max: '500' },
+  { min: '500', max: '2000' },
+  { min: '2000', max: '10000' },
+  { min: '10000', max: '' },
 ]
 
 type Pending = {
@@ -234,6 +233,7 @@ export default function FilterSheet({
 }) {
   const [tab, setTab] = useState<'filters' | 'sort'>('filters')
   const tr = useTranslations('mobile.filters')
+  const pc = useTranslations('mobile.productCard')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [s, setS] = useState<Pending>(() => fromParams(params))
   const set = <K extends keyof Pending>(k: K, v: Pending[K]) => setS(prev => ({ ...prev, [k]: v }))
@@ -315,7 +315,7 @@ export default function FilterSheet({
                 return (
                   <Chip
                     key={`${p.min}-${p.max}`}
-                    label={p.label ? p.label(moneySign()) : tr('priceUnder', { price: money(500, 'trim') })}
+                    label={priceBand(Number(p.min), Number(p.max), { under: price => tr('priceUnder', { price }), from: price => pc('fromPrice', { price }) })}
                     selected={on}
                     onPress={() => setS(prev => ({ ...prev, minPrice: on ? '' : p.min, maxPrice: on ? '' : p.max }))}
                   />

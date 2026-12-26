@@ -46,11 +46,13 @@ function loadCheckout(): Promise<void> {
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 /**
- * Pays for the design: the studio once paid, or null when the owner closed the checkout. Throws the server's
- * StudioError (code paid, promised, not_ready, pay_offline…), or Error('checkout') when the checkout could not load.
+ * Pays for the design at the price shown (`total`): the studio once paid, or null when the owner closed the checkout.
+ * Free with a coupon, it is theirs without one. Throws the server's StudioError (code paid, promised, not_ready,
+ * price_changed, pay_offline…), or Error('checkout') when the checkout could not load.
  */
-export async function payForDesign(kind: DesignKind, opts: { pay: DesignQuote['pay']; description: string; theme?: string }): Promise<StudioView | null> {
-  const o = await studioPost<DesignOrder>('pay', { action: 'order', kind, ...(opts.theme ? { theme: opts.theme } : {}) })
+export async function payForDesign(kind: DesignKind, opts: { pay: DesignQuote['pay']; total: number; description: string; theme?: string }): Promise<StudioView | null> {
+  const o = await studioPost<DesignOrder | StudioView>('pay', { action: 'order', kind, total: opts.total, ...(opts.theme ? { theme: opts.theme } : {}) })
+  if (!('orderId' in o)) return o
   await loadCheckout()
   const paid = await new Promise<RazorpayPaid | null>(res => {
     const rz = new (window as any).Razorpay({

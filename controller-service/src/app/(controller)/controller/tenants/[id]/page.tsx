@@ -30,6 +30,7 @@ import { complianceAttention, listComplianceDocuments } from '@controller/lib/ca
 import { tenantOwnerId } from '@controller/lib/kyb/gate'
 import { getKybRecord, listAllDocuments } from '@controller/lib/kyb/store'
 import { docView, loadKybView } from '@controller/lib/kyb/view'
+import { storeCoupons } from '@controller/lib/platform-coupons/admin'
 import AccessTab from '@controller/components/admin/ecom/tabs/AccessTab'
 import CertificatesTab from '@controller/components/admin/ecom/tabs/CertificatesTab'
 import MessagingTab from '@controller/components/admin/ecom/tabs/MessagingTab'
@@ -130,17 +131,19 @@ async function certificatesData(id: string) {
 async function commerceData(id: string, sp: Search, currency: string) {
   const tx = pageParam(sp.tp)
   const lp = pageParam(sp.lp)
-  const [billing, bank] = await Promise.all([
+  const [billing, bank, coupons] = await Promise.all([
     getTenantBilling(id, {
       transactions: { limit: DETAIL_PAGE_SIZE, offset: (tx - 1) * DETAIL_PAGE_SIZE },
       ledger: { limit: DETAIL_PAGE_SIZE, offset: (lp - 1) * DETAIL_PAGE_SIZE },
       currency,
     }).catch(() => null),
     getTenantBankAccount(id).catch(() => null),
+    storeCoupons(id).catch(() => []),
   ])
   return {
     billing,
     bank,
+    coupons,
     txPage: { page: tx, pageSize: DETAIL_PAGE_SIZE, param: 'tp' },
     ledgerPage: { page: lp, pageSize: DETAIL_PAGE_SIZE, param: 'lp' },
   }

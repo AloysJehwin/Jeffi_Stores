@@ -483,7 +483,9 @@
     "refund": "We'll <strong>refund {amount}</strong> to your original payment once you confirm.",
     "collect": "An additional <strong>{amount}</strong> is payable — you'll pay it securely when you confirm.",
     "codAdjust": "Your order total becomes <strong>{amount}</strong>, payable on delivery.",
+    "unpaidPays": "You pay <strong>{amount}</strong> instead of {before}.",
     "noChange": "There is no change to what you pay.",
+    "answerNoAccount": "To answer, simply reply to this email — \"yes, go ahead\" or \"no thanks\" works — or give us a call. Nothing changes until you agree.",
     "later": "Nothing changes until you confirm. You can also decline, or simply reply to this email — \"yes, go ahead\" or \"no thanks\" works."
   },
   "opsReport": {
@@ -593,7 +595,8 @@
       "wrong_item": "Wrong item sent",
       "not_as_described": "Not as described",
       "damaged": "Damaged in transit",
-      "other": "Other"
+      "other": "Other",
+      "withdrawal": "Withdrawal, no reason given"
     },
     "closedUnpaid": {
       "subject": "Your Return Is Complete — Order #{number}",

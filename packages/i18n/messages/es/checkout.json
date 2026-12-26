@@ -416,7 +416,8 @@
       "expired": "Este cupón ha caducado",
       "usageLimit": "Este cupón ha alcanzado su límite de uso",
       "userLimit": "Ya has usado este cupón el número máximo de veces",
-      "minPurchase": "Este cupón requiere una compra mínima de {amount}"
+      "minPurchase": "Este cupón requiere una compra mínima de {amount}",
+      "signIn": "Inicia sesión para usar este cupón."
     },
     "shipping": {
       "invalidDestination": "Código postal de destino no válido",

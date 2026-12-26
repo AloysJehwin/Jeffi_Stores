@@ -9,6 +9,7 @@ import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { VARIANT_MIN_PRICE_SQL } from '@/lib/queries/shared'
 import { localizeForStaff, STAFF_PRODUCT_ROW } from '@/lib/i18n/content/staff'
 import { STAFF_CATEGORY_NAME, STAFF_CATEGORY_ROW } from '@/lib/i18n/content/staff-lists'
 import CopySku from '@/components/ui/CopySku'
@@ -50,6 +51,8 @@ interface ProductRow {
   sku: string
   is_active: boolean
   base_price: number
+  has_variants: boolean
+  variant_min_price: number | null
 }
 
 interface SubRow {
@@ -98,7 +101,8 @@ export default async function CategoryViewPage({
       [id]
     ),
     queryMany<ProductRow>(
-      'SELECT id, name, sku, is_active, base_price FROM products WHERE category_id = $1 ORDER BY name LIMIT 20',
+      `SELECT p.id, p.name, p.sku, p.is_active, p.base_price, p.has_variants, ${VARIANT_MIN_PRICE_SQL} AS variant_min_price
+       FROM products p WHERE p.category_id = $1 ORDER BY p.name LIMIT 20`,
       [id]
     ),
     queryOne<{ total: string }>('SELECT COUNT(*)::text AS total FROM products WHERE category_id = $1', [id]),
@@ -123,6 +127,8 @@ export default async function CategoryViewPage({
   const [f, region] = await Promise.all([getStoreFormatters(), getAppRegion()])
   // India keeps its rupee figure; abroad a price keeps its cents.
   const price = (v: number) => (region.isIndia ? moneyText(v, region.currency, f.number(v)) : f.money(v))
+  // A product with options keeps its prices on them: the lowest, as the products list shows it.
+  const rowPrice = (p: ProductRow) => (p.has_variants ? t('products.abroad.fromPrice', { price: price(Number(p.variant_min_price)) }) : price(Number(p.base_price)))
   const created = f.date(new Date(category.created_at), { day: 'numeric', month: 'short', year: 'numeric' })
   const th = 'px-3 py-2.5 text-start font-medium'
   const statusChip = (active: boolean) => <StatusBadge status={String(active)} map={ACTIVE_STATUS} />
@@ -236,7 +242,7 @@ export default async function CategoryViewPage({
                             {p.sku && <CopySku sku={p.sku} />}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{price(Number(p.base_price))}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{rowPrice(p)}</td>
                         <td className="py-2.5 ps-3 pe-4 sm:pe-5">{statusChip(p.is_active)}</td>
                       </tr>
                     ))}

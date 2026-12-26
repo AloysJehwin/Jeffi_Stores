@@ -26,6 +26,8 @@ const startBuyNow = vi.fn()
 vi.mock('@/lib/client/buy-now', () => ({ startBuyNow: (...a: any[]) => startBuyNow(...a) }))
 
 import WishlistClient from '@storefront/app/(storefront)/wishlist/WishlistClient'
+import { StoreConfigProvider, type StoreConfig } from '@/contexts/StoreConfigContext'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
 const item = (i: number, over: Record<string, any> = {}, prod: Record<string, any> = {}) => ({
@@ -72,6 +74,18 @@ describe('WishlistClient', () => {
     expect(screen.getByText('From ₹800.00')).toBeInTheDocument()
     expect(screen.getAllByText('Inclusive of all taxes')).toHaveLength(2)
     expect(screen.getByTestId('featured')).toBeInTheDocument()
+  })
+
+  it('says in a store in Europe that delivery is extra, not of a digital product', async () => {
+    load([item(1), item(2, {}, { is_digital: true })])
+    const region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(
+      <StoreConfigProvider initialConfig={{ region, deliveryExtra: true, flags: {} } as StoreConfig}>
+        <WishlistClient />
+      </StoreConfigProvider>
+    )
+    await screen.findByText('Product 2')
+    expect(screen.getAllByRole('link', { name: 'delivery' }).map(a => a.getAttribute('href'))).toEqual(['/legal/shipping-policy'])
   })
 
   it('filters by stock', async () => {

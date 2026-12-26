@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/components/i18n/LocaleLink', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
-// The store's region: India (no region yet) unless a test sets one.
-const store = vi.hoisted(() => ({ region: undefined as Record<string, unknown> | undefined }))
+// The store's region and the page's language: India (no region yet) in English unless a test sets another.
+const store = vi.hoisted(() => ({ region: undefined as Record<string, unknown> | undefined, locale: 'en' }))
+vi.mock('next-intl', async () => ({ ...(await import('../helpers/next-intl')).client, useLocale: () => store.locale }))
 vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
   const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
   return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: store.region as never }) }
@@ -42,6 +43,7 @@ describe('ManualPayClient', () => {
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
     store.region = undefined
+    store.locale = 'en'
   })
 
   it('shows where to pay, then sends the transaction ID without a file', async () => {
@@ -105,6 +107,27 @@ describe('ManualPayClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
     await waitFor(() => expect(posts()).toHaveLength(1))
     expect((posts()[0][1].body as FormData).get('amount')).toBe('4950')
+  })
+
+  it('takes the amount as a German page writes it, comma and all, and fills the field that way', async () => {
+    store.region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'vat', fyStartMonth: 1, isIndia: false }
+    store.locale = 'de'
+    const euros = { ...view, order: { ...view.order, total: 1234.5, currency: 'EUR' } }
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, euros)))
+    const typed: [string, string | null][] = [['1234,50', '1234.50'], ['913,20', '913.20'], ['913.20', '913.20'], ['1.234,50', '1234.50'], ['1.234', '1234.00'], ['1,234', null], ['', null]]
+    for (const [text, sent] of typed) {
+      fetchMock.mockClear()
+      const { unmount } = render(screenFor())
+      const field = (await screen.findByLabelText('Amount paid')) as HTMLInputElement
+      expect(field.value).toBe('1234,50')
+      fireEvent.change(field, { target: { value: text } })
+      fireEvent.change(screen.getByLabelText('Transaction ID'), { target: { value: '9XK12345' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Send payment details' }))
+      if (sent) await waitFor(() => expect((posts()[0]?.[1].body as FormData)?.get('amount'), text).toBe(sent))
+      else expect((await screen.findByRole('alert')).textContent, text).toBe('Enter the amount you transferred.')
+      expect(posts(), text).toHaveLength(sent ? 1 : 0)
+      unmount()
+    }
   })
 
   it('asks for the transaction ID the method requires', async () => {
@@ -187,6 +210,14 @@ describe('ManualPayCard', () => {
     render(<ManualPayCard orderId="o1" href="/pay/manual/o1" />)
     expect((await screen.findByRole('link', { name: 'Send payment details' })).getAttribute('href')).toBe('/pay/manual/o1')
     expect(screen.getByText('PayPal (USD)')).toBeTruthy()
+  })
+
+  it('lets its button grow with its words on phones, so a label in two lines stays inside', async () => {
+    fetchMock.mockResolvedValue(json(true, view))
+    render(<ManualPayCard orderId="o1" href="/pay/manual/o1" />)
+    const classes = (await screen.findByRole('link', { name: 'Send payment details' })).className.split(/\s+/)
+    expect(classes).toEqual(expect.arrayContaining(['max-md:min-h-control', 'max-md:leading-tight', 'max-md:text-center']))
+    expect(classes).not.toContain('max-md:h-control')
   })
 
   it('renders nothing for an order not paid by a manual method', async () => {

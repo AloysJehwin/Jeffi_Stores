@@ -29,6 +29,7 @@ import {
   adjustStock,
   moveStock,
   decrementNonPerishableShelfStock,
+  restoreNonPerishableShelfStock,
   upsertShelfStock,
 } from '../../src/lib/shelf.js'
 import { query, queryMany, queryOne, getClient, withTransaction } from '@jeffi/tenancy'
@@ -442,6 +443,60 @@ describe('decrementNonPerishableShelfStock', () => {
     vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
     await decrementNonPerishableShelfStock(null, 'p1', null, null, 2)
     expect(writes()).toEqual([[0, 'A']])
+  })
+})
+
+// ── restoreNonPerishableShelfStock ────────────────────────────────────────
+describe('restoreNonPerishableShelfStock', () => {
+  // Central stock (already back up), the bins of the grain, where the order's sale took from, the open shelf.
+  function shelves(o: { stock: string; bins?: [loc: string, quantity: string][]; sold?: string; open?: string }) {
+    const client = fakeClient()
+    client.query.mockImplementation(async (sql: string) => ({
+      rows: /SELECT inventory_quantity FROM/.test(sql)
+        ? [{ inventory_quantity: o.stock }]
+        : sql.includes('FOR UPDATE OF ss')
+          ? (o.bins ?? []).map(([location_id, quantity]) => ({ location_id, quantity }))
+          : sql.includes('FROM shelf_stock_transactions t')
+            ? (o.sold ? [{ location_id: o.sold }] : [])
+            : sql.includes("aisle_code = 'OPEN'")
+              ? (o.open ? [{ id: o.open }] : [])
+              : [],
+    }))
+    const added = () => client.calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock')).map(c => c.params)
+    return { client, added }
+  }
+
+  it('no-op when qty <= 0', async () => {
+    const client = fakeClient()
+    await restoreNonPerishableShelfStock(client, 'p1', null, null, 0)
+    expect(client.query).not.toHaveBeenCalled()
+  })
+  it('puts it back in the bin its order took from, up to what the shelves miss of the central stock', async () => {
+    const { client, added } = shelves({ stock: '20', bins: [['loc-A', '5']], sold: 'loc-S' })
+    await restoreNonPerishableShelfStock(client, 'p1', null, 's1', 30, 'wh-2', 'ord-1')
+    expect(client.calls[0].sql).toContain('FROM product_sub_variants')
+    expect(client.calls[1].params).toEqual(['p1', null, 's1', 'wh-2'])
+    expect(added()).toEqual([['loc-S', 'p1', null, 's1', 15]])
+  })
+  it('without a log of the sale, the bin touched last; nothing when the shelves already hold it all', async () => {
+    const touched = shelves({ stock: '12', bins: [['loc-A', '2'], ['loc-B', '1']] })
+    await restoreNonPerishableShelfStock(touched.client, 'p1', 'v1', null, 4)
+    expect(touched.client.calls[0].sql).toContain('FROM product_variants')
+    expect(touched.added()).toEqual([['loc-A', 'p1', 'v1', null, 4]])
+    const full = shelves({ stock: '5', bins: [['loc-A', '5']], sold: 'loc-S' })
+    await restoreNonPerishableShelfStock(full.client, 'p1', null, null, 3, null, 'ord-1')
+    expect(full.added()).toEqual([])
+  })
+  it('no bin at all: the open shelf only when these are the only units in stock', async () => {
+    const others = shelves({ stock: '9', open: 'loc-O' })
+    await restoreNonPerishableShelfStock(others.client, 'p1', null, null, 4)
+    expect(others.added()).toEqual([])
+    const only = shelves({ stock: '4', open: 'loc-O' })
+    await restoreNonPerishableShelfStock(only.client, 'p1', null, null, 4, 'wh-1')
+    expect(only.added()).toEqual([['loc-O', 'p1', null, null, 4]])
+    const none = shelves({ stock: '4' })
+    await restoreNonPerishableShelfStock(none.client, 'p1', null, null, 4)
+    expect(none.added()).toEqual([])
   })
 })
 

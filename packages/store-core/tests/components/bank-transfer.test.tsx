@@ -46,6 +46,22 @@ describe('BankTransferClient', () => {
     expect(body.getAll('files')).toHaveLength(1)
   })
 
+  it('takes an amount with a comma', async () => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? json(true, { success: true }) : json(true, view)))
+    render(screenFor())
+    const field = (await screen.findByLabelText('Amount transferred')) as HTMLInputElement
+    expect(field.value).toBe('1234.50')
+    fireEvent.change(screen.getByLabelText('Add files'), { target: { files: [new File(['x'], 'receipt.pdf', { type: 'application/pdf' })] } })
+    fireEvent.change(screen.getByLabelText('UTR / reference number'), { target: { value: 'UTR123456789' } })
+    fireEvent.change(field, { target: { value: '1.234' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit proof' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Enter the amount you transferred.')
+    fireEvent.change(field, { target: { value: '1,234.50' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit proof' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(true))
+    expect((fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body as FormData).get('amount')).toBe('1234.50')
+  })
+
   it('asks for a file before sending', async () => {
     fetchMock.mockResolvedValue(json(true, view))
     render(screenFor())
@@ -79,6 +95,14 @@ describe('BankTransferCard', () => {
     fetchMock.mockResolvedValue(json(true, view))
     render(<BankTransferCard orderId="o1" href="/pay/bank/o1" />)
     expect((await screen.findByRole('link', { name: 'Send payment proof' })).getAttribute('href')).toBe('/pay/bank/o1')
+  })
+
+  it('lets its button grow with its words on phones, so a label in two lines stays inside', async () => {
+    fetchMock.mockResolvedValue(json(true, view))
+    render(<BankTransferCard orderId="o1" href="/pay/bank/o1" />)
+    const classes = (await screen.findByRole('link', { name: 'Send payment proof' })).className.split(/\s+/)
+    expect(classes).toEqual(expect.arrayContaining(['max-md:min-h-control', 'max-md:leading-tight', 'max-md:text-center']))
+    expect(classes).not.toContain('max-md:h-control')
   })
 
   it('renders nothing for an order not paid by bank transfer', async () => {

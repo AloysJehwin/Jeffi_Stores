@@ -167,8 +167,19 @@ describe('AdminReplacementsClient', () => {
   it('shows a completed valuation instead of the form', async () => {
     fetchMock.mockResolvedValue(json(true, { replacements: [row({ valuation_status: 'approved', valuation_condition: 'good', valuated_at: '2026-03-05T00:00:00Z' })] }))
     render(asAdmin(<AdminReplacementsClient />, ['replacements:write']))
-    expect(await screen.findByText(/replacement can be sent/)).toBeInTheDocument()
+    expect(await screen.findByText(/will restock/)).toBeInTheDocument()
     expect(screen.queryByText('Item Valuation')).not.toBeInTheDocument()
+  })
+
+  it('says of each condition whether the piece goes back into stock: a replacement can be sent for any', async () => {
+    const { unmount } = render(asAdmin(<AdminReplacementsClient />, ['replacements:write']))
+    await screen.findByText('Item Valuation')
+    expect(screen.getByRole('button', { name: /^Good condition/ })).toHaveTextContent('Item can be restocked')
+    for (const name of [/^Defective/, /^Damaged/]) expect(screen.getByRole('button', { name })).toHaveTextContent('Item cannot be restocked')
+    unmount()
+    fetchMock.mockResolvedValue(json(true, { replacements: [row({ valuation_status: 'approved', valuation_condition: 'defective' })] }))
+    render(asAdmin(<AdminReplacementsClient />, ['replacements:write']))
+    expect(await screen.findByText(/Valuation complete/)).toHaveTextContent('Valuation complete — defective (not put back in stock)')
   })
 
   it('hides the valuation form without replacements write access', async () => {

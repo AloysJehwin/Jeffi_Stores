@@ -115,6 +115,14 @@ describe('BusinessCustomerDetailClient', () => {
     expect(screen.getByRole('button', { name: 'Approve Instead' })).toBeInTheDocument()
   })
 
+  it('the narrow card breaks the row between the two buttons, never inside a label', async () => {
+    render(asAdmin(<BusinessCustomerDetailClient id="c1" />))
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject Account' }))
+    const buttons = ['Confirm Reject', 'Cancel'].map(name => screen.getByRole('button', { name }))
+    expect(buttons[0].parentElement).toHaveClass('flex-wrap')
+    for (const b of buttons) expect(b).toHaveClass('whitespace-nowrap', 'grow')
+  })
+
   it('cancel closes the reject form', async () => {
     render(asAdmin(<BusinessCustomerDetailClient id="c1" />))
     fireEvent.click(await screen.findByRole('button', { name: 'Reject Account' }))

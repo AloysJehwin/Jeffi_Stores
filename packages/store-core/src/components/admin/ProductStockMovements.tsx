@@ -9,6 +9,7 @@ import { LoadingTable } from '@/components/admin/kit/skeleton'
 import Link from 'next/link'
 import { ap } from '@/lib/shared/admin-path'
 import Ltr from '@/components/ui/Ltr'
+import { CORRECTION } from '@/lib/orders/stock-note'
 
 interface Transaction {
   id: string
@@ -59,6 +60,7 @@ export default function ProductStockMovements({ productId }: { productId: string
     order_line: t('stockMovements.referenceTypes.order_line'),
     cash_sale: t('stockMovements.referenceTypes.cash_sale'),
   }
+  const note = (n: string | null) => (n === CORRECTION ? t('stockMovements.correction') : n)
   const cols = {
     date: t('stockMovements.cols.date'),
     type: t('stockMovements.cols.type'),
@@ -178,7 +180,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                           '—'
                         )}
                       </td>
-                      <td data-label={cols.notes} className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate" title={tx.notes || undefined}>{tx.notes || '—'}</td>
+                      <td data-label={cols.notes} className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate" title={note(tx.notes) || undefined}>{note(tx.notes) || '—'}</td>
                     </tr>
                   ))}
                 </tbody>

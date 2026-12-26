@@ -12,6 +12,9 @@ vi.mock('@/lib/queries', () => ({
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
 }))
+vi.mock('@/lib/auth/auth-sessions', () => ({
+  endCustomerSessions: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
@@ -25,6 +28,7 @@ import * as jwt from '@/lib/auth/jwt'
 import * as scopes from '@/lib/auth/scopes'
 import * as queries from '@/lib/queries'
 import * as db from '@/lib/shared/db'
+import { endCustomerSessions } from '@/lib/auth/auth-sessions'
 
 const ADMIN = { adminId: 'admin-1', role: 'admin', scopes: [] }
 const PARAMS = { params: Promise.resolve({ id: 'user-42' }) }
@@ -137,6 +141,21 @@ describe('PATCH /api/customers/[id]', () => {
       expect.stringContaining('is_active = false'),
       expect.arrayContaining(['user-42'])
     )
+  })
+
+  it('signs a deactivated or flagged customer out, and leaves the sessions alone otherwise', async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(scopes.hasScope).mockReturnValue(true)
+    vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
+
+    for (const action of ['deactivate', 'flag']) {
+      vi.mocked(endCustomerSessions).mockClear()
+      expect((await PATCH(makePatch({ action }) as any, PARAMS)).status).toBe(200)
+      expect(vi.mocked(endCustomerSessions).mock.calls).toEqual([['user-42']])
+    }
+    vi.mocked(endCustomerSessions).mockClear()
+    await PATCH(makePatch({ action: 'activate' }) as any, PARAMS)
+    expect(endCustomerSessions).not.toHaveBeenCalled()
   })
 
   it('activates a customer', async () => {

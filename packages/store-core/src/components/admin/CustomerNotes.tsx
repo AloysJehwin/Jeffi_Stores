@@ -37,7 +37,7 @@ export default function CustomerNotes({
   const router = useRouter()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   // i18n-keys: admin.customers.notes.tags.*
   const tagLabel = (tag: string) => (t.has(`notes.tags.${tag}`) ? t(`notes.tags.${tag}`) : tag)
   const confirm = useConfirm()
@@ -192,7 +192,7 @@ export default function CustomerNotes({
                 key={tag}
                 type="button"
                 onClick={() => toggleTag(tag)}
-                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors max-md:relative max-md:hit-44 ${tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary hover:bg-surface-secondary'}`}
+                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors max-md:relative max-md:min-h-control max-md:hit-44 ${tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary hover:bg-surface-secondary'}`}
               >
                 {tagLabel(tag)}
               </button>
@@ -295,7 +295,7 @@ export default function CustomerNotes({
               <NoteAttachments attachments={n.attachments} size="sm" />
               <p className="text-[11px] text-foreground-muted mt-2">
                 {n.adminUsername ? `${n.adminUsername} · ` : ''}
-                {formatDate(n.createdAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }, timeZone)}
+                {formatDate(n.createdAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }, region?.timeZone, region?.country)}
               </p>
             </li>
           ))}

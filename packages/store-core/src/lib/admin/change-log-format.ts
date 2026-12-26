@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, currencyDigits, currencySymbol, intlTag, numberTagFor } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, currencyDigits, currencySymbol, formatDate, numberTagFor } from '@jeffi/i18n'
 import type { ChangeItem, ChangePart } from '@/lib/admin/change-log'
 
 // How change-log fields read: a label per column, and each value as a badge, money, a date or text.
@@ -115,7 +115,7 @@ export type ShownValue =
   | { kind: 'text'; text: string; full?: string }
 
 /** The store's currency, clock and column names for shown values; India's when not given. */
-export type ShowFormat = { currency?: string; timeZone?: string; isIndia?: boolean }
+export type ShowFormat = { currency?: string; timeZone?: string; country?: string; isIndia?: boolean }
 
 /** The sign, then the amount with the currency's decimals; a sign that ends in a letter gets a space. */
 function money(n: number, currency: string = DEFAULT_CURRENCY): string {
@@ -128,16 +128,11 @@ const MONEY = /(^|_)(amount|price|mrp|total|subtotal|rate|fee|cost|credit_limit|
 const DATE_ONLY = /^\d{4}-\d\d-\d\d$/
 
 /** A calendar day ('2026-12-28') reads the same in every zone. */
-export function formatWhen(iso: string, dateOnly = false, timeZone: string = TIME_ZONE): string {
+export function formatWhen(iso: string, dateOnly = false, timeZone: string = TIME_ZONE, country?: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString(intlTag(DEFAULT_LOCALE), {
-    timeZone: DATE_ONLY.test(iso) ? 'UTC' : timeZone,
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    ...(dateOnly ? {} : { hour: 'numeric', minute: '2-digit' }),
-  })
+  const time: Intl.DateTimeFormatOptions = dateOnly ? {} : { hour: 'numeric', minute: '2-digit' }
+  return formatDate(d, DEFAULT_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', ...time }, DATE_ONLY.test(iso) ? 'UTC' : timeZone, country)
 }
 
 function address(v: Record<string, any>): string | null {
@@ -173,7 +168,7 @@ export function showValue(entityType: string, field: string, value: unknown, lab
   if (field.endsWith('_paise') && Number.isFinite(n)) return { kind: 'text', text: money(n / 100, fmt.currency) }
   if (MONEY.test(field) && Number.isFinite(n) && s.trim() !== '') return { kind: 'text', text: money(n, fmt.currency) }
   if (/(_at|_date|^valid_from|^valid_until)$/.test(field) && !Number.isNaN(Date.parse(s))) {
-    return { kind: 'text', text: formatWhen(s, DATE_ONLY.test(s) || field.endsWith('_date'), fmt.timeZone) }
+    return { kind: 'text', text: formatWhen(s, DATE_ONLY.test(s) || field.endsWith('_date'), fmt.timeZone, fmt.country) }
   }
   if (/_id$|^reviewed_by$/.test(field) && /^[0-9a-f-]{36}$/i.test(s)) return { kind: 'text', text: `#${s.slice(0, 8)}` }
   return s.length > 90 ? { kind: 'text', text: `${s.slice(0, 90)}…`, full: s } : { kind: 'text', text: s }
@@ -188,13 +183,13 @@ export function fieldList(fields: string[], isIndia = true): string {
   return `${labels.slice(0, 2).join(', ')} and ${labels.length - 2} more`
 }
 
-export function timeAgo(iso: string, timeZone?: string): string {
+export function timeAgo(iso: string, timeZone?: string, country?: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
   if (s < 60) return 'just now'
   if (s < 3600) return `${Math.floor(s / 60)}m ago`
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`
   if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`
-  return formatWhen(iso, true, timeZone)
+  return formatWhen(iso, true, timeZone, country)
 }
 
 export const VERB: Record<string, string> = { create: 'added', delete: 'removed', update: 'changed' }

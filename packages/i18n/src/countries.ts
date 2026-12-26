@@ -280,6 +280,23 @@ const FY_START: Record<string, number> = {
   AU: 7, CC: 7, CX: 7, NF: 7, BD: 7, PK: 7,
 }
 
+// Where a week doesn't start on Monday, by CLDR's week data (all of Europe is on Monday here, Portugal and Malta too). Written
+// out: browsers know Intl's weekInfo by different names or not at all.
+const SUNDAY_FIRST = `AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MX MZ NI NP PA PE PH PK
+  PR PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW`
+const SATURDAY_FIRST = 'AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'
+const WEEK_START: Record<string, number> = {
+  ...Object.fromEntries(SUNDAY_FIRST.split(/\s+/).map(c => [c, 0])),
+  ...Object.fromEntries(SATURDAY_FIRST.split(' ').map(c => [c, 6])),
+  MV: 5,
+}
+const DAYS = [0, 1, 2, 3, 4, 5, 6]
+const WEEKS: readonly (readonly number[])[] = DAYS.map(first => DAYS.map(i => (first + i) % 7))
+
+/** The weekdays in the order a country's calendars show them, 0 being Sunday as in getDay(): Monday first in most of the
+ *  world, Sunday first in India and while no country is known. The same array each time, so it can stand in a dependency list. */
+export const calendarWeek = (country: string | null | undefined): readonly number[] => WEEKS[country ? (WEEK_START[country] ?? 1) : 0]
+
 // Frozen all the way down: a caller sorting timeZones in place would otherwise change every store's default zone.
 export const COUNTRIES: Readonly<Record<string, CountryInfo>> = /*#__PURE__*/ Object.freeze(Object.fromEntries(
   Object.entries(ROWS).map(([code, [english, currency, timeZones, callingCode]]): [string, CountryInfo] => [code, Object.freeze({

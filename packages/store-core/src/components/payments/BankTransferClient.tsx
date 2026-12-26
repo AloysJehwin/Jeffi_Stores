@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Check, CheckCircle2, Clock, Copy, Landmark, Loader2, Paperclip, X, XCircle } from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { useLocale, useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, TIME_ZONE, readTypedAmount, typedAmount, zonedToday } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
@@ -63,9 +63,12 @@ export function useBankTransfer(orderId: string, headers?: Record<string, string
 export default function BankTransferClient({ orderId, orderHref, headers }: { orderId: string; orderHref: string; headers?: Record<string, string> }) {
   const t = useTranslations('checkout')
   const tc = useTranslations('common')
+  const locale = useLocale()
   const f = useStoreFormatters()
+  const region = useStoreConfig().region
+  const currency = region?.currency || DEFAULT_CURRENCY
   // The transfer date is picked on the store's calendar, which the server checks it against.
-  const zone = useStoreConfig().region?.timeZone || TIME_ZONE
+  const zone = region?.timeZone || TIME_ZONE
   const today = () => zonedToday(zone)
   const { view, error, reload, url } = useBankTransfer(orderId, headers)
   const uid = useId()
@@ -105,6 +108,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
 
   const { order, bank, proof, limits } = view
   const total = f.money(order.total)
+  const plain = typedAmount(order.total, currency, locale)
 
   if (order.paymentStatus === 'paid' || proof?.status === 'approved') {
     return (
@@ -183,7 +187,8 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
     if (busy) return
     if (!files.length) return setFormError(t('bankTransfer.errors.files'))
     if (!/^[A-Za-z0-9]{8,35}$/.test(utr)) return setFormError(t('bankTransfer.errors.utr'))
-    if (!(Number(amount ?? order.total) > 0)) return setFormError(t('bankTransfer.errors.amount'))
+    const paid = amount === null ? order.total : readTypedAmount(amount, currency, locale)
+    if (!paid) return setFormError(t('bankTransfer.errors.amount'))
     if (!paidOn || paidOn > today()) return setFormError(t('bankTransfer.errors.date'))
     setBusy(true)
     setFormError(null)
@@ -191,7 +196,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
       const body = new FormData()
       for (const file of files) body.append('files', file)
       body.append('utr', utr.trim())
-      body.append('amount', amount ?? order.total.toFixed(2))
+      body.append('amount', paid.toFixed(2))
       body.append('paidOn', paidOn)
       const res = await fetch(url, { method: 'POST', credentials: 'include', headers, body })
       const data = await res.json().catch(() => ({}))
@@ -234,7 +239,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
               {row('ifsc', 'IFSC', bank.ifsc)}
               {row('bank', t('bankTransfer.bankName'), bank.bankName)}
               {row('branch', t('bankTransfer.branch'), bank.branch)}
-              {row('amount', t('bankTransfer.amountLabel'), total, order.total.toFixed(2))}
+              {row('amount', t('bankTransfer.amountLabel'), total, plain)}
               {row('remark', t('bankTransfer.remarkLabel'), order.number)}
             </dl>
             <p className="mt-2 text-sm text-foreground-secondary">{t('bankTransfer.remark', { number: order.number })}</p>
@@ -299,7 +304,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('bankTransfer.amountField')}
               </label>
-              <input id={`${uid}-amount`} value={amount ?? order.total.toFixed(2)} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
+              <input id={`${uid}-amount`} value={amount ?? plain} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
             </div>
             <div>
               <label htmlFor={`${uid}-date`} className={label}>

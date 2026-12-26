@@ -28,6 +28,8 @@ const company = { companyName: 'Example GmbH', businessAddress: 'Beispielweg 1',
 const signUp = (input: SocialSignupInput, portal: SocialPortal = 'store') => completeSocialSignup(req, portal, 'facebook', profile, { ...person, ...input })
 const storeIn = (country: string) => db.queryMany.mockResolvedValue([{ key: 'store_country', value: country }])
 const inserted = (table: string) => [...db.queryOne.mock.calls, ...db.query.mock.calls].find(c => String(c[0]).includes(`INSERT INTO ${table}`))?.[1]
+const from = (headers: Record<string, string>, input: SocialSignupInput, portal: SocialPortal = 'store') =>
+  completeSocialSignup({ headers: new Headers(headers) } as unknown as NextRequest, portal, 'facebook', profile, { ...person, ...input })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -49,6 +51,23 @@ describe('completeSocialSignup in an Indian store', () => {
     expect(await signUp({ phone: '9876543210', ...company }, 'business')).toEqual({ ok: false, status: 400, error: 'All business fields are required' })
     expect(await signUp({ phone: '9876543210', ...company, gstNumber: '33aaaaa0000a1z5' }, 'business')).toMatchObject({ ok: true })
     expect(inserted('business_profiles')?.[2]).toBe('33AAAAA0000A1Z5')
+  })
+})
+
+describe('the language of the page', () => {
+  it('is saved on the new account', async () => {
+    await from({ 'x-jeffi-locale': 'hi' }, { phone: '9876543210' })
+    expect(inserted('users')).toHaveLength(10)
+    expect(inserted('users')?.at(-1)).toBe('hi')
+    expect(String(db.queryOne.mock.calls.at(-1)?.[0])).toMatch(/date_of_birth, preferred_locale\)[\s\S]*\$9, \$10\)/)
+  })
+
+  it('is the browser’s on the business portal, and nothing on the first language’s pages', async () => {
+    await from({ 'accept-language': 'ta-IN,en;q=0.5' }, { phone: '9876543210', ...company, gstNumber: '33AAAAA0000A1Z5' }, 'business')
+    expect(inserted('users')?.at(-1)).toBe('ta')
+    db.queryOne.mockClear()
+    await from({ 'accept-language': 'ta-IN' }, { phone: '9876543210' })
+    expect(inserted('users')).toHaveLength(9)
   })
 })
 

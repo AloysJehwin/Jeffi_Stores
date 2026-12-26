@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import * as XLSX from 'xlsx'
 
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   resolveTenant: vi.fn(async () => null),
@@ -14,11 +15,13 @@ vi.mock('@/lib/export/branding', () => ({
   loadBrand: vi.fn(async () => ({ name: 'Test Store', legalName: 'Test Traders', gstin: '22AAAAA0000A1Z5', address: 'Station Road, Raipur', phone: '', email: '', logo: null })),
   adminDisplayName: vi.fn(async () => 'Asha Admin'),
 }))
-const reports = vi.hoisted(() => ({ pl: vi.fn(), cashflow: vi.fn(), receivables: vi.fn(), overview: vi.fn() }))
+const reports = vi.hoisted(() => ({ pl: vi.fn(), cashflow: vi.fn(), receivables: vi.fn(), overview: vi.fn(), payables: vi.fn(), itc: vi.fn() }))
 vi.mock('@/lib/payments/financial', async importOriginal => ({ ...(await importOriginal<any>()), getPLReport: reports.pl }))
 vi.mock('@/lib/finance/cashflow', async importOriginal => ({ ...(await importOriginal<any>()), getCashflowOverview: reports.cashflow }))
 vi.mock('@/lib/finance/receivables', async importOriginal => ({ ...(await importOriginal<any>()), getReceivablesOverview: reports.receivables }))
 vi.mock('@/lib/finance/overview', async importOriginal => ({ ...(await importOriginal<any>()), getFinanceOverview: reports.overview }))
+vi.mock('@/lib/finance/payables', async importOriginal => ({ ...(await importOriginal<any>()), getPayablesOverview: reports.payables }))
+vi.mock('@/lib/gst/returns', async importOriginal => ({ ...(await importOriginal<any>()), loadItcRows: reports.itc }))
 const store = vi.hoisted(() => ({ region: null as unknown }))
 vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: vi.fn(async () => store.region) }))
 
@@ -194,6 +197,45 @@ describe('runExport', () => {
     expect(values[head + 4][3]).toBe(300.5)
   }, 20_000)
 
+  it('writes a quantity or a rate in Excel with the decimals it has, and no bare point', async () => {
+    const hsn = defineExport({
+      ...def,
+      columns: [
+        { key: 'no', label: 'HSN', id: true },
+        { key: 'qty', label: 'Quantity', type: 'number', total: 'sum' },
+        { key: 'rate', label: 'Rate', type: 'percent', total: 'avg' },
+        { key: 'count', label: 'Invoices', type: 'int' },
+        { key: 'amount', label: 'Amount', type: 'money' },
+      ],
+      count: async () => 4,
+      sections: async () => [
+        {
+          key: 's',
+          rows: batches([
+            { no: 'A', qty: 7, rate: '18', count: 3, amount: 212 },
+            { no: 'B', qty: 1234.5, rate: 2.5, count: 1, amount: 0.5 },
+            { no: 'C', qty: '-3', rate: 0.25, count: 0, amount: null },
+            { no: 'D', qty: 1, rate: 8.995, count: null, amount: 1 },
+          ], 2),
+          summary: [{ label: 'Units', value: 212, type: 'number' as const }, { label: 'Share', value: 12.5, type: 'percent' as const }],
+        },
+      ],
+    })
+    const out = await runExport(hsn, admin, { options: opts({ format: 'xlsx', columns: ['no', 'qty', 'rate', 'count', 'amount'], filters: {}, branding: { ...DEFAULT_BRANDING, header: false } }) })
+    const ws = Object.values(XLSX.read(await bytes(out.body), { type: 'buffer', cellNF: true }).Sheets)[0]
+    const shown = (cells: string[]) => cells.map(c => ws[c]?.w ?? null)
+    expect(shown(['B2', 'C2', 'D2', 'E2'])).toEqual(['7', '18%', '3', '212.00'])
+    expect(shown(['C3', 'D3', 'E3'])).toEqual(['2.5%', '1', '0.50'])
+    // This reader writes no "#,##0.##"; Excel shows 1,234.5 and 1,239.5.
+    expect([ws.B3, ws.B6].map(c => [c.v, c.z])).toEqual([[1234.5, '#,##0.##'], [1239.5, '#,##0.##']])
+    expect(shown(['B4', 'C4', 'D4', 'E4'])).toEqual(['-3', '0.25%', '0', null])
+    expect(shown(['B5', 'C5'])).toEqual(['1', '9%'])
+    expect(shown(['A6', 'C6'])).toEqual(['Total', '7.44%'])
+    expect(shown(['A8', 'B8', 'A9', 'B9'])).toEqual(['Units', '212', 'Share', '12.5%'])
+    expect(['B2', 'C2', 'B3', 'C3', 'B6', 'B8'].map(c => ws[c].t)).toEqual(Array(6).fill('n'))
+    expect([ws.B2.v, ws.C2.v, ws.C5.v]).toEqual([7, 18, 8.995])
+  }, 20_000)
+
   it('renders PDF and PowerPoint documents', async () => {
     const pdf = await bytes((await runExport(def, admin, { options: opts({ format: 'pdf' }) })).body)
     expect(pdf.subarray(0, 4).toString()).toBe('%PDF')
@@ -337,7 +379,7 @@ describe('a store outside India', () => {
     const text = (await bytes(out.body)).toString('utf8')
     expect(text).toContain('Tax ID,22AAAAA0000A1Z5')
     expect(text).not.toContain('GSTIN')
-    expect(text).toMatch(/Generated,"\d{2} \w{3} \d{4}, \d{2}:\d{2} [ap]m GMT\+[12]"/)
+    expect(text).toMatch(/Generated,"\d{2} \w{3} \d{4}, \d{2}:\d{2} (CET|CEST)"/)
     expect(text).toContain('Invoice No,Date,Channel,Amount,Currency\r\n')
     expect(text).toContain('INV-2,2026-11-02,cash,200.00,EUR\r\n')
     expect(text).toContain('Total,,,300.50,EUR')
@@ -522,7 +564,7 @@ describe('the finance exports of a store abroad', () => {
 
   it("counts the receivables of the store's own last 30 days, on its own clock", async () => {
     const { RECEIVABLES_EXPORT } = await load()
-    reports.receivables.mockResolvedValue({ overdue: [], top_debtors: [], by_aging: [], current: { outstanding: 0, invoice_count: 0, avg_days: 0 } })
+    reports.receivables.mockResolvedValue({ open_invoices: [], top_debtors: [], by_aging: [], current: { outstanding: 0, invoice_count: 0, avg_days: 0 } })
     const filters = { aging: ['d0_30', 'd31_60', 'd60_plus'], status: ['unpaid', 'partial'] }
     store.region = GERMANY
     await file(RECEIVABLES_EXPORT, ['invoice_number', 'total_amount'], filters)
@@ -530,6 +572,24 @@ describe('the finance exports of a store abroad', () => {
     store.region = INDIA_REGION
     await file(RECEIVABLES_EXPORT, ['invoice_number', 'total_amount'], filters)
     expect(reports.receivables).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' })
+  }, 20_000)
+
+  it("writes a supplier bill's and a purchase order's status in words", async () => {
+    const { PAYABLES_EXPORT } = await load()
+    const bill = (expense_number: string, status: string) => ({ expense_number, supplier_name: 'Acme', due_date: null, status, total_amount: 100, paid_amount: 40, days_overdue: 0 })
+    reports.payables.mockResolvedValue({ top: [bill('EXP-1', 'partial'), bill('EXP-2', 'unpaid')], by_dim: [], by_dim2: [], current: {} })
+    store.region = GERMANY
+    const bills = await file(PAYABLES_EXPORT, ['expense_number', 'status'], { status: ['unpaid', 'partial'] })
+    expect(bills).toContain('EXP-1,Partly paid\r\n')
+    expect(bills).toContain('EXP-2,Unpaid\r\n')
+
+    const { ITC_EXPORT } = await import('@/lib/export/definitions/gst')
+    store.region = INDIA_REGION
+    const line = { po_id: 'p1', po_number: 'PO-1', supplier_name: 'Acme', supplier_gstin: null, taxable_amount: 10, tax_amount: 1.8, po_status: 'partial' }
+    reports.itc.mockResolvedValue([line, { ...line, po_id: 'p2', po_number: 'PO-2', po_status: 'received' }])
+    const ledger = await file(ITC_EXPORT, ['po_number', 'po_status'], {})
+    expect(ledger).toContain('PO-1,Partial\r\n')
+    expect(ledger).toContain('PO-2,Received\r\n')
   }, 20_000)
 
   it('gives the overview its last 30 days, whole with its key figures until something is unticked', async () => {

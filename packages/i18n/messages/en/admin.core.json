@@ -2141,6 +2141,7 @@
       "order_delivered": "Order delivered",
       "order_shipped": "Order shipped",
       "order_cancelled": "Order cancelled",
+      "edd_update": "Delivery date update",
       "inbound": "Inbound",
       "provisioning_alert": "Setup alert",
       "automation": "Automation",
@@ -2181,6 +2182,7 @@
       "importQueued": "Queued bulk product import ({rows, plural, one {{rows} row} other {{rows} rows}})",
       "stockAdjusted": "Adjusted stock for \"{product}\" from {before} to {after}{entered, select, none {} other { (entered {entered})}}{scope, select, sub { (sub-variant)} variant { (variant)} other {}}",
       "invoiceCancelled": "Invoice {number} cancelled",
+      "orderChangeAgreed": "The customer agreed to the changes to order {number}",
       "paymentStatus": "{override, select, yes {Payment status override on {number}: {before} → {after}} other {Payment status on {number}: {before} → {after}}}",
       "vaultAccess": "{action, select, grant {Re-granted} other {Revoked}} vault access on {number} ({count, plural, one {{count} line} other {{count} lines}})",
       "deliveryCharge": "Delivery charge {kind, select, corrected {corrected} other {set}} to ₹{total} (quoted ₹{quoted}) — {basis, select, entered {entered} other {calculated at {kg} kg}}",
@@ -7623,6 +7625,9 @@
       }
     },
     "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {{count} withdrawal waiting, oldest {oldest}} other {{count} withdrawals waiting, oldest {oldest}}}"
+      },
       "approvalStale": {
         "title": "{count, plural, one {{count} return waiting over 2 days for a decision} other {{count} returns waiting over 2 days for a decision}}"
       },

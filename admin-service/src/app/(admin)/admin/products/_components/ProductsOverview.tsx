@@ -119,7 +119,6 @@ function Body({ d }: { d: ProductsOverviewData }) {
   const f = useStoreFormatters()
   const region = useStoreConfig().region
   const cur = region?.currency
-  const tz = region?.timeZone
   const india = useStoreIsIndia()
   const issues = useIssues(india)
   const known = (i: Issue) => issues.some(x => x.id === i)
@@ -281,7 +280,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
               cols={[
                 { key: 'name', label: t('products.columns.product'), wrap: true, render: r => <ProductLink id={r.id} name={r.name} /> },
                 { key: 'views', label: t('products.overview.views'), num: true, render: r => count(r.views, cur) },
-                { key: 'added', label: t('products.overview.listed'), hideUnder: 'sm', render: r => when(r.createdAt, tz) },
+                { key: 'added', label: t('products.overview.listed'), hideUnder: 'sm', render: r => when(r.createdAt, region) },
               ]}
             />
           </Section>
@@ -311,7 +310,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
                   </div>
                 ),
               },
-              { key: 'added', label: t('products.overview.added'), hideUnder: 'sm', render: r => when(r.createdAt, tz) },
+              { key: 'added', label: t('products.overview.added'), hideUnder: 'sm', render: r => when(r.createdAt, region) },
             ]}
           />
         </Section>
@@ -352,7 +351,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
               hideUnder: 'lg',
               render: r => <Badge tone={r.bulk ? 'blue' : 'muted'}>{r.bulk ? t('products.overview.bulkSource') : t('products.overview.manualSource')}</Badge>,
             },
-            { key: 'at', label: t('products.overview.when'), render: r => when(r.at, tz) },
+            { key: 'at', label: t('products.overview.when'), render: r => when(r.at, region) },
           ]}
         />
       </Section>

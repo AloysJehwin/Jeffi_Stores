@@ -181,7 +181,7 @@ function QuickView({ product }: { product: RecentProduct }) {
       </View>
 
       {isIndia ? <Text className="text-xs text-foreground-muted">{tr('recent.inclTaxes')}</Text> : null}
-      <TaxNote className="text-xs text-foreground-muted" />
+      <TaxNote digital={product.digital} className="text-xs text-foreground-muted" />
     </View>
   )
 }

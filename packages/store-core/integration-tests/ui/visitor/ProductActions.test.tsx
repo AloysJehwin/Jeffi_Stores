@@ -14,7 +14,8 @@ let user: any = null
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user }) }))
 let gstEnabled = true
 let region: any
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled }, region }) }))
+let deliveryExtra: boolean | undefined
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled }, region, deliveryExtra }) }))
 const trackAddToCart = vi.fn()
 const trackViewItem = vi.fn()
 vi.mock('@/lib/client/analytics', () => ({ trackAddToCart: (...a: any[]) => trackAddToCart(...a), trackViewItem: (...a: any[]) => trackViewItem(...a) }))
@@ -31,7 +32,7 @@ vi.mock('@/components/shared/InCartQtyHint', async (orig: () => Promise<any>) =>
 vi.mock('@/components/visitor/pdp/StickyAddToCartBar', () => ({ default: ({ name, adding }: any) => <div data-testid="sticky">{`${name}:${adding}`}</div> }))
 vi.mock('@/components/subscriptions/SubscribeOption', () => ({ default: ({ isSubscription }: any) => <div data-testid="subscribe">{String(isSubscription)}</div> }))
 
-import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices } from '@/components/visitor/ProductActions'
+import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices, PurchasePrice } from '@/components/visitor/ProductActions'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
 
 const fetchMock = vi.fn()
@@ -59,6 +60,7 @@ describe('ProductActions', () => {
     user = null
     gstEnabled = true
     region = undefined
+    deliveryExtra = undefined
     addToCart.mockResolvedValue(undefined)
     vi.stubGlobal('fetch', fetchMock)
     window.history.replaceState(null, '', '/products/halo')
@@ -88,6 +90,26 @@ describe('ProductActions', () => {
     gstEnabled = false
     mount()
     expect(screen.getAllByText('Rs. 1,000.00').length).toBeGreaterThan(0)
+  })
+
+  it('a store in Europe says under the price that delivery is extra, a compact price included; not for what nobody delivers', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', pricesIncludeTax: true, isIndia: false }
+    const Price = ({ delivered }: { delivered?: boolean }) => <PurchasePrice s={useProductPurchase({ ...base(), delivered } as any)} compact />
+    const text = (ui: React.ReactElement) => {
+      const { container, unmount } = render(ui)
+      const found = container.textContent
+      unmount()
+      return found
+    }
+    expect(text(<Harness {...base()} />)).toContain('Tax included')
+    expect(text(<Price />)).not.toContain('Tax')
+    deliveryExtra = true
+    expect(text(<Harness {...base()} />)).toContain('Tax included, plus delivery')
+    expect(text(<Price />)).toContain('Tax included, plus delivery')
+    render(<Price />)
+    expect(screen.getByRole('link', { name: 'delivery' })).toHaveAttribute('href', '/legal/shipping-policy')
+    expect(text(<Harness {...base({ delivered: false })} />)).not.toContain('plus delivery')
+    expect(text(<Price delivered={false} />)).not.toContain('plus delivery')
   })
 
   it('a cart failure is toasted and the button comes back', async () => {
@@ -133,6 +155,14 @@ describe('ProductActions', () => {
   it('opens on the variant named in the sku param', () => {
     mount({ variants: [variant('a'), variant('b', { price: 3000 })], initialSkuParam: 'SKU-b' })
     expect(screen.getAllByText('Rs. 3,000.00').length).toBeGreaterThan(0)
+  })
+
+  it('preselects the first option that can be bought, with that option\'s sub-option', () => {
+    const subs = [{ id: 's1', sub_variant_name: 'White', sku: 'S-W', price: 1300, mrp: null, price_ex_gst: null, stock_status: 'In Stock', is_active: true }]
+    mount({ variants: [variant('a', { price: 900, stock_status: 'Out of Stock' }), variant('b', { price: 2360, sub_variant_type: 'Colour', sub_variants: subs })] })
+    expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeEnabled()
+    expect(screen.getByText('Select Colour')).toBeInTheDocument()
+    expect(screen.getAllByText('Rs. 1,300.00').length).toBeGreaterThan(0)
   })
 
   it('an out-of-stock selection disables both buy buttons', () => {

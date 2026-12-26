@@ -209,22 +209,49 @@ describe('POST /api/admin/invoices/drafts', () => {
     expect((await res.json()).success).toBe(true)
   })
 
+  // Answers by the shape of the statement.
+  const shapedClient = () => ({
+    query: vi.fn(async (sql: string) =>
+      sql.includes('RETURNING id, order_number') ? { rows: [{ id: 'ord-3', order_number: 'DFT-790' }] }
+        : sql.includes("'shipping', $8, $9") ? { rows: [{ id: 'addr-1' }] }
+          : { rows: [] }
+    ),
+  })
+  const orderInsert = (c: ReturnType<typeof shapedClient>) => c.query.mock.calls.find(a => a[0].includes('INSERT INTO orders')) as any[]
+
   it("splits GST by the buyer's state without a GSTIN too", async () => {
-    mockIsInterState.mockClear()
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)
-    const mockClient = {
-      query: vi
-        .fn()
-        .mockResolvedValueOnce({ rows: [{ id: 'addr-1' }] })
-        .mockResolvedValueOnce({ rows: [{ id: 'ord-3', order_number: 'DFT-790' }] }),
-    }
+    const mockClient = shapedClient()
     mockWithTx.mockImplementation(async (fn: any) => fn(mockClient))
     const res = await POST(
       makePostReq({ customerName: 'Walk-in', state: 'Maharashtra', items: [{ product_name: 'Item A', quantity: '1', unit_price: '200', gst_rate: '18' }] })
     )
     expect(res.status).toBe(200)
-    expect(mockIsInterState).toHaveBeenCalledWith('Maharashtra', '22')
+    expect(orderInsert(mockClient)[1][11]).toBe(true)
+  })
+
+  it("keeps a separate buyer as the draft's customer with its own billing address, taxed in a registered buyer's state", async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const mockClient = shapedClient()
+    mockWithTx.mockImplementation(async (fn: any) => fn(mockClient))
+    const billTo = { name: 'Raipur Traders', phone: '9000000002', email: 'accounts@traders.test', addressLine1: '1 GE Road', city: 'Raipur', state: 'Chhattisgarh', postalCode: '492001' }
+    const res = await POST(
+      makePostReq({
+        customerName: 'Site office', customerPhone: '9000000001', customerEmail: 'site@traders.test', state: 'Maharashtra',
+        buyerGstin: '22AAAPS1234S1ZH', billTo, items: [{ product_name: 'Item A', quantity: '1', unit_price: '200', gst_rate: '18' }],
+      })
+    )
+    expect(res.status).toBe(200)
+    const params = orderInsert(mockClient)[1]
+    expect([params[1], params[2], params[3], params[11], params[12]]).toEqual(['Raipur Traders', '9000000002', 'accounts@traders.test', false, '22AAAPS1234S1ZH'])
+    expect(mockClient.query.mock.calls.find(a => a[0].includes("'shipping', $8, $9"))![1].slice(0, 7)).toEqual([
+      'Site office', '', null, '', 'Maharashtra', '', '9000000001',
+    ])
+    expect(mockClient.query.mock.calls.find(a => a[0].includes('WITH made AS'))![1]).toEqual([
+      'Raipur Traders', '9000000002', '1 GE Road', null, 'Raipur', 'Chhattisgarh', '492001', 'ord-3',
+    ])
   })
 
   it('sets payment_status to unpaid when paymentMode is credit', async () => {

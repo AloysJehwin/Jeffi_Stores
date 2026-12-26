@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, FilePlus2, Loader2, RefreshCw, Search, Sparkles, StickyNote } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { formatDate, formatNumber, type StoreRegion } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -28,8 +28,8 @@ interface Props {
 
 const dateOf = (iso: string | null | undefined, locale: string, timeZone?: string) =>
   iso ? formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone) : ''
-const timeOf = (iso: string, locale: string, timeZone?: string) =>
-  formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }, timeZone)
+const timeOf = (iso: string, locale: string, region?: StoreRegion) =>
+  formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country)
 const orderTone = (s: string) => (/cancel|return|fail/i.test(s) ? 'red' : /deliver|complete|paid/i.test(s) ? 'green' : /pending|placed|process/i.test(s) ? 'amber' : 'muted')
 
 function upsertInsight(list: AiInsight[], i: AiInsight) {
@@ -321,7 +321,8 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
   const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
   const { api } = useOpsApi()
   const toast = useActionToast()
   const canChat = useCanWrite('customers')
@@ -452,7 +453,7 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-3 h-3 text-violet-500" />
                 <span className="text-[11px] font-semibold text-foreground-secondary">{t('support.ops.summary')}</span>
-                {shownSummary && <span className="text-[10px] text-foreground-muted">{timeOf(shownSummary.at, locale, timeZone)}</span>}
+                {shownSummary && <span className="text-[10px] text-foreground-muted">{timeOf(shownSummary.at, locale, region)}</span>}
               </div>
               {shownSummary ? <p className="text-xs text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">{shownSummary.text}</p> : <p className="text-xs text-foreground-muted">{t('support.ops.noSummary')}</p>}
               <Btn busy={busy === 'summary'} disabled={!canChat} onClick={summarise}>
@@ -517,7 +518,7 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
             {notes.map(n => (
               <li key={n.id} className="rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/15 px-2.5 py-1.5">
                 <p className="text-xs text-foreground whitespace-pre-wrap break-words">{n.body}</p>
-                <p className="text-[10px] text-foreground-muted mt-0.5">{n.adminName ?? t('support.ops.team')} · {timeOf(n.createdAt, locale, timeZone)}</p>
+                <p className="text-[10px] text-foreground-muted mt-0.5">{n.adminName ?? t('support.ops.team')} · {timeOf(n.createdAt, locale, region)}</p>
               </li>
             ))}
           </ul>

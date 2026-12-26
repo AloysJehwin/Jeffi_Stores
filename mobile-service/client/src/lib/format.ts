@@ -1,7 +1,7 @@
 import { intlTag, numberTagFor } from '@jeffi/i18n'
 import { currentLocale, getTranslations } from '../i18n'
 import { currentRegion } from '../stores/regionStore'
-import { formatAmount, moneySignOf, numberFormatFor, type MoneyStyle } from './money'
+import { bandLabel, formatAmount, moneySignOf, numberFormatFor, type MoneyStyle } from './money'
 import { ltr } from '../i18n/bidi'
 
 // Money and numbers follow the store: rupees and Indian grouping in an Indian store, the currency's own form elsewhere,
@@ -49,6 +49,10 @@ export function moneyIn(n: number | string | null | undefined, currency?: string
 
 /** The store currency's sign, for the box in front of a price field: "₹", "€", or the code. */
 export const moneySign = (): string => moneySignOf(currentRegion().currency, currentLocale())
+
+/** A price filter's chip in the store's currency; `words` write "Under {price}" and "From {price}". */
+export const priceBand = (min: number, max: number, words: Parameters<typeof bandLabel>[4]): string =>
+  bandLabel(min, max, currentRegion().currency, currentLocale(), words, ltr)
 
 /** "1,504.50": two decimals in the store's number style, no sign. */
 export function inr(n: number | string | null | undefined): string {

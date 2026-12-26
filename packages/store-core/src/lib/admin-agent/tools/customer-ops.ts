@@ -1,4 +1,5 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { realized } from '@/lib/crm/customer-orders'
 import type { ToolDef } from '../tools'
 import { ok } from '../tool-envelope'
 
@@ -181,7 +182,7 @@ export const CUSTOMER_OPS_TOOLS: ToolDef[] = [
         `SELECT u.id::text, u.email,
                 COALESCE(NULLIF(TRIM(u.first_name || ' ' || COALESCE(u.last_name, '')), ''), u.email) AS name,
                 u.phone, ct.created_at AS tagged_at,
-                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'), 0)::int AS paid_orders
+                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}), 0)::int AS paid_orders
            FROM customer_tags ct
            JOIN users u ON u.id = ct.user_id
           WHERE ct.tag = $1

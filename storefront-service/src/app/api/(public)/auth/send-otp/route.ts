@@ -10,6 +10,7 @@ import { POLICY_VERSION } from '@/lib/legals/policies'
 import { reviewLoginCode } from '@/lib/auth/review-login'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { pageLocale } from '@/lib/i18n/page-locale'
 
 export async function POST(request: NextRequest) {
   const t = await getTranslations('auth')
@@ -125,7 +126,7 @@ export async function POST(request: NextRequest) {
       const ok = await sendOTPWhatsApp({ phone: ownPhone, otp })
       sendResult = { success: ok }
     } else {
-      sendResult = await sendOTPEmail(email, otp)
+      sendResult = await sendOTPEmail(email, otp, undefined, await pageLocale(request, userType === 'business'))
     }
 
     if (!sendResult.success) {

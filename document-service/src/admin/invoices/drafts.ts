@@ -2,12 +2,11 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, withTransaction } from '@jeffi/tenancy'
-import { taxOrderRows } from '@jeffi/gst'
-import { isInterState } from '../../lib/gst'
+import { isInterStateSupply, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
-import { draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
+import { billingOf, customerOf, draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
 import { lockBadges, lockNewDraft } from '../../lib/draft-locks'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { addressCountry, getStoreRegion } from '../../lib/store-region'
@@ -116,23 +115,23 @@ export async function POST(request: NextRequest) {
     const {
       customerName,
       customerPhone,
-      customerEmail,
       addressLine1,
       addressLine2,
       city,
       state,
       postalCode,
       buyerGstin,
+      billTo,
       paymentMode,
       notes,
       items,
     } = parsed.data
+    const buyer = customerOf(parsed.data)
 
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    // Place of supply: the buyer's state on the invoice, GSTIN or not (IGST Act s.10(1)(ca)); none recorded, the store's own.
-    const orderIsIgst = isInterState(state || '', sellerStateCode)
     const { gstEnabled } = await getFeatureFlags()
     const region = await getStoreRegion()
+    const orderIsIgst = isInterStateSupply({ shipTo: state, billTo: billTo && region.isIndia ? { gstin: buyerGstin } : null, store: sellerStateCode })
     const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: region.currency })
     const processedItems = priced.lines
     const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
@@ -175,9 +174,9 @@ export async function POST(request: NextRequest) {
         ) RETURNING id, order_number`,
         [
           orderNumber,
-          customerName,
-          customerPhone || '',
-          customerEmail || '',
+          buyer.name,
+          buyer.phone || '',
+          buyer.email || '',
           subtotal,
           taxAmount,
           totalAmount,
@@ -194,6 +193,7 @@ export async function POST(request: NextRequest) {
         ]
       )
       const orderId = orderResult.rows[0].id
+      if (billTo) await writeOrderBilling(client, orderId, billingOf(billTo))
 
       for (const item of processedItems) {
         await client.query(

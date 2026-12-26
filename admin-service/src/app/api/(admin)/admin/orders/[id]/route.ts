@@ -80,6 +80,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                'inventory_quantity', pv.inventory_quantity
              ) ELSE NULL END AS variant,
              CASE WHEN psv.id IS NULL AND pv.id IS NULL AND p.id IS NOT NULL THEN p.inventory_quantity ELSE NULL END AS inventory_quantity,
+             -- Pieces of it the invoice (a correction draft: its invoice) took from the stock and still holds.
+             (SELECT COALESCE(-SUM(it.quantity_change), 0) FROM inventory_transactions it
+               WHERE it.reference_type = 'order' AND it.reference_id = $2 AND it.transaction_type IN ('sale', 'return')
+                 AND it.product_id = oi.product_id AND it.variant_id IS NOT DISTINCT FROM oi.variant_id
+                 AND it.sub_variant_id IS NOT DISTINCT FROM oi.sub_variant_id) AS held_quantity,
              p.fragile, p.hazardous, p.flammable
       FROM order_items oi
       LEFT JOIN product_sub_variants psv ON psv.id = oi.sub_variant_id
@@ -88,7 +93,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       WHERE oi.order_id = $1
       ORDER BY oi.created_at, oi.id
     `,
-      [id]
+      [id, order.draft_of_id || id]
     )
 
     // An editor saves the names it is given, so it asks for the ones on the invoice.

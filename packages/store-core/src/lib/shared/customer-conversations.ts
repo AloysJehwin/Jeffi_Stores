@@ -69,7 +69,7 @@ const CHANNEL_SQL: Record<ConversationChannel, string> = {
     SELECT e.id::text AS id, 'email' AS channel, 'outbound' AS direction, e.sent_at AS at,
            NULL::text AS thread_id,
            COALESCE(NULLIF(e.entity_type, '') || ':' || NULLIF(e.entity_id, ''), e.subject) AS thread_label,
-           COALESCE(NULLIF(e.template_name, ''), NULLIF(e.kind, ''), 'Store') AS actor, e.subject AS subject,
+           CASE WHEN e.kind IN ('campaign', 'admin_notification') THEN e.kind ELSE COALESCE(NULLIF(e.template_name, ''), NULLIF(e.kind, ''), 'Store') END AS actor, e.subject AS subject,
            left(COALESCE(NULLIF(e.body_text, ''),
                 regexp_replace(regexp_replace(COALESCE(e.body_html, ''), '<(style|script|head)[^>]*>.*?</\\1>', ' ', 'gi'), '<[^>]+>', ' ', 'g')), 4000) AS body,
            e.status AS status, e.entity_type AS entity_type, e.entity_id AS entity_id, '[]'::json AS attachments

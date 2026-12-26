@@ -77,8 +77,8 @@ export const LEDGER_ENTITY: FilterEntity<LedgerKey> = {
         key: 'reference',
         label: 'Reference',
         sql: `CASE ${LEDGER_REFERENCE}
-          WHEN 'order' THEN (SELECT o.invoice_number FROM orders o WHERE o.id = it.reference_id)
-          WHEN 'order_line' THEN (SELECT o.invoice_number FROM orders o WHERE o.id = it.reference_id)
+          WHEN 'order' THEN (SELECT COALESCE(o.invoice_number, o.order_number) FROM orders o WHERE o.id = it.reference_id)
+          WHEN 'order_line' THEN (SELECT COALESCE(o.invoice_number, o.order_number) FROM orders o WHERE o.id = it.reference_id)
           WHEN 'cash_sale' THEN (SELECT cs.invoice_number FROM cash_sales cs WHERE cs.id = it.reference_id)
           WHEN 'grn' THEN (SELECT g.grn_number FROM grns g WHERE g.id = it.reference_id) END`,
       },

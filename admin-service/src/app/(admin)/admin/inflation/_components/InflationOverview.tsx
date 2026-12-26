@@ -43,7 +43,7 @@ const percent = (v: number | null) => (v == null ? '-' : `${v > 0 ? '+' : ''}${v
 
 export default function InflationOverview() {
   const { count } = useStoreKpiFormats()
-  const tz = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const t = useTranslations('admin.commerce')
   const formatters = useStoreFormatters()
   return (
@@ -103,7 +103,7 @@ export default function InflationOverview() {
                     <Badge tone="green">{t('inflation.appliedState')}</Badge>
                   ),
               },
-              { key: 'at', label: t('inflation.col.when'), render: r => when(r.at, tz) },
+              { key: 'at', label: t('inflation.col.when'), render: r => when(r.at, region) },
             ]}
           />
         </Section>

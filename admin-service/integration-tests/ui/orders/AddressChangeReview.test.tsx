@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { readerLocale } from '../../../../packages/store-core/tests/helpers/next-intl'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => '/admin/orders/o1' }))
 vi.mock('@/contexts/AdminScopesContext', async importOriginal => ({ ...(await importOriginal<object>()), useCanWrite: () => true }))
@@ -35,6 +36,8 @@ const pending = {
   reviewedAt: null,
 }
 
+afterEach(() => readerLocale())
+
 describe('AddressChangeReview', () => {
   beforeEach(() => {
     region = undefined
@@ -52,6 +55,14 @@ describe('AddressChangeReview', () => {
     expect(screen.queryByText(/Pincode changes/)).toBeNull()
     expect(screen.queryByText(/CGST/)).toBeNull()
     expect(screen.getByText(/10:30/)).toBeInTheDocument()
+  })
+
+  it("names both countries in the language of who reads it", () => {
+    region = GERMANY
+    readerLocale('hi')
+    render(<AddressChangeReview orderId="o1" requests={[pending]} canWrite blockReason={null} delivery={{ paid: 4.9, charge: 24.9, currency: 'EUR' }} />)
+    expect(screen.getByText('जर्मनी')).toBeInTheDocument()
+    expect(screen.queryByText('Switzerland')).toBeNull()
   })
 
   it('says so when no zone takes the new address', () => {

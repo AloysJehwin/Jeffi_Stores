@@ -12,7 +12,7 @@ import { chatPath, wa } from './api'
 
 /** Inline in-chat search: a field with an attached dropdown of hits; picking one hands its message id up. */
 export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: string; onPick: (messageId: string) => void; onClose: () => void }) {
-  const timeZone = useStoreConfig().region?.timeZone
+  const { timeZone, country } = useStoreConfig().region ?? {}
   const t = useTranslations('admin.customers')
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<MessageHit[]>([])
@@ -64,7 +64,7 @@ export default function ThreadSearch({ chatId, onPick, onClose }: { chatId: stri
           {hits.map(h => (
             <li key={h.messageId} role="option" aria-selected={false}>
               <button type="button" onClick={() => { setOpen(false); onPick(h.messageId) }} className="w-full text-start px-3 py-1.5 max-md:min-h-control hover:bg-surface-secondary">
-                <span className="block text-[11px] text-foreground-muted">{dayLabel(h.at, undefined, 'en', undefined, timeZone)}</span>
+                <span className="block text-[11px] text-foreground-muted">{dayLabel(h.at, undefined, 'en', undefined, timeZone, country)}</span>
                 <span className="block text-xs text-foreground break-words"><Highlight text={h.snippet} q={term} className="bg-amber-200 dark:bg-amber-700/50 text-foreground rounded-sm px-0.5" /></span>
               </button>
             </li>

@@ -272,10 +272,34 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
   })
 
   it("splits GST by the buyer's state without a GSTIN too", async () => {
-    vi.mocked(isInterState).mockClear()
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
     const res = await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, state: 'Maharashtra' }), { params: Promise.resolve({ id: DRAFT_ID }) })
     expect(res.status).toBe(200)
-    expect(isInterState).toHaveBeenCalledWith('Maharashtra', '33')
+    expect(client.query.mock.calls.find((a: any[]) => String(a[0]).includes('UPDATE orders SET'))![1][4]).toBe(true)
+  })
+
+  it("keeps the buyer typed apart from the consignee, taxed in a registered buyer's state, and reopens it as typed", async () => {
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const billTo = { name: 'Bengaluru Traders', phone: '9000000002', email: 'accounts@traders.test', addressLine1: '1 MG Road', city: 'Bengaluru', state: 'Karnataka', postalCode: '560001' }
+    const res = await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, buyerGstin: '29AAAPS1234S1ZH', billTo }), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect(res.status).toBe(200)
+    const calls = client.query.mock.calls as any[][]
+    expect(calls.find(a => String(a[0]).includes('UPDATE orders SET'))![1].slice(0, 5)).toEqual([
+      'Bengaluru Traders', '9000000002', 'accounts@traders.test', '29AAAPS1234S1ZH', true,
+    ])
+    expect(calls.find(a => String(a[0]).includes('SET billing_address_snapshot = n.j'))![1]).toEqual([
+      'Bengaluru Traders', '9000000002', '1 MG Road', null, 'Bengaluru', 'Karnataka', '560001', DRAFT_ID,
+    ])
+    expect(calls.find(a => String(a[0]).includes('SET shipping_address_snapshot = n.j'))![1][7]).toBe('9876543210')
+
+    client.query.mockClear()
+    await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, billTo: null }), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect((client.query.mock.calls as any[][]).filter(a => String(a[0]).includes('SET billing_address_id = o.shipping_address_id'))).toHaveLength(1)
+    client.query.mockClear()
+    await PATCH(makeReq('PATCH', VALID_PATCH_BODY), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect((client.query.mock.calls as any[][]).filter(a => /UPDATE orders o SET billing_address|WITH made AS/.test(String(a[0])))).toHaveLength(0)
   })
 
   it('returns 500 on transaction failure', async () => {

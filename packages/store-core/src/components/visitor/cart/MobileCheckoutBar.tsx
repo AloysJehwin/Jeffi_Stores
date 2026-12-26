@@ -62,13 +62,22 @@ export default function MobileCheckoutBar({
       data-bottom-bar="checkout"
       className={`fixed inset-x-0 ${position} z-30 bg-surface-elevated border-t border-border-default shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] animate-slide-up motion-reduce:animate-none`}
     >
-      <div className="container mx-auto px-4 py-2.5 flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs text-foreground-muted truncate">{label}</p>
-          <p className="text-lg font-bold text-foreground tabular-nums truncate leading-tight">{amount}</p>
-        </div>
+      <TotalBarRow label={label} amount={amount}>
         {children}
+      </TotalBarRow>
+    </div>
+  )
+}
+
+/** The bar's row. The amount is never cut: the label gives way first, and the button beside it may wrap. */
+export function TotalBarRow({ label, amount, children }: { label: ReactNode; amount: string; children: ReactNode }) {
+  return (
+    <div className="container mx-auto px-4 py-2.5 flex items-center gap-3">
+      <div className="flex-1">
+        <p className="w-0 min-w-full text-xs text-foreground-muted truncate">{label}</p>
+        <p className="text-lg font-bold text-foreground tabular-nums whitespace-nowrap leading-tight">{amount}</p>
       </div>
+      {children}
     </div>
   )
 }

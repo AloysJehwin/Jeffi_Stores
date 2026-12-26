@@ -61,6 +61,17 @@ export const cardWord = (s: string, t: ReturnType<typeof useTranslations>) => {
  */
 export const aboveLink = (cls: string): string => (/(^|\s)!?(absolute|fixed|sticky|relative)(?=\s|$)/.test(cls) ? `z-10 ${cls}` : `relative z-10 ${cls}`)
 
+/**
+ * A card button's icon beside its words, both centred, when its classes name no display: the base styles make an svg a
+ * block, so in a plain button the icon stands on a line of its own. Alignment or a gap the classes name stays theirs.
+ */
+export const iconRow = (cls: string): string => {
+  if (/(^|\s)!?(block|inline-block|inline|flex|inline-flex|grid|inline-grid|contents|hidden|table|flow-root)(?=\s|$)/.test(cls)) return cls
+  const lacks = (family: string) => !new RegExp(`(^|\\s)!?${family}-`).test(cls)
+  const row = ['inline-flex', lacks('items') && 'items-center', lacks('justify') && 'justify-center', lacks('gap') && 'gap-2']
+  return `${row.filter(Boolean).join(' ')} ${cls}`
+}
+
 export const QUICK_ADD_CLASS =
   'ui-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 disabled:opacity-60'
 export const WISHLIST_CLASS =

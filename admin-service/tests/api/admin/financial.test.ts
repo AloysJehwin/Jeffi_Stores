@@ -141,11 +141,10 @@ describe('GET /api/admin/financial/receivables', () => {
     previous_range: { from: '2024-08-20', to: '2024-09-18' },
     bucket: 'day' as const,
     current: { outstanding: 5000, invoice_count: 1, overdue: 0, avg_days: 10 },
-    previous: { outstanding: 2000, invoice_count: 0, overdue: 0, avg_days: 0 },
     series: [],
     by_aging: [],
     top_debtors: [],
-    overdue: [],
+    open_invoices: [],
   }
 
   beforeEach(() => {

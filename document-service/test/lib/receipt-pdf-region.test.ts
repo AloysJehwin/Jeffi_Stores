@@ -159,6 +159,30 @@ describe('generateReceiptPDF abroad, next to the same receipt in India', () => {
     for (const [text, , , options] of amounts) expect(ruler.widthOfString(text)).toBeLessThanOrEqual(options.width)
   })
 
+  it("writes a German receipt's amounts and quantities the German way; the same receipt in English as before", async () => {
+    // A receipt is laid out once to measure it and once more to print: both documents wrap their text calls.
+    const texts: any[] = []
+    const make = vi.mocked(PDFDocument).getMockImplementation() as any
+    const patched = function (this: unknown, ...a: unknown[]) {
+      const doc = make.apply(this, a)
+      doc.widthOfString = vi.fn(() => 10)
+      // A receipt in another language is cut to its own height through the page's dictionary.
+      doc.page = { ...doc.page, dictionary: { data: {} } }
+      texts.push(doc.text)
+      return doc
+    } as any
+    vi.mocked(PDFDocument).mockImplementationOnce(patched).mockImplementationOnce(patched)
+    const euro = { ...order, cgst_amount: 0, sgst_amount: 0, currency: 'EUR', total_amount: 1234.5, tax_lines: [{ name: 'VAT', rate: 19, taxable: 1037.39, amount: 197.11 }], prices_include_tax: true }
+    const kilos = { ...item, quantity: 2.5, buy_unit: 'kg', unit_price: 493.8, discount_amount: 0, total_price: 1234.5 }
+    await generateReceiptPDF({ ...euro, recipient_locale: 'de' }, [kilos], { ...business, region: DE })
+    const german = texts.flatMap(t => t.mock.calls as any[][]).map(c => String(c[0]))
+    expect(german).toEqual(expect.arrayContaining(['2,5 kg', '493,80', '1.234,50', '1.234,50\u00a0€', '197,11']))
+    expect(german.some(l => /EUR|1,234\.50/.test(l))).toBe(false)
+    vi.mocked(PDFDocument).mockClear()
+    await generateReceiptPDF(euro, [kilos], { ...business, region: DE })
+    expect(printed()).toEqual(expect.arrayContaining(['2.5 kg', '1,234.50', 'EUR 1,234.50']))
+  })
+
   it('names the tax in a German receipt under the total, and adds an American one above it', async () => {
     const lines = () => vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any).text.mock.calls as any[][]).map(c => String(c[0])))
     const none = { cgst_amount: 0, sgst_amount: 0 }

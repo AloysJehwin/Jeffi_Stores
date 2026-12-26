@@ -1,15 +1,14 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
+import { placed, realized } from '@/lib/crm/customer-orders'
 import { B2B_ALIASES, B2B_FIELDS } from '../fields/business-customers'
 import { localTime } from './shared'
 
-// B2B accounts (business_profiles bp, one per user); orders and lifetime value count the user's
-// live orders.
+// B2B accounts (business_profiles bp, one per user); orders and lifetime value count as in the CRM.
 
 type B2bKey = FieldKeys<typeof B2B_FIELDS>
 
-const LIVE_ORDERS = `FROM orders o WHERE o.user_id = bp.user_id AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
-export const B2B_ORDERS_SQL = `(SELECT COUNT(*) ${LIVE_ORDERS})`
-export const B2B_LTV_SQL = `(SELECT COALESCE(SUM(o.total_amount), 0) ${LIVE_ORDERS})`
+export const B2B_ORDERS_SQL = `(SELECT COUNT(*) FROM orders o WHERE o.user_id = bp.user_id AND ${placed('o')})`
+export const B2B_LTV_SQL = `(SELECT COALESCE(SUM(o.total_amount), 0) FROM orders o WHERE o.user_id = bp.user_id AND ${realized('o')})`
 const USER = (col: string) => `(SELECT u.${col} FROM users u WHERE u.id = bp.user_id)`
 
 const SQL: Record<B2bKey, FieldSql> = {

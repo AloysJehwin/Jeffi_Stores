@@ -575,8 +575,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
-                  // i18n-ignore: a date format
-                  placeholder="dd/mm/yyyy"
+                  showFormat
                   className="w-full"
                   triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-2.5 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
@@ -588,7 +587,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={formBusy}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 max-md:leading-tight rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
@@ -697,8 +696,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
-                  // i18n-ignore: a date format
-                  placeholder="dd/mm/yyyy"
+                  showFormat
                   className="w-full"
                   triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-2.5 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
@@ -743,7 +741,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={formBusy || !phoneOk || !dobOk || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 max-md:leading-tight rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
@@ -843,7 +841,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={otp.length !== 6 || formBusy || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 max-md:leading-tight rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
@@ -867,7 +865,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
             })}
           </div>
         </div>
-        <LanguageSwitcher showLabel className="mt-4 flex justify-center" />
+        <LanguageSwitcher showLabel onDesign={bare} className="mt-4 flex justify-center" />
       </div>
 
       {showPhoneVerify && (

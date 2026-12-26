@@ -5,7 +5,8 @@ import { fillSeries } from './overview-period'
 
 // Receivables overview backing the Finance → Receivables tab. An order is a receivable while
 // payment_status is unpaid or partial and status is live. Aging runs off COALESCE(invoice_date,
-// created_at) against the store's today. Period filters the invoice/created day; aging is still as-of now.
+// created_at) against the store's today. Figures, aging, debtors and the list are what is owed today,
+// whatever the period; only the trend chart follows the period's invoice days.
 
 // The store's own zone, read in SQL from its settings (India's when unset).
 const STORE_TZ = '(SELECT public.store_tz())'
@@ -50,7 +51,7 @@ export interface ReceivableDebtorRow {
   oldest_days: number
 }
 
-export interface ReceivableOverdueRow {
+export interface ReceivableOpenRow {
   order_id: string
   order_number: string
   invoice_number: string | null
@@ -61,16 +62,17 @@ export interface ReceivableOverdueRow {
   days_outstanding: number
   aging_bucket: ReceivablesAgingKey
   payment_status: string
+  /** Over 30 days since the invoice (no payment terms are kept for customers). */
+  overdue: boolean
 }
 
-async function totals(p: Period, { DAYS }: InvoiceDays): Promise<ReceivableTotals> {
+async function totals({ DAYS }: InvoiceDays): Promise<ReceivableTotals> {
   const row = await queryOne<Record<string, string>>(
     `SELECT COUNT(*) AS invoice_count,
        COALESCE(SUM(o.total_amount), 0) AS outstanding,
        COALESCE(SUM(o.total_amount) FILTER (WHERE ${DAYS} > 60), 0) AS overdue,
        COALESCE(AVG(${DAYS}), 0) AS avg_days
-     FROM orders o WHERE ${OPEN} AND ${IN_PERIOD}`,
-    [p.from, p.to]
+     FROM orders o WHERE ${OPEN}`
   ).catch(() => null)
   return {
     outstanding: n(row?.outstanding),
@@ -80,28 +82,40 @@ async function totals(p: Period, { DAYS }: InvoiceDays): Promise<ReceivableTotal
   }
 }
 
-async function byAging(p: Period, { AGE_CASE }: InvoiceDays): Promise<ReceivableAgingRow[]> {
+async function byAging({ AGE_CASE }: InvoiceDays): Promise<ReceivableAgingRow[]> {
   const rows = await queryMany<Record<string, string>>(
     `SELECT ${AGE_CASE} AS key, COUNT(*) AS count, COALESCE(SUM(o.total_amount), 0) AS amount
-     FROM orders o WHERE ${OPEN} AND ${IN_PERIOD} GROUP BY 1`,
-    [p.from, p.to]
+     FROM orders o WHERE ${OPEN} GROUP BY 1`
   ).catch(() => [])
   const map = new Map(rows.map(r => [r.key, { count: n(r.count), amount: n(r.amount) }]))
   return AGING_KEYS.map(k => ({ key: k, ...(map.get(k) ?? { count: 0, amount: 0 }) }))
 }
 
-async function topDebtors(p: Period, { DAYS }: InvoiceDays): Promise<ReceivableDebtorRow[]> {
+// One line per customer: the account; for an invoice without one, its GSTIN, else its phone (last ten digits, so a number
+// written with or without the country code is one; a single digit repeated is no number), its mail address, its name, else
+// the invoice itself. An invoice with an account never joins one without.
+const DIGITS = `regexp_replace(COALESCE(o.customer_phone, ''), '\\D', '', 'g')`
+const GSTIN = `NULLIF(upper(regexp_replace(COALESCE(o.buyer_gstin, ''), '\\s', '', 'g')), '')`
+const DEBTOR = `CASE WHEN o.user_id IS NOT NULL THEN 'u:' || o.user_id::text
+    WHEN ${GSTIN} IS NOT NULL THEN 'g:' || ${GSTIN}
+    WHEN length(${DIGITS}) >= 7 AND ${DIGITS} !~ '^(\\d)\\1*$' THEN 'p:' || right(${DIGITS}, 10)
+    WHEN NULLIF(lower(trim(o.customer_email)), '') IS NOT NULL THEN 'e:' || lower(trim(o.customer_email))
+    WHEN NULLIF(lower(trim(o.customer_name)), '') IS NOT NULL THEN 'n:' || lower(trim(o.customer_name))
+    ELSE 'o:' || o.id::text END`
+/** A line's value from its newest open invoice that has one. */
+const NEWEST = (col: string) => `(array_agg(${col} ORDER BY (NULLIF(${col}, '') IS NULL), ${INV} DESC, o.created_at DESC))[1]`
+
+async function topDebtors({ DAYS }: InvoiceDays): Promise<ReceivableDebtorRow[]> {
   const rows = await queryMany<Record<string, string | number | null>>(
     `SELECT MIN(o.user_id::text) AS user_id,
-       (array_agg(o.id::text ORDER BY o.created_at DESC))[1] AS order_id,
-       MIN(o.customer_name) AS customer_name,
-       MIN(o.customer_phone) AS customer_phone,
+       (array_agg(o.id::text ORDER BY ${INV} DESC, o.created_at DESC))[1] AS order_id,
+       ${NEWEST('o.customer_name')} AS customer_name,
+       ${NEWEST('o.customer_phone')} AS customer_phone,
        COUNT(*) AS invoice_count,
        COALESCE(SUM(o.total_amount), 0) AS outstanding,
        MAX(${DAYS}) AS oldest_days
-     FROM orders o WHERE ${OPEN} AND ${IN_PERIOD}
-     GROUP BY o.user_id ORDER BY outstanding DESC LIMIT 10`,
-    [p.from, p.to]
+     FROM orders o WHERE ${OPEN}
+     GROUP BY ${DEBTOR} ORDER BY outstanding DESC, oldest_days DESC, order_id LIMIT 10`
   ).catch(() => [])
   return rows.map(r => ({
     user_id: (r.user_id as string | null) ?? null,
@@ -114,15 +128,15 @@ async function topDebtors(p: Period, { DAYS }: InvoiceDays): Promise<ReceivableD
   }))
 }
 
-async function overdueInvoices(p: Period, { DAY, DAYS, AGE_CASE }: InvoiceDays): Promise<ReceivableOverdueRow[]> {
+/** Every open invoice, oldest first: no limit, so the list adds up to the Outstanding figure. */
+async function openInvoices({ DAY, DAYS, AGE_CASE }: InvoiceDays): Promise<ReceivableOpenRow[]> {
   const rows = await queryMany<Record<string, string | number | null>>(
     `SELECT o.id::text AS order_id, o.order_number, o.invoice_number, o.customer_name,
        o.user_id::text AS user_id, o.total_amount,
        ${DAY}::text AS invoice_date,
        ${DAYS} AS days_outstanding, ${AGE_CASE} AS aging_bucket, o.payment_status
-     FROM orders o WHERE ${OPEN} AND ${IN_PERIOD} AND ${DAYS} > 30
-     ORDER BY days_outstanding DESC LIMIT 50`,
-    [p.from, p.to]
+     FROM orders o WHERE ${OPEN}
+     ORDER BY ${INV}, o.created_at, o.id`
   ).catch(() => [])
   return rows.map(r => ({
     order_id: String(r.order_id ?? ''),
@@ -135,6 +149,7 @@ async function overdueInvoices(p: Period, { DAY, DAYS, AGE_CASE }: InvoiceDays):
     days_outstanding: n(r.days_outstanding),
     aging_bucket: (String(r.aging_bucket ?? 'd0_30') as ReceivablesAgingKey),
     payment_status: String(r.payment_status ?? ''),
+    overdue: n(r.days_outstanding) > 30,
   }))
 }
 
@@ -142,12 +157,11 @@ export async function getReceivablesOverview(p: Period) {
   const prev = previousPeriod(p)
   const bucket = bucketFor(p)
   const days = invoiceDays()
-  const [current, previous, by_aging, top_debtors, overdue, seriesRows] = await Promise.all([
-    totals(p, days),
-    totals(prev, days),
-    byAging(p, days),
-    topDebtors(p, days),
-    overdueInvoices(p, days),
+  const [current, by_aging, top_debtors, open_invoices, seriesRows] = await Promise.all([
+    totals(days),
+    byAging(days),
+    topDebtors(days),
+    openInvoices(days),
     queryMany<{ b: string; k: string; v: string }>(
       `SELECT date_trunc($3::text, ${days.DAY})::date::text AS b, ${days.AGE_CASE} AS k,
          COALESCE(SUM(o.total_amount), 0) AS v
@@ -160,11 +174,10 @@ export async function getReceivablesOverview(p: Period) {
     previous_range: prev,
     bucket,
     current,
-    previous,
     series: fillSeries(p, bucket, [...AGING_KEYS], seriesRows),
     by_aging,
     top_debtors,
-    overdue,
+    open_invoices,
   }
 }
 

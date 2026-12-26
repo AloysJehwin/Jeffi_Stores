@@ -185,6 +185,7 @@
   "startProcessing": {
     "address": "The customer asked for another delivery address. Approve or reject it first, then ship the order.",
     "serials": "This order has products with serial numbers. Set it to “Processing” first and pick the numbers that leave.",
+    "serialsNotTaken": "This order has products with serial numbers that never left the stock. Set it back to “Confirmed” with “Override status”, then to “Processing”, and pick the numbers that leave.",
     "stock": "There is not enough stock for this order: {items}. Add the stock first, then ship the order."
   }
 }

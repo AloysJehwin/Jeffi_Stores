@@ -75,6 +75,26 @@ function rupees(value: number, locale: string, style: MoneyStyle): string {
   return `${sign}${style === 'trim' ? digits.replace(/\.00$/, '') : digits}`
 }
 
+/**
+ * A price filter's chip, from `min` up to `max` (0 for none). Rupees as the chips always read: "₹500–₹2k", "₹10k+"; any
+ * other currency in whole amounts, the last band in words ("From €10,000"). `ltr` keeps an amount in one piece in Arabic.
+ */
+export function bandLabel(
+  min: number,
+  max: number,
+  currency: string,
+  locale: string,
+  words: { under: (price: string) => string; from: (price: string) => string },
+  ltr: (amount: string) => string = s => s
+): string {
+  const inRupees = currency === DEFAULT_CURRENCY
+  const price = (n: number) =>
+    ltr(inRupees ? `${moneySignOf(currency, locale)}${n < 1000 ? n : `${n / 1000}k`}` : formatAmount(n, currency, locale, 'whole'))
+  if (!min) return words.under(price(max))
+  if (max) return `${price(min)}–${price(max)}`
+  return inRupees ? `${price(min)}+` : words.from(price(min))
+}
+
 export function formatAmount(amount: number | string | null | undefined, currency: string, locale: string, style: MoneyStyle = 'fixed'): string {
   const value = Number(amount ?? 0)
   if (currency === DEFAULT_CURRENCY) return rupees(value, locale, style)

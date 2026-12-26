@@ -416,7 +416,8 @@
       "expired": "Ce bon de réduction a expiré",
       "usageLimit": "Ce bon de réduction a atteint sa limite d'utilisation",
       "userLimit": "Vous avez déjà utilisé ce bon de réduction le nombre maximal de fois",
-      "minPurchase": "Un achat minimum de {amount} est requis pour ce bon de réduction"
+      "minPurchase": "Un achat minimum de {amount} est requis pour ce bon de réduction",
+      "signIn": "Connectez-vous pour utiliser ce bon de réduction."
     },
     "shipping": {
       "invalidDestination": "Code postal de destination non valide",

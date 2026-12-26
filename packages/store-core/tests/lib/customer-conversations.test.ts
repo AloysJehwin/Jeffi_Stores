@@ -49,6 +49,12 @@ describe('buildConversationsSql', () => {
     }
   })
 
+  it('names a campaign and a notice to the team by their kind, other mails by the name they are stored under', () => {
+    expect(buildConversationsSql(['email'])).toMatch(
+      /CASE WHEN e\.kind IN \('campaign', 'admin_notification'\) THEN e\.kind ELSE COALESCE\(NULLIF\(e\.template_name, ''\).* END AS actor/
+    )
+  })
+
   it('joins multiple channels with UNION ALL', () => {
     expect(buildConversationsSql(['email', 'note'])).toContain('UNION ALL')
   })

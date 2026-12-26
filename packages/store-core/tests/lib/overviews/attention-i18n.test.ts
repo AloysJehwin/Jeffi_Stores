@@ -50,6 +50,8 @@ describe('attention rows from the other overview builders', () => {
   it('words the returns and replacements rows', async () => {
     const snap = { pendingApproval: 2, pendingApprovalStale: 0, awaitingPickup: 1, inTransitBack: 0, pendingInspection: 3, inspectedNotClosed: 1 }
     await expectEnglish(returnsAttention(snap, 'refund'), 4)
+    await expectEnglish(returnsAttention({ ...snap, withdrawals: 1, withdrawalsOldest: '26 Dec' }, 'refund'), 5)
+    await expectEnglish(returnsAttention({ ...snap, withdrawals: 2, withdrawalsOldest: '26 Dec' }, 'refund'), 5)
     await expectEnglish(returnsAttention({ ...snap, pendingApprovalStale: 2 }, 'replacement'), 4)
   })
 

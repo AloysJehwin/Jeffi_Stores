@@ -196,7 +196,7 @@ function HistoryItem({
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const confirm = useConfirm()
   const prompt = usePrompt()
   const { showToast } = useToast()
@@ -250,7 +250,7 @@ function HistoryItem({
         <p className="flex items-center gap-1 text-[10px] text-foreground-muted">
           {c.shared && <Users className="w-3 h-3 text-accent-500" aria-label={t('agent.chat.sharedBadge')} />}
           {c.channel === 'whatsapp' && <MessageCircle className="w-3 h-3 text-emerald-600" aria-label="WhatsApp" />}
-          {formatDate(c.last_message_at, locale, { dateStyle: 'medium', timeStyle: 'short' }, timeZone)} · {t('agent.chat.messageCount', { count: c.message_count })}
+          {formatDate(c.last_message_at, locale, { dateStyle: 'medium', timeStyle: 'short' }, region?.timeZone, region?.country)} · {t('agent.chat.messageCount', { count: c.message_count })}
         </p>
       </button>
       <div className="absolute end-1 top-1/2 -translate-y-1/2 flex items-center rounded bg-surface-elevated/95 shadow-sm opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none transition-opacity">

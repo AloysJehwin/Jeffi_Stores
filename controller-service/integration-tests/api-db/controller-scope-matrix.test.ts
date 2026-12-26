@@ -27,6 +27,7 @@ const GATE_MESSAGE = 'Your controller role does not include this.'
 const GROUPS: Array<[string, string]> = [
   ['(admin)/admin/ecom', '/api/admin/ecom'],
   ['(controller)/controller/team', '/api/controller/team'],
+  ['(controller)/controller/marketing/coupons', '/api/controller/marketing/coupons'],
 ]
 
 interface Route {
@@ -291,12 +292,10 @@ describe.skipIf(!API_DB_ENABLED)('controller scope matrix (real handlers, real c
   })
 
   describe('every scope has a case', () => {
-    // Areas with no route in GROUPS are proven through the gate on a path they own. Marketing's routes each check
-    // their own scope and have their own route tests.
+    // Areas with no route in GROUPS are proven through the gate on a path they own.
     const SEAM_PATHS: Partial<Record<ControllerArea, string>> = {
       audit: '/api/admin/filters/platform.audit/values',
       providers: '/api/admin/settings/providers',
-      marketing: '/api/controller/marketing/campaigns',
     }
 
     it('apiArea + scopeFor give each route the scope the matrix granted', () => {

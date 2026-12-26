@@ -54,6 +54,9 @@ describe('bookPackedSession', () => {
     vi.mocked(queryOne).mockResolvedValue(null)
     vi.mocked(createOrderShipment).mockResolvedValue({ ok: false, status: 422, body: { error: 'Invalid pincode' } })
     await expect(bookPackedSession('s1')).rejects.toMatchObject({ status: 422, message: 'Invalid pincode' })
+    // The courier's reason, when it gave one.
+    vi.mocked(createOrderShipment).mockResolvedValue({ ok: false, status: 422, body: { error: 'Shipment creation failed', details: 'Blocked by the courier' } })
+    await expect(bookPackedSession('s1')).rejects.toMatchObject({ status: 422, message: 'Blocked by the courier' })
   })
 
   it('refuses a part of a split order that already has an AWB', async () => {

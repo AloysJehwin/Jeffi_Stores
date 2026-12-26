@@ -17,6 +17,13 @@ describe('TrackRecentlyViewed', () => {
     })
   })
 
+  it('remembers of a digital product that nobody delivers it', () => {
+    const props = { id: 'p1', name: 'Film', slug: 'film', price: 9, image: null }
+    render(<TrackRecentlyViewed {...props} digital />)
+    render(<TrackRecentlyViewed {...props} digital={false} />)
+    expect(track.mock.calls.map(([p]) => 'digital' in p && p.digital)).toEqual([true, false])
+  })
+
   it('passes optional fields through and re-tracks only when the product changes', () => {
     const props = { id: 'p1', name: 'Speaker', slug: 'speaker', price: 999, mrp: 1299, brand: 'Halo', inStock: false, image: '/s.png', categoryId: 'c1' }
     const { rerender } = render(<TrackRecentlyViewed {...props} />)

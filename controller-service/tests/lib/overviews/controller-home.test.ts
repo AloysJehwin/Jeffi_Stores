@@ -95,6 +95,8 @@ describe('series and stream maths', () => {
     expect(REVENUE_ROWS_SQL).toContain(`d.tenant_id IS DISTINCT FROM '${PLATFORM_TENANT_ID}'`)
     expect(PAID_DESIGNS_SQL).toContain(`(p.e->>'paidAt')::timestamptz AS at`)
     expect(PAID_DESIGNS_SQL).toContain(`p.e->>'payment' IS NOT NULL`)
+    // Free with a coupon: no payment, so no revenue and no fee to look up at Razorpay.
+    expect(PAID_DESIGNS_SQL).toContain(`(p.e->>'inr')::numeric > 0`)
   })
 })
 

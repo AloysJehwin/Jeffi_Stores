@@ -17,7 +17,7 @@ import YourCoupons from '../../src/components/cart/YourCoupons'
 import AiInsight from '../../src/components/cart/AiInsight'
 import CartUpsellRow from '../../src/components/cart/CartUpsellRow'
 import FeaturedForYouCompact from '../../src/components/cart/FeaturedForYouCompact'
-import { cartTax, cartTotal, digitalLinesSubtotal, money } from '../../src/components/cart/lines'
+import { cartTax, cartTotal, digitalLinesSubtotal, isDigitalLine, money } from '../../src/components/cart/lines'
 import {
   applyCoupon,
   createCartIntent,
@@ -440,7 +440,7 @@ export default function CartScreen() {
                       <Text className="mt-1 text-xs text-green-600 dark:text-green-400">{tr('summary.youSave', { amount: money(discount) })}</Text>
                     )}
                     {gstEnabled && <Text className="mt-1 text-xs text-foreground-muted">{tr('summary.taxInclusive')}</Text>}
-                    <TaxNote onTop className="mt-1 text-xs text-foreground-muted" />
+                    <TaxNote onTop digital={cartItems.every(isDigitalLine)} className="mt-1 text-xs text-foreground-muted" />
                   </View>
                 </View>
 

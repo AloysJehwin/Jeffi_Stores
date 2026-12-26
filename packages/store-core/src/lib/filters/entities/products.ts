@@ -3,6 +3,7 @@ import { buildProductSearchClause } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, getAttributeValues } from '@/lib/catalog/product-attribute-filters'
 import { ADMIN_PRODUCT_FILTER_FIELDS, specKeyFromParam } from '@/lib/catalog/product-attribute-filters-shared'
 import { PRODUCT_QUICK_PARAMS } from '../fields/products'
+import { PRODUCT_QTY_SQL } from './inventory'
 import { localTime } from './shared'
 
 // Products keep their own filter SQL (product-attribute-filters.ts); this adapter registers it so
@@ -123,7 +124,8 @@ export const PRODUCTS_ENTITY: FilterEntity = {
       },
       { key: 'gst', label: 'GST %', sql: 'p.gst_percentage' },
       { key: 'hsn', label: 'HSN code', sql: 'p.hsn_code' },
-      { key: 'stock', label: 'Stock', sql: 'p.inventory_quantity' },
+      // With options, what stands on them: the product's own figure is only written when it is saved.
+      { key: 'stock', label: 'Stock', sql: PRODUCT_QTY_SQL },
       { key: 'stock_status', label: 'Stock status', sql: 'p.stock_status' },
       { key: 'created', label: 'Added (IST)', sql: localTime('p.created_at') },
     ],

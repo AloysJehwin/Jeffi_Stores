@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { couponLookup, urlCoupon, urlCouponCode } from '@/components/visitor/coupons/terms'
+import { cartCouponHref, couponLookup, urlCoupon, urlCouponCode } from '@/components/visitor/coupons/terms'
 import { digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 
 // The cart page's state and actions, shared by the built-in cart and the AI-placed cart parts. Moved as-is from the
@@ -39,6 +39,8 @@ export interface CartParts extends CartApi {
   couponLoading: boolean
   couponError: string
   setCouponError: (v: string) => void
+  /** Set when the coupon check found nobody signed in: sign in, then back to the cart, where the code applies itself. */
+  couponSignInHref: string | null
   handleApplyCoupon: (code?: string) => void
   handleRemoveCoupon: () => void
   couponNotice: ReactNode
@@ -85,6 +87,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null)
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponError, setCouponError] = useState('')
+  const [couponSignInHref, setCouponSignInHref] = useState<string | null>(null)
   const [proceedingToCheckout, setProceedingToCheckout] = useState(false)
   const router = useLocaleRouter()
   const pathname = usePathname()
@@ -98,6 +101,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const applyCoupon = async (input: { code: string } | { couponId: string }) => {
     setCouponLoading(true)
     setCouponError('')
+    setCouponSignInHref(null)
     try {
       const res = await fetch('/api/coupons/apply', {
         method: 'POST',
@@ -108,6 +112,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
       const data = await res.json()
       if (!res.ok) {
         setCouponError(data.error || t('cartScreen.coupon.invalid'))
+        if (res.status === 401) setCouponSignInHref(`/login?redirect=${encodeURIComponent('code' in input ? cartCouponHref(input.code) : '/cart')}`)
       } else {
         setAppliedCoupon({
           couponId: data.couponId,
@@ -289,6 +294,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
     couponLoading,
     couponError,
     setCouponError,
+    couponSignInHref,
     handleApplyCoupon,
     handleRemoveCoupon,
     couponNotice,

@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { DEFAULT_CURRENCY, formatNumber } from '@jeffi/i18n'
 import { isRegistered } from '@jeffi/gst/src/e-invoice'
+import { separateBilling } from '@jeffi/gst/src/order-address'
 import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save, X } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListBusy, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
@@ -39,6 +40,7 @@ import LineItemsSection, {
   lineItemPayload,
   apiErrorMessage,
   insufficientMessage,
+  withHeldStock,
 } from '@/components/admin/LineItemsSection'
 import BatchPickerModal, { type BatchPickerItem } from '@/components/admin/BatchPickerModal'
 import SerialEntryModal, {
@@ -185,7 +187,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   // i18n-keys: admin.commerce.invoices.cols.*
   const draftCols = DRAFT_SORT_COLS.map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
   // i18n-keys: admin.commerce.invoices.cols.*
-  const invoiceCols = INVOICE_SORT_COLS.map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
+  const invoiceCols = INVOICE_SORT_COLS.filter(c => india || c.key !== 'irn_status').map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
   const { showToast } = useToast()
   const confirm = useConfirm()
   const searchParams = useSearchParams()
@@ -294,6 +296,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const [buyerGstinBill, setBuyerGstinBill] = useState('')
   // An invoice carries one GSTIN: the bill-to party's when billed separately.
   const invoiceGstin = buyerSame ? buyerGstin : buyerGstinBill || buyerGstin
+  // The "Buyer (Bill to)" every save sends, null while it is the consignee.
+  const billTo = buyerSame
+    ? null
+    : {
+        name: buyerName.trim() || customerName, phone: buyerPhone, email: buyerEmail, addressLine1: buyerAddr1,
+        addressLine2: buyerAddr2, city: buyerCity, state: buyerStateVal, postalCode: buyerPostalCode,
+      }
 
   const [custSearch, setCustSearch] = useState('')
   const [custResults, setCustResults] = useState<any[]>([])
@@ -444,6 +453,15 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     state,
     postalCode,
     invoiceGstin,
+    buyerSame,
+    buyerName,
+    buyerPhone,
+    buyerEmail,
+    buyerAddr1,
+    buyerAddr2,
+    buyerCity,
+    buyerStateVal,
+    buyerPostalCode,
     paymentMode,
     notes,
     items,
@@ -681,15 +699,17 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       setPostalCode(addr.postal_code || '')
 
       const billAddr = order.billing_address || {}
-      const hasSeparateBilling = !!(
-        billAddr.address_line1 &&
-        (billAddr.address_line1 !== addr.address_line1 || billAddr.city !== addr.city)
-      )
+      const hasSeparateBilling = !!separateBilling({ ...addr, address_phone: addr.phone, billing_address: order.billing_address })
       setBuyerSame(!hasSeparateBilling)
       if (hasSeparateBilling) {
+        // The buyer is the order's customer; the consignee is who the delivery address names.
+        setCustomerName(addr.full_name || order.customer_name || '')
+        setCustomerPhone(loadedPhone(addr.phone || ''))
+        setCustomerEmail('')
+        setBuyerGstin('')
         setBuyerName(billAddr.full_name || order.customer_name || '')
-        setBuyerPhone('')
-        setBuyerEmail('')
+        setBuyerPhone(loadedPhone(billAddr.phone || order.customer_phone || ''))
+        setBuyerEmail(order.customer_email || '')
         setBuyerAddr1(billAddr.address_line1 || '')
         setBuyerAddr2(billAddr.address_line2 || '')
         setBuyerCity(billAddr.city || '')
@@ -734,8 +754,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
               unit_price: price,
               discount_pct: discountPct,
               mrp: price,
-              inventory_quantity:
-                it.sub_variant?.inventory_quantity ?? it.variant?.inventory_quantity ?? it.inventory_quantity ?? null,
+              ...withHeldStock(it.sub_variant?.inventory_quantity ?? it.variant?.inventory_quantity ?? it.inventory_quantity ?? null, it.held_quantity),
             }
           })
           : [newLineItem(india)]
@@ -797,6 +816,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       state,
       postalCode,
       buyerGstin: invoiceGstin,
+      billTo,
       paymentMode,
       invoiceDate,
       notes,
@@ -998,6 +1018,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
         state,
         postalCode,
         buyerGstin: invoiceGstin,
+        billTo,
         paymentMode,
         notes,
         items: items.filter(it => !isBlankLine(it)).map(lineItemPayload),
@@ -1098,6 +1119,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           state,
           postalCode,
           buyerGstin: invoiceGstin,
+          billTo,
           paymentMode,
           invoiceDate,
           notes,
@@ -1263,6 +1285,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           state,
           postalCode,
           buyerGstin: invoiceGstin,
+          billTo,
           paymentMode,
           invoiceDate,
           notes,
@@ -1788,6 +1811,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                 writeScope="invoices:write"
                 taxState={state}
                 storeStateCode={storeStateCode}
+                billTo={billTo && { gstin: invoiceGstin }}
                 items={items}
                 extras={isEdit ? extras : undefined}
                 onChange={setItems}
@@ -2165,7 +2189,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                             {inv.status === 'cancelled' && <span className={badgeCls('red')}>{tc('status.cancelled')}</span>}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5">
+                        {india && <td className="px-3 py-2.5">
                           {inv.irn ? (
                             <span className={`${badgeCls(inv.irn_status === 'generated' ? 'green' : 'amber')} inline-flex items-center gap-1`}>
                               {inv.irn_status === 'generated' ? (
@@ -2180,7 +2204,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                           ) : (
                             <span className="text-xs text-foreground-muted">—</span>
                           )}
-                        </td>
+                        </td>}
                         <td className="px-3 py-2.5 text-end" onClick={e => e.stopPropagation()}>
                           <RowActions
                             size="sm"

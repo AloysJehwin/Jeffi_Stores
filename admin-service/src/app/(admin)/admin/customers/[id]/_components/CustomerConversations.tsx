@@ -30,9 +30,11 @@ import {
 } from '@/lib/shared/customer-conversations-shared'
 import type { Formatters } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { codeLabel } from '@/lib/i18n/code-label'
 
 // i18n-keys: admin.customers.customers.conversations.channel.*
 // i18n-keys: admin.customers.customers.conversations.failedStatus.*
+// i18n-keys: admin.core.audit.logKind.*
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
 const CHANNEL_ICON: Record<ConversationChannel, LucideIcon> = {
@@ -214,8 +216,11 @@ function ItemBody({ body }: { body: string }) {
 
 function FeedItem({ item, phone }: { item: ConversationItem; phone: string | null }) {
   const t = useTranslations('admin.customers')
+  const tc = useTranslations('admin.core')
   const sf = useStoreFormatters()
   const Icon = CHANNEL_ICON[item.channel]
+  // A mail comes with the name it is stored under.
+  const actor = item.channel === 'email' ? codeLabel(tc, 'audit.logKind', item.actor) : item.actor
   const label = channelLabel(item.channel, t)
   const direction =
     item.direction === 'inbound'
@@ -234,7 +239,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-foreground">{label}</span>
           <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${DIRECTION_BADGE[item.direction]}`}>{direction}</span>
-          {item.actor && <span className="min-w-0 text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{item.actor}</span>}
+          {actor && <span className="min-w-0 text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{actor}</span>}
           <span className="text-[11px] text-foreground-muted">· {relTime(item.at, t, sf)}</span>
           {failed && (
             <span className="inline-block px-1.5 py-0.5 text-[11px] font-medium rounded bg-red-500/10 text-red-700 dark:text-red-400">

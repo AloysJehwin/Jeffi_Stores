@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 let phone = false
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ region: store.region }) }))
 vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => phone }))
 const apiMock = vi.fn()
 vi.mock('@/components/admin/channels/ui', () => ({
@@ -33,6 +35,23 @@ describe('Calendar', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'List' }))
     expect(await screen.findByText('post-group')).toBeInTheDocument()
     expect(apiMock.mock.calls[0][0]).toMatch(/^\/api\/admin\/social-posts\?/)
+  })
+
+  it("an Indian store's month starts on Monday, any other's as its country's calendars do", async () => {
+    const week = async (country: string) => {
+      store.region = { country, isIndia: country === 'IN' }
+      const { container, unmount } = render(<Calendar reloadKey={0} />)
+      await waitFor(() => expect(container.querySelector('.grid-cols-7')).toBeTruthy())
+      const name = container.querySelector('.grid-cols-7')!.firstElementChild!.textContent!
+      const from = new URLSearchParams(apiMock.mock.calls.at(-1)![0].split('?')[1]).get('from')!
+      unmount()
+      return [name.slice(0, 3), new Date(from).getDay()]
+    }
+    expect(await week('IN')).toEqual(['Mon', 1])
+    expect(await week('DE')).toEqual(['Mon', 1])
+    expect(await week('US')).toEqual(['Sun', 0])
+    expect(await week('EG')).toEqual(['Sat', 6])
+    store.region = undefined
   })
 
   it('uses the agenda on a phone', async () => {

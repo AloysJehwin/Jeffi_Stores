@@ -421,7 +421,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   autoCorrect="off"
                   spellCheck={false}
                   onChange={e => setIdentifier(e.target.value)}
-                  className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  // The hint is a long line in most languages: smaller on phones, where it was cut.
+                  className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted max-md:placeholder:text-[13px] placeholder-shown:text-ellipsis focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                   placeholder={abroad ? t('login.identifierPlaceholderIntl') : t('login.identifierPlaceholder')}
                 />
               </div>
@@ -583,7 +584,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
             })}
           </div>
         </div>
-        <LanguageSwitcher showLabel className="mt-4 flex justify-center" />
+        <LanguageSwitcher showLabel onDesign={bare} className="mt-4 flex justify-center" />
       </div>
 
       {showPhoneModal && (

@@ -1,8 +1,10 @@
 import { useTranslations } from 'next-intl'
 import type { TenantDetail, BankAccount, TenantBilling } from '@/lib/tenant-registry'
+import type { StoreCoupon } from '@controller/lib/platform-coupons/admin'
 import { Field, FieldGrid, Mono, Section, StatusPill } from '../EcomUI'
 import { inr, money, rowRegion } from '../cells'
 import { LedgerTable, TransactionsTable, type TablePage } from '../detail/BillingTables'
+import StoreCoupons from '../detail/StoreCoupons'
 import { MoneyStat as Stat } from '../EcomCards'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
@@ -15,12 +17,14 @@ export default function CommerceTab({
   tenant: t,
   billing,
   bank,
+  coupons,
   txPage,
   ledgerPage,
 }: {
   tenant: TenantDetail
   billing: TenantBilling | null
   bank: BankAccount | null
+  coupons: StoreCoupon[]
   txPage: TablePage
   ledgerPage: TablePage
 }) {
@@ -73,6 +77,12 @@ export default function CommerceTab({
           </FieldGrid>
         )}
       </Section>
+
+      {coupons.length > 0 && (
+        <Section title={tr('coupons.title')}>
+          <StoreCoupons coupons={coupons} />
+        </Section>
+      )}
 
       {billing && (
         <>

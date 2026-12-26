@@ -60,7 +60,8 @@ describe('TaxesClient', () => {
 
   it("starts from the usual rates of the store's country and saves the switch with them", async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ rates: [rate({}), rate({ id: 'r2', taxClass: 'reduced', rate: 7 })] }) })
-    render(<TaxesClient initialRates={[]} charge={false} storeCountry="DE" taxId="" />)
+    const { container } = render(<TaxesClient initialRates={[]} charge={false} storeCountry="DE" taxId="" />)
+    expect((container.firstChild as HTMLElement).className).toContain('p-4 sm:p-6')
     expect(screen.getByText('No tax rates yet')).toBeTruthy()
     expect(screen.getByText('None saved')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Add the usual rates for Germany' }))

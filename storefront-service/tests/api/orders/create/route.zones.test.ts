@@ -68,6 +68,13 @@ vi.mock('@/lib/orders/placement', async importOriginal => ({
   checkoutStockError: vi.fn().mockResolvedValue(null),
 }))
 
+// The reader's language: English unless a test sets another.
+const intl = vi.hoisted(() => ({ locale: 'en' }))
+vi.mock('next-intl/server', async () => ({
+  ...(await import('../../../../../packages/store-core/tests/helpers/next-intl')).server,
+  getLocale: async () => intl.locale,
+}))
+
 // A plain function, so clearAllMocks leaves it alone; each test sets the store.
 const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => store.region }))
@@ -75,6 +82,7 @@ vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () =>
 import { POST } from '@storefront/app/api/(public)/orders/create/route'
 import * as db from '@/lib/shared/db'
 import * as jwt from '@/lib/auth/jwt'
+import { sendOrderConfirmationEmail } from '@/lib/email'
 import { quoteShipping } from '@/lib/orders/order-commit'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
@@ -124,10 +132,10 @@ const US_ADDRESS = address({ postalCode: '94105', country: 'US', city: 'San Fran
 const FR_ADDRESS = address({ postalCode: '75001', country: 'FR', city: 'Paris' })
 const HK_ADDRESS = address({ postalCode: '', country: 'HK', city: 'Hong Kong' })
 
-function makeRequest(shippingAddress: unknown) {
+function makeRequest(shippingAddress: unknown, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/orders/create', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     // The browser showed 9.90 for delivery.
     body: JSON.stringify({ paymentMethod: 'bank_transfer', shippingAddress, shippingAmount: 9.9 }),
   })
@@ -172,6 +180,18 @@ describe('POST /api/orders/create — shipping zones abroad', () => {
   })
   afterEach(() => {
     store.region = null
+    intl.locale = 'en'
+  })
+
+  it("writes the store's smallest order the reader's way", async () => {
+    asGermany()
+    intl.locale = 'de'
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce({ value: '49.95' })
+    vi.mocked(db.queryMany).mockResolvedValue([LINE])
+    const res = await POST(makeRequest(DE_ADDRESS) as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/49,95\s€/)
   })
 
   it('accepts a German address with no courier account, and a zone price of 0 is final where India falls back', async () => {
@@ -189,6 +209,21 @@ describe('POST /api/orders/create — shipping zones abroad', () => {
     expect(orderParams(client)[26]).toBe('EUR')
     expect(MANUAL.serviceability).not.toHaveBeenCalled()
     expect(quoteShipping).toHaveBeenLastCalledWith(expect.objectContaining({ destinationPin: '10117', country: 'DE' }))
+  })
+
+  it('saves the language of the page on an account with none before the first mail goes out', async () => {
+    const saved = () => vi.mocked(db.query).mock.calls.findIndex(c => String(c[0]).includes('SET preferred_locale'))
+    asGermany()
+    placeOrder()
+    expect((await POST(makeRequest(DE_ADDRESS) as any)).status).toBe(200)
+    expect(saved()).toBe(-1)
+
+    vi.mocked(sendOrderConfirmationEmail).mockClear()
+    placeOrder()
+    expect((await POST(makeRequest(DE_ADDRESS, { 'x-jeffi-locale': 'de' }) as any)).status).toBe(200)
+    expect(vi.mocked(db.query).mock.calls[saved()]).toEqual([expect.stringContaining('AND preferred_locale IS NULL'), ['user-123', 'de']])
+    await vi.waitFor(() => expect(sendOrderConfirmationEmail).toHaveBeenCalled())
+    expect(vi.mocked(db.query).mock.invocationCallOrder[saved()]).toBeLessThan(vi.mocked(sendOrderConfirmationEmail).mock.invocationCallOrder[0])
   })
 
   it('charges the zone price abroad', async () => {

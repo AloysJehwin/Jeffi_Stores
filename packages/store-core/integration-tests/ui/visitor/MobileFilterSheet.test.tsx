@@ -1,9 +1,17 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
+import { defaultsForCountry } from '@jeffi/i18n'
+import { readerLocale } from '../../../tests/helpers/next-intl'
 
 const push = vi.fn()
 let params = new URLSearchParams()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => params }))
+
+const store = vi.hoisted(() => ({ region: undefined as unknown }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/contexts/StoreConfigContext')>()),
+  useStoreConfig: () => ({ region: store.region }),
+}))
 
 import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
 import { ListingViewContext } from '@/components/visitor/listing/listing-view'
@@ -30,6 +38,10 @@ describe('MobileFilterSheet', () => {
     push.mockReset()
     params = new URLSearchParams()
     document.body.style.overflow = ''
+  })
+  afterEach(() => {
+    store.region = undefined
+    readerLocale()
   })
 
   it('renders Filters and Sort triggers (no badge by default) and no dialog until opened', () => {
@@ -105,6 +117,15 @@ describe('MobileFilterSheet', () => {
     apply()
     expect(qs().get('minPrice')).toBe('500')
     expect(qs().get('maxPrice')).toBe('1500')
+  })
+
+  it('writes the price chips of a store abroad one way, in the language of the page', () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    readerLocale('de')
+    sheet({ facets: facets({ priceMin: 40, priceMax: 9999 }) })
+    open()
+    const chips = screen.getAllByRole('button').map(b => b.textContent!.replace(/\s/g, ' ')).filter(t => t.includes('€'))
+    expect(chips).toEqual(['Under 500 €', '500 €–1.000 €', '1.000 €–5.000 €', 'From 5.000 €'])
   })
 
   it('toggles availability, sale, offers and rating', () => {

@@ -85,7 +85,7 @@ function AddressLines({ a }: { a: AddressLike }) {
           )}
         </bdi>
       </p>
-      {addressCountry(a) !== 'IN' && <p className="text-sm">{countryLine(a)}</p>}
+      {addressCountry(a) !== 'IN' && <p className="text-sm">{countryLine(a, locale)}</p>}
       {a.phone && <p className="text-sm">{t('phoneLine', { phone: ltrText(a.phone, locale) })}</p>}
     </>
   )

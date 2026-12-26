@@ -39,6 +39,8 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   // Photo search shares the platform's library quota; a made picture is paid work.
   { pattern: /^\/api\/ecom\/onboard\/showcase\/pictures(\/|$)/, config: { windowSecs: 60, max: 40 } },
   { pattern: /^\/api\/ecom\/partners\/apply$/, config: { windowSecs: 3600, max: 5 } },
+  // Coupon codes of the platform can be guessed at; a page reads them once.
+  { pattern: /^\/api\/ecom\/coupons(\/|$)/, config: { windowSecs: 60, max: 20 } },
   // Staff capture surface (email-OTP, no client cert): login-grade limits on auth, normal on the rest.
   { pattern: /^\/api\/staff\/auth\//, config: { windowSecs: 60, max: 5 } },
   { pattern: /^\/api\/certportal\/auth\//, config: { windowSecs: 60, max: 5 } },

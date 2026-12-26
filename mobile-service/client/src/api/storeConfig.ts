@@ -34,6 +34,8 @@ export interface StoreConfig {
   manualMethods?: ManualMethod[]
   /** Country, currency, zone and tax regime; none means India. */
   region?: StoreRegion
+  /** A store in Europe that can charge for delivery: its prices say that delivery is extra. */
+  deliveryExtra?: boolean
 }
 
 export async function getStoreConfig(): Promise<StoreConfig> {

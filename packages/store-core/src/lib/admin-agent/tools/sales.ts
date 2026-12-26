@@ -183,7 +183,7 @@ const get_quotation: ToolDef = {
               consignee_name, consignee_email, consignee_phone, consignee_gstin,
               consignee_addr1, consignee_addr2, consignee_city, consignee_state, consignee_pincode,
               buyer_same, buyer_name, buyer_gstin, buyer_email,
-              notes, subtotal::text, cgst_amount::text, sgst_amount::text, total_amount::text,
+              notes, subtotal::text, cgst_amount::text, sgst_amount::text, igst_amount::text, total_amount::text,
               converted_order_id::text, view_token, created_at
          FROM quotations
         WHERE id = $1::uuid OR quote_number = $2 LIMIT 1`,

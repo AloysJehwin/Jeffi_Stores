@@ -100,12 +100,13 @@ function PricingFinance({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
   const india = useStoreIsIndia()
   const f = useStoreFormatters()
+  const price = money(f, p.has_variants ? p.variant_min_price : p.base_price)
   return (
     <CollapsibleCard title={t('products.view.sections.pricingFinance')}>
       <FieldGrid>
         <Row label={india ? t('products.view.fields.mrpInclGst') : t('products.abroad.listPrice')} value={money(f, p.mrp)} />
         {india && <Row label={t('products.view.fields.mrpExGst')} value={money(f, p.mrp_ex_gst)} />}
-        <Row label={t('products.view.fields.sellingPrice')} value={money(f, p.base_price)} />
+        <Row label={t('products.view.fields.sellingPrice')} value={p.has_variants && price ? t('products.abroad.fromPrice', { price }) : price} />
         {india && <Row label={t('products.view.fields.priceExGst')} value={money(f, p.price_ex_gst)} />}
         <Row label={t('products.view.fields.costPrice')} value={money(f, p.cost_price)} />
         <Row label={t('products.view.fields.discountPct')} value={p.discount_pct != null ? `${p.discount_pct}%` : null} />

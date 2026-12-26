@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
+import { readerLocale } from '../../../packages/store-core/tests/helpers/next-intl'
 import { CONSENT_COOKIE } from '@/lib/analytics/google-tag'
 import { saveConsent } from '@/lib/client/consent'
 
@@ -27,6 +28,8 @@ const order = (shippingAddress: Record<string, any>) => ({
 })
 const load = (o: any) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ order: o }) }))
 
+afterEach(() => readerLocale())
+
 describe('order confirmation address by country', () => {
   beforeEach(() => {
     store.region = INDIA_REGION
@@ -48,6 +51,14 @@ describe('order confirmation address by country', () => {
     expect(await screen.findByText('10115 Berlin')).toBeInTheDocument()
     expect(screen.getByText('Torstraße 1')).toBeInTheDocument()
     expect(screen.getByText('Germany')).toBeInTheDocument()
+  })
+
+  it("names the country in the reader's language", async () => {
+    readerLocale('de')
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    load(order({ address_line1: 'Torstraße 1', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }))
+    render(<OrderConfirmationPage />)
+    expect(await screen.findByText('Deutschland')).toBeInTheDocument()
   })
 })
 

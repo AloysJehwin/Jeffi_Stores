@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { bp } from '@/lib/shared/business-path'
 import { BusinessAccountMobileTabBar } from '@/components/business/AccountMobileHeader'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
@@ -73,6 +73,7 @@ export default function AccountPage() {
   const t = useTranslations('business')
   const tAuth = useTranslations('auth')
   const tc = useTranslations('common')
+  const locale = useLocale()
   // i18n-keys: business.order.status.*
   const getStatusLabel = (s: string) =>
     s === 'cancel_requested'
@@ -688,7 +689,7 @@ export default function AccountPage() {
                       )}
                     </bdi>
                   </p>
-                  {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress)}</p>}
+                  {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress, locale)}</p>}
                   <p className="text-xs text-foreground-muted pt-1"><Ltr>{dashboard.defaultAddress.phone}</Ltr></p>
                 </div>
               ) : (

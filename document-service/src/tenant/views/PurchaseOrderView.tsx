@@ -1,6 +1,6 @@
 import { INDIA_REGION, ltrText } from '@jeffi/i18n'
 import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
-import { accountWord, addressLine, chargesGst, columnDay, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
+import { accountWord, addressLine, chargesGst, columnDay, numberLocale, pageDay, pageMoney, quantityFormat, type DocumentRegion } from '../../lib/doc-region'
 import { poInterState, poLineName, poLineUnits, poTotals } from '../../lib/po-paper'
 
 interface Props {
@@ -25,8 +25,8 @@ export default function PurchaseOrderView({ po, items, settings, token, grns, te
   const gst = chargesGst(region)
   const india = region.country === INDIA_REGION.country
   const currency = po.currency || region.currency
-  const money = pageMoney(currency)
-  const fmt = quantityFormat(currency)
+  const money = pageMoney(currency, numberLocale(text.locale, region.country))
+  const fmt = quantityFormat(currency, numberLocale(text.locale, region.country))
 
   const tradeName = settings.business_trade_name || settings.business_legal_name || ''
 

@@ -87,6 +87,7 @@ describe('RecordReplies', () => {
     region = GERMANY
     render(<RecordReplies entityType="order" entityId="o1" canWrite />)
     expect(await screen.findByText(/^Answers to what we asked, by email\./)).toBeInTheDocument()
+    expect(screen.getByText(/01 Mar, 11:05$/)).toBeInTheDocument()
   })
 
   it('hides the decision controls without write access', async () => {

@@ -164,6 +164,27 @@ describe('RequestQuoteButton', () => {
     expect(screen.queryByText('Request a Quote')).toBeNull()
   })
 
+  it('takes a target price with a comma, and asks again for one it cannot read', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-0044' } })))
+    render(<RequestQuoteButton items={[item({ currentPrice: 1500 }), item({ productId: 'p2', description: 'Washer' })]} />)
+    open()
+    fireEvent.change(target(), { target: { value: '1.350,50' } })
+    expect(screen.getByText('10% off')).toBeInTheDocument()
+    // Three decimals are no price in an English portal: the dialog turns to the item and stays open.
+    fireEvent.click(screen.getByText('Next item →'))
+    fireEvent.change(target(), { target: { value: '9.555' } })
+    fireEvent.click(screen.getByText('← Previous item'))
+    fireEvent.click(screen.getByRole('button', { name: /^Submit Quote/ }))
+    expect(showToast).toHaveBeenLastCalledWith('Washer: enter the price as an amount, for example 1499.95, or leave it empty.', 'error')
+    expect(fetch).not.toHaveBeenCalled()
+    expect((target() as HTMLInputElement).value).toBe('9.555')
+    fireEvent.change(target(), { target: { value: '95,5' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Submit Quote/ }))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, any]
+    expect(JSON.parse(init.body).items.map((i: any) => i.requested_price)).toEqual([1350.5, 95.5])
+  })
+
   it('shows the server error and keeps the dialog open when submitting fails', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ error: 'Too many open requests' }), { status: 429 }))
     render(<RequestQuoteButton items={[item()]} />)
@@ -234,6 +255,20 @@ describe('RequestQuoteButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit Quote (2 items)' }))
     await waitFor(() => expect(push).toHaveBeenCalled())
     expect(JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body).items).toHaveLength(2)
+  })
+
+  it('stays when a line leaves the cart, and asks for the lines it was opened with', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-0050' } })))
+    const cart = [item(), item({ productId: 'p2', description: 'Washer' }), item({ productId: 'p3', description: 'Nut' })]
+    const view = render(<RequestQuoteButton items={cart} />)
+    view.rerender(<RequestQuoteButton items={cart.slice(1)} />)
+    open()
+    expect(screen.queryByText('Hex Bolt')).not.toBeInTheDocument()
+    view.rerender(<RequestQuoteButton items={cart.slice(2)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Quote (2 items)' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/business/quotes'))
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, any]
+    expect(JSON.parse(init.body).items.map((i: any) => i.productId)).toEqual(['p2', 'p3'])
   })
 
   it('takes the unit chosen on the product page into the quote', async () => {

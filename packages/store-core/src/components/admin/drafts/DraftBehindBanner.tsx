@@ -14,9 +14,9 @@ interface Behind {
 export default function DraftBehindBanner({ info, siblings = 0, noun }: { info: Behind | null; siblings?: number; noun?: string }) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   if (!info?.behind && !siblings) return null
-  const when = info?.last ? formatDate(info.last.at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, timeZone) : ''
+  const when = info?.last ? formatDate(info.last.at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country) : ''
   const liveChanged = () => {
     const count = info?.behind ?? 0
     const last = info?.last

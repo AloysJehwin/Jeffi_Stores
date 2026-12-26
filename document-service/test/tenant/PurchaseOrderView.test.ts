@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { defaultsForCountry } from '@jeffi/i18n'
+import { docText } from '../../src/lib/doc-text.js'
 import PurchaseOrderView from '../../src/tenant/views/PurchaseOrderView.js'
 
 const inr = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -200,6 +201,15 @@ describe('PurchaseOrderView outside India', () => {
   const items = [
     { id: 1, product_name: 'Screws', quantity: 1500, unit_cost: 2, total_cost: 3000, tax_rate: 0, gst_inclusive: true, base_unit: 'pc', purchase_unit_factor: 1 },
   ]
+
+  it('in German: the amounts and quantities as the shop writes them there', async () => {
+    const text = await docText('de')
+    const html = renderToStaticMarkup(PurchaseOrderView({ po, items, settings: deSettings, token: 'po-1', grns: [], region: DE, text } as any) as any)
+    expect(html).toContain('2,00\u00a0€')
+    expect(html).toContain('3.000,00\u00a0€')
+    expect(html).toContain('1.500')
+    expect(html).not.toContain('€3,000.00')
+  })
 
   it('a German store: euros, no Indian word, the seller address with its country, BIC', () => {
     const html = renderIn(DE, po, items)

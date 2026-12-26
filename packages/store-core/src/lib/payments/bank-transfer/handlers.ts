@@ -12,7 +12,7 @@ import { BankProofError, latestProof, listProofs, PROOF_STATUSES, type ProofStat
 import { placeRazorpayBankOrder } from './razorpay'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getBankDetails } from './settings'
-import { MAX_PROOF_BYTES, MAX_PROOF_FILES, submitBankProof } from './submit'
+import { MAX_PROOF_BYTES, MAX_PROOF_FILES, paidAmount, submitBankProof } from './submit'
 
 /** HTTP handlers for bank transfer proofs. Each service's route authenticates and passes who is asking. */
 
@@ -90,7 +90,7 @@ export async function handleBankTransferPost(request: NextRequest, orderId: stri
       orderId,
       userId,
       utr: text('utr'),
-      amount: Number(text('amount').replace(/,/g, '')),
+      amount: await paidAmount(text('amount')),
       paidOn: text('paidOn'),
       files,
     })

@@ -115,6 +115,8 @@ interface ProductActionsProps {
   is_active?: boolean
   isCodAllowed?: boolean | null
   digital?: boolean
+  /** False for a digital product, also while the store's switch for them is off (`digital` follows the switch). */
+  delivered?: boolean
   isSubscription?: boolean
   subscriptionIntervals?: string[] | null
   addons?: ProductAddon[]
@@ -137,6 +139,9 @@ function getPerUnitRate(price: number, numeric_value: number, unit: string, mone
   }
   return `${money(rate)}${label}`
 }
+
+/** The first option that can be bought, else the first. */
+const firstBuyable = <T extends { stock_status?: string | null }>(list: T[]) => list.find(v => v.stock_status !== 'Out of Stock') ?? list[0]
 
 export default function ProductActions({
   productId,
@@ -163,6 +168,7 @@ export default function ProductActions({
   is_active = true,
   isCodAllowed,
   digital = false,
+  delivered = true,
   isSubscription = false,
   subscriptionIntervals = null,
   addons,
@@ -254,7 +260,7 @@ export default function ProductActions({
       const subMatch = variants.find(v => v.sub_variants?.some(sv => sv.sku === initialSkuParam))
       if (subMatch) return subMatch.id
     }
-    return modeVariants[0]?.id ?? variants[0].id
+    return (firstBuyable(modeVariants) ?? variants[0]).id
   })
   const [selectedSubVariantId, setSelectedSubVariantId] = useState<string | null>(() => {
     if (initialSkuParam) {
@@ -268,7 +274,7 @@ export default function ProductActions({
         if (initialSkuParam && v.sku === initialSkuParam) return true
         return false
       }) ||
-      variants.filter(v => (v.pricing_type || 'unit') === (variants[0]?.pricing_type || 'unit'))[0] ||
+      firstBuyable(variants.filter(v => (v.pricing_type || 'unit') === (variants[0]?.pricing_type || 'unit'))) ||
       variants[0]
     const subs = initialVariant?.sub_variants || []
     if (subs.length > 0) {
@@ -293,7 +299,7 @@ export default function ProductActions({
       modeInitDone.current = true
       return
     }
-    const first = variants.filter(v => (v.pricing_type || 'unit') === selectedMode)[0]
+    const first = firstBuyable(variants.filter(v => (v.pricing_type || 'unit') === selectedMode))
     if (first) setSelectedVariantId(first.id)
   }, [selectedMode])
 
@@ -801,7 +807,7 @@ export default function ProductActions({
                 {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
-            <TaxNote onTop className="text-xs text-foreground-muted" />
+            <TaxNote onTop digital={!delivered} className="text-xs text-foreground-muted" />
           </div>
 
           <div>
@@ -1044,7 +1050,7 @@ export default function ProductActions({
                 {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
-            <TaxNote onTop className="text-xs text-foreground-muted" />
+            <TaxNote onTop digital={!delivered} className="text-xs text-foreground-muted" />
           </div>
 
           <div>

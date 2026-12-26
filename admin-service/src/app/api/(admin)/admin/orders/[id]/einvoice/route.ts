@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { orderAddressJoinSql } from '@jeffi/gst'
+import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateIRN, cancelIRN, EInvoicePayload, EInvoiceItem } from '@/lib/shipping/einvoice'
-import { buyerStateCode } from '@/lib/shipping/buyer-state'
+import { orderSupplyParties } from '@/lib/shipping/buyer-state'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -37,7 +37,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const order = await queryOne(
       `
       SELECT o.*,
-        a.full_name, a.address_line1, a.city, a.state, a.postal_code,
+        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+        ${orderAddressSql('o', 'billing')} AS billing_address,
         i.invoice_number
       FROM orders o
       ${orderAddressJoinSql('a', 'o')}
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       }
     })
 
-    const buyerState = buyerStateCode(order)
+    const { buyer, consignee, pos } = orderSupplyParties(order, s.business_state_code || '')
     const payload: EInvoicePayload = {
       invoiceNumber: order.invoice_number,
       invoiceDate: `${dd}/${mm}/${yyyy}`,
@@ -100,12 +101,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       sellerStateCode: s.business_state_code || '33',
       sellerPincode: parseInt(s.business_pincode || '600001'),
       buyerGstin: order.buyer_gstin || '',
-      buyerLegalName: order.full_name || order.customer_name,
-      buyerAddress1: order.address_line1 || '',
-      buyerCity: order.city || '',
-      buyerStateCode: buyerState || '33',
-      buyerPincode: parseInt(order.postal_code || '600001'),
-      buyerPos: buyerState || s.business_state_code || '33',
+      buyerLegalName: buyer.name,
+      buyerAddress1: buyer.line1,
+      buyerCity: buyer.city,
+      buyerStateCode: buyer.stateCode || '33',
+      buyerPincode: parseInt(buyer.postalCode || '600001'),
+      buyerPos: pos || '33',
+      ...(consignee
+        ? {
+            consignee: {
+              legalName: consignee.name,
+              address1: consignee.line1,
+              city: consignee.city,
+              pincode: parseInt(consignee.postalCode || '600001'),
+              stateCode: consignee.stateCode || pos || '33',
+            },
+          }
+        : {}),
       items: einvoiceItems,
       assVal: parseFloat(order.taxable_amount || '0'),
       cgstVal: parseFloat(order.cgst_amount || '0'),

@@ -771,7 +771,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                       <tr key={i} className="border-b border-border-default last:border-0">
                         <td className="px-5 py-3">
                           <p className="font-medium text-foreground break-words">{item.product_name}</p>
-                          {item.variant_name && (
+                          {variantLabel(item) && (
                             <p className="text-xs text-foreground-muted mt-0.5">{variantLabel(item)}</p>
                           )}
                           {india && item.hsn_code && <p className="text-xs text-foreground-muted">HSN: {item.hsn_code}</p>}

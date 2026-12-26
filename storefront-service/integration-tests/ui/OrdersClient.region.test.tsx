@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { readerLocale } from '../../../packages/store-core/tests/helpers/next-intl'
 
 // The shipping address reads in its own country's order: India keeps "City, State PIN", Germany reads "10115 Berlin".
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -22,6 +23,8 @@ const order = (addresses: Record<string, any>) => ({
 })
 const load = (o: any) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ orders: [o], total: 1 }) }))
 
+afterEach(() => readerLocale())
+
 describe('OrdersClient shipping address by country', () => {
   it('an Indian address keeps its "City, State PIN" line and adds no country line', async () => {
     load(order({ address_line1: '12 MG Road', city: 'Pune', state: 'MH', postal_code: '411001', country: 'India', country_code: 'IN' }))
@@ -35,5 +38,13 @@ describe('OrdersClient shipping address by country', () => {
     render(<OrdersClient />)
     expect(await screen.findByText('10115 Berlin')).toBeInTheDocument()
     expect(screen.getByText('Germany')).toBeInTheDocument()
+  })
+
+  it("names the country in the reader's language", async () => {
+    readerLocale('de')
+    load(order({ address_line1: 'Invalidenstr. 1', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' }))
+    render(<OrdersClient />)
+    expect(await screen.findByText('Deutschland')).toBeInTheDocument()
+    expect(screen.queryByText('Germany')).not.toBeInTheDocument()
   })
 })

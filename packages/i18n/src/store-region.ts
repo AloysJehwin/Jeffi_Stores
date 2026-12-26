@@ -41,6 +41,19 @@ const MONTH = /^(?:0?[1-9]|1[0-2])$/
 /** Where price tags leave the tax out and the till adds it. */
 export const taxAddedAtCheckout = (country: string): boolean => country === 'US' || country === 'CA'
 
+/** What stands beside a price abroad, a key of common.tax: that it holds the tax, or with `onTop` that checkout adds it;
+ *  with `delivery` also that delivery is extra. The web shop, the business portal and the app all ask here. */
+export function priceNote(
+  region: Pick<StoreRegion, 'isIndia' | 'taxRegime' | 'pricesIncludeTax'> | undefined,
+  { onTop = false, delivery = false }: { onTop?: boolean; delivery?: boolean } = {}
+): 'included' | 'includedDelivery' | 'atCheckout' | 'atCheckoutDelivery' | 'delivery' | null {
+  if (region?.isIndia !== false) return null
+  if (region.taxRegime !== 'simple') return delivery ? 'delivery' : null
+  if (region.pricesIncludeTax !== false) return delivery ? 'includedDelivery' : 'included'
+  // A price without its tax says so where checkout is near, and says nothing in a list.
+  return !onTop ? null : delivery ? 'atCheckoutDelivery' : 'atCheckout'
+}
+
 const isTaxRegime = (value: string): value is TaxRegime => (TAX_REGIMES as readonly string[]).includes(value)
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')

@@ -10,9 +10,17 @@ import { storeHostForHost } from '@/lib/tenancy/forms-host'
  * of "jeffistores.in" would silently post the URL as dead plain text rather than a link.
  */
 export function productUrl(slug: string, storeBase?: string): string {
+  return `${baseOf(storeBase)}/products/${slug}`
+}
+
+/** A category's page in the shop: the admin lives on another host, so a bare path opens its 404. */
+export function categoryUrl(slug: string, storeBase?: string): string {
+  return `${baseOf(storeBase)}/categories/${slug}`
+}
+
+function baseOf(storeBase?: string): string {
   const raw = (storeBase || defaultStoreBase()).trim()
-  const base = (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).replace(/\/+$/, '')
-  return `${base}/products/${slug}`
+  return (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).replace(/\/+$/, '')
 }
 
 // In the admin composer the store is the one whose admin host we're on (admin-{slug}. → {slug}.);

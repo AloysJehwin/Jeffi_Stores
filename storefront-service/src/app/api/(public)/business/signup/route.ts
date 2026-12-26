@@ -14,6 +14,7 @@ import { withApiErrors } from '@storefront/lib/api-messages'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { optOutFragments } from '@/lib/auth/marketing-opt-out'
+import { localeFragments, pageLocale } from '@/lib/i18n/page-locale'
 
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is not set')
 
@@ -55,12 +56,13 @@ async function post(request: NextRequest) {
     }
 
     const optOut = optOutFragments(region.country)
+    const own = localeFragments(await pageLocale(request, true), 7)
     const newUser = await queryOne<any>(
       `INSERT INTO users (email, first_name, last_name, phone, is_active, user_type, last_login,
-                         policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column})
-       VALUES ($1, $2, $3, $4, true, 'business', NOW(), $5, NOW(), $6${optOut.value})
+                         policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column}${own.column})
+       VALUES ($1, $2, $3, $4, true, 'business', NOW(), $5, NOW(), $6${optOut.value}${own.value})
        RETURNING *`,
-      [email.toLowerCase(), firstName, lastName || null, cleaned, POLICY_VERSION, normalizedDob]
+      [email.toLowerCase(), firstName, lastName || null, cleaned, POLICY_VERSION, normalizedDob, ...own.params]
     )
     if (!newUser) return NextResponse.json({ error: 'Failed to create account' }, { status: 500 })
 

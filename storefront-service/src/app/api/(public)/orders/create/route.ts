@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
@@ -31,6 +31,7 @@ import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { keepPageLocale } from '@/lib/i18n/page-locale'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { taxOrder } from '@/lib/tax/order-tax'
@@ -235,7 +236,11 @@ async function post(request: NextRequest) {
     const minOrderSetting = await queryOne(`SELECT value FROM site_settings WHERE key = 'min_order_amount'`, [])
     const minOrderAmount = minOrderSetting ? parseFloat(minOrderSetting.value) || 0 : 0
     if (minOrderAmount > 0 && subtotal < minOrderAmount) {
-      const amount = formatMoney(minOrderAmount, { currency: region.currency, fractionDigits: Number.isInteger(minOrderAmount) ? 0 : 2 })
+      const amount = formatMoney(minOrderAmount, {
+        currency: region.currency,
+        fractionDigits: Number.isInteger(minOrderAmount) ? 0 : 2,
+        locale: await getLocale().catch(() => undefined),
+      })
       return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
     }
 
@@ -656,6 +661,7 @@ async function post(request: NextRequest) {
       }
     })
 
+    await keepPageLocale(userId, request)
     if (isCod || isBank || isManualMethod) {
       // COD and bank transfer start where Site Controls says: pending, or confirmed (then processing when that's the default).
       const placed = await placedOrderStatus()

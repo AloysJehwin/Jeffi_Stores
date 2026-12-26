@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
 import { bp } from '@/lib/shared/business-path'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
@@ -95,6 +95,7 @@ const KNOWN_STATUSES = [
 
 export default function OrdersPage() {
   const t = useTranslations('business')
+  const locale = useLocale()
   const { money, date } = useStoreFormatters()
   const fmt = (n: number | string | null | undefined): string => money(Number(n))
   const unitWord = useUnitWord()
@@ -444,7 +445,7 @@ export default function OrdersPage() {
                                   )}
                                 </bdi>
                               </p>
-                              {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses)}</p>}
+                              {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses, locale)}</p>}
                             </div>
                           </div>
                         )}

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   ANY_COUNTRY,
+  chargesForDelivery,
   crossesCustoms,
   isPostcodePattern,
   postcodeInPattern,
@@ -120,6 +121,20 @@ describe('zoneCharge', () => {
 
   it('keeps a zero price as free shipping, not as no price', () => {
     expect(zoneCharge(zone({ baseRate: 0 }), { weightGrams: 100, subtotal: 0, currency: 'EUR' })).toEqual({ charge: 0, free: false })
+  })
+})
+
+describe('chargesForDelivery', () => {
+  it('is true as soon as one delivery on offer costs something, free above a subtotal or not', () => {
+    expect(chargesForDelivery(germany)).toBe(true)
+    expect(chargesForDelivery([zone({}), zone({ baseRate: 4.9, freeThreshold: 50 })])).toBe(true)
+    expect(chargesForDelivery([zone({ weightBands: [{ upToKg: 2, price: 0 }, { upToKg: 10, price: 9.9 }] })])).toBe(true)
+  })
+
+  it('is false when every delivery is free; a switched-off zone and a flat price its weight bands replace don\'t count', () => {
+    expect(chargesForDelivery([])).toBe(false)
+    expect(chargesForDelivery([zone({}), zone({ baseRate: 9.9, isActive: false })])).toBe(false)
+    expect(chargesForDelivery([zone({ baseRate: 9.9, weightBands: [{ upToKg: 2, price: 0 }] })])).toBe(false)
   })
 })
 

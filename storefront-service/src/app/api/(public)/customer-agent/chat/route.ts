@@ -7,7 +7,7 @@ import { CUSTOMER_TOOLS, getCustomerTool, type CustomerToolContext } from '@/lib
 import { z } from 'zod'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { withApiErrors } from '@storefront/lib/api-messages'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, type StoreRegion } from '@jeffi/i18n'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { currencySign } from '@/components/visitor/prices'
 
@@ -91,7 +91,7 @@ function formatProductList(products: ProductRow[], intro: string, note?: string)
   return note ? `${result}\n\n_${note}_` : result
 }
 
-function formatToolResult(toolName: string, out: Record<string, unknown>, timeZone: string): string {
+function formatToolResult(toolName: string, out: Record<string, unknown>, { timeZone, country }: StoreRegion): string {
   const note = typeof out.note === 'string' ? out.note : undefined
 
   if (toolName === 'get_my_recommendations') {
@@ -118,7 +118,7 @@ function formatToolResult(toolName: string, out: Record<string, unknown>, timeZo
     const orders = (out.orders as any[]) || []
     if (orders.length === 0) return "You don't have any orders yet."
     const lines = orders.map((o: any) => {
-      const date = formatDate(o.created_at, 'en', { day: 'numeric', month: 'numeric', year: 'numeric' }, timeZone)
+      const date = formatDate(o.created_at, 'en', { day: 'numeric', month: 'numeric', year: 'numeric' }, timeZone, country)
       return `[[order:${o.order_number}|${o.status}|${o.total_amount}|${date}]]`
     })
     return `Here are your recent orders:\n\n${lines.join('\n')}`
@@ -223,7 +223,7 @@ async function post(req: NextRequest) {
             // For product/order tools, format server-side and return immediately.
             // This prevents the model from hallucinating product names.
             if (SELF_FORMATTING_TOOLS.has(tc.name)) {
-              finalText = formatToolResult(tc.name, out, region.timeZone)
+              finalText = formatToolResult(tc.name, out, region)
               return NextResponse.json({
                 message: finalText,
                 toolCalls: toolCallRecords,

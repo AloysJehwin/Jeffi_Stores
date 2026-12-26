@@ -102,6 +102,11 @@ describe('inert buttons for the studio preview', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it("QuickAddMark sets its icon beside the words, as the live button does, when a theme's class names no display", () => {
+    const { container } = render(<QuickAddMark text="Add to cart" icon="plus" className="min-h-11 w-full px-5" />)
+    expect(container.firstChild).toHaveClass('inline-flex', 'items-center', 'justify-center', 'min-h-11')
+  })
+
   it('WishlistMark draws a heart with an optional label', () => {
     const { container } = render(<WishlistMark label="Save" className="heart" />)
     expect(screen.getByText('Save')).toBeInTheDocument()

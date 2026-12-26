@@ -27,6 +27,10 @@ vi.mock('@/lib/documents/invoice', () => ({
   generateOrderInvoice: vi.fn().mockResolvedValue(Buffer.from('invoice-data')),
   assignInvoiceNumber: vi.fn(async () => 'INV-009'),
 }))
+vi.mock('../../src/lib/invoice-stock', async orig => ({
+  ...(await orig<typeof import('../../src/lib/invoice-stock')>()),
+  takeMissingStock: vi.fn(async (): Promise<string | null> => null),
+}))
 
 import { GET, POST } from '@/app/api/(public)/orders/[id]/invoice/route'
 import * as jwt from '@/lib/auth/jwt'
@@ -34,6 +38,7 @@ import * as db from '@/lib/shared/db'
 import * as invoicePdf from '@/lib/documents/invoice-pdf'
 import * as receiptPdf from '@/lib/documents/receipt-pdf'
 import * as invoiceLib from '@/lib/documents/invoice'
+import { takeMissingStock } from '../../src/lib/invoice-stock'
 
 const USER = { userId: 'user-1', isBusiness: false }
 const ADMIN = { adminId: 'admin-1', username: 'admin', role: 'super_admin', scopes: ['orders:read', 'orders:write'] }
@@ -133,6 +138,30 @@ describe('POST /api/orders/[id]/invoice', () => {
     expect(invoiceLib.generateOrderInvoice).not.toHaveBeenCalled()
     vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'order-123', invoice_number: null, payment_status: 'cod_pending', status: 'confirmed' })
     expect((await POST(makeRequest('POST') as any, PARAMS)).status).toBe(400)
+  })
+
+  it("takes the goods an order on processing never took before it numbers it, and refuses in the shipping's words", async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    const short = 'There is not enough stock for this order: Bolt (1/2). Add the stock first, then ship the order.'
+    vi.mocked(takeMissingStock).mockResolvedValueOnce(short)
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'order-123', invoice_number: null, payment_status: 'unpaid', status: 'processing' })
+    const res = await POST(makeRequest('POST') as any, PARAMS)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: short })
+    expect(invoiceLib.assignInvoiceNumber).not.toHaveBeenCalled()
+
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'order-123', invoice_number: null, payment_status: 'unpaid', status: 'processing' })
+    expect(await (await POST(makeRequest('POST') as any, PARAMS)).json()).toEqual({ success: true, invoiceNumber: 'INV-009' })
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce({ id: 'order-123', invoice_number: null, payment_status: 'paid', status: 'processing' })
+      .mockResolvedValueOnce({ invoice_number: 'INV-010' })
+    expect(await (await POST(makeRequest('POST') as any, PARAMS)).json()).toEqual({ success: true, invoiceNumber: 'INV-010' })
+    expect(vi.mocked(takeMissingStock).mock.calls).toEqual([['order-123'], ['order-123'], ['order-123']])
+
+    // Shipped, delivered or only confirmed: the shipping or the move to processing took them.
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'order-123', invoice_number: null, payment_status: 'unpaid', status: 'shipped' })
+    await POST(makeRequest('POST') as any, PARAMS)
+    expect(takeMissingStock).toHaveBeenCalledTimes(3)
   })
 
   it('returns 400 for pending orders', async () => {

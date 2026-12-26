@@ -10,7 +10,7 @@ vi.mock('@/contexts/CompareContext', () => ({
   useCompare: () => useCompare(),
 }))
 
-import MobileCheckoutBar from '@/components/visitor/cart/MobileCheckoutBar'
+import MobileCheckoutBar, { TotalBarRow } from '@/components/visitor/cart/MobileCheckoutBar'
 
 // matchMedia(matches) controls the phone branch.
 function stubMatchMedia(matches: boolean) {
@@ -96,5 +96,32 @@ describe('MobileCheckoutBar', () => {
       </MobileCheckoutBar>
     )
     expect(screen.getByRole('region', { name: 'Order total' })).toHaveClass('bottom-[73px]')
+  })
+
+  it('keeps the amount whole on a narrow phone: the label gives way and the button may wrap', () => {
+    stubMatchMedia(true)
+    stubIO(false)
+    render(
+      <MobileCheckoutBar label="Total (12 items)" amount="₹12,34,567.00" watchId="summary">
+        <button>Zum Bezahlen an der Kasse anmelden</button>
+      </MobileCheckoutBar>
+    )
+    const amount = screen.getByText('₹12,34,567.00')
+    expect(amount).toHaveClass('whitespace-nowrap')
+    expect(amount).not.toHaveClass('truncate')
+    // The column is never narrower than the amount; the label adds no width of its own and is cut instead.
+    expect(amount.parentElement).not.toHaveClass('min-w-0')
+    expect(screen.getByText('Total (12 items)')).toHaveClass('w-0', 'min-w-full', 'truncate')
+  })
+
+  it('lends the same row to bars of their own', () => {
+    render(
+      <TotalBarRow label="Order total" amount="₹500.00">
+        <button>Pay</button>
+      </TotalBarRow>
+    )
+    expect(screen.getByText('₹500.00')).toHaveClass('whitespace-nowrap')
+    expect(screen.getByText('Order total')).toHaveClass('w-0', 'min-w-full')
+    expect(screen.getByRole('button', { name: 'Pay' })).toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
@@ -31,6 +31,7 @@ import { refreshCartPrices } from '@/lib/orders/cart-prices'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { keepPageLocale } from '@/lib/i18n/page-locale'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 import { ShippingRefused } from '@/lib/shipping/zones'
 
@@ -229,7 +230,7 @@ async function post(req: NextRequest) {
 
   const minOrder = await getMinOrderAmount()
   if (minOrder > 0 && subtotal < minOrder) {
-    const amount = formatMoney(minOrder, { currency, fractionDigits: Number.isInteger(minOrder) ? 0 : 2 })
+    const amount = formatMoney(minOrder, { currency, fractionDigits: Number.isInteger(minOrder) ? 0 : 2, locale: await getLocale().catch(() => undefined) })
     return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
   }
 
@@ -243,6 +244,8 @@ async function post(req: NextRequest) {
     Math.max(0, subtotal - money(appliedDiscount) - money(businessDiscountAmount) + money(shippingAmount) + money(codFeeAmount) + money(addonsAmount))
   )
 
+  // The order and its first mail follow the payment, where no page is left to read the language from.
+  await keepPageLocale(authUser.userId, req)
   const draftToken = await signDraftToken({
     userId: authUser.userId,
     mode,

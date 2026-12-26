@@ -107,6 +107,7 @@ const portalStyle = { backgroundColor: 'transparent' } // .ecom-scope paints a s
 export function Dialog({ open, onClose, title, description, size = 'md', footer, children, onKeyDown, hideClose, zIndex = 'z-[1000]', dismissible = true, headerActions }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const descriptionId = useId()
   const tc = useTranslations('common')
   useScrollLock(open)
   useFocusTrap(open, panel)
@@ -118,6 +119,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onKeyDown={e => {
         if (e.key === 'Escape') {
           e.stopPropagation()
@@ -139,7 +141,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
             <h2 id={titleId} className="break-words text-base font-bold text-foreground">
               {ownWay(title)}
             </h2>
-            {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
+            {description && <p id={descriptionId} className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
           </div>
           {(headerActions || !hideClose) && (
             <div className="-me-1 -mt-1 flex shrink-0 items-center gap-1">
@@ -246,6 +248,7 @@ export interface SheetProps {
 export function Sheet({ open, onClose, title, description, footer, children }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const descriptionId = useId()
   const tc = useTranslations('common')
   useScrollLock(open)
   useFocusTrap(open, panel)
@@ -257,6 +260,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onKeyDown={e => {
         if (e.key !== 'Escape') return
         e.stopPropagation()
@@ -276,7 +280,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
             <h2 id={titleId} className="break-words text-base font-bold text-foreground">
               {ownWay(title)}
             </h2>
-            {description && <p className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
+            {description && <p id={descriptionId} className="mt-0.5 break-words text-xs text-foreground-muted">{description}</p>}
           </div>
           <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 -me-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
             <X className="h-4 w-4" />

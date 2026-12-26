@@ -62,8 +62,30 @@ export function localeDir(locale: string): Direction {
   return LOCALE_INFO[asLocale(locale)].dir
 }
 
-export function intlTag(locale: string): string {
-  return LOCALE_INFO[asLocale(locale)].intl
+export function intlTag(locale: string, country?: string | null): string {
+  const language = asLocale(locale)
+  return language === DEFAULT_LOCALE && country && country !== 'IN' ? englishOf(country) : LOCALE_INFO[language].intl
+}
+
+// Countries on am and pm that Intl has no English for (CLDR).
+const AM_PM = new Set('AL BD BH BN BT DZ EG EH ET GR IQ JO KH KP KR KW LB LY MR OM PS PY QA SA SO SY TD TN TW YE'.split(' '))
+const english = new Map<string, string>()
+
+/** English as a country outside India writes it: 24 hours in Germany, the month first in the US. Where Intl has none it is
+ *  Britain's, or Australia's in a country on am and pm. */
+function englishOf(country: string): string {
+  let tag = english.get(country)
+  if (!tag) {
+    const own = `en-${country}`
+    tag = AM_PM.has(country) ? 'en-AU' : 'en-GB'
+    try {
+      if (new Intl.DateTimeFormat(own).resolvedOptions().locale === own) tag = own
+    } catch {
+      // Not a country code: British.
+    }
+    english.set(country, tag)
+  }
+  return tag
 }
 
 /** A code's readiness; null when it is not a supported code. */

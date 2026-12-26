@@ -19,7 +19,7 @@ export default function CreateAdminForm({
 }) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
-  const timeZone = useStoreConfig().region?.timeZone
+  const region = useStoreConfig().region
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -156,7 +156,7 @@ export default function CreateAdminForm({
             <div>
               <p className="text-sm text-green-700 dark:text-green-400">{t('team.create.expires')}</p>
               <p className="text-green-800 dark:text-green-300">
-                {formatDate(certInfo.expiresAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }, timeZone)}
+                {formatDate(certInfo.expiresAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }, region?.timeZone, region?.country)}
               </p>
             </div>
           )}

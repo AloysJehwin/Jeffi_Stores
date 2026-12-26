@@ -4,18 +4,22 @@ import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Gift, Loader2, Sparkles } from 'lucide-react'
 import { usePlatformMoney } from '@/hooks/usePlatformMoney'
+import CouponField from '../../_ui/CouponField'
 import { errorCls, ghostBtn, primaryBtn, secondaryBtn } from '../ui'
 import { DirectionLook } from './DirectionsStep'
-import { StudioError, studioErrorText, studioGet, type DesignQuote, type SessionView, type StudioView } from './api'
+import { StudioError, isPriceChanged, studioErrorText, studioGet, type DesignQuote, type SessionView, type StudioView } from './api'
+import { useCouponLine } from './coupon-line'
 import { payForDesign } from './pay'
 
 // The studio's last step for a store whose design isn't paid for: the look, its price (half its worth, as a gift to new
-// stores), and the payment. The AI starts building the moment it is paid; without it the owner carries on and designs the
-// site in Site Builder.
+// stores, less a coupon), and the payment. The AI starts building the moment it is paid, or at once when a coupon makes it
+// free; without it the owner carries on and designs the site in Site Builder.
 export default function PayDesign({
   session,
   quote,
   storeName,
+  pricing,
+  onPrice,
   onPaid,
   onBack,
   onSelf,
@@ -24,6 +28,9 @@ export default function PayDesign({
   session: SessionView
   quote: DesignQuote
   storeName: string
+  /** The price is being read again (onPrice): a coupon came or went. */
+  pricing: boolean
+  onPrice: () => Promise<StudioView | null>
   /** Paid: the studio, its build started (or about to). */
   onPaid: (v: StudioView) => void
   onBack: () => void
@@ -39,6 +46,8 @@ export default function PayDesign({
   const look = session.direction!
   const pages = (session.plan?.pages ?? []).filter(p => p.enabled).length
   const line = quote.ai
+  const coupon = useCouponLine()(line)
+  const free = !line.totalInr
   const inr = (n: number) => money(Math.round(n), { fractionDigits: 0 })
   const strike = (chunks: ReactNode) => <s>{chunks}</s>
   const strong = (chunks: ReactNode) => <strong className="font-semibold text-foreground">{chunks}</strong>
@@ -47,7 +56,7 @@ export default function PayDesign({
     setBusy(true)
     setError(null)
     try {
-      const v = await payForDesign('ai', { pay: quote.pay, description: t('studio.pay.checkoutAi') })
+      const v = await payForDesign('ai', { pay: quote.pay, total: quote.ai.totalInr, description: t('studio.pay.checkoutAi') })
       if (v) onPaid(v)
     } catch (e) {
       const code = e instanceof StudioError ? e.code : undefined
@@ -57,6 +66,12 @@ export default function PayDesign({
       if (code === 'paid' || code === 'promised') {
         const v = await studioGet().catch(() => null)
         if (v) return onPaid(v)
+      }
+      // A coupon used or taken in another tab: the new price, and the owner presses again.
+      if (isPriceChanged(e)) {
+        const v = await onPrice()
+        if (v?.quote) setError(t('showcase.picture.priceChanged', { price: inr(v.quote.ai.totalInr) }))
+        return
       }
       setError(e instanceof StudioError ? studioErrorText(t, e.message) : t('studio.pay.checkoutFailed'))
     } finally {
@@ -77,12 +92,16 @@ export default function PayDesign({
           </span>
           <h3 className="mt-3 font-display text-xl font-black text-foreground">{t('studio.pay.title')}</h3>
           <p className="mt-1 break-words text-sm font-semibold text-foreground">{t('studio.saved.look', { style: look.name, count: pages })}</p>
-          <p className="mt-3 text-base text-foreground-secondary">{t.rich('studio.pay.worth', { list: inr(line.listInr), price: inr(line.priceInr), s: strike, b: strong })}</p>
-          {line.creditInr > 0 && <p className="mt-1 text-sm text-foreground-secondary">{t('studio.pay.credit', { amount: inr(line.creditInr) })}</p>}
-          <p className="mt-1 text-xs text-foreground-muted">
-            {quote.pay === 'india' ? t('studio.pay.gst', { gst: money(line.gstInr, { fractionDigits: 2 }), total: inr(line.totalInr) }) : t('studio.pay.card', { total: inr(line.totalInr) })}
-          </p>
-          <p className="mt-3 max-w-prose text-sm text-foreground-secondary">{t('studio.pay.body')}</p>
+          <div aria-live="polite" aria-busy={pricing}>
+            <p className="mt-3 text-base text-foreground-secondary">{t.rich('studio.pay.worth', { list: inr(line.listInr), price: inr(line.priceInr), s: strike, b: strong })}</p>
+            {line.creditInr > 0 && <p className="mt-1 text-sm text-foreground-secondary">{t('studio.pay.credit', { amount: inr(line.creditInr) })}</p>}
+            {coupon && <p className="mt-1 break-words text-sm font-semibold text-foreground">{coupon}</p>}
+            <p className={`mt-1 ${coupon ? 'text-sm text-foreground-secondary' : 'text-xs text-foreground-muted'}`}>
+              {free ? t('studio.pay.nothing') : quote.pay === 'india' ? t('studio.pay.gst', { gst: money(line.gstInr, { fractionDigits: 2 }), total: inr(line.totalInr) }) : t('studio.pay.card', { total: inr(line.totalInr) })}
+            </p>
+          </div>
+          <CouponField from="your_site" kinds={['design']} onChange={() => void onPrice()} className="mt-4 max-w-md" />
+          <p className="mt-3 max-w-prose text-sm text-foreground-secondary">{free ? t('studio.pay.bodyFree') : t('studio.pay.body')}</p>
           {error && (
             <p role="alert" className={`mt-3 break-words text-sm ${errorCls}`}>
               {error}
@@ -99,8 +118,8 @@ export default function PayDesign({
           <button type="button" onClick={onSelf} disabled={busy} className={`${secondaryBtn} max-md:hidden`}>
             {t('studio.pay.self')}
           </button>
-          <button type="button" onClick={() => void pay()} disabled={busy} className={`${primaryBtn} max-sm:w-full`}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {t('studio.pay.pay', { amount: inr(line.totalInr) })}
+          <button type="button" onClick={() => void pay()} disabled={busy || pricing} className={`${primaryBtn} max-sm:w-full`}>
+            {busy || pricing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {free ? t('studio.pay.buildFree') : t('studio.pay.pay', { amount: inr(line.totalInr) })}
           </button>
           <button type="button" onClick={onSelf} disabled={busy} className="ecom-focus inline-flex min-h-control items-center justify-center px-2 text-center text-sm font-semibold text-foreground-secondary underline underline-offset-2 hover:text-foreground disabled:opacity-40 md:hidden">
             {t('studio.pay.self')}

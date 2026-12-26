@@ -41,7 +41,8 @@ const CREATED_AT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric
 export default function ProposedToolsPage() {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
-  const storeTz = useStoreConfig().region?.timeZone || TIME_ZONE
+  const region = useStoreConfig().region
+  const storeTz = region?.timeZone || TIME_ZONE
   const { showToast } = useToast()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<'proposed' | 'approved' | 'rejected' | 'all'>('proposed')
@@ -145,7 +146,7 @@ export default function ProposedToolsPage() {
                 </div>
                 <p className="text-sm text-foreground">{item.description}</p>
                 <p className="text-[10px] text-foreground-muted mt-1">
-                  {codeLabel(t, 'agent.proposed.kind', item.kind)} · {formatDate(item.created_at, locale, CREATED_AT, storeTz)}
+                  {codeLabel(t, 'agent.proposed.kind', item.kind)} · {formatDate(item.created_at, locale, CREATED_AT, storeTz, region?.country)}
                   {item.status === 'approved' &&
                     ` · ${t('agent.proposed.invocations', { count: item.invocation_count, n: formatNumber(item.invocation_count) })}`}
                 </p>

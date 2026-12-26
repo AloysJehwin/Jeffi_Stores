@@ -576,7 +576,7 @@ export function SavedForLater({ c }: { c: CartParts }) {
 
 /** The coupon field, or the applied coupon with Remove; offers and the customer's coupons under the field. */
 export function CouponInput({ c }: { c: CartParts }) {
-  const { appliedCoupon, couponCode, couponLoading, couponError, total, user } = c
+  const { appliedCoupon, couponCode, couponLoading, couponError, couponSignInHref, total, user } = c
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   return appliedCoupon ? (
@@ -616,7 +616,20 @@ export function CouponInput({ c }: { c: CartParts }) {
           {couponLoading ? '...' : t('parts.apply')}
         </button>
       </div>
-      {couponError && <p className="text-xs text-red-500 mt-1">{couponError}</p>}
+      {couponError && (
+        <p className="text-xs text-red-500 mt-1">
+          {couponSignInHref ? (
+            <LocaleLink
+              href={couponSignInHref}
+              className="relative hit-44 font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
+            >
+              {couponError}
+            </LocaleLink>
+          ) : (
+            couponError
+          )}
+        </p>
+      )}
       <CouponNudge subtotal={total} signedIn={!!user} applying={couponLoading} onApply={c.handleApplyCoupon} />
       {user && <YourCoupons subtotal={total} applying={couponLoading} onApply={c.handleApplyCoupon} />}
     </div>
@@ -663,7 +676,7 @@ export function SummaryTotals({ c }: { c: CartParts }) {
           </p>
         )}
         {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>}
-        <TaxNote onTop className="text-xs text-foreground-muted mt-1" />
+        <TaxNote onTop digital={c.cartItems.every(isDigitalLine)} className="text-xs text-foreground-muted mt-1" />
       </div>
     </div>
   )
@@ -742,14 +755,14 @@ export function CartMobileBar({ c }: { c: CartParts }) {
           type="button"
           onClick={c.proceedToCheckout}
           disabled={proceedingToCheckout || cartCount === 0 || hasInactiveItems}
-          className="ui-btn shrink-0 min-h-[44px] px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition-colors"
+          className="ui-btn min-h-[44px] max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
         >
           {proceedingToCheckout ? t('parts.starting') : t('parts.checkout')}
         </button>
       ) : (
         <LocaleLink
           href="/login?redirect=/checkout"
-          className="ui-btn shrink-0 min-h-[44px] px-5 inline-flex items-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors"
+          className="ui-btn min-h-[44px] max-md:min-h-control px-5 inline-flex items-center justify-center text-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
         >
           {t('parts.loginToCheckoutBar')}
         </LocaleLink>

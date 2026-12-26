@@ -11,8 +11,7 @@ import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
-import { REFUND_BUSY, claimRefund, refundCapacity, releaseRefund } from '@/lib/payments/refund'
-import { returnChargeFor } from '@/lib/orders/return-charge'
+import { REFUND_BUSY, claimRefund, refundCapacity, releaseRefund, returnRefundSums } from '@/lib/payments/refund'
 import { UNPAID_PART, everythingBack, isPaid, payingStatus } from '@/lib/orders/unpaid'
 import { recordRefund } from '@/lib/payments/refund-records'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
@@ -226,15 +225,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
       // A request stored before its discount counted can ask for more than the order cost.
       const cost = parseFloat(order.total_amount)
-      const refundAmount = useItemLevel
-        ? Math.min(returnItems.reduce((sum: number, i: any) => sum + parseFloat(i.refund_amount), 0), Number.isFinite(cost) ? cost : Infinity)
-        : cost
-
-      // Only a refund keeps the return charge back.
-      const returnStandardCharge = returnRequest.type === 'refund' ? await returnChargeFor(orderId) : 0
-      // The charge can only eat what was returnable, never more.
-      const appliedCharge = Math.min(returnStandardCharge, refundAmount)
-      const netRefundAmount = Math.max(0, Math.round((refundAmount - returnStandardCharge) * 100) / 100)
+      // Only a refund keeps the return charge back (never more than was returnable); after a withdrawal from the whole
+      // order everything paid goes back, the delivery included.
+      const sums = returnRequest.type === 'refund' ? await returnRefundSums(order, useItemLevel ? returnItems : null, returnRequest) : null
+      const refundAmount =
+        sums?.gross ??
+        (useItemLevel ? Math.min(returnItems.reduce((sum: number, i: any) => sum + parseFloat(i.refund_amount), 0), Number.isFinite(cost) ? cost : Infinity) : cost)
+      const appliedCharge = sums?.charge ?? 0
+      const netRefundAmount = sums?.net ?? Math.max(0, Math.round(refundAmount * 100) / 100)
       const chargeBreakdown = { grossRefund: refundAmount, charge: appliedCharge, netRefund: netRefundAmount }
 
       // A replacement's money sits on the order it replaced.

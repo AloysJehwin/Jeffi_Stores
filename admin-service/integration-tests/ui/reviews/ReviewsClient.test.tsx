@@ -75,7 +75,7 @@ describe('ReviewsClient', () => {
     expect(screen.getAllByText('Verified').length).toBeGreaterThan(0)
     expect(screen.getByText('Pending')).toBeInTheDocument()
     expect(screen.getByText('Approved')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: 'Power Drill' })[0]).toHaveAttribute('href', '/products/power-drill')
+    expect(screen.getAllByRole('link', { name: 'Power Drill' })[0]).toHaveAttribute('href', 'https://jeffistores.in/products/power-drill')
   })
 
   it('shows the empty state', async () => {

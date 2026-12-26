@@ -484,7 +484,7 @@ export default function QuickAddPicker({
                 {inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
               {india && <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>}
-              <TaxNote className="text-foreground-muted" />
+              <TaxNote digital={isDigital} className="text-foreground-muted" />
             </div>
           )}
         </div>

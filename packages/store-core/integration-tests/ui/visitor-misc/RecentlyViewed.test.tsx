@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...r }: any) => (
@@ -22,6 +22,8 @@ vi.mock('@/lib/shared/image-url', () => ({
 }))
 
 import RecentlyViewed, { trackRecentlyViewed } from '@/components/visitor/RecentlyViewed'
+import { StoreConfigProvider, type StoreConfig } from '@/contexts/StoreConfigContext'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const STORAGE_KEY = 'jeffi_recently_viewed'
 const item = (over: Record<string, any> = {}) => ({
@@ -91,6 +93,35 @@ describe('RecentlyViewed (render + branches)', () => {
     expect(stored).toHaveLength(7)
     expect(stored[0].id).toBe('p8')
     expect(stored.filter((p: any) => p.id === 'p8')).toHaveLength(1)
+  })
+
+  describe('the quick view of a store in Europe', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })))
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    })
+
+    it('says that delivery is extra, not of a digital product', () => {
+      seed([item({ id: 'p1', name: 'Mug', slug: 'mug' }), item({ id: 'p2', name: 'Film', slug: 'film', digital: true })])
+      const region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+      render(
+        <StoreConfigProvider initialConfig={{ region, deliveryExtra: true } as StoreConfig}>
+          <RecentlyViewed minItems={1} />
+        </StoreConfigProvider>
+      )
+      const hold = (name: RegExp) => {
+        fireEvent.touchStart(screen.getAllByRole('link', { name })[0])
+        act(() => vi.advanceTimersByTime(500))
+      }
+      hold(/Mug/)
+      expect(screen.getByRole('link', { name: 'delivery' })).toHaveAttribute('href', '/legal/shipping-policy')
+      hold(/Film/)
+      expect(screen.queryByRole('link', { name: 'delivery' })).toBeNull()
+    })
   })
 
   it('keeps each language\'s name and slug and shows the reader\'s own', () => {

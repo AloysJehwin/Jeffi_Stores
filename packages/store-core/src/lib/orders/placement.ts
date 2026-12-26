@@ -5,6 +5,7 @@ import { checkLineStock, deductOrderStock, InsufficientStockError } from '@/lib/
 import { assignInvoiceNumber } from '@/lib/documents/invoice'
 import { completeAutoTask, createAutoTask } from '@/lib/shared/auto-tasks'
 import { hasPendingAddressChange } from '@/lib/orders/address-change'
+import { ORDER_CHANNELS } from '@/lib/marketplace/types'
 
 // Where a placed online order starts (Site Controls › Orders › "Status of a new order") and what follows:
 //   pending    paid and COD orders wait for an admin to confirm them; nothing else happens.
@@ -106,9 +107,9 @@ async function takeToProcessing(orderId: string, check: (o: OrderRow, client: Po
   return true
 }
 
-/** Why a confirmed order can't ship yet: an `admin.api` message (`startProcessing.*`) and what it names. */
+/** Why an order can't ship yet: an `admin.api` message (`startProcessing.*`) and what it names. */
 export interface NotStarted {
-  why: 'address' | 'serials' | 'stock'
+  why: 'address' | 'serials' | 'serialsNotTaken' | 'stock'
   values?: Record<string, string>
 }
 
@@ -121,22 +122,7 @@ export async function startProcessing(orderId: string): Promise<NotStarted | nul
   let stop: NotStarted | null = null
   try {
     await takeToProcessing(orderId, async (_, client, keepsStock) => {
-      if (!keepsStock) return true
-      const { rows } = await client.query<CheckoutLine & { product_id: string; serialized: boolean }>(
-        `SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.product_name, oi.variant_name, oi.sub_variant_name, oi.quantity, oi.buy_unit,
-                oi.sold_unit, oi.sold_unit_factor, oi.base_quantity, p.serialized
-           FROM order_items oi JOIN products p ON p.id = oi.product_id
-          WHERE oi.order_id = $1 AND oi.is_digital IS NOT TRUE
-            AND NOT EXISTS (SELECT 1 FROM inventory_transactions it
-                             WHERE it.reference_type = 'order' AND it.reference_id = oi.order_id AND it.transaction_type = 'sale')`,
-        [orderId]
-      )
-      // Which number leaves is for the packer to say.
-      if (rows.some(r => r.serialized)) stop = { why: 'serials' }
-      else {
-        const short = await checkLineStock(client, rows)
-        if (short.length) stop = { why: 'stock', values: { items: short.map(s => `${s.label} (${s.available_base}/${s.required_base})`).join(', ') } }
-      }
+      if (keepsStock) stop = await stockStop(client, orderId, 'serials')
       return !stop
     })
   } catch (err) {
@@ -145,6 +131,48 @@ export async function startProcessing(orderId: string): Promise<NotStarted | nul
   }
   if (!stop) await completeAutoTask('stock_short', orderId).catch(() => {})
   return stop
+}
+
+/**
+ * An order on processing whose goods never left the stock (made so before this step took them) takes them before it
+ * ships, as startProcessing does; deductOrderStock books nothing twice. Marketplace orders follow their own events.
+ */
+export async function takeMissingStock(orderId: string): Promise<NotStarted | null> {
+  if (!(await getFeatureFlags()).inventoryValidationEnabled) return null
+  try {
+    return await withTransaction(async client => {
+      const o = (await client.query<{ status: string; source: string | null }>(`SELECT status, source FROM orders WHERE id = $1 FOR UPDATE`, [orderId])).rows[0]
+      if (o?.status !== 'processing' || ORDER_CHANNELS.some(c => c === o.source)) return null
+      const stop = await stockStop(client, orderId, 'serialsNotTaken')
+      if (!stop) await deductOrderStock(orderId, {}, client)
+      return stop
+    })
+  } catch (err) {
+    if (!(err instanceof InsufficientStockError)) throw err
+    return { why: 'stock', values: { items: err.message } }
+  }
+}
+
+/** Before an order ships: a confirmed one starts processing, one on processing takes the goods it never took. */
+export async function readyToShip(orderId: string, status: string): Promise<NotStarted | null> {
+  if (status === 'confirmed') return startProcessing(orderId)
+  return status === 'processing' ? takeMissingStock(orderId) : null
+}
+
+// What keeps the goods not yet taken from leaving: serial numbers, which the packer picks, or too little stock.
+async function stockStop(client: PoolClient, orderId: string, serials: NotStarted['why']): Promise<NotStarted | null> {
+  const { rows } = await client.query<CheckoutLine & { product_id: string; serialized: boolean }>(
+    `SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.product_name, oi.variant_name, oi.sub_variant_name, oi.quantity, oi.buy_unit,
+            oi.sold_unit, oi.sold_unit_factor, oi.base_quantity, p.serialized
+       FROM order_items oi JOIN products p ON p.id = oi.product_id
+      WHERE oi.order_id = $1 AND oi.is_digital IS NOT TRUE
+        AND NOT EXISTS (SELECT 1 FROM inventory_transactions it
+                         WHERE it.reference_type = 'order' AND it.reference_id = oi.order_id AND it.transaction_type = 'sale')`,
+    [orderId]
+  )
+  if (rows.some(r => r.serialized)) return { why: serials }
+  const short = await checkLineStock(client, rows)
+  return short.length ? { why: 'stock', values: { items: short.map(s => `${s.label} (${s.available_base}/${s.required_base})`).join(', ') } } : null
 }
 
 async function moveToProcessing(orderId: string): Promise<boolean> {

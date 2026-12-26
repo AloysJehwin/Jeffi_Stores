@@ -10,6 +10,7 @@ export interface RecentProduct {
   mrp?: number | null
   brand?: string | null
   inStock?: boolean
+  digital?: boolean
   image: string | null
   categoryId?: string | null
 }

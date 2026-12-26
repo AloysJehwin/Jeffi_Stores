@@ -154,6 +154,43 @@ describe.skipIf(!API_DB_ENABLED)('admin orders read API (real DB)', () => {
     })
   })
 
+  describe('GET /orders/[id] stock an invoice holds', () => {
+    it('gives each line the pieces the invoice, or the invoice a correction draft amends, still holds', async () => {
+      const make = async (number: string, status: string, draftOf: string | null) =>
+        (
+          await db.query(
+            `INSERT INTO orders (order_number, status, payment_status, subtotal, total_amount, source, draft_of_id)
+             VALUES ($1, $2, 'paid', 30, 30, 'offline', $3) RETURNING id`,
+            [number, status, draftOf]
+          )
+        ).rows[0].id as string
+      const id = await make(`${orderNumber}-H`, 'processing', null)
+      const draft = await make(`AMD-${orderNumber}-H`, 'draft', id)
+      try {
+        for (const o of [id, draft])
+          await db.query(
+            `INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES ($1, $2, 'Bolt', 3, 10, 30)`,
+            [o, FIXTURES.product1]
+          )
+        await db.query(
+          `INSERT INTO inventory_transactions (product_id, transaction_type, quantity_change, quantity_after, reference_type, reference_id)
+           VALUES ($1, 'sale', -3, 0, 'order', $2), ($1, 'return', 1, 1, 'order', $2), ($1, 'sale', -5, 0, 'manual', $2)`,
+          [FIXTURES.product1, id]
+        )
+        const held = async (o: string) => {
+          const res = await orderGET((await apiRequest('GET', `http://localhost/api/admin/orders/${o}?names=stored`, { sid: fullSid })) as any, ctx(o))
+          return (await res.json()).items.map((i: any) => Number(i.held_quantity))
+        }
+        expect(await held(id)).toEqual([2])
+        expect(await held(draft)).toEqual([2])
+        expect((await (await orderGET((await apiRequest('GET', `http://localhost/api/admin/orders/${orderId}`, { sid: fullSid })) as any, ctx(orderId))).json()).items[0].held_quantity).toBe('0')
+      } finally {
+        await db.query(`DELETE FROM inventory_transactions WHERE reference_id = $1`, [id])
+        await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [[draft, id]])
+      }
+    })
+  })
+
   // ---- revenue-trend (GET, orders:read) ----
   describe('GET /orders/revenue-trend', () => {
     const url = 'http://localhost/api/admin/orders/revenue-trend?period=12m'
@@ -235,6 +272,21 @@ describe.skipIf(!API_DB_ENABLED)('admin orders read API (real DB)', () => {
       const body = await res.json()
       expect(Array.isArray(body.history)).toBe(true)
       expect(body.history.map((h: any) => h.id)).toContain(adjId)
+    })
+    it('marks a change on an order not paid yet, so the list says what the customer pays instead of a refund', async () => {
+      const waived = await db.queryOne<{ id: string }>(
+        `INSERT INTO order_adjustments (order_id, status, settlement_type, net_diff, old_subtotal, new_subtotal, old_total, new_total)
+         VALUES ($1,'cancelled','none',-40.00,100.00,60.00,100.00,60.00) RETURNING id`,
+        [orderId]
+      )
+      try {
+        const body = await (await adjustmentsGET(await apiRequest('GET', url, { sid: fullSid }) as any, ctx(orderId))).json()
+        const row = (id: string) => body.history.find((h: any) => h.id === id)
+        expect(row(waived!.id)).toMatchObject({ unpaid: true, old_total: '100.00', new_total: '60.00' })
+        expect(row(adjId)).toMatchObject({ unpaid: false, settlement_type: 'refund' })
+      } finally {
+        await db.query(`DELETE FROM order_adjustments WHERE id = $1`, [waived!.id])
+      }
     })
   })
 

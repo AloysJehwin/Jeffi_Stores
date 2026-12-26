@@ -3,14 +3,16 @@ import { queryOne } from '@/lib/shared/db'
 import { addonLineName, loadOrderAddons } from '@/lib/catalog/product-addons'
 import type { PackingSlipItem, PackingSlipOrder } from '@/lib/documents/packing-slip-pdf'
 
-type Sums = Pick<PackingSlipOrder, 'cod_fee_amount' | 'business_discount_amount' | 'currency'>
+type Sums = Pick<PackingSlipOrder, 'cod_fee_amount' | 'business_discount_amount' | 'currency' | 'tax_lines' | 'prices_include_tax'>
 
 /** The order with what its lines alone don't say: each paid service as a line (whoever packs has to do it), the
- *  cash-on-delivery fee and a business buyer's discount. Without them the slip doesn't add up to its total. */
+ *  cash-on-delivery fee, a business buyer's discount and a tax that comes on top. Without them the slip doesn't add up
+ *  to its total. */
 export async function withSlipExtras(order: PackingSlipOrder): Promise<PackingSlipOrder> {
   const [sums, services] = await Promise.all([
     queryOne<Sums>(
-      `SELECT cod_fee_amount::float8 AS cod_fee_amount, business_discount_amount::float8 AS business_discount_amount, currency
+      `SELECT cod_fee_amount::float8 AS cod_fee_amount, business_discount_amount::float8 AS business_discount_amount, currency,
+              tax_lines, prices_include_tax
          FROM orders WHERE id = $1`,
       [order.id]
     ),

@@ -12,10 +12,14 @@ const rzp = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/payments/razorpay', () => rzp)
 vi.mock('@/lib/replies/context', () => ({ closeReplyContexts: vi.fn(async () => {}) }))
-const adj = vi.hoisted(() => ({ applyAdjustment: vi.fn(async () => ({ applied: true })) }))
+const adj = vi.hoisted(() => ({
+  applyAdjustment: vi.fn(async () => ({ applied: true })),
+  adjustmentStockRefusal: vi.fn(async (): Promise<string | null> => null),
+  CHANGE_OUT_OF_STOCK: 'There is not enough stock for this change any more.',
+}))
 vi.mock('@/lib/orders/adjustments', () => adj)
 
-import { confirmAdjustment, rejectAdjustment, loadOpenAdjustment } from '@/lib/orders/adjustment-decision'
+import { agreeForCustomer, confirmAdjustment, rejectAdjustment, loadOpenAdjustment, PAYS_ONLINE } from '@/lib/orders/adjustment-decision'
 import { queryOne, query } from '@/lib/shared/db'
 import { applyAdjustment } from '@/lib/orders/adjustments'
 import { closeReplyContexts } from '@/lib/replies/context'
@@ -68,7 +72,8 @@ describe('confirmAdjustment settlements', () => {
     vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'refund' }))
     const r = await confirmAdjustment('adj1', 'o1', 'u1')
     expect(r).toEqual({ ok: true, settlement: 'refund_pending' })
-    expect(applyAdjustment).toHaveBeenCalledWith('adj1')
+    // The customer's own answer: no admin acted.
+    expect(applyAdjustment).toHaveBeenCalledWith('adj1', undefined)
     expect(closeReplyContexts).toHaveBeenCalledWith('orders', 'o1', 'order_adjustment')
     const [sql, params] = vi.mocked(query).mock.calls[0]
     expect(sql).toContain("refund_status = 'pending'")
@@ -115,13 +120,58 @@ describe('confirmAdjustment settlements', () => {
   it('cod_adjust/none: applies and echoes the settlement type', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'cod_adjust' }))
     expect(await confirmAdjustment('adj1', 'o1', 'u1')).toEqual({ ok: true, settlement: 'cod_adjust' })
-    expect(applyAdjustment).toHaveBeenCalledWith('adj1')
+    expect(applyAdjustment).toHaveBeenCalledWith('adj1', undefined)
+  })
+
+  it("says the stock can't give the change any more, and takes no money for it", async () => {
+    const short = { ok: false, status: 409, error: 'There is not enough stock for this change any more.' }
+    vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'none' }))
+    vi.mocked(applyAdjustment).mockResolvedValueOnce({ applied: false, reason: 'out_of_stock' } as any)
+    expect(await confirmAdjustment('adj1', 'o1', 'u1')).toEqual(short)
+    vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'collect', net_diff: '150.50' }))
+    adj.adjustmentStockRefusal.mockResolvedValueOnce('Insufficient stock for "Widget" — available: 0, required: 1')
+    expect(await confirmAdjustment('adj1', 'o1', 'u1')).toEqual(short)
+    expect(adj.adjustmentStockRefusal).toHaveBeenCalledWith('adj1')
+    expect(rzp.getRazorpayInstanceFor).not.toHaveBeenCalled()
+    expect(query).not.toHaveBeenCalled()
   })
 
   it('none: 409 when apply fails', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'none' }))
     vi.mocked(applyAdjustment).mockResolvedValueOnce({ applied: false, reason: 'boom' } as any)
     expect(await confirmAdjustment('adj1', 'o1', 'u1')).toEqual({ ok: false, status: 409, error: 'Could not apply the change: boom' })
+  })
+})
+
+describe('agreeForCustomer', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('applies the change for the customer, whoever placed the order, with the admin as the one who acted', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'none', net_diff: '-472' })).mockResolvedValueOnce(open({ settlement_type: 'none', net_diff: '-472' }))
+    expect(await agreeForCustomer('adj1', 'o1', 'admin1')).toEqual({ ok: true, settlement: 'none' })
+    expect(applyAdjustment).toHaveBeenCalledWith('adj1', 'admin1')
+    expect(closeReplyContexts).toHaveBeenCalledWith('orders', 'o1', 'order_adjustment')
+  })
+
+  it('leaves a refund owed for the staff to issue, as the customer confirming would', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(open()).mockResolvedValueOnce(open())
+    expect(await agreeForCustomer('adj1', 'o1', 'admin1')).toEqual({ ok: true, settlement: 'refund_pending' })
+    expect(vi.mocked(query).mock.calls[0][0]).toContain("refund_status = 'pending'")
+  })
+
+  it('refuses a change the customer pays for online: they confirm and pay it themselves', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(open({ settlement_type: 'collect', net_diff: '200' }))
+    expect(await agreeForCustomer('adj1', 'o1', 'admin1')).toEqual({ ok: false, status: 409, error: PAYS_ONLINE })
+    expect(applyAdjustment).not.toHaveBeenCalled()
+    expect(rzp.getRazorpayInstanceFor).not.toHaveBeenCalled()
+  })
+
+  it('finds nothing to agree to once the change is gone or applied', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(null)
+    expect(await agreeForCustomer('adj1', 'o1', 'admin1')).toMatchObject({ ok: false, status: 404 })
+    vi.mocked(queryOne).mockResolvedValueOnce(open({ status: 'applied', settlement_type: 'none' })).mockResolvedValueOnce(open({ status: 'applied', settlement_type: 'none' }))
+    expect(await agreeForCustomer('adj1', 'o1', 'admin1')).toEqual({ ok: false, status: 409, error: 'This change is no longer open.' })
+    expect(applyAdjustment).not.toHaveBeenCalled()
   })
 })
 

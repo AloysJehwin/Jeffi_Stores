@@ -133,7 +133,7 @@ function BubbleMenu({ m, mine, canWrite, anchor, onClose, ...cb }: Pick<BubblePr
 
 /** One message: WhatsApp-style bubble (customer left, business right) with quote, media, reactions, ticks and an inline menu. */
 export default function WaBubble(p: BubbleProps) {
-  const timeZone = useStoreConfig().region?.timeZone
+  const { timeZone, country } = useStoreConfig().region ?? {}
   const t = useTranslations('admin.customers')
   const { m, canWrite, selectMode, selected, highlighted } = p
   const [menu, setMenu] = useState(false)
@@ -188,7 +188,7 @@ export default function WaBubble(p: BubbleProps) {
       <div data-mid={m.id} data-history-key={m.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${highlighted ? 'rounded-lg bg-amber-100 dark:bg-amber-900/20 transition-colors' : ''}`}>
         <div className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-2.5 py-1.5 ${mine ? 'bg-primary-100/60 dark:bg-primary-900/20 rounded-ee-md' : 'bg-surface-elevated border border-border-default rounded-es-md'}`}>
           <p className="text-sm italic text-foreground-muted">{t('waThread.bubble.deleted')}</p>
-          <p className="text-end text-[10px] text-foreground-muted tabular-nums" title={fullTimeLabel(m.at, 'en', timeZone)}>{timeLabel(m.at, 'en', timeZone)}</p>
+          <p className="text-end text-[10px] text-foreground-muted tabular-nums" title={fullTimeLabel(m.at, 'en', timeZone, country)}>{timeLabel(m.at, 'en', timeZone, country)}</p>
         </div>
       </div>
     )
@@ -265,7 +265,7 @@ export default function WaBubble(p: BubbleProps) {
           )}
           <div className="flex items-center justify-end gap-1 -mb-0.5">
             {m.editedAt && <span className="text-[10px] text-foreground-muted">{t('waThread.bubble.edited')}</span>}
-            <span title={fullTimeLabel(m.at, 'en', timeZone)} className="text-[10px] text-foreground-muted tabular-nums">{timeLabel(m.at, 'en', timeZone)}</span>
+            <span title={fullTimeLabel(m.at, 'en', timeZone, country)} className="text-[10px] text-foreground-muted tabular-nums">{timeLabel(m.at, 'en', timeZone, country)}</span>
             {mine && <Ticks status={m.status} className="text-foreground-muted" />}
           </div>
           {m.status === 'failed' && (

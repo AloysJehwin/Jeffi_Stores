@@ -8,6 +8,7 @@ import { queryOne } from '@jeffi/tenancy'
 import { taxOrderRows } from '@jeffi/gst'
 import { draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
 import { assertCompleteLines, IncompleteLinesError } from '../../lib/invoice-line-items'
+import { bookStockCorrection, piecesOnLines, stockCorrectionRefusal } from '../../lib/invoice-stock'
 
 type Db = { query: (sql: string, params?: any[]) => Promise<any> }
 
@@ -127,7 +128,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         ]
       )
 
+      const held = await piecesOnLines(client, originalId)
       await moveLines(client, id, originalId)
+      await bookStockCorrection(client, originalId, held)
       if (region) {
         await client.query(SUM_WITH_SERVICES, [originalId])
         await taxOrderRows(client, originalId, region, true)
@@ -143,6 +146,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const locked = draftLockResponse(err)
     if (locked) return locked
     if (err instanceof IncompleteLinesError) return NextResponse.json({ error: err.message }, { status: 400 })
+    const short = stockCorrectionRefusal(err)
+    if (short) return NextResponse.json(short, { status: 409 })
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }
 }

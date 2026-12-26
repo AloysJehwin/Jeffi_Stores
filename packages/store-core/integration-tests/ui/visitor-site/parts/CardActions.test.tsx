@@ -37,7 +37,19 @@ describe('QuickAddPart', () => {
 
   it('keeps an AI class above the stretched link', () => {
     render(<QuickAddPart product={product} text="Buy" icon="plus" className="absolute right-2 top-2" portal="storefront" />)
-    expect(screen.getByRole('button').className).toBe('z-10 absolute right-2 top-2')
+    expect(screen.getByRole('button').className).toBe('z-10 inline-flex items-center justify-center gap-2 absolute right-2 top-2')
+  })
+})
+
+describe('a theme class that names no display', () => {
+  it('still sets the icon beside the words, on the button and the heart alike', () => {
+    render(<QuickAddPart product={product} text="Add to cart" icon="plus" className="min-h-11 w-full bg-primary-700 px-5" portal="storefront" />)
+    expect(screen.getByRole('button')).toHaveClass('inline-flex', 'items-center', 'justify-center', 'gap-2', 'min-h-11')
+  })
+
+  it('does the same for the wishlist heart with a label', () => {
+    render(<WishlistTogglePart product={product} label="Save" className="rounded-full border px-3" />)
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('inline-flex', 'items-center', 'rounded-full')
   })
 })
 

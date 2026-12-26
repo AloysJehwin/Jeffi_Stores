@@ -1,18 +1,35 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { buildSearchClause } from '@/lib/catalog/search'
+import { customerTotals, placed, realized } from '@/lib/crm/customer-orders'
 import { CUSTOMER_FIELDS } from '../fields/customers'
 import { localTime } from './shared'
 
 type CustomerKey = FieldKeys<typeof CUSTOMER_FIELDS>
 
-const userOrders = (agg: string) => `(SELECT ${agg} FROM orders x WHERE x.user_id = u.id)`
+const userOrders = (agg: string, which: string) => `(SELECT ${agg} FROM orders x WHERE x.user_id = u.id AND ${which})`
+const ORDERS = userOrders('COUNT(*)', placed('x'))
+const LAST_ORDER = userOrders('MAX(x.created_at)', placed('x'))
+const LIFETIME_VALUE = userOrders('COALESCE(SUM(x.total_amount), 0)', realized('x'))
 // The customer's order totals as one row `o`, named like the list's columns, so segments read as before.
 const stats = (cond: string) =>
-  `(SELECT ${cond} FROM (SELECT COUNT(*) AS order_count, COUNT(*) FILTER (WHERE x.payment_status = 'paid') AS paid_orders,
-      MAX(x.created_at) AS last_order_at, SUM(x.total_amount) AS lifetime_value
-    FROM orders x WHERE x.user_id = u.id) o)`
+  `(SELECT ${cond} FROM (SELECT ${customerTotals('x')} FROM orders x WHERE x.user_id = u.id) o)`
 const health = (cond: string) =>
   `(SELECT ${cond} FROM (SELECT (SELECT h.score FROM customer_health h WHERE h.user_id = u.id) AS score) ch)`
+
+/** The segments, each a condition on customer `u`. */
+export const CUSTOMER_SEGMENTS: Record<string, string> = {
+  vip: stats('COALESCE(o.lifetime_value, 0) >= 50000'),
+  loyal: stats('COALESCE(o.paid_orders, 0) >= 5 AND COALESCE(o.lifetime_value, 0) >= 25000'),
+  repeat: stats('COALESCE(o.order_count, 0) >= 3'),
+  one_time: stats('COALESCE(o.order_count, 0) = 1'),
+  new: "u.created_at >= NOW() - INTERVAL '30 days'",
+  at_risk: stats(
+    "o.last_order_at IS NOT NULL AND o.last_order_at < NOW() - INTERVAL '90 days' AND o.last_order_at >= NOW() - INTERVAL '180 days'"
+  ),
+  dormant: stats("o.last_order_at IS NOT NULL AND o.last_order_at < NOW() - INTERVAL '180 days'"),
+  b2b: 'EXISTS (SELECT 1 FROM customer_profiles cp WHERE cp.user_id = u.id AND (cp.gst_number IS NOT NULL OR cp.company_name IS NOT NULL))',
+  lead: stats('COALESCE(o.order_count, 0) = 0'),
+}
 
 const SQL: Record<CustomerKey, FieldSql> = {
   status: {
@@ -25,19 +42,7 @@ const SQL: Record<CustomerKey, FieldSql> = {
   },
   segment: {
     kind: 'enum',
-    virtual: {
-      vip: stats('COALESCE(o.lifetime_value, 0) >= 50000'),
-      loyal: stats('COALESCE(o.paid_orders, 0) >= 5 AND COALESCE(o.lifetime_value, 0) >= 25000'),
-      repeat: stats('COALESCE(o.order_count, 0) >= 3'),
-      one_time: stats('COALESCE(o.order_count, 0) = 1'),
-      new: "u.created_at >= NOW() - INTERVAL '30 days'",
-      at_risk: stats(
-        "o.last_order_at IS NOT NULL AND o.last_order_at < NOW() - INTERVAL '90 days' AND o.last_order_at >= NOW() - INTERVAL '180 days'"
-      ),
-      dormant: stats("o.last_order_at IS NOT NULL AND o.last_order_at < NOW() - INTERVAL '180 days'"),
-      b2b: 'EXISTS (SELECT 1 FROM customer_profiles cp WHERE cp.user_id = u.id AND (cp.gst_number IS NOT NULL OR cp.company_name IS NOT NULL))',
-      lead: stats('COALESCE(o.order_count, 0) = 0'),
-    },
+    virtual: CUSTOMER_SEGMENTS,
   },
   health: {
     kind: 'enum',
@@ -51,9 +56,9 @@ const SQL: Record<CustomerKey, FieldSql> = {
   tag: { kind: 'values', lateral: { from: 'customer_tags ct', link: 'ct.user_id = u.id', expr: 'ct.tag' } },
 
   joined: { kind: 'date', expr: 'u.created_at' },
-  last_order: { kind: 'date', expr: userOrders('MAX(x.created_at)') },
-  orders: { kind: 'range', expr: userOrders('COUNT(*)') },
-  lifetime_value: { kind: 'range', expr: userOrders('COALESCE(SUM(x.total_amount), 0)') },
+  last_order: { kind: 'date', expr: LAST_ORDER },
+  orders: { kind: 'range', expr: ORDERS },
+  lifetime_value: { kind: 'range', expr: LIFETIME_VALUE },
 
   user_type: { kind: 'enum', expr: 'u.user_type' },
   auth_provider: { kind: 'values', expr: "COALESCE(u.auth_provider, 'email')" },
@@ -67,8 +72,8 @@ export const CUSTOMER_SORTS: Record<string, string> = {
   email: 'u.email',
   phone: 'u.phone',
   joined: 'u.created_at',
-  orders: 'o.order_count',
-  lifetime_value: 'o.lifetime_value',
+  orders: 'COALESCE(o.order_count, 0)',
+  lifetime_value: 'COALESCE(o.lifetime_value, 0)',
   status: 'u.is_active',
   health: 'COALESCE(ch.score, -1)',
 }
@@ -116,9 +121,9 @@ export const CUSTOMERS_ENTITY: FilterEntity<CustomerKey> = {
           (SELECT cp.gst_number FROM customer_profiles cp WHERE cp.user_id = u.id))`,
       },
       { key: 'joined', label: 'Joined (IST)', sql: localTime('u.created_at') },
-      { key: 'orders', label: 'Orders', sql: userOrders('COUNT(*)') },
-      { key: 'lifetime_value', label: 'Lifetime value', sql: userOrders('COALESCE(SUM(x.total_amount), 0)') },
-      { key: 'last_order', label: 'Last order (IST)', sql: localTime(userOrders('MAX(x.created_at)')) },
+      { key: 'orders', label: 'Orders', sql: ORDERS },
+      { key: 'lifetime_value', label: 'Lifetime value', sql: LIFETIME_VALUE },
+      { key: 'last_order', label: 'Last order (IST)', sql: localTime(LAST_ORDER) },
       { key: 'health', label: 'Health score', sql: '(SELECT h.score FROM customer_health h WHERE h.user_id = u.id)' },
       {
         key: 'tags',

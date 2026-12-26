@@ -31,6 +31,7 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/marketing/meta-ads', label: 'Meta Ads', group: 'Marketing' },
   { href: '/marketing/social', label: 'Social posts', group: 'Marketing' },
   { href: '/marketing/partners', label: 'Partners', group: 'Marketing' },
+  { href: '/marketing/coupons', label: 'Coupons', group: 'Marketing' },
   { href: '/providers', label: 'Providers', group: 'Providers', exactMatch: true },
   { href: '/providers/central', label: 'Central providers', group: 'Providers' },
   { href: '/providers/registry', label: 'Provider registry', group: 'Providers' },

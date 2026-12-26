@@ -3,6 +3,10 @@ import {
   getStateCode,
   stateFromCode,
   isInterState,
+  gstinStateCode,
+  supplyStateCode,
+  isInterStateSupply,
+  quotationParties,
   round2,
   calculateGST,
   getFinancialYear,
@@ -48,6 +52,47 @@ describe('isInterState', () => {
   })
   it('true when buyer and seller differ (inter-state)', () => {
     expect(isInterState('Karnataka', '33')).toBe(true)
+  })
+})
+
+describe('the state an Indian sale is taxed in', () => {
+  const store = '29'
+  it('reads the state of a GSTIN, and none from one that names no state', () => {
+    expect(gstinStateCode('33AAAPS1234S1ZH')).toBe('33')
+    expect(gstinStateCode(' 07AAAPS1234S1ZH')).toBe('07')
+    for (const bad of ['', null, undefined, 'AB1234', '99AAAPS1234S1ZH', '7']) expect(gstinStateCode(bad)).toBe('')
+  })
+  it('is the state of a separate buyer with a GSTIN, wherever the goods go', () => {
+    const p = { shipTo: 'Karnataka', billTo: { gstin: '33AAAPS1234S1ZH' }, store }
+    expect(supplyStateCode(p)).toBe('33')
+    expect(isInterStateSupply(p)).toBe(true)
+    expect(isInterStateSupply({ shipTo: 'Tamil Nadu', billTo: { gstin: '29AAAPS1234S1ZH' }, store })).toBe(false)
+  })
+  it('is where the goods go for a separate buyer without a GSTIN, and for a sale without a separate buyer', () => {
+    expect(supplyStateCode({ shipTo: 'Karnataka', billTo: { gstin: '' }, store })).toBe('29')
+    expect(isInterStateSupply({ shipTo: 'Karnataka', billTo: {}, store })).toBe(false)
+    expect(isInterStateSupply({ shipTo: 'Kerala', billTo: { gstin: 'not a gstin' }, store })).toBe(true)
+    expect(supplyStateCode({ shipTo: '32', store })).toBe('32')
+  })
+  it("is the store's own state when nothing says where", () => {
+    expect(supplyStateCode({ shipTo: 'Narnia', store })).toBe('29')
+    expect(supplyStateCode({ store })).toBe('29')
+    expect(isInterStateSupply({ store })).toBe(false)
+    expect(isInterStateSupply({ shipTo: 'Kerala', billTo: { gstin: '33AAAPS1234S1ZH' } })).toBe(false)
+  })
+  it("reads a quotation's parties as its invoice records them", () => {
+    const q = { consignee_state: 'Tamil Nadu', consignee_gstin: '33AAAPS1234S1ZH', buyer_state: 'Karnataka' }
+    expect(quotationParties({ ...q, buyer_same: true })).toEqual({ shipTo: 'Tamil Nadu', billTo: null })
+    expect(quotationParties({ consignee_state: 'Kerala', buyer_same: false })).toEqual({ shipTo: 'Kerala', billTo: null })
+    expect(quotationParties({ ...q, buyer_same: false, buyer_gstin: '29AAAPS1234S1ZH' }).billTo).toEqual({ gstin: '29AAAPS1234S1ZH' })
+    expect(quotationParties({ ...q, buyer_same: false }).billTo).toEqual({ gstin: '33AAAPS1234S1ZH' })
+    expect(quotationParties({ ...q, consignee_gstin: null, buyer_same: false }).billTo).toEqual({ gstin: null })
+  })
+
+  it('agrees with isInterState for every sale without a separate buyer', () => {
+    for (const ship of ['Tamil Nadu', 'Karnataka', 'Narnia', '', 'andhra pradesh'])
+      for (const own of ['29', '33', ''])
+        expect(isInterStateSupply({ shipTo: ship, billTo: null, store: own })).toBe(isInterState(ship, own))
   })
 })
 
