@@ -71,6 +71,8 @@ export interface FilterBranch<K extends string = string> {
 export interface FilterEntity<K extends string = string> {
   key: string
   scope: string
+  /** Scopes reading it takes besides `scope` (a sales channel's products need the products' too). */
+  alsoScopes?: string[]
   /** Sharing views; defaults to `scope` with `:read` → `:write`. */
   writeScope?: string
   exportScope?: string
@@ -106,8 +108,8 @@ export interface FilterEntity<K extends string = string> {
 export interface CustomFilters {
   /** The list's own params from the URL, validated. */
   normalize(params: URLSearchParams): FilterQuery
-  /** Conditions on the root alias, binding from `startIdx`. */
-  clauses(q: FilterQuery, startIdx: number): Clauses
+  /** Conditions on the root alias, binding from `startIdx`; `ctx` is what the entity's `context` loaded. */
+  clauses(q: FilterQuery, startIdx: number, ctx?: FilterCtx): Clauses
   /** One page of a value-help field; null for a field without value help. */
   values?(
     field: string,

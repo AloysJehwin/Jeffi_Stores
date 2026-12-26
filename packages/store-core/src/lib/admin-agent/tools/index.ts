@@ -24,6 +24,7 @@ import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
 import { listRows } from '@/lib/filters/run'
+import { mayRead } from '@/lib/filters/scopes'
 import { withDefaultWindow } from '@/lib/filters/window'
 import { CHANGE_LOG_KINDS, getChangeLog } from '@/lib/admin/change-log'
 import { KIND_NOUN, fieldLabel, formatWhen, headline, showValue, textOf } from '@/lib/admin/change-log-format'
@@ -566,7 +567,7 @@ export const TOOLS: ToolDef[] = [
     handler: async (input, actor) => {
       const entity = getEntity(String(input.list ?? ''))
       if (!entity?.export) return err(`Unknown list: ${String(input.list).slice(0, 40)}`)
-      if (!actor || !hasScope(actor.role, actor.scopes, entity.scope)) {
+      if (!actor || !mayRead(actor, entity)) {
         return err(`You don't have access to the ${entity.noun.toLowerCase()} list.`)
       }
       const q = withDefaultWindow(entity, normalizeQuery(entity, new URLSearchParams(String(input.query ?? ''))))

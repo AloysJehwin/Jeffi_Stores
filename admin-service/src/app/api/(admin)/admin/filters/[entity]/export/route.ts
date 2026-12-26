@@ -8,6 +8,7 @@ import { cellsOf } from '@/lib/export/region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getEntity } from '@/lib/filters/registry'
 import { cappedCount, filterContext, streamCsv } from '@/lib/filters/run'
+import { readScopes } from '@/lib/filters/scopes'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { withDefaultWindow } from '@/lib/filters/window'
 
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.unknownList') }, { status: 404 })
   }
-  const admin = await requireAdminScope(request, entity.exportScope ?? entity.scope)
+  const admin = await requireAdminScope(request, readScopes(entity, true))
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams

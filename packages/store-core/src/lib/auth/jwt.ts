@@ -167,15 +167,16 @@ export async function authenticateAnyUser(request: NextRequest): Promise<UserJWT
   return (await authenticateUser(request)) ?? (await authenticateBusiness(request))
 }
 
+/** The admin who holds the scope (or every one of several); null for any admin. */
 export async function requireAdminScope(
   request: NextRequest,
-  scope: string | null
+  scope: string | string[] | null
 ): Promise<AdminJWTPayload | NextResponse> {
   const refused = await (await import('@/lib/controller-auth/gate')).controllerHostRefusal(request)
   if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (scope && !hasScope(admin.role, admin.scopes, scope)) {
+  if (scope && ![scope].flat().every(s => hasScope(admin.role, admin.scopes, s))) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
   return admin

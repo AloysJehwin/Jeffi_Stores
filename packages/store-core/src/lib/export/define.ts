@@ -54,6 +54,8 @@ export interface ExportDefinition {
   /** Read scope of the page; exportScope overrides it for the export. '' = any signed-in admin (clientRows only). */
   scope: string
   exportScope?: string
+  /** Needed besides it. */
+  alsoScopes?: string[]
   /** Only an Indian store has this (Razorpay, Delhivery): refused elsewhere, like an export whose scope is India-only. */
   indiaOnly?: boolean
   columns: ExportColumn[]
