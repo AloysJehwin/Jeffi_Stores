@@ -2,6 +2,7 @@ import { createHash } from 'crypto'
 import type { RetryOptions } from '@/lib/channels/ratelimit'
 import { MarketplaceApiError, cachedToken, clearTokenCache, marketplaceJson, marketplaceRequest } from '../http'
 import { chunk, pickArr, pickNum, pickStr } from '../mapping'
+import { safeStoreUrl } from '../endpoints'
 
 // Fynd Konnect Seller API 1.0.0 (documentation.fynd.com/konnect/apis/konnect.md). One client for every channel
 // Konnect carries: the channel code (JIOMART, AJIO_VMS, …) is a parameter. Sign-in is the store's own Konnect
@@ -135,7 +136,8 @@ export class KonnectError extends Error {
 function hostOf(cfg: Pick<KonnectConfig, 'env' | 'host'>): string {
   const own = (cfg.host ?? '').trim().replace(/\/+$/, '')
   if (own) {
-    if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(own)) throw new KonnectError('The Konnect host must be an https address without a path.', 400)
+    // The repository's own check (public https host, no private address), and no path.
+    if (!safeStoreUrl(own) || new URL(own).pathname !== '/') throw new KonnectError('The Konnect host must be a public https address without a path.', 400)
     return own
   }
   return KONNECT_HOSTS[cfg.env]

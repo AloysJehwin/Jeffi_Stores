@@ -31,6 +31,14 @@ describe('JioMart through Fynd Konnect: sign-in', () => {
     expect(r.message).not.toContain('wrong-pass')
   })
 
+  it('refuses a Konnect address that is not a public https host, as the repository checks it', async () => {
+    for (const host of ['https://10.0.0.5:6443', 'https://localhost', 'http://konnect.example.com', 'https://konnect.example.com/api']) {
+      expect(() => jiomartAdapter(creds({ fields: { ...fields, konnect_host: host } })), host).toThrow(/public https address/)
+    }
+    expect(() => jiomartAdapter(creds({ fields: { ...fields, konnect_host: 'https://konnect.example.com' } }))).not.toThrow()
+    expect(api.calls).toHaveLength(0)
+  })
+
   it('names what is missing before calling anybody', async () => {
     const r = await jiomartAdapter(creds({ fields: { connect_via: 'konnect' } })).test()
     expect(r.message).toBe('Enter the Konnect user name. Enter the Konnect password. Enter at least one selling location ID from Konnect.')

@@ -37,6 +37,7 @@ function FileKind({ channel, kind, canWrite }: { channel: string; kind: Kind; ca
   const [preview, setPreview] = useState<Preview | null>(null)
   const [mapping, setMapping] = useState<Record<string, string | null>>({})
   const [done, setDone] = useState<string | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const base = `marketplace.channelFiles.kinds.${kind.kind}`
@@ -55,6 +56,7 @@ function FileKind({ channel, kind, canWrite }: { channel: string; kind: Kind; ca
     setFile(f)
     setPreview(null)
     setDone(null)
+    setFailed(null)
     setError(null)
     setBusy(true)
     const r = await postForm<Preview>(url, await send(f, null, false))
@@ -90,9 +92,15 @@ function FileKind({ channel, kind, canWrite }: { channel: string; kind: Kind; ca
       )
       return
     }
-    const r = await postForm<{ imported?: number; unchanged?: number; failed?: number; marked?: number; error?: string | null }>(url, await send(file, mapping, true))
+    const r = await postForm<{ imported?: number; unchanged?: number; failed?: number; pending?: number; marked?: number; error?: string | null }>(url, await send(file, mapping, true))
     setBusy(false)
     if (!r.ok) return toast.error(r.data.error || t('marketplace.channelFiles.readFailed'))
+    // Records that failed or still wait are said in red, with the first reason.
+    if (r.data.failed || r.data.pending) {
+      return setFailed(
+        [t('marketplace.channelFiles.importFailed', { imported: count(r.data.imported ?? 0), failed: count(r.data.failed ?? 0), pending: count(r.data.pending ?? 0) }), r.data.error].filter(Boolean).join(' ')
+      )
+    }
     setDone(
       r.data.marked != null
         ? t('marketplace.channelFiles.marked', { count: count(r.data.marked) })
@@ -128,6 +136,7 @@ function FileKind({ channel, kind, canWrite }: { channel: string; kind: Kind; ca
       />
       {error && <Banner ok={false}>{error}</Banner>}
       {done && <Banner ok>{done}</Banner>}
+      {failed && <Banner ok={false}>{failed}</Banner>}
       {file && preview && (
         <div className="space-y-3">
           <p className="text-sm text-foreground">{t('marketplace.common.fileRows', { file: file.name, rows: count(preview.rows) })}</p>

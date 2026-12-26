@@ -30,6 +30,22 @@ describe('ChannelFilesPanel', () => {
     expect(callsTo(f, `${BASE}/files/order_report`)).toHaveLength(2)
   })
 
+  it('says a failed import in red, with what failed', async () => {
+    routeFetch([
+      [`${BASE}/files/order_report`, (_u: string, init?: RequestInit) =>
+        (init?.body as FormData).get('commit')
+          ? res({ ok: true, imported: 0, unchanged: 0, pending: 1, failed: 2, error: 'Row 3: no such SKU.' })
+          : res({ headers: ['Order ID'], mapping: { order_id: 'Order ID' }, problems: [], rows: 3, samples: {}, ready: 3, errors: [] })],
+      [`${BASE}/files`, res({ kinds: [{ kind: 'order_report', direction: 'in', fields: [{ key: 'order_id', label: 'Order ID', required: true }] }] })],
+    ])
+    renderAs(<ChannelFilesPanel channel="jiomart" />)
+    fireEvent.change(await screen.findByLabelText('Order & Return Report'), { target: { files: [new File(['a'], 'report.xlsx')] } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Read 3 record(s)' }))
+    const msg = await screen.findByText('Not all read in: 0 done, 2 failed, 1 still waiting. Row 3: no such SKU.')
+    expect(msg.closest('div.rounded-xl')!.className).toContain('border-red-500')
+    expect(screen.queryByText(/Read in: 0 new/)).toBeNull()
+  })
+
   it('offers no upload to read-only staff', async () => {
     routeFetch([[`${BASE}/files`, res({ kinds: [{ kind: 'qc_log', direction: 'in', fields: [] }] })]])
     renderAs(<ChannelFilesPanel channel="jiomart" />, 'reader')
@@ -62,7 +78,7 @@ describe('ReturnPiecesCheck', () => {
     expect(screen.getByRole('button', { name: 'All good: pass QC' })).toBeEnabled()
     fireEvent.change(screen.getAllByLabelText('Good')[0], { target: { value: '1' } })
     fireEvent.change(screen.getAllByLabelText('Bad')[0], { target: { value: '1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Record the check' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Record the check: good pieces back in stock' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(bodyOf(f, `${BASE}/returns/action`)).toEqual({ id: 'r1', action: 'qc_fail', pieces: [{ lineId: 'L1', good: 1, bad: 1 }] })
   })
@@ -72,6 +88,6 @@ describe('ReturnPiecesCheck', () => {
     renderAs(<ReturnPiecesCheck channel="jiomart" returnId="r1" lines={[{ lineId: 'L1', label: 'Kettle', quantity: 1 }]} />)
     fireEvent.change(screen.getAllByLabelText('Bad')[0], { target: { value: '1' } })
     expect(screen.getByText('More pieces than the return holds.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Record the check' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Record the check: good pieces back in stock' })).toBeDisabled()
   })
 })

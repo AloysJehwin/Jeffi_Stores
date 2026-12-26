@@ -3605,6 +3605,7 @@
       "aboveMrp": "Price kept where it was above the MRP: {skus}.",
       "marked": "Marked {count} listing(s) as rejected, with the reasons.",
       "imported": "Read in: {imported} new or changed, {unchanged} already known, {failed} failed.",
+      "importFailed": "Not all read in: {imported} done, {failed} failed, {pending} still waiting.",
       "download": "Download filled file",
       "read": "Read {count} record(s)",
       "kinds": {

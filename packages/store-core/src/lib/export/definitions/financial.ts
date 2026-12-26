@@ -14,6 +14,7 @@ import { getReceivablesOverview } from '@/lib/finance/receivables'
 import { getTransactionsOverview } from '@/lib/finance/transactions'
 import { hasScope } from '@/lib/auth/scopes'
 import { AI_CAPABILITY_LABEL, aiFeatureLabel } from '@/lib/ai/feature-labels'
+import { marketplaceSpecs } from '@/lib/marketplace/channels'
 import { loadMarketplaceSettlementsOverview } from '@/lib/marketplace/settlements'
 import { razorpayAccountFor } from '@/lib/payments/rzp-account'
 import { routeOverview } from '@/lib/payments/rzp-route-report'
@@ -696,7 +697,8 @@ export const ROUTE_PAYOUTS_EXPORT = defineExport({
 
 // ── Marketplace settlements ─────────────────────────────────────────────────
 
-const MKT: Record<string, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', amazon: 'Amazon' }
+// Every marketplace of the description, then Amazon (its own settlements).
+const MKT: Record<string, string> = { ...Object.fromEntries(marketplaceSpecs().map(c => [c.id, c.name])), amazon: 'Amazon' }
 const MKT_FILTER = multi('marketplaces', 'Marketplaces', MKT, 'Untick a marketplace to leave its payouts and receivable out; totals are recomputed.')
 
 export const MARKETPLACE_SETTLEMENTS_EXPORT = defineExport({

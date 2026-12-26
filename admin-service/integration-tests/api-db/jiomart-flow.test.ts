@@ -269,4 +269,18 @@ describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake 
     await readReport([`JM-${k},${k}-1,${sku},Returned,-1,-333.33,CN6-${tag},2026-12-26`])
     expect(await returnsOf(id)).toHaveLength(2)
   })
+
+  it('the finance overview counts JioMart, and a payout in another currency by its value in ours', async () => {
+    const { loadMarketplaceSettlementsOverview } = await import('@/lib/marketplace/settlements')
+    const ins = `INSERT INTO marketplace_settlements (channel, settlement_ref, settled_on, gross, commission, fees, tax_withheld, refunds, adjustments, net_amount, currency, source, breakdown)
+                 VALUES ('jiomart', $1, '2025-01-10', $2, 0, $3, 0, 0, 0, $4, $5, 'upload', $6::jsonb)`
+    await db.query(ins, [`P1-${tag}`, 1000, 100, 900, 'INR', '{}'])
+    await db.query(ins, [`P2-${tag}`, 10, 1, 9, 'USD', '{"store_net": 765}'])
+    await db.query(ins, [`P3-${tag}`, 10, 1, 9, 'USD', '{}'])
+    const d = await loadMarketplaceSettlementsOverview({ from: '2025-01-09', to: '2025-01-11' })
+    const jm = d.channels.find(c => c.channel === 'jiomart')!
+    expect(jm).toMatchObject({ label: 'JioMart (Reliance)', count: 2, net: 1665, gross: 1850, charges: 185, unconverted: 1 })
+    expect(d.recent.filter(r => r.channel === 'jiomart').map(r => r.net).sort()).toEqual([765, 900])
+    await db.query(`DELETE FROM marketplace_settlements WHERE settlement_ref = ANY($1::text[])`, [[`P1-${tag}`, `P2-${tag}`, `P3-${tag}`]])
+  })
 })
