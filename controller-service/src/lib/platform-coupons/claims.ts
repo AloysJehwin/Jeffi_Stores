@@ -219,9 +219,11 @@ export async function holdBenefit(
 }
 
 /** The payment came: what it held is used. True when this call did it. */
-export async function useBenefits(ref: string, q: Q = controlPlanePool()): Promise<boolean> {
+export async function markBenefitsUsed(ref: string, q: Q = controlPlanePool()): Promise<boolean> {
   return !!(await q.query(`UPDATE platform_coupon_uses SET state = 'used', used_at = now() WHERE ref = $1 AND state = 'held'`, [ref])).rowCount
 }
+/** Its first name; lint takes a call of it for a React hook. */
+export const useBenefits = markBenefitsUsed
 
 /** The payment won't come: what it held is open again. */
 export async function releaseBenefits(ref: string, q: Q = controlPlanePool()): Promise<boolean> {
@@ -240,7 +242,7 @@ export async function creditWalletCoupons(ownerId: string, tenantId: string): Pr
       // The ledger takes one entry a ref, so a run that stopped here is only finished.
       const r = await rechargeWallet({ tenantId, amountInr, note: `Coupon ${c.code}`, externalRef: ref })
       if (!r.ok) continue
-      await useBenefits(ref)
+      await markBenefitsUsed(ref)
       inr += amountInr
     }
   }

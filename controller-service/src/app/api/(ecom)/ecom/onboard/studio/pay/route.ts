@@ -5,7 +5,8 @@ import { confirmDesignPayment, createDesignOrder } from '@controller/lib/site-st
 export const dynamic = 'force-dynamic'
 
 // Paying for the store's site design in Your site (lib/site-studio/design-payment.ts).
-// POST { action: 'order', kind: 'ai' | 'theme', theme? }: a Razorpay order for checkout.
+// POST { action: 'order', kind: 'ai' | 'theme', theme?, total? }: a Razorpay order for checkout. `total` is the price the
+// owner was shown; when it is another one now (a coupon taken, given back or used meanwhile) it answers price_changed.
 // POST { action: 'verify', razorpay_order_id, razorpay_payment_id, razorpay_signature }: confirms it, and the AI's design
 // starts building at once; answers the session view.
 export async function POST(request: NextRequest) {
@@ -16,8 +17,9 @@ export async function POST(request: NextRequest) {
     const kind = body.kind === 'ai' || body.kind === 'theme' ? body.kind : null
     if (!kind) return fail('Unknown design.')
     const theme = kind === 'theme' && typeof body.theme === 'string' && /^[a-z0-9.-]{1,60}$/.test(body.theme) ? body.theme : undefined
+    const total = typeof body.total === 'number' ? body.total : undefined
     try {
-      const r = await createDesignOrder(ctx.owner.id, ctx.session, kind, theme)
+      const r = await createDesignOrder(ctx.owner.id, ctx.session, kind, theme, total)
       if (!r.ok) return fail(r.error, r.status, r.code ? { code: r.code } : undefined)
       const { ok: _ok, ...order } = r
       return NextResponse.json(order)

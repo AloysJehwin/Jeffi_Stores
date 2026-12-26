@@ -1,4 +1,5 @@
 import 'server-only'
+import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import type { PageDoc, ThemeTokens } from '@jeffi/site-blocks'
 import type { StudioProduct } from '@/lib/site/studio/types'
@@ -26,6 +27,8 @@ export interface DesignPayment {
   paidAt?: string
   /** The studio's AI spend when it was paid (₹): a paid design's budget counts from there (./allowance.ts). */
   spent?: number
+  /** The owner's coupon in it (./design-coupon.ts): which benefit, and the rupees it took off. */
+  coupon?: { claimId: string; index: number; code: string; inr: number }
 }
 
 /** The page a product's site cannot do without: the store's home page, a Showcase's one page. */
@@ -200,9 +203,15 @@ export async function addStudioSpend(id: string, inr: number): Promise<void> {
   await pool().query(`UPDATE site_studio_sessions SET spent_inr = spent_inr + $2 WHERE id = $1`, [id, Math.round(inr * 10_000) / 10_000])
 }
 
+/** What was paid or ordered for the design, the row locked until the transaction ends: two tabs take turns. */
+export async function lockDesignPayments(id: string, q: Pick<PoolClient, 'query'>): Promise<Pick<StudioSession, 'design_payments' | 'design_paid_at' | 'design_kind'> | null> {
+  const r = await q.query<StudioSession>(`SELECT design_payments, design_paid_at, design_kind FROM site_studio_sessions WHERE id = $1 FOR UPDATE`, [id])
+  return r.rows[0] ?? null
+}
+
 /** Records a design order before checkout opens (./design-payment.ts). */
-export async function addDesignOrder(id: string, order: DesignPayment): Promise<void> {
-  await pool().query(`UPDATE site_studio_sessions SET design_payments = design_payments || $2::jsonb WHERE id = $1`, [id, JSON.stringify([order])])
+export async function addDesignOrder(id: string, order: DesignPayment, q: Pick<PoolClient, 'query'> = pool()): Promise<void> {
+  await q.query(`UPDATE site_studio_sessions SET design_payments = design_payments || $2::jsonb WHERE id = $1`, [id, JSON.stringify([order])])
 }
 
 /**
