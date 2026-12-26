@@ -78,7 +78,8 @@ function englishOf(country: string): string {
   if (!tag) {
     const own = `en-${country}`
     tag = AM_PM.has(country) ? 'en-AU' : 'en-GB'
-    try {
+    // English of its own since CLDR 48 only: a server and an older browser would write two dates.
+    if (country !== 'JP') try {
       if (new Intl.DateTimeFormat(own).resolvedOptions().locale === own) tag = own
     } catch {
       // Not a country code: British.
