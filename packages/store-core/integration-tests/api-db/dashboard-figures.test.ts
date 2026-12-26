@@ -52,6 +52,22 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
       )
     )[0].id
 
+  /** `qty` of a product with a category and a brand on the order. */
+  const item = async (orderId: string, qty: number, price = 100) => {
+    const [p] = await sql<{ id: string; name: string; category: string; brand: string }>(
+      `SELECT p.id, p.name, c.name AS category, b.name AS brand FROM products p JOIN categories c ON c.id = p.category_id
+         JOIN brands b ON b.id = p.brand_id ORDER BY p.id LIMIT 1`
+    )
+    await sql(`INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES ($1, $2, $3, $4, $5, $6)`, [
+      orderId, p.id, p.name, qty, price, qty * price,
+    ])
+    return p
+  }
+  const userOf = async (orderId: string) => {
+    const [u] = await sql<{ id: string }>(`INSERT INTO users (email) VALUES ($1) RETURNING id`, [`dash-${tag}-${++seq}@jeffi.test`])
+    await sql(`UPDATE orders SET user_id = $1 WHERE id = $2`, [u.id, orderId])
+  }
+
   beforeAll(async () => {
     requireTestDb()
     db = await import('@/lib/shared/db')
@@ -118,6 +134,30 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
         expect((await q.getDashboardAnalytics('today')).trend).toHaveLength(hour + 1)
         expect((await q.getDashboardAnalytics('90d')).trend).toHaveLength(weeks)
         expect((await q.getDashboardAnalytics('year')).trend).toHaveLength(12)
+      })
+
+      it('leaves drafts out of every figure, and cancelled orders out of what was sold', async () => {
+        const sold = await order(-1, '10:00:00', { total: 300 })
+        const product = await item(sold, 3)
+        await userOf(sold)
+        const cancelled = await order(-1, '11:00:00', { status: 'cancelled', paid: false, total: 500 })
+        await item(cancelled, 5)
+        await userOf(cancelled)
+        const draft = await order(-1, '12:00:00', { status: 'draft', total: 2000 })
+        await item(draft, 20)
+        await userOf(draft)
+        const a = await q.getDashboardAnalytics('7d')
+        expect(a.kpis).toMatchObject({ orders: 2, customers: 2, revenue: 300 })
+        expect(a.flow.placed).toBe(2)
+        expect(a.trend.reduce((n, p) => n + p.units, 0)).toBe(3)
+        expect(a.topCategories).toEqual([{ id: expect.any(String), name: product.category, units: 3, revenue: 300 }])
+        expect(a.topBrands).toEqual([{ name: product.brand, units: 3, revenue: 300 }])
+        expect(a.insights.money.units).toBe(3)
+        expect(a.customerSplit.newCustomers).toBe(2)
+        const period = await q.getDashboardPeriod('7d')
+        expect(period.topProducts).toEqual([{ id: product.id, name: product.name, qty: 3, revenue: 300 }])
+        expect(period.recentOrders.map((o: { id: string }) => o.id).sort()).toEqual([sold, cancelled].sort())
+        expect((await q.getDashboardMetrics()).recentOrders.map((o: { id: string }) => o.id)).not.toContain(draft)
       })
     })
   }
