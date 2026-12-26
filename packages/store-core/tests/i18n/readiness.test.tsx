@@ -67,10 +67,11 @@ describe('PreferredLanguageField and readiness', () => {
     })
   })
 
-  it('lists a beta language only on the store that enabled it', () => {
+  it('lists a beta language where the app offers it, and only there', () => {
     withStatus('ta', 'beta', () => {
       expect(listed(STORE).join(' ')).toContain('Tamil')
-      expect(listed({ ...STORE, prefixed: false }).join(' ')).not.toContain('Tamil')
+      expect(listed({ ...STORE, prefixed: false }).join(' ')).toContain('Tamil')
+      expect(listed({ ...STORE, enabled: ['en', 'hi'], prefixed: false }).join(' ')).not.toContain('Tamil')
     })
   })
 })
