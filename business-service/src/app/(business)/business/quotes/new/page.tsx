@@ -200,7 +200,7 @@ export default function NewRFQPage() {
           type="button"
           onClick={handleSubmit}
           disabled={submitting}
-          className="w-full sm:w-auto min-h-11 max-md:min-h-control justify-center px-6 py-2.5 bg-accent-500 text-white text-sm font-semibold rounded-lg hover:bg-accent-600 transition-colors disabled:opacity-60 flex items-center gap-2"
+          className="w-full sm:w-auto min-h-11 max-md:min-h-control justify-center px-6 py-2.5 max-md:py-2 bg-accent-500 text-white text-sm font-semibold rounded-lg hover:bg-accent-600 transition-colors disabled:opacity-60 flex items-center gap-2"
         >
           {submitting && (
             <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -209,7 +209,7 @@ export default function NewRFQPage() {
         </button>
         <Link
           href={bp('/business/quotes')}
-          className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors"
+          className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 max-md:py-1.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors"
         >
           {tc('actions.cancel')}
         </Link>

@@ -1256,7 +1256,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <p className="text-foreground-secondary mb-4">{t('noAddresses')}</p>
                   <button
                     onClick={() => setShowAddressModal(true)}
-                    className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 max-md:min-h-control rounded-lg font-medium"
+                    className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 max-md:py-1.5 max-md:min-h-control rounded-lg font-medium"
                   >
                     {t('addDeliveryAddress')}
                   </button>
@@ -2020,7 +2020,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       isSubmitting ||
                       (paymentMethod === 'razorpay' && isRazorpayEnabled && !razorpayLoaded)
                     }
-                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                   >
                     {isSubmitting ? (
                       <>

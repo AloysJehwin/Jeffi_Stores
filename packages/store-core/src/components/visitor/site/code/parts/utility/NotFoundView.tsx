@@ -48,7 +48,7 @@ export default async function NotFoundView({ data, bare = false, to = path => pa
           <p className="ui-heading text-xs font-semibold uppercase tracking-wider text-foreground-muted">{t('notFound.popularCategories')}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {cats.map(c => (
-              <Link key={c.id} href={to(c.url)} className="ui-btn flex items-center max-md:min-h-control rounded-full border border-border-default bg-surface-elevated px-4 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:border-accent-400 hover:text-foreground">
+              <Link key={c.id} href={to(c.url)} className="ui-btn flex items-center max-md:min-h-control rounded-full border border-border-default bg-surface-elevated px-4 py-2 max-md:py-1.5 text-sm font-medium text-foreground-secondary transition-colors hover:border-accent-400 hover:text-foreground">
                 {c.name}
               </Link>
             ))}

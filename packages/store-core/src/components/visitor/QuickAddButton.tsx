@@ -391,7 +391,7 @@ function SimpleQtyPicker({
           onAdd()
         }}
         disabled={adding || inStock === false}
-        className="ui-btn w-full min-h-control md:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+        className="ui-btn w-full min-h-control md:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 max-md:py-2 rounded-lg transition-colors"
       >
         {isDigital
           ? adding

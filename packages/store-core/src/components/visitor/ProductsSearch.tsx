@@ -201,7 +201,7 @@ export default function ProductsSearch({
         </div>
         <button
           type="submit"
-          className="ui-btn mt-2 w-full bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 max-md:min-h-control rounded-lg font-medium transition-colors"
+          className="ui-btn mt-2 w-full bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-lg font-medium transition-colors"
         >
           {tc('actions.search')}
         </button>

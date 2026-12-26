@@ -275,7 +275,7 @@ export default function BusinessQuotesClient() {
                         >
                           {t('quotes.viewQuotation')}
                           {rfq.quote_number && (
-                            <span className="opacity-70 truncate max-w-[120px]">(<Ltr>{rfq.quote_number}</Ltr>)</span>
+                            <span className="opacity-70 truncate max-w-[120px] max-md:max-w-none">(<Ltr>{rfq.quote_number}</Ltr>)</span>
                           )}
                           <svg
                             className="w-3 h-3 flex-shrink-0"

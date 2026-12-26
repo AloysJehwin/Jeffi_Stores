@@ -113,7 +113,7 @@ export default function StaffNotesFormDesktop({
                   type="button"
                   onClick={d.submit}
                   disabled={d.submitting || !d.canSubmit}
-                  className="w-full py-2.5 max-md:min-h-control rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold text-sm disabled:opacity-50"
+                  className="w-full py-2.5 max-md:py-2 max-md:min-h-control rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold text-sm disabled:opacity-50"
                 >
                   {d.submitting ? t('saving') : t('save')}
                 </button>

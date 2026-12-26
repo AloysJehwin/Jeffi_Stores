@@ -284,7 +284,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                     type="button"
                     onClick={() => handleGenerate(i)}
                     disabled={!s.rating || s.isGenerating}
-                    className="ui-btn w-full flex items-center justify-center gap-2 py-2 max-md:min-h-control px-4 rounded-lg border border-accent-400 text-accent-600 dark:text-accent-400 text-sm font-medium hover:bg-accent-50 dark:hover:bg-accent-900/20 disabled:opacity-40 transition-colors mb-4"
+                    className="ui-btn w-full flex items-center justify-center gap-2 py-2 max-md:py-1.5 max-md:min-h-control px-4 rounded-lg border border-accent-400 text-accent-600 dark:text-accent-400 text-sm font-medium hover:bg-accent-50 dark:hover:bg-accent-900/20 disabled:opacity-40 transition-colors mb-4"
                   >
                     {s.isGenerating ? (
                       <>
@@ -420,7 +420,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
             <button
               type="button"
               onClick={onClose}
-              className="ui-btn flex-1 py-2.5 max-md:min-h-control rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
+              className="ui-btn flex-1 py-2.5 max-md:py-1.5 max-md:min-h-control rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
             >
               {t('reviewModal.cancel')}
             </button>
@@ -428,7 +428,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
               type="button"
               onClick={handleSubmitAll}
               disabled={isSubmitting}
-              className="ui-btn flex-1 py-2.5 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold disabled:opacity-50 transition-colors"
+              className="ui-btn flex-1 py-2.5 max-md:py-2 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold disabled:opacity-50 transition-colors"
             >
               {isSubmitting ? t('reviewModal.submitting') : allAlreadyReviewed ? t('reviewModal.update') : t('reviewModal.submit')}
             </button>

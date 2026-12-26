@@ -384,7 +384,7 @@ export const PincodeChecker = ({
         <button
           onClick={checkPincode}
           disabled={pincodeChecking}
-          className="ui-btn shrink-0 min-h-[44px] max-md:min-h-control xl:min-h-0 text-sm font-semibold px-4 py-2 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
+          className="ui-btn shrink-0 min-h-[44px] max-md:min-h-control xl:min-h-0 text-sm font-semibold px-4 py-2 max-md:py-1.5 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
         >
           {pincodeChecking ? t('checking') : t('check')}
         </button>

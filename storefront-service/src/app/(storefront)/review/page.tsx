@@ -149,7 +149,7 @@ export default function ReviewPage() {
           <p className="text-sm text-gray-500 mb-6">{tokenError}</p>
           <Link
             href="/"
-            className="inline-flex items-center justify-center min-h-control md:min-h-0 px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
+            className="inline-flex items-center justify-center min-h-control md:min-h-0 px-5 py-2.5 max-md:py-2 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
           >
             {t('reviewPage.goToStore')}
           </Link>
@@ -171,7 +171,7 @@ export default function ReviewPage() {
           </p>
           <Link
             href="/"
-            className="inline-flex items-center justify-center min-h-control md:min-h-0 px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
+            className="inline-flex items-center justify-center min-h-control md:min-h-0 px-5 py-2.5 max-md:py-2 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
           >
             {t('reviewPage.shopMore')}
           </Link>
@@ -193,7 +193,7 @@ export default function ReviewPage() {
           <p className="text-sm text-gray-500 mb-6">{t('reviewPage.thanksBody')}</p>
           <Link
             href="/"
-            className="inline-flex items-center justify-center min-h-control md:min-h-0 px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
+            className="inline-flex items-center justify-center min-h-control md:min-h-0 px-5 py-2.5 max-md:py-2 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
           >
             {t('reviewPage.continueShopping')}
           </Link>
@@ -284,7 +284,7 @@ export default function ReviewPage() {
               type="button"
               onClick={handleGenerate}
               disabled={!rating || isGenerating}
-              className="w-full flex items-center justify-center gap-2 min-h-control md:min-h-0 py-2.5 px-4 rounded-lg border border-[#e07b3f] text-[#e07b3f] text-sm font-medium hover:bg-orange-50 disabled:opacity-40 transition-colors"
+              className="w-full flex items-center justify-center gap-2 min-h-control md:min-h-0 py-2.5 max-md:py-1.5 px-4 rounded-lg border border-[#e07b3f] text-[#e07b3f] text-sm font-medium hover:bg-orange-50 disabled:opacity-40 transition-colors"
             >
               {isGenerating ? (
                 <>

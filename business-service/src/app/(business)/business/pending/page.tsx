@@ -58,7 +58,7 @@ export default function BusinessPendingPage() {
           </Link>
           <Link
             href={bp('/business/signin')}
-            className="ui-btn px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 border border-border-default text-foreground-secondary rounded-lg hover:bg-surface-secondary transition-colors text-sm font-medium"
+            className="ui-btn px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 border border-border-default text-foreground-secondary rounded-lg hover:bg-surface-secondary transition-colors text-sm font-medium"
           >
             {t('signInAgain')}
           </Link>

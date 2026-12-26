@@ -310,7 +310,7 @@ export default function OrderAddressChange({
                   type="button"
                   onClick={submit}
                   disabled={!selectedId || busy}
-                  className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 max-md:min-h-control rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {busy ? t('submitting') : t('request')}
                 </button>
@@ -318,7 +318,7 @@ export default function OrderAddressChange({
                   type="button"
                   onClick={() => setOpen(false)}
                   disabled={busy}
-                  className="ui-btn px-4 py-2 max-md:min-h-control rounded-lg font-medium border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                  className="ui-btn px-4 py-2 max-md:py-1 max-md:min-h-control rounded-lg font-medium border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
                   {tc('actions.cancel')}
                 </button>

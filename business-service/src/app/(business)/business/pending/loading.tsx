@@ -42,7 +42,7 @@ export default function Loading() {
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <span className="px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 text-white font-semibold rounded-lg text-sm">{t('browse')}</span>
-          <span className="px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 border border-border-default text-foreground-secondary rounded-lg text-sm font-medium">
+          <span className="px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 border border-border-default text-foreground-secondary rounded-lg text-sm font-medium">
             {t('signInAgain')}
           </span>
         </div>
