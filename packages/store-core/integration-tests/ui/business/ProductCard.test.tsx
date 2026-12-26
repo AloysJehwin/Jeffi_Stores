@@ -74,6 +74,14 @@ describe('business ProductCard', () => {
     expect(screen.queryByText('Inclusive of all taxes')).toBeNull()
   })
 
+  it('says the pack a price is for and what it holds, also under a business price', () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    auth.user = { businessDiscountMap: { c1: 10 } }
+    render(<ProductCard {...base} displayPrice={236} mrp={null} mrpDiscount={0} pack={pack} />)
+    expect(screen.getByText('₹212.40 / box')).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc')).toBeInTheDocument()
+  })
+
   it('applies the buyer category business discount and marks it as their price', () => {
     auth.user = { businessDiscountMap: { c1: 10 } }
     render(<ProductCard {...base} />)

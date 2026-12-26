@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { announcesReduction } from '../../lib/prior-price'
 import PriorPriceText from '../product/PriorPriceText'
+import PackNote from '../product/PackNote'
 import { Pressable, View, useWindowDimensions, type AccessibilityActionEvent } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
@@ -30,6 +31,7 @@ import { useOnScreen } from './scroll-context'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { productLabel } from '../../lib/a11y'
 import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { absUrl, openHref, type RemoteImage } from '../../lib/links'
 import { useImageSource } from '../../hooks/useImageSource'
 import { openQuickAdd } from '../../stores/quickAddStore'
@@ -68,6 +70,7 @@ function slideLabel(s: SlideCard): string {
       name: s.title,
       price: s.price ?? s.product.displayPrice,
       from: s.product.hasVariants,
+      pack: s.product.pack,
       mrp: s.mrp ?? s.product.mrp,
       discountPct: s.product.mrpDiscount || undefined,
       extra: [s.eyebrow],
@@ -263,9 +266,10 @@ function ProductFoot({ slide, product, inStock }: { slide: SlideCard; product: C
     <View pointerEvents="box-none" className="mt-3 flex-row items-center justify-between gap-3">
       <View className="shrink flex-row flex-wrap items-baseline gap-x-2">
         <Text className="text-lg font-black text-white">
-          {product.hasVariants ? tr('fromPrice', { price: money(price) }) : money(price)}
+          {cardPrice(price, product, price => tr('fromPrice', { price }))}
         </Text>
         {mrp != null && mrp > price ? <Text className="text-xs text-white/60 line-through">{money(mrp)}</Text> : null}
+        <PackNote pack={product.pack} className="w-full text-white/70" />
         {slide.price == null && announcesReduction(price, mrp, product.discountPct) ? <PriorPriceText compact prior={product.priorPrice} className="w-full text-white/70" /> : null}
       </View>
       <QuickAddButton product={product} inStock={inStock} />

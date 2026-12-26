@@ -16,6 +16,7 @@ import {
   sumPrices,
   type PdpCard,
 } from './pdp'
+import PackNote, { useCardPrice } from '../PackNote'
 import { useAddedAmount } from '../useAddedAmount'
 import { useShopperPrices } from '../useShopperPrices'
 import { TaxNote } from '@/components/shared/CheckoutTax'
@@ -80,6 +81,7 @@ export default function FrequentlyBoughtTogether({
   const t = useTranslations('storefront.product')
   const tCard = useTranslations('storefront.card')
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const addedAmount = useAddedAmount()
 
   useEffect(() => {
@@ -193,9 +195,7 @@ export default function FrequentlyBoughtTogether({
                     </p>
                     <div className="flex flex-wrap items-baseline gap-x-2 mt-0.5">
                       <span className="font-semibold text-foreground">
-                        {p.hasVariants
-                          ? t('bundle.from', { price: prices.money(p.displayPrice) })
-                          : prices.money(p.displayPrice)}
+                        {cardPrice(prices.money(p.displayPrice), p)}
                       </span>
                       {p.mrp != null && p.mrp > p.displayPrice && (
                         <span className="text-xs text-foreground-muted line-through">
@@ -227,6 +227,7 @@ export default function FrequentlyBoughtTogether({
                         <span className="text-xs font-medium text-foreground-muted">{t('bundle.unavailable')}</span>
                       ) : null}
                     </div>
+                    <PackNote pack={p.pack} />
                     {p.mrp != null && p.mrp > p.displayPrice && <PriorPriceNote compact prior={p.priorPrice} />}
                   </div>
                 </li>

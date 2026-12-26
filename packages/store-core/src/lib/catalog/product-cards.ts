@@ -5,6 +5,7 @@ export { cardPropsFor, type CardProps } from '@/lib/catalog/product-card-props'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   UNITS_SOLD_SQL,
@@ -27,6 +28,7 @@ export async function getProductCards(opts: {
     { where: opts.where, orderBy: opts.orderBy, limit: `$${params.length + 1}` },
     {
       minPriceSql: gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL,
+      soldAsSql: soldAsSql(gstEnabled),
       variantStockTotalSql: VARIANT_STOCK_TOTAL_SQL,
       variantMinMrpSql: VARIANT_MIN_MRP_SQL,
       totalSoldSql: TOTAL_SOLD_SQL,

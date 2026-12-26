@@ -29,7 +29,7 @@ vi.mock('@/lib/catalog/homepage-extras', () => ({
   getSlides: vi.fn(), getSpotlightProduct: vi.fn(), getTestimonials: vi.fn(), getValueStats: vi.fn(),
 }))
 vi.mock('@/lib/queries', () => ({
-  VARIANT_MIN_PRICE_INCL_GST_SQL: 'incl', VARIANT_MIN_PRICE_EX_GST_SQL: 'ex', VARIANT_MIN_MRP_SQL: 'mrp', VARIANT_STOCK_TOTAL_SQL: 'stock',
+  VARIANT_MIN_PRICE_INCL_GST_SQL: 'incl', soldAsSql: () => 'sold', VARIANT_MIN_PRICE_EX_GST_SQL: 'ex', VARIANT_MIN_MRP_SQL: 'mrp', VARIANT_STOCK_TOTAL_SQL: 'stock',
   PRIOR_PRICE_SQL: 'NULL',
   UNITS_SOLD_SQL: 'units_sold',
 }))

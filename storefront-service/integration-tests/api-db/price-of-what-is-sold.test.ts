@@ -1,0 +1,215 @@
+// @vitest-environment node
+//
+// DB-backed API test (jeffi_test tier): what the shop's cards, lists, search, wishlist and the app are told a product costs.
+// Sold only in packs it is one pack's price with the pack; with options, the cheapest that can be bought.
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+
+vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+vi.mock('@/lib/shared/storefront-ai', () => ({ storefrontAiAllowed: async () => false }))
+vi.mock('@/lib/catalog/site-controls', async original => {
+  const real = await original<typeof import('@/lib/catalog/site-controls')>()
+  return { ...real, getFeatureFlags: async () => ({ ...(await real.getFeatureFlags()), gstEnabled: gst.on }) }
+})
+const gst = vi.hoisted(() => ({ on: true }))
+
+const tag = uniqueSuffix()
+const uid = (n: number) => `${tag.slice(0, 8)}-${tag.slice(8, 12)}-4000-9000-0000000000${String(n).padStart(2, '0')}`
+const USER = uid(1)
+const CATEGORY = uid(2)
+const PARENT = uid(3) // the first main category: the listing's banners and the homepage's showcase
+// ₹23.60 a piece with 18% GST (₹20.00 without), MRP ₹30.00.
+const BOXED = uid(11) // only by the box of 10
+const MIXED = uid(12) // by the box or by the piece
+const PLAIN = uid(13) // no units
+const FIVES = uid(14) // only by the pack of 4, at least 5 packs
+// Their options carry the price.
+const HALF = uid(15) // ₹23.60 a piece but only by the dozen, or ₹50.00 by the piece
+const PACKS = uid(16) // ₹10.00 by the box of 10, or ₹30.00 by the pair
+const SUBS = uid(17) // sub-options: ₹12.00 by the five, ₹15.00 by the three
+const [DOZEN, SINGLE, TENS, PAIRS, SIZE] = [uid(21), uid(22), uid(23), uid(24), uid(25)]
+const [SUB_FIVE, SUB_THREE] = [uid(31), uid(32)]
+const ALL = [BOXED, MIXED, PLAIN, FIVES, HALF, PACKS, SUBS]
+const slug = (id: string) => `sold-${id}`
+
+// [price, MRP, has options, [pack, size, least quantity]]
+const WITH_GST: Record<string, unknown[]> = {
+  [BOXED]: [236, 300, false, ['box', 10, 1]],
+  [MIXED]: [23.6, 30, false, null],
+  [PLAIN]: [23.6, 30, false, null],
+  [FIVES]: [94.4, 120, false, ['pack', 4, 5]],
+  [HALF]: [50, 60, true, null],
+  [PACKS]: [60, null, true, ['pair', 2, 1]],
+  [SUBS]: [45, null, true, ['three', 3, 1]],
+}
+const WITHOUT_GST: Record<string, unknown[]> = {
+  [BOXED]: [200, 254.24, false, ['box', 10, 1]],
+  [MIXED]: [20, 25.42, false, null],
+  [PLAIN]: [20, 25.42, false, null],
+  [FIVES]: [80, 101.69, false, ['pack', 4, 5]],
+  [HALF]: [42.37, 50.85, true, null],
+  [PACKS]: [50.84, null, true, ['pair', 2, 1]],
+  [SUBS]: [38.13, null, true, ['three', 3, 1]],
+}
+
+describe.skipIf(!API_DB_ENABLED)('the price of what is sold (real DB)', () => {
+  let db: typeof import('@/lib/shared/db')
+  let cards: typeof import('@/lib/catalog/product-cards')
+  let sid = ''
+
+  const get = async (handler: any, path: string, ctx?: unknown) => {
+    const res: Response = await handler((await apiRequest('GET', `http://localhost${path}`, { sid })) as any, ctx)
+    expect(res.status).toBe(200)
+    return res.json()
+  }
+  const said = (c: any) => [c.displayPrice, c.mrp, c.hasVariants, c.pack ? [c.pack.unit, Number(c.pack.factor), Number(c.pack.min_qty)] : null]
+  /** What each product's card says, from the rows a list hands out. */
+  const onCards = (rows: any[]) => Object.fromEntries(cards.cardPropsFor(rows, gst.on).map(c => [c.id, said(c)]))
+
+  beforeAll(async () => {
+    requireTestDb()
+    db = await import('@/lib/shared/db')
+    cards = await import('@/lib/catalog/product-cards')
+    await db.query(`INSERT INTO users (id, email, first_name, last_name) VALUES ($1, $2, 'Price', 'Tester')`, [USER, `apitest-price-${tag}@jeffi.test`])
+    for (const [id, parent] of [[PARENT, null], [CATEGORY, PARENT]])
+      await db.query(`INSERT INTO categories (id, name, slug, parent_category_id, display_order, is_active) VALUES ($1::uuid, 'Sold ' || $1::text, 'sold-' || $1::text, $2, -1000, TRUE)`, [id, parent])
+    const options = [HALF, PACKS, SUBS]
+    await db.query(
+      `INSERT INTO products (id, sku, name, slug, category_id, base_price, price_ex_gst, mrp, gst_percentage, has_variants, is_featured, is_active, stock_status)
+       SELECT id, 'SOLD-' || id, 'Soldas ' || id, 'sold-' || id, $2::uuid, CASE WHEN id = ANY($3::uuid[]) THEN 0 ELSE 23.60 END, CASE WHEN id = ANY($3::uuid[]) THEN NULL ELSE 20.00 END,
+              CASE WHEN id = ANY($3::uuid[]) THEN NULL ELSE 30.00 END, 18, id = ANY($3::uuid[]), id = ANY($3::uuid[]), TRUE, 'In Stock' FROM unnest($1::uuid[]) AS id`,
+      [ALL, CATEGORY, options]
+    )
+    const option = (id: string, product: string, price: number, ex: number, mrp: number | null) =>
+      db.query(
+        `INSERT INTO product_variants (id, product_id, variant_name, sku, price, price_ex_gst, mrp, is_active, stock_status) VALUES ($1::uuid, $2, 'Opt ' || $1::text, 'SOLD-' || $1::text, $3, $4, $5, TRUE, 'In Stock')`,
+        [id, product, price, ex, mrp]
+      )
+    await option(DOZEN, HALF, 23.6, 20, 30)
+    await option(SINGLE, HALF, 50, 42.37, 60)
+    await option(TENS, PACKS, 10, 8.47, null)
+    await option(PAIRS, PACKS, 30, 25.42, null)
+    await option(SIZE, SUBS, 1, 0.85, null) // its sub-options are what is sold
+    await db.query(
+      `INSERT INTO product_sub_variants (id, product_id, variant_id, sub_variant_name, sku, price, price_ex_gst, is_active, stock_status)
+       VALUES ($1::uuid, $3, $4, 'Five', 'SOLD-' || $1::text, 12.00, 10.17, TRUE, 'In Stock'), ($2::uuid, $3, $4, 'Three', 'SOLD-' || $2::text, 15.00, 12.71, TRUE, 'In Stock')`,
+      [SUB_FIVE, SUB_THREE, SUBS, SIZE]
+    )
+    const unit = (name: string, factor: number, of: { product: string; variant?: string; sub?: string; least?: number; base?: boolean }) =>
+      db.query(
+        `INSERT INTO product_units (product_id, variant_id, sub_variant_id, unit, factor, dimension, is_base, min_qty, qty_step) VALUES ($1, $2, $3, $4, $5, 'count', $6, $7, $7)`,
+        [of.product, of.variant ?? null, of.sub ?? null, name, factor, of.base ?? true, of.least ?? 1]
+      )
+    await unit('box', 10, { product: BOXED })
+    await unit('case', 100, { product: BOXED, base: false })
+    await unit('box', 10, { product: MIXED })
+    await unit('pc', 1, { product: MIXED, base: false })
+    await unit('pack', 4, { product: FIVES, least: 5 })
+    await unit('dozen', 12, { product: HALF, variant: DOZEN })
+    await unit('box', 10, { product: PACKS, variant: TENS })
+    await unit('pair', 2, { product: PACKS, variant: PAIRS })
+    await unit('five', 5, { product: SUBS, variant: SIZE, sub: SUB_FIVE })
+    await unit('three', 3, { product: SUBS, variant: SIZE, sub: SUB_THREE })
+    const auth = await import('@/lib/auth/auth-sessions')
+    ;({ sid } = await makeCustomerSession(auth, USER))
+  })
+
+  beforeEach(() => {
+    gst.on = true
+  })
+
+  afterAll(async () => {
+    for (const sql of [
+      'DELETE FROM wishlist_items WHERE product_id = ANY($1::uuid[])',
+      'DELETE FROM product_units WHERE product_id = ANY($1::uuid[])',
+      'DELETE FROM product_sub_variants WHERE product_id = ANY($1::uuid[])',
+      'DELETE FROM product_variants WHERE product_id = ANY($1::uuid[])',
+      'DELETE FROM products WHERE id = ANY($1::uuid[])',
+      'DELETE FROM product_price_history WHERE product_id = ANY($1::uuid[])',
+    ])
+      await db.query(sql, [ALL]).catch(() => {})
+    for (const id of [CATEGORY, PARENT]) await db.query('DELETE FROM categories WHERE id = $1', [id]).catch(() => {})
+    await db.query('DELETE FROM users WHERE id = $1', [USER]).catch(() => {})
+    await endPool()
+  })
+
+  it.each([
+    ['with GST', true, WITH_GST],
+    ['without GST', false, WITHOUT_GST],
+  ])('the cards of homepage rows, carousels and picks, %s', async (_name, on, expected) => {
+    gst.on = on
+    expect(onCards(await cards.getProductCardsByIds(ALL))).toEqual(expected)
+  })
+
+  it.each([
+    ['with GST', true, WITH_GST],
+    ['without GST', false, WITHOUT_GST],
+  ])('the list of a category, %s', async (_name, on, expected) => {
+    gst.on = on
+    const { GET } = await import('@storefront/app/api/(public)/products/route')
+    const { products } = await get(GET, `/api/products?category=${slug(CATEGORY)}&limit=50`)
+    expect(onCards(products)).toEqual(expected)
+    // One answer per question: the raw column stays inside.
+    expect(products.some((p: any) => 'sold_as' in p)).toBe(false)
+  })
+
+  it('the product listing the shop and the app page through, and its category banners', async () => {
+    const { GET } = await import('@storefront/app/api/(public)/products/listing/route')
+    const { products, categoryBanners } = await get(GET, `/api/products/listing?category=${slug(CATEGORY)}`)
+    expect(Object.fromEntries(products.map((c: any) => [c.id, said(c)]))).toEqual(WITH_GST)
+    const banner = categoryBanners.find((c: any) => c.id === PARENT)
+    const price = (c: any) => [c.id, c.displayPrice, c.hasVariants, c.pack?.unit ?? null]
+    expect(banner.products.map(price).sort()).toEqual(ALL.map(id => [id, WITH_GST[id][0], WITH_GST[id][2], (WITH_GST[id][3] as unknown[] | null)?.[0] ?? null]).sort())
+  })
+
+  it('the homepage’s category showcase', async () => {
+    const { loadSectionDataWith } = await import('@/lib/catalog/homepage-model')
+    const base: any = { locale: null, surface: 'web', page: 'home', audience: 'store', shared: { gstEnabled: true } }
+    const { categoryShowcase } = await loadSectionDataWith([{ id: 's', type: 'category_showcase', is_active: true, config: {} } as any], base)
+    const shown = onCards(categoryShowcase.find((c: any) => c.id === PARENT).products)
+    // Five of them, the featured ones first: those with options.
+    expect(Object.keys(shown)).toHaveLength(5)
+    for (const id of [HALF, PACKS, SUBS]) expect([shown[id][0], shown[id][3]]).toEqual([WITH_GST[id][0], WITH_GST[id][3]])
+  })
+
+  it('search, and the compare page’s product picker', async () => {
+    const search = await import('@storefront/app/api/(public)/search/route')
+    const found = await get(search.GET, `/api/search?q=${encodeURIComponent(`Soldas ${BOXED}`)}`)
+    expect(onCards(found.products.filter((p: any) => p.id === BOXED))).toEqual({ [BOXED]: [236, null, false, ['box', 10, 1]] }) // it shows no MRP
+    const { GET } = await import('@storefront/app/api/(public)/products/search/route')
+    const pick = async (id: string) => {
+      const [p] = await get(GET, `/api/products/search?q=${encodeURIComponent(`Soldas ${id}`)}`)
+      return [p.shown_price, p.pack?.unit ?? null, Number(p.price)]
+    }
+    // The last is a piece's price, which a quotation goes by.
+    expect(await pick(BOXED)).toEqual([236, 'box', 23.6])
+    expect(await pick(MIXED)).toEqual([23.6, null, 23.6])
+    expect(await pick(SUBS)).toEqual([45, 'three', 12])
+  })
+
+  it('the wishlist, with the price when saved on the same pack', async () => {
+    const wishlist = await import('@storefront/app/api/(public)/wishlist/route')
+    for (const productId of ALL) await wishlist.POST((await apiRequest('POST', 'http://localhost/api/wishlist', { sid, body: { productId } })) as any)
+    const { items } = await get(wishlist.GET, '/api/wishlist')
+    expect(onCards(items.map((i: any) => ({ ...i.products, id: i.product_id })))).toEqual(WITH_GST)
+    const saved = Object.fromEntries(items.map((i: any) => [i.product_id, Number(i.snapshot_price)]))
+    expect([saved[BOXED], saved[MIXED], saved[PLAIN], saved[FIVES]]).toEqual([236, 23.6, 23.6, 94.4])
+  })
+
+  it('the app’s product page: prices per piece for its buy box, the pack for its cards', async () => {
+    const { GET } = await import('@storefront/app/api/(public)/products/slug/[slug]/route')
+    const { product } = await get(GET, `/api/products/slug/${slug(BOXED)}`, { params: Promise.resolve({ slug: slug(BOXED) }) })
+    expect(Number(product.base_price)).toBe(23.6)
+    expect(product.product_units).toHaveLength(2)
+    expect(onCards([product])).toEqual({ [BOXED]: [236, 300, false, ['box', 10, 1]] })
+  })
+
+  it('a reduced price: the lowest of the 30 days before is one pack’s too', async () => {
+    await db.query(`UPDATE product_price_history SET recorded_at = now() - interval '90 days', price = 25.00, price_ex_gst = 21.19 WHERE product_id = $1`, [BOXED])
+    await db.query('UPDATE products SET base_price = 24.00 WHERE id = $1', [BOXED])
+    await db.query('UPDATE products SET base_price = 23.60 WHERE id = $1', [BOXED])
+    const [card] = cards.cardPropsFor(await cards.getProductCardsByIds([BOXED]), true)
+    expect([card.displayPrice, card.priorPrice?.price]).toEqual([236, 240])
+  })
+})

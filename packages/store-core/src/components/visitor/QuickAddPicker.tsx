@@ -21,6 +21,8 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
 import UnitLabel from '@/components/shared/UnitLabel'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import { usePackPrice } from './PackNote'
 import { contentLabel, sellingUnitPrice, unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
 import { ownWayText } from '@jeffi/i18n'
 import { TaxNote } from '@/components/shared/CheckoutTax'
@@ -91,6 +93,8 @@ interface QuickAddPickerProps {
   brandName?: string | null
   categoryName?: string | null
   displayPrice?: number
+  /** The pack displayPrice is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp?: number | null
   discountPct?: number
   priorPrice?: ShownPrior | null
@@ -195,6 +199,7 @@ export default function QuickAddPicker({
   brandName,
   categoryName,
   displayPrice,
+  pack,
   mrp,
   discountPct,
   priorPrice,
@@ -210,6 +215,7 @@ export default function QuickAddPicker({
   const locale = useLocale()
   const prices = useShopperPrices()
   const priceText = (n: number) => prices.amount(n, amount => t('product.price.rupees', { amount }))
+  const packPrice = usePackPrice()
   const { addToCart, cartItems } = useCart()
   const { showToast } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
@@ -453,7 +459,7 @@ export default function QuickAddPicker({
           {displayPrice != null && (
             <div className="flex items-baseline gap-2 flex-wrap">
               <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                {prices.amount(displayPrice, amount => t('card.quickAdd.fromRupees', { amount }), price => t('product.bundle.from', { price }))}
+                {prices.amount(displayPrice, amount => t('card.quickAdd.fromRupees', { amount: packPrice(amount, pack) }), price => t('product.bundle.from', { price: packPrice(price, pack) }))}
               </span>
               {mrp != null && mrp > displayPrice && (
                 <span className="text-sm text-foreground-muted line-through">

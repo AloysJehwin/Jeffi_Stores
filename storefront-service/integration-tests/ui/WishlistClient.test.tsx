@@ -63,6 +63,13 @@ describe('WishlistClient', () => {
     expect(await screen.findByText('Your wishlist is empty')).toBeInTheDocument()
   })
 
+  it('says the pack a price is for and what it holds', async () => {
+    load([item(1, {}, { base_price: 236, price_ex_gst: 200, mrp: null, pack: { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 } })])
+    render(<WishlistClient />)
+    expect(await screen.findByText('₹236.00 / box')).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc')).toBeInTheDocument()
+  })
+
   it('lists saved products with price (GST included), MRP, discount, stock and the featured strip', async () => {
     load([item(1), item(2, {}, { has_variants: true, variant_min_price: 800, variant_stock_total: 0, stock_status: 'In Stock', mrp: null })])
     render(<WishlistClient />)

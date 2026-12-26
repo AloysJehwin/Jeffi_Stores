@@ -10,6 +10,8 @@ import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import { useCardPrice } from './PackNote'
 import { useShopperPrices } from './useShopperPrices'
 
 interface Product extends RibbonFields {
@@ -19,6 +21,7 @@ interface Product extends RibbonFields {
   base_price: number
   mrp: number | null
   variant_min_price: number | null
+  pack?: SoldPack
   has_variants: boolean
   prior_price?: unknown
   product_images: Array<{ image_url?: string; thumbnail_url: string | null; is_primary: boolean }>
@@ -29,6 +32,7 @@ export default function FeaturedProducts() {
   const t = useTranslations('storefront')
   const { gstEnabled } = useStoreConfig().flags
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
 
   useEffect(() => {
     fetch('/api/products?sort=popular&limit=4')
@@ -100,7 +104,7 @@ export default function FeaturedProducts() {
                   {p.name}
                 </p>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-sm font-bold text-foreground">{prices.plain(Number(price))}</span>
+                  <span className="text-sm font-bold text-foreground">{cardPrice(prices.plain(Number(price)), { hasVariants: p.has_variants, pack: p.pack })}</span>
                   {mrp && mrp > price && (
                     <span className="text-[10px] text-foreground-muted line-through">
                       {prices.plain(mrp)}

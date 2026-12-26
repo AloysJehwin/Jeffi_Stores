@@ -44,6 +44,7 @@ import {
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   UNITS_SOLD_SQL,
@@ -125,6 +126,7 @@ async function productRow(config: Record<string, unknown>): Promise<PreviewItem[
   const limit = Math.min(sectionLimit(shape, PREVIEW_LIMIT), PREVIEW_LIMIT)
   const sql = buildProductRowSql(source, categorySlug, {
     minPriceSql: gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL,
+    soldAsSql: soldAsSql(gstEnabled),
     variantStockTotalSql: VARIANT_STOCK_TOTAL_SQL,
     variantMinMrpSql: VARIANT_MIN_MRP_SQL,
     totalSoldSql: UNITS_SOLD_SQL,

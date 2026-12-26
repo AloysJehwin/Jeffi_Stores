@@ -26,6 +26,12 @@ describe('PriceTagMark', () => {
     expect(screen.getByText('₹999')).toBeInTheDocument()
   })
 
+  it('puts what the pack holds under the price of a pack', () => {
+    const { container } = render(<PriceTagMark product={{ ...product, price: { formatted: '₹236 / box' }, packNote: '1 box = 10 pc' }} />)
+    expect(screen.getByText('₹236 / box')).toBeInTheDocument()
+    expect(container.querySelector('[data-pack]')).toHaveTextContent('1 box = 10 pc')
+  })
+
   it('can hide the MRP and show the discount', () => {
     render(<PriceTagMark product={product} mrp={false} discount />)
     expect(screen.queryByText('₹1,299')).toBeNull()

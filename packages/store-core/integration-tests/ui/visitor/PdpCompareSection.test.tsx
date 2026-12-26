@@ -42,6 +42,14 @@ describe('PdpCompareSection', () => {
     expect(screen.getAllByText(/% off/)).toHaveLength(1)
   })
 
+  it('says what a price is for: a pack with what it holds, the lowest of several options', () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    render(<PdpCompareSection currentProduct={prod('a', { price: 236, pack })} relatedProducts={[prod('b', { price: 60, hasVariants: true })]} />)
+    expect(screen.getByText('₹236.00 / box')).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc')).toBeInTheDocument()
+    expect(screen.getByText('From ₹60.00')).toBeInTheDocument()
+  })
+
   it('always shows a brand row and flags a differing brand', () => {
     render(<PdpCompareSection currentProduct={prod('a')} relatedProducts={[prod('b', { brandName: 'Other' }), prod('c', { brandName: null })]} />)
     const row = screen.getByText('Brand').closest('tr')!

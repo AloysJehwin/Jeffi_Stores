@@ -1,3 +1,5 @@
+import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
+
 // Mirrors controller-service lib/catalog/homepage-model.ts (HomeModelJson), served by GET /api/home.
 
 export type SectionType =
@@ -78,6 +80,8 @@ export interface CardProduct {
   ribbon?: { text: string; tone: 'sale' | 'accent' | 'primary' | 'dark' | 'success' } | null
   /** Rule 4(13) prior price of displayPrice; absent when the source did not send one. */
   priorPrice?: { price: number; since: string | null } | null
+  /** Sold only by the pack: displayPrice, mrp and priorPrice are one pack's. */
+  pack?: SoldPack
 }
 
 export interface HeroSlide {

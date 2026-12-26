@@ -10,10 +10,12 @@ import { Badge, Button, Card, ModalSheet, Pill, Text, usePressScale } from '../.
 import { Grid, SectionHeading, useColumnWidth } from './layout'
 import { useImageSource } from '../../hooks/useImageSource'
 import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { useTokens } from '../../theme'
 import { useRecentlyViewedStore, type RecentProduct } from '../../stores/recentlyViewedStore'
 import type { HomeSection, SectionProps } from '../../types/home'
 import TaxNote from '../TaxNote'
+import PackNote from '../product/PackNote'
 
 // Mirror of controller-service components/visitor/RecentlyViewed.tsx as the homepage renders it.
 
@@ -130,13 +132,14 @@ function Tile({ product, onPress, onLongPress }: { product: RecentProduct; onPre
               {product.name}
             </Text>
             <View className="mt-0.5 flex-row items-baseline gap-1">
-              <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">{money(product.price)}</Text>
+              <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">{cardPrice(product.price, product, price => tr('fromPrice', { price }))}</Text>
               {product.mrp && product.mrp > product.price ? (
                 <Text className="text-xs text-foreground-muted line-through" style={{ lineHeight: 12 }}>
                   {money(product.mrp)}
                 </Text>
               ) : null}
             </View>
+            <PackNote pack={product.pack} />
           </View>
         </Card>
       </Pressable>
@@ -171,7 +174,7 @@ function QuickView({ product }: { product: RecentProduct }) {
       </View>
 
       <View className="mb-4 flex-row items-center gap-3">
-        <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">{money(product.price)}</Text>
+        <Text className="text-2xl font-bold text-primary-600 dark:text-primary-400">{cardPrice(product.price, product, price => tr('fromPrice', { price }))}</Text>
         {product.mrp && product.mrp > product.price ? (
           <>
             <Text className="text-sm text-foreground-muted line-through">{money(product.mrp)}</Text>
@@ -180,6 +183,7 @@ function QuickView({ product }: { product: RecentProduct }) {
         ) : null}
       </View>
 
+      <PackNote pack={product.pack} className="mb-1" />
       {isIndia ? <Text className="text-xs text-foreground-muted">{tr('recent.inclTaxes')}</Text> : null}
       <TaxNote digital={product.digital} className="text-xs text-foreground-muted" />
     </View>

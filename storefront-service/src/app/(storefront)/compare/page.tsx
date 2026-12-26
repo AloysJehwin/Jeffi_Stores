@@ -8,6 +8,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
@@ -16,6 +17,7 @@ import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import PackNote, { CardPrice } from '@/components/visitor/PackNote'
 import type { Metadata } from 'next'
 import CompareChangeButton from '@/components/visitor/CompareChangeButton'
 import CompareAddButton from '@/components/visitor/CompareAddButton'
@@ -49,6 +51,7 @@ async function getProductsByIds(ids: string[], gstEnabled: boolean) {
         '[]'::json
       ) AS product_images,
       ${MIN_PRICE_SQL} AS variant_min_price,
+      ${soldAsSql(gstEnabled)} AS sold_as,
       ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total
     FROM products p
@@ -322,13 +325,14 @@ function CompareView({ products, ids, gstEnabled, currency, india, cards }: Comp
                         {/* Price */}
                         <div>
                           <span className="text-base font-bold text-primary-600 dark:text-primary-400">
-                            {p.has_variants ? t('search.fromPrice', { price: money(price) }) : money(price)}
+                            <CardPrice amount={price} hasVariants={p.has_variants} pack={p.pack} />
                           </span>
                           {mrp && mrp > price && (
                             <span className="ms-1.5 text-xs text-foreground-muted line-through">
                               {money(mrp)}
                             </span>
                           )}
+                          <PackNote pack={p.pack} />
                           {mrp && mrp > price && <PriorPriceNote compact prior={rowPrior(p, gstEnabled, price)} className="mt-0.5 font-normal" />}
                         </div>
                         {/* Stock */}

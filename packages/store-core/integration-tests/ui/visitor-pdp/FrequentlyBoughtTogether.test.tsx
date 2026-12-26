@@ -79,6 +79,16 @@ describe('FrequentlyBoughtTogether (render + branches)', () => {
     expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('₹150.00')
   })
 
+  it('counts a pack at its price, as many as go in at least', async () => {
+    const pack = { unit: 'pack', display_label: null, dimension: 'count', factor: 4, min_qty: 5, qty_step: 5 }
+    mockFetch([{ ...addon, displayPrice: 94.4, pack }])
+    const { container } = render(<FrequentlyBoughtTogether current={current} />)
+    await screen.findByText('Addon One')
+    expect(screen.getByText('₹94.40 / pack')).toBeInTheDocument()
+    expect(screen.getByText('1 pack = 4 pc · Min: 5')).toBeInTheDocument()
+    expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('₹572.00') // 100 + 5 × 94.40
+  })
+
   it('unchecking an item updates the total and count', async () => {
     mockFetch([addon])
     const { container } = render(<FrequentlyBoughtTogether current={current} />)

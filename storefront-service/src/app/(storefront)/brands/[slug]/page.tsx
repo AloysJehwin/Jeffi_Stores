@@ -11,6 +11,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
@@ -90,6 +91,7 @@ async function getBrandProducts(brandId: string, page: number, gstEnabled: boole
       ) AS product_images,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
+      ${soldAsSql(gstEnabled)} AS sold_as,
       ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
@@ -154,6 +156,7 @@ function brandItem(product: any, gstEnabled: boolean, deferred: boolean): PagedI
         slug={product.slug}
         hasVariants={hasVariants}
         displayPrice={Number(displayPrice)}
+        pack={product.pack}
         mrp={mrp}
         mrpDiscount={mrpDiscount}
         priorPrice={rowPrior(product, gstEnabled, priceForDiscount)}

@@ -11,6 +11,7 @@ vi.mock('@/lib/catalog/homepage-data', () => ({
 }))
 vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_INCL_GST_SQL: 'INCL',
+  soldAsSql: () => 'NULL',
   VARIANT_MIN_PRICE_EX_GST_SQL: 'EXGST',
   VARIANT_MIN_MRP_SQL: 'MRP',
   VARIANT_STOCK_TOTAL_SQL: 'STOCK',

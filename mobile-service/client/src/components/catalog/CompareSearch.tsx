@@ -5,7 +5,7 @@ import { ImageIcon, Plus, Search } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { searchProducts, type ProductSearchResult } from '../../api/products'
 import { absUrl } from '../../lib/links'
-import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { useTokens } from '../../theme'
 import { Badge, Button, ModalSheet, Skeleton, Spinner, Text, TextButton, TextField } from '../../ui'
 
@@ -29,6 +29,7 @@ function SearchPanel({
 }) {
   const t = useTokens()
   const tr = useTranslations('mobile.compare')
+  const pc = useTranslations('mobile.productCard')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<ProductSearchResult[]>([])
   const [loading, setLoading] = useState(false)
@@ -104,7 +105,7 @@ function SearchPanel({
                     {r.name}
                   </Text>
                   <Text className="text-[13px] text-foreground-muted">
-                    {r.brand_name ? `${r.brand_name} · ` : ''}{money(r.price)}
+                    {r.brand_name ? `${r.brand_name} · ` : ''}{cardPrice(r.shown_price ?? r.price, { hasVariants: r.has_variants, pack: r.pack }, price => pc('fromPrice', { price }))}
                   </Text>
                 </View>
                 {categoryId && r.category_id === categoryId ? <Badge label={tr('sameCategory')} tone="accent" size="sm" /> : null}

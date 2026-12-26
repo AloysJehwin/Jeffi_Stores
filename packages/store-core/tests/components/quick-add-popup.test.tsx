@@ -80,6 +80,18 @@ describe('quick add — what it says went in', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('5 Pack of 4 added to cart!', 'success'))
   })
 
+  it('starts from the least quantity of a pack, goes in its steps and shows the pack’s price', async () => {
+    addToCart.mockResolvedValue({ quantity: 10, unit: pack })
+    render(<QuickAddButton {...base} displayPrice={94.4} pack={{ ...pack, display_label: null, factor: 4, min_qty: 5, qty_step: 5 }} />)
+    open()
+    expect(screen.getByText('Rs. 94.40 / pack')).toBeTruthy()
+    expect(screen.getByText('1 pack = 4 pc · Min: 5')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Decrease quantity' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
+    await waitFor(() => expect(addToCart).toHaveBeenCalledWith('p1', 10))
+  })
+
   it('a plain product says what it always did', async () => {
     addToCart.mockResolvedValue({ quantity: 1, unit: null })
     render(<QuickAddButton {...base} quick />)

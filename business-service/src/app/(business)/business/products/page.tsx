@@ -5,7 +5,7 @@ import { Inbox } from 'lucide-react'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL } from '@/lib/queries'
+import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, soldAsSql } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { positiveInt, productOrderBy, productSortSql } from '@/lib/catalog/product-sort'
 import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
@@ -117,6 +117,7 @@ async function getProducts(searchParams: any) {
       COALESCE((SELECT COUNT(CASE WHEN pv.stock_status != 'Out of Stock' THEN 1 END)
       FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true), 0) AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
+      ${soldAsSql(gstEnabled)} AS sold_as,
       (SELECT MIN(mrp) FROM (
         SELECT pv.mrp
         FROM product_variants pv
@@ -168,7 +169,7 @@ async function getBrands() {
   `)
 }
 
-async function getCategoryBanners() {
+async function getCategoryBanners(gstEnabled: boolean) {
   const cats = await queryMany<{ id: string; name: string; slug: string }>(`
     SELECT c.id, c.name, c.slug FROM categories c
     WHERE c.parent_category_id IS NULL AND c.is_active = true
@@ -184,18 +185,18 @@ async function getCategoryBanners() {
       const products = await queryMany<any>(
         `
       SELECT p.id, p.name, p.slug, p.has_variants, p.base_price, p.price_ex_gst,
-        MIN(pv.price) FILTER (WHERE pv.is_active) AS variant_min_price,
+        ${gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL} AS variant_min_price,
+        ${soldAsSql(gstEnabled)} AS sold_as,
         (SELECT json_agg(json_build_object('image_url', pi2.image_url, 'thumbnail_url', pi2.thumbnail_url))
            FROM product_images pi2 WHERE pi2.product_id = p.id LIMIT 1) AS product_images
       FROM products p
       JOIN categories sub ON p.category_id = sub.id AND sub.parent_category_id = $1
-      LEFT JOIN product_variants pv ON pv.product_id = p.id
       WHERE p.is_active = true
-      GROUP BY p.id ORDER BY p.is_featured DESC, p.created_at DESC LIMIT 12
+      ORDER BY p.is_featured DESC, p.created_at DESC LIMIT 12
     `,
         [cat.id]
       )
-      return { ...cat, products }
+      return { ...cat, products: publicProducts(products) }
     })
   )
   return withProducts.filter(c => c.products.length >= 2)
@@ -236,6 +237,7 @@ function renderProductItem(product: any, gstEnabled: boolean, deferred = false) 
       slug={product.slug}
       hasVariants={hasVariants}
       displayPrice={Number(displayPrice)}
+      pack={product.pack}
       mrp={mrp}
       mrpDiscount={mrpDiscount}
       effectiveStock={effectiveStock}
@@ -307,7 +309,7 @@ export default async function BusinessProductsPage({
   }
   const locale = await contentLocaleForRequest()
   const [categories, brands] = await Promise.all([getCategories().then(rows => localizeRows(rows, locale, CATEGORY)), getBrands()])
-  const categoryBanners = await localizeGroups(await getCategoryBanners(), locale, CATEGORY, 'products', PRODUCT_CARD)
+  const categoryBanners = await localizeGroups(await getCategoryBanners(gstEnabled), locale, CATEGORY, 'products', PRODUCT_CARD)
 
   // Facets against the category+brand base only, so scalar-filter counts stay meaningful.
   const facetBaseConditions: string[] = ['p.is_active = true']

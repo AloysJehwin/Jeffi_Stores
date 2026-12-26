@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
-import ShopperPrice, { WithShopperPrice } from '@/components/visitor/ShopperPrice'
+import ShopperPrice from '@/components/visitor/ShopperPrice'
+import PackNote, { CardPrice } from '@/components/visitor/PackNote'
 import Link from '@/components/i18n/LocaleLink'
 import { Package } from 'lucide-react'
 import StoreImage from '@/components/visitor/StoreImage'
@@ -93,11 +94,7 @@ export default function CountdownDealBanner({
               </Link>
               <div className="flex items-baseline gap-3">
                 <span className="text-3xl font-black text-primary-600 dark:text-primary-400">
-                  {product.hasVariants ? (
-                    <WithShopperPrice text={t('product.bundle.from', { price: '{amount}' })} amount={price} plain={false} />
-                  ) : (
-                    <ShopperPrice amount={price} />
-                  )}
+                  <CardPrice amount={price} hasVariants={product.hasVariants} pack={product.pack} />
                 </span>
                 {showMrp && (
                   <span className="text-base text-foreground-muted line-through">
@@ -105,6 +102,7 @@ export default function CountdownDealBanner({
                   </span>
                 )}
               </div>
+              <PackNote pack={product.pack} />
               {(showMrp || product.mrpDiscount > 0) && <PriorPriceNote prior={product.priorPrice} />}
               {endsAt && (
                 <div className="flex flex-col items-center md:items-start gap-1.5">

@@ -17,6 +17,7 @@ import { KEN_BURNS, RevealWords, headlineVariants, usePointerParallax } from '@/
 import QuickAddButton from '@/components/visitor/QuickAddButton'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import PackNote, { usePackPrice } from '@/components/visitor/PackNote'
 import type { SlideCard, SlidesAspect, SlidesData, SlidesLayout } from '@/lib/catalog/homepage-sections'
 
 const ASPECT_CLASS: Record<SlidesAspect, string> = {
@@ -128,6 +129,7 @@ interface SlideProps {
 function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
   const t = useTranslations('storefront.home.slides')
   const prices = useShopperPrices()
+  const packPrice = usePackPrice()
   const { current, clone } = useSlide()
   const reduced = !!useReducedMotion()
   const wide = layout === 'banner'
@@ -195,7 +197,8 @@ function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
 
   const price = product && slide.price != null ? slide.price : null
   const mrp = price != null && slide.mrp != null && slide.mrp > price ? slide.mrp : null
-  const priceText = price == null ? null : product?.hasVariants ? t('from', { price: prices.money(price) }) : prices.money(price)
+  const amount = price == null ? null : packPrice(prices.money(price), product?.pack)
+  const priceText = amount && product?.hasVariants ? t('from', { price: amount }) : amount
 
   const face: Omit<PromoFaceProps, 'backdrop'> = {
     href: preview ? null : slide.href,
@@ -218,6 +221,7 @@ function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
           </span>
           {mrp != null && <span className="text-sm text-white/60 line-through">{prices.money(mrp)}</span>}
         </p>
+        <PackNote pack={product?.pack} className={`!text-white/70 ${wide ? '' : 'pe-10'}`} />
         {(mrp != null || (product?.mrpDiscount ?? 0) > 0) && <PriorPriceNote compact prior={product?.priorPrice} className={`mt-0.5 !text-white/70 ${wide ? '' : 'pe-10'}`} />}
       </>
     ),
@@ -232,6 +236,7 @@ function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
         brandName={product.brandName}
         categoryName={product.categoryName}
         displayPrice={product.displayPrice}
+        pack={product.pack}
         mrp={product.mrp}
         discountPct={product.discountPct > 0 ? product.discountPct : product.mrpDiscount}
         priorPrice={product.priorPrice}

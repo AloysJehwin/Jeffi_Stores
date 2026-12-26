@@ -29,7 +29,7 @@ import {
 } from '@/lib/catalog/homepage-data'
 import { queryMany } from '@/lib/shared/db'
 
-const deps = { minPriceSql: 'MIN', variantStockTotalSql: 'STK', variantMinMrpSql: 'MRP', totalSoldSql: 'SOLD' }
+const deps = { minPriceSql: 'MIN', soldAsSql: 'PACK', variantStockTotalSql: 'STK', variantMinMrpSql: 'MRP', totalSoldSql: 'SOLD' }
 
 describe('column SQL helpers', () => {
   it('read surface/page/audience via to_jsonb', () => {

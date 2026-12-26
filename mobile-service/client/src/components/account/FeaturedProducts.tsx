@@ -10,11 +10,14 @@ import { ImageOff } from 'lucide-react-native'
 import { useTokens } from '../../theme'
 import { productLabel } from '../../lib/a11y'
 import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
+import PackNote from '../product/PackNote'
 
 // Mirror of controller-service components/visitor/FeaturedProducts.tsx ("You might also like").
 
 export default function FeaturedProducts() {
   const tr = useTranslations('mobile.accountShared')
+  const pc = useTranslations('mobile.productCard')
   const router = useRouter()
   const t = useTokens()
   const { data: products = [] } = useQuery({ queryKey: ['popular-products-4'], queryFn: getPopularProducts, staleTime: 5 * 60_000 })
@@ -33,7 +36,7 @@ export default function FeaturedProducts() {
             <Pressable
               key={p.id}
               accessibilityRole="button"
-              accessibilityLabel={productLabel({ name: p.name, price, from: p.has_variants, mrp, discountPct: discount })}
+              accessibilityLabel={productLabel({ name: p.name, price, from: p.has_variants, pack: p.pack, mrp, discountPct: discount })}
               onPress={() => router.push(`/product/${p.slug}`)}
               className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden"
             >
@@ -58,13 +61,14 @@ export default function FeaturedProducts() {
                   {p.name}
                 </Text>
                 <View className="flex-row items-baseline gap-1.5">
-                  <Text className="text-sm font-bold text-foreground">{money(price)}</Text>
+                  <Text className="text-sm font-bold text-foreground">{cardPrice(price, { hasVariants: p.has_variants, pack: p.pack }, price => pc('fromPrice', { price }))}</Text>
                   {mrp != null && mrp > price && (
                     <Text className="text-[11px] text-foreground-muted line-through">
                       {money(mrp)}
                     </Text>
                   )}
                 </View>
+                <PackNote pack={p.pack} />
               </View>
             </Pressable>
           )

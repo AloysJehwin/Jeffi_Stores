@@ -5,6 +5,7 @@ import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
@@ -14,6 +15,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { publicProducts } from '@/lib/catalog/public-product'
 import type { RibbonFields } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 
 // ── "Featured For You" recommender ─────────────────────────────────────────
 // Turns a logged-in user's captured browsing/purchase signals into a curated
@@ -32,6 +34,8 @@ export interface RecCard extends RibbonFields {
   price_ex_gst: number | null
   mrp: number | null
   variant_min_price: number | null
+  /** The pack the prices are for, where only packs can be bought. */
+  pack?: SoldPack
   variant_min_mrp: number | null
   variant_stock_total: number | null
   stock_status: string | null
@@ -125,7 +129,7 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 // Selects the SAME shape as the homepage getBestSellers/getFeaturedProducts
 // queries so productCardProps() (page.tsx) / the client mapper render cards
 // pixel-identical to the rest of the homepage.
-function buildCardSelect(minPriceSql: string): string {
+function buildCardSelect(gstEnabled: boolean): string {
   return `
   SELECT p.*,
     json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) AS categories,
@@ -136,7 +140,8 @@ function buildCardSelect(minPriceSql: string): string {
       '[]'::json
     ) AS product_images,
     ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
-    ${minPriceSql} AS variant_min_price,
+    ${gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL} AS variant_min_price,
+    ${soldAsSql(gstEnabled)} AS sold_as,
     ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
   FROM products p
   LEFT JOIN categories c ON p.category_id = c.id
@@ -147,9 +152,8 @@ function buildCardSelect(minPriceSql: string): string {
 async function hydrate(ids: string[]): Promise<RecCard[]> {
   if (!ids.length) return []
   const { gstEnabled } = await getFeatureFlags()
-  const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL
   const rows = await queryMany<RecCard>(
-    `${buildCardSelect(MIN_PRICE_SQL)} WHERE p.is_active = true AND p.id = ANY($1::uuid[])`,
+    `${buildCardSelect(gstEnabled)} WHERE p.is_active = true AND p.id = ANY($1::uuid[])`,
     [ids]
   )
   const order = new Map(ids.map((id, i) => [id, i]))

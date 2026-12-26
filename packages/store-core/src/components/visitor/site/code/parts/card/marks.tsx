@@ -10,6 +10,8 @@ import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, iconRow
 /** The fields the marks read; anything else in the value is ignored. */
 export interface MarkProduct {
   price?: { formatted?: unknown } | null
+  /** What the pack holds that the price is for, where only packs are sold. */
+  packNote?: unknown
   mrp?: { formatted?: unknown } | null
   discountPct?: unknown
   /** The owner's ribbon: { text } for their own, null for none, absent for automatic. */
@@ -64,6 +66,7 @@ export function PriceTagMark({ product: p, mrp = true, discount = false, from = 
           <span className="text-[0.85em]">{t('percentOff', { percent: pct })}</span>
         </>
       )}
+      {text(p.packNote) && <span className="block basis-full text-[11px] font-normal leading-tight opacity-70" data-pack>{text(p.packNote)}</span>}
       {p.prior && <PriorMark prior={p.prior} />}
     </span>
   )

@@ -45,6 +45,20 @@ describe('ProductCard digital treatment', () => {
     expect(resolveEdd).not.toHaveBeenCalled()
   })
 
+  it('says the pack a price is for and what it holds; a piece’s price stays bare', () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    const { unmount } = render(<ProductCard {...base} displayPrice={236} pack={pack} />)
+    expect(screen.getByText('₹236.00 / box')).toBeTruthy()
+    expect(screen.getByText('1 box = 10 pc')).toBeTruthy()
+    unmount()
+    const options = render(<ProductCard {...base} displayPrice={60} pack={pack} hasVariants />)
+    expect(screen.getByText('From ₹60.00 / box')).toBeTruthy()
+    options.unmount()
+    render(<ProductCard {...base} />)
+    expect(screen.getByText('₹199.00')).toBeTruthy()
+    expect(screen.queryByText(/1 box/)).toBeNull()
+  })
+
   it("turns the arrow after View Details round in a right-to-left shop, as no rule turns a typed one", () => {
     render(<ProductCard {...base} />)
     expect(screen.getByText('→').className).toContain('rtl:-scale-x-100')

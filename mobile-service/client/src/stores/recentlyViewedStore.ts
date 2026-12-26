@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
 
 // In-memory mirror of the web's localStorage 'jeffi_recently_viewed' list (components/visitor/RecentlyViewed.tsx).
 
@@ -7,6 +8,10 @@ export interface RecentProduct {
   name: string
   slug: string
   price: number
+  /** price is the lowest of its options. */
+  hasVariants?: boolean
+  /** Sold only by the pack: price and mrp are one pack's. */
+  pack?: SoldPack
   mrp?: number | null
   brand?: string | null
   inStock?: boolean

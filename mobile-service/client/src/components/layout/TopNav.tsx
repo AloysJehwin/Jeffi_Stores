@@ -12,7 +12,9 @@ import { ChevronRight } from '../../ui/dir-icons'
 import { api } from '../../api/client'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useAuthStore } from '../../stores/authStore'
-import { money } from '../../lib/format'
+import { packMoney } from '../../lib/pack'
+import PackNote from '../product/PackNote'
+import type { SoldPack } from '../../../../../packages/api-contracts/src/sold-as'
 import { pickUnitPrice } from '../cart/lines'
 import { accent, useTokens } from '../../theme'
 import { Button, Card, EmptyState, IconButton, Overline, Overlay, Skeleton, Text, TextButton, TextField, useElevation, type FieldRef } from '../../ui'
@@ -29,6 +31,8 @@ interface SearchProduct {
   price_ex_gst: number | string | null
   has_variants: boolean
   variant_min_price: number | string | null
+  /** Sold only by the pack: the prices are one pack's. */
+  pack?: SoldPack
   product_images: Array<{ image_url: string; thumbnail_url: string; is_primary: boolean }> | null
 }
 interface SearchCategory { id: string; name: string; slug: string }
@@ -317,12 +321,13 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                         {products.map(product => {
                           const img = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]
                           const price = product.has_variants && product.variant_min_price ? product.variant_min_price : pickUnitPrice(product.base_price, product.price_ex_gst, flags.gstEnabled)
+                          const priceText = packMoney(price, product.pack)
                           return (
                             <Pressable
                               key={product.id}
                               accessibilityRole="button"
                               accessibilityLabel={
-                                product.has_variants ? tr('search.productFromLabel', { name: product.name, price: money(price) }) : `${product.name}, ${money(price)}`
+                                product.has_variants ? tr('search.productFromLabel', { name: product.name, price: priceText }) : `${product.name}, ${priceText}`
                               }
                               onPress={() => {
                                 saveHistory(query)
@@ -343,8 +348,9 @@ export default function TopNav({ onSearchPress }: TopNavProps) {
                                   <Highlight text={product.name} query={query} />
                                 </Text>
                                 <Text className="mt-0.5 text-xs font-semibold text-accent-600 dark:text-accent-400">
-                                  {product.has_variants ? home('fromPrice', { price: money(price) }) : money(price)}
+                                  {product.has_variants ? home('fromPrice', { price: priceText }) : priceText}
                                 </Text>
+                                <PackNote pack={product.pack} />
                               </View>
                               <ChevronRight size={16} color={t.foregroundMuted} />
                             </Pressable>

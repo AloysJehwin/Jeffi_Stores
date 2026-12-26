@@ -19,6 +19,8 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { nextTableSort, tableSortState, type ProductTableColumn } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
 import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import { useCardPrice } from './PackNote'
 import { useShopperPrices } from './useShopperPrices'
 
 interface ProductItem extends RibbonFields {
@@ -32,6 +34,7 @@ interface ProductItem extends RibbonFields {
   gst_percentage: number | null
   has_variants: boolean
   variant_min_price: number | null
+  pack?: SoldPack
   variant_min_mrp: number | null
   variant_stock_total: number
   stock_status: string
@@ -63,6 +66,7 @@ interface CategoryBanner {
     base_price: number
     price_ex_gst: number | null
     variant_min_price: number | null
+    pack?: SoldPack
     product_images?: { image_url: string; thumbnail_url?: string }[] | null
   }[]
 }
@@ -157,6 +161,7 @@ function CategoryBannerRow({
 }) {
   const t = useTranslations('storefront.listing')
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const visible = banners.slice(0, 4)
   if (visible.length === 0) return null
   // Each slot shows a different window of products per category (4 per slot)
@@ -232,7 +237,7 @@ function CategoryBannerRow({
                         )}
                       </div>
                       <p className="text-[11px] sm:text-xs font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
-                      <p className="text-[11px] sm:text-xs font-bold text-accent-500">{prices.plain(price)}</p>
+                      <p className="text-[11px] sm:text-xs font-bold text-accent-500">{cardPrice(prices.plain(price), { hasVariants: p.has_variants, pack: p.pack })}</p>
                     </Link>
                   )
                 })}
@@ -258,7 +263,8 @@ function TableRow({
 }) {
   const localize = useLocalizedHref()
   const prices = useShopperPrices()
-  const { displayPrice, effectiveStock, mrp, mrpDiscount, priorPrice } = resolve(product, gstEnabled)
+  const cardPrice = useCardPrice()
+  const { hasVariants, displayPrice, effectiveStock, mrp, mrpDiscount, priorPrice } = resolve(product, gstEnabled)
   const img = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]
   const specs = [product.grade, product.material, product.finish].filter(Boolean) as string[]
 
@@ -306,7 +312,7 @@ function TableRow({
       </div>
       <div className="shrink-0 text-end min-w-[80px]">
         <span className="text-sm font-bold text-foreground">
-          {prices.money(displayPrice)}
+          {cardPrice(prices.money(displayPrice), { hasVariants, pack: product.pack })}
         </span>
         {mrp && mrp > displayPrice && (
           <div className="text-[10px] text-foreground-muted line-through">
@@ -580,6 +586,7 @@ export default function ProductGrid({
                           slug={product.slug}
                           hasVariants={hasVariants}
                           displayPrice={displayPrice}
+                          pack={product.pack}
                           mrp={mrp}
                           mrpDiscount={mrpDiscount}
                           priorPrice={priorPrice}

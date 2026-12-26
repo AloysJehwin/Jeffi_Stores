@@ -19,6 +19,7 @@ vi.mock('@/lib/shared/storefront-ai', () => ({
 
 vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_INCL_GST_SQL: 'MIN_INCL',
+  soldAsSql: () => 'NULL',
   VARIANT_MIN_PRICE_EX_GST_SQL: 'MIN_EX',
   VARIANT_MIN_MRP_SQL: 'MIN_MRP',
   VARIANT_STOCK_TOTAL_SQL: 'STOCK_TOTAL',

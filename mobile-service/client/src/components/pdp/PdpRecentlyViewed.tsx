@@ -9,9 +9,11 @@ import { Badge, Button, Card, ModalSheet, Pill, Text, Title } from '../../ui'
 import { Grid } from '../home/layout'
 import { absUrl } from '../../lib/links'
 import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { useRecentlyViewedStore, type RecentProduct } from '../../stores/recentlyViewedStore'
 import { useTokens } from '../../theme'
 import TaxNote from '../TaxNote'
+import PackNote from '../product/PackNote'
 
 // Mirror of controller-service components/visitor/RecentlyViewed.tsx as the PDP renders it (excludeId, minItems 2).
 
@@ -74,13 +76,14 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
                       {product.name}
                     </Text>
                     <View className="mt-0.5 flex-row items-baseline gap-1">
-                      <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">{money(product.price)}</Text>
+                      <Text className="text-xs font-bold text-primary-600 dark:text-primary-400">{cardPrice(product.price, product, price => tr('price.from', { price }))}</Text>
                       {product.mrp && product.mrp > product.price ? (
                         <Text className="text-xs text-foreground-muted line-through" style={{ lineHeight: 12 }}>
                           {money(product.mrp, 'loose')}
                         </Text>
                       ) : null}
                     </View>
+                    <PackNote pack={product.pack} />
                   </View>
                 </Card>
               </Pressable>
@@ -115,7 +118,7 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
               </View>
             </View>
             <View className="mb-1 flex-row flex-wrap items-center gap-x-3 gap-y-1">
-              <Text className="text-2xl font-extrabold text-primary-600 dark:text-primary-400">{money(shown.price)}</Text>
+              <Text className="text-2xl font-extrabold text-primary-600 dark:text-primary-400">{cardPrice(shown.price, shown, price => tr('price.from', { price }))}</Text>
               {shown.mrp && shown.mrp > shown.price ? (
                 <>
                   <Text className="text-sm text-foreground-muted line-through">{money(shown.mrp)}</Text>
@@ -123,6 +126,7 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
                 </>
               ) : null}
             </View>
+            <PackNote pack={shown.pack} className="mb-1" />
             {isIndia ? <Text className="text-xs text-foreground-muted">{tr('price.inclTaxesShort')}</Text> : null}
             <TaxNote digital={shown.digital} className="text-xs text-foreground-muted" />
           </View>

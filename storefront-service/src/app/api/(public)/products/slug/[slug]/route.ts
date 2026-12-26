@@ -7,6 +7,7 @@ import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
   VARIANT_STOCK_TOTAL_SQL,
+  soldAsSql,
   OPTION_ORDER_SQL,
   SUB_OPTION_ORDER_SQL,
 } from '@/lib/queries'
@@ -68,6 +69,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         ) AS product_variants,
         ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
         ${MIN_PRICE_SQL} AS variant_min_price,
+        ${soldAsSql(gstEnabled)} AS sold_as,
         COALESCE(
           (SELECT json_agg(
              json_build_object(

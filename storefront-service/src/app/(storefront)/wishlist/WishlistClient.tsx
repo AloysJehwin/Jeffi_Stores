@@ -22,6 +22,8 @@ import FeaturedProducts from '@/components/visitor/FeaturedProducts'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { wishlistBadges } from '@/components/visitor/account/wishlist-badges'
 import { useAddedAmount } from '@/components/visitor/useAddedAmount'
+import PackNote, { useCardPrice } from '@/components/visitor/PackNote'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { WishlistSkeleton } from '@/components/visitor/skeletons/account'
 import type { CardNodes } from '@/components/visitor/site/code/parts/utility/cards'
@@ -48,6 +50,7 @@ interface WishlistItem {
     stock_status: string
     variant_stock_total: number
     variant_min_price: number | null
+    pack?: SoldPack
     variant_min_mrp: number | null
     prior_price?: unknown
     product_images: Array<{
@@ -84,6 +87,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   const india = useStoreConfig().region?.isIndia !== false
   const f = useStoreFormatters()
   const addedAmount = useAddedAmount()
+  const cardPrice = useCardPrice()
   const [addingToCart, setAddingToCart] = useState<Set<string>>(new Set())
   const [filterStock, setFilterStock] = useState<'all' | 'in' | 'out'>('all')
   // An AI-designed wishlist shows the products as the site's product cards, drawn on the server by product id.
@@ -461,9 +465,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                   <div className="mt-auto">
                     <div className="flex items-baseline gap-2 mb-1">
                       <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                        {hasVariants
-                          ? t('product.bundle.from', { price: f.money(price) })
-                          : f.money(price)}
+                        {cardPrice(f.money(price), { hasVariants, pack: item.products.pack })}
                       </span>
                       {mrp && mrp > price && (
                         <span className="text-sm text-foreground-muted line-through">
@@ -471,6 +473,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                         </span>
                       )}
                     </div>
+                    <PackNote pack={item.products.pack} className="mb-1" />
                     {badges.priceDrop && (
                       <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mb-1">
                         {t.rich('wishlist.was', {

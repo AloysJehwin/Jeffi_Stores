@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import PackNote, { useCardPrice } from '@/components/visitor/PackNote'
 import Link from '@/components/i18n/LocaleLink'
 import { ArrowRight, Check, Package } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
@@ -29,6 +30,7 @@ interface ProductSpotlightProps {
 export default function ProductSpotlight({ product, headline, callouts, eyebrow, ctaLabel }: ProductSpotlightProps) {
   const t = useTranslations('storefront')
   const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const ref = useRef<HTMLElement>(null)
   const reduced = !!useReducedMotion()
   // Phones get a plain stacked card: a sticky viewport is unreadable on a short screen.
@@ -52,7 +54,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
   const inStock = product.isDigital || product.effectiveStock > 0
   const mrp = product.mrp != null && product.mrp > product.displayPrice ? product.mrp : null
   const label = ctaLabel ?? t('home.shopNow')
-  const price = prices.money(product.displayPrice)
+  const price = cardPrice(prices.money(product.displayPrice), product)
   const off = t('product.price.off', { percent: product.mrpDiscount })
   const ctaAt = CALLOUT_START + callouts.length * CALLOUT_STEP
 
@@ -110,7 +112,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
               )}
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-3xl font-black text-primary-600 dark:text-primary-400 md:text-4xl">
-                  {product.hasVariants ? t('product.bundle.from', { price }) : price}
+                  {price}
                 </span>
                 {mrp != null && (
                   <>
@@ -121,6 +123,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                   </>
                 )}
               </div>
+              <PackNote pack={product.pack} />
               {mrp != null && <PriorPriceNote prior={product.priorPrice} />}
 
               {callouts.length > 0 && (
@@ -164,6 +167,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                     brandName={product.brandName}
                     categoryName={product.categoryName}
                     displayPrice={product.displayPrice}
+                    pack={product.pack}
                     mrp={product.mrp}
                     discountPct={product.discountPct > 0 ? product.discountPct : product.mrpDiscount}
                     priorPrice={product.priorPrice}

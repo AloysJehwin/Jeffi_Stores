@@ -1,6 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getProductPriorPrices } from '@/lib/catalog/prior-price'
-import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { renderPartsPage } from '@/components/visitor/site/code/parts/product/site-page'
@@ -10,6 +9,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
@@ -30,12 +30,11 @@ import FeaturedForYou from '@/components/visitor/FeaturedForYou'
 import PdpCompareSection from '@/components/visitor/PdpCompareSection'
 import ProductFeatures from '@/components/visitor/pdp/ProductFeatures'
 import ProductDescriptionCard from '@/components/visitor/pdp/ProductDescriptionCard'
-import { cardPropsFor } from '@/lib/catalog/product-cards'
+import { cardPropsFor, productCardProps } from '@/lib/catalog/product-card-props'
 import FrequentlyBoughtTogether from '@/components/visitor/pdp/FrequentlyBoughtTogether'
 import CustomersAlsoViewed from '@/components/visitor/pdp/CustomersAlsoViewed'
 import { getApprovedReviewSummary } from '@/lib/shared/review-summary'
 import { PDP_REVIEWS_ID } from '@/components/visitor/pdp/pdp'
-import { round2 } from '@/lib/catalog/gst'
 import { requestLocalePath, storeAlternates } from '@/lib/i18n/alternates'
 import { translatedLocalesOf } from '@/lib/i18n/content/translated-locales'
 import { breadcrumbJsonLd, ldJson } from '@/lib/catalog/listing-seo'
@@ -137,7 +136,7 @@ async function getProductRowBySlug(slug: string, gst?: boolean) {
          FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true),
         '[]'::json
       ) AS product_variants,
-      ${MIN_PRICE_SQL} AS variant_min_price,
+      ${MIN_PRICE_SQL} AS variant_min_price, ${soldAsSql(gstEnabled)} AS sold_as,
       ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
       COALESCE(
@@ -287,7 +286,7 @@ async function getRelatedProducts(productId: string, categoryId: string, product
       '[]'::json
     ) AS product_images,
     ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
-    ${MIN_PRICE_SQL} AS variant_min_price,
+    ${MIN_PRICE_SQL} AS variant_min_price, ${soldAsSql(gstEnabled)} AS sold_as,
     ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
   `
 
@@ -449,18 +448,8 @@ export default async function ProductDetailPage({
   const skuParam = typeof resolvedSearchParams.sku === 'string' ? resolvedSearchParams.sku : undefined
 
   const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
-  const hasVariants = product.has_variants && product.product_variants?.length > 0
-  const displayPrice =
-    hasVariants && product.variant_min_price
-      ? product.variant_min_price
-      : pickUnitPrice({ inclusive: product.base_price || 0, exGst: product.price_ex_gst }, gstEnabled)
-  const rawMrp = product.mrp ? Number(product.mrp) : product.variant_min_mrp ? Number(product.variant_min_mrp) : null
-  // When GST is off, displayPrice is ex-GST. Rebase the (inclusive) MRP to the same
-  // ex-GST basis before computing the discount and before passing it to any card so the
-  // discount % and struck-through MRP stay consistent with the shown price.
-  const gstRate = Number(product.gst_percentage ?? 0)
-  const mrp = !gstEnabled && rawMrp != null && gstRate > 0 ? round2(rawMrp / (1 + gstRate / 100)) : rawMrp
-  const mrpDiscount = mrp && mrp > Number(displayPrice) ? Math.round(((mrp - Number(displayPrice)) / mrp) * 100) : 0
+  // What the blocks around the buy box say it costs, in a card's prices: a pack's where only packs are sold.
+  const card = cardPropsFor([product], gstEnabled)[0]
 
   // The product's working part. With a Site Builder product page it is the page's `product_main` block, with the
   // store's own blocks around it; otherwise it is the page.
@@ -474,7 +463,7 @@ export default async function ProductDetailPage({
           </div>
 
           <FrequentlyBoughtTogether
-            current={cardPropsFor([product], gstEnabled)[0]}
+            current={card}
             launchDate={product.launch_date}
             discontinueDate={product.discontinue_date}
           />
@@ -494,27 +483,17 @@ export default async function ProductDetailPage({
             (() => {
               const primaryImage =
                 product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
-              const displayPrice =
-                product.has_variants && product.variant_min_price
-                  ? Number(product.variant_min_price)
-                  : Number(pickUnitPrice({ inclusive: product.base_price, exGst: product.price_ex_gst }, gstEnabled))
-              const rawMrp = product.mrp
-                ? Number(product.mrp)
-                : product.variant_min_mrp
-                  ? Number(product.variant_min_mrp)
-                  : null
-              // When GST is off, displayPrice is ex-GST — rebase the inclusive MRP to match.
-              const gstRate = Number(product.gst_percentage ?? 0)
-              const mrp = !gstEnabled && rawMrp != null && gstRate > 0 ? round2(rawMrp / (1 + gstRate / 100)) : rawMrp
               return (
                 <PdpCompareSection
                   currentProduct={{
                     id: product.id,
                     name: product.name,
                     slug: product.slug,
-                    price: displayPrice,
-                    mrp,
-                    prior: rowPrior(product, gstEnabled, displayPrice),
+                    price: card.displayPrice,
+                    hasVariants: card.hasVariants,
+                    pack: card.pack,
+                    mrp: card.mrp,
+                    prior: card.priorPrice,
                     image: primaryImage?.thumbnail_url || primaryImage?.image_url || null,
                     brandName: product.brands?.name || null,
                     categoryId: product.category_id || null,
@@ -541,22 +520,16 @@ export default async function ProductDetailPage({
                   }}
                   relatedProducts={relatedProducts.slice(0, 2).map((rp: any) => {
                     const rImg = rp.product_images?.find((img: any) => img.is_primary) || rp.product_images?.[0]
-                    const rPrice =
-                      rp.has_variants && rp.variant_min_price
-                        ? Number(rp.variant_min_price)
-                        : Number(pickUnitPrice({ inclusive: rp.base_price, exGst: rp.price_ex_gst }, gstEnabled))
-                    const rRawMrp = rp.mrp ? Number(rp.mrp) : rp.variant_min_mrp ? Number(rp.variant_min_mrp) : null
-                    // When GST is off, rPrice is ex-GST — rebase the inclusive MRP to match.
-                    const rGstRate = Number(rp.gst_percentage ?? 0)
-                    const rMrp =
-                      !gstEnabled && rRawMrp != null && rGstRate > 0 ? round2(rRawMrp / (1 + rGstRate / 100)) : rRawMrp
+                    const rCard = productCardProps(rp, gstEnabled)
                     return {
                       id: rp.id,
                       name: rp.name,
                       slug: rp.slug,
-                      price: rPrice,
-                      mrp: rMrp,
-                      prior: rowPrior(rp, gstEnabled, rPrice),
+                      price: rCard.displayPrice,
+                      hasVariants: rCard.hasVariants,
+                      pack: rCard.pack,
+                      mrp: rCard.mrp,
+                      prior: rCard.priorPrice,
                       image: rImg?.thumbnail_url || rImg?.image_url || null,
                       brandName: rp.brands?.name || null,
                       categoryId: rp.category_id || null,
@@ -608,41 +581,7 @@ export default async function ProductDetailPage({
               <h2 className="text-2xl font-bold text-foreground mb-6">{t('related')}</h2>
               <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {relatedProducts.map((relatedProduct: any) => {
-                  const relatedPrimaryImage =
-                    relatedProduct.product_images?.find((img: any) => img.is_primary) ||
-                    relatedProduct.product_images?.[0]
-                  const relatedHasVariants = relatedProduct.has_variants
-                  const relatedDisplayPrice =
-                    relatedHasVariants && relatedProduct.variant_min_price
-                      ? Number(relatedProduct.variant_min_price)
-                      : Number(
-                          pickUnitPrice(
-                            { inclusive: relatedProduct.base_price, exGst: relatedProduct.price_ex_gst },
-                            gstEnabled
-                          )
-                        )
-                  const relatedRawMrp = relatedProduct.mrp
-                    ? Number(relatedProduct.mrp)
-                    : relatedProduct.variant_min_mrp
-                      ? Number(relatedProduct.variant_min_mrp)
-                      : null
-                  // When GST is off, displayPrice is ex-GST. Rebase the (inclusive) MRP to the
-                  // same ex-GST basis before computing the discount so the % and struck-through
-                  // MRP stay consistent with the shown price.
-                  const relatedGstRate = Number(relatedProduct.gst_percentage ?? 0)
-                  const relatedMrp =
-                    !gstEnabled && relatedRawMrp != null && relatedGstRate > 0
-                      ? round2(relatedRawMrp / (1 + relatedGstRate / 100))
-                      : relatedRawMrp
-                  const relatedMrpDiscount =
-                    relatedMrp && relatedMrp > relatedDisplayPrice
-                      ? Math.round(((relatedMrp - relatedDisplayPrice) / relatedMrp) * 100)
-                      : 0
-                  const relatedStock = relatedHasVariants
-                    ? Number(relatedProduct.variant_stock_total ?? 0)
-                    : relatedProduct.stock_status !== 'Out of Stock'
-                      ? 1
-                      : 0
+                  const related = productCardProps(relatedProduct, gstEnabled)
 
                   return (
                     <ProductCard
@@ -650,14 +589,15 @@ export default async function ProductDetailPage({
                       id={relatedProduct.id}
                       name={relatedProduct.name}
                       slug={relatedProduct.slug}
-                      hasVariants={relatedHasVariants}
-                      displayPrice={relatedDisplayPrice}
-                      mrp={relatedMrp}
-                      mrpDiscount={relatedMrpDiscount}
-                      priorPrice={rowPrior(relatedProduct, gstEnabled, relatedDisplayPrice)}
-                      effectiveStock={relatedStock}
+                      hasVariants={related.hasVariants}
+                      displayPrice={related.displayPrice}
+                      pack={related.pack}
+                      mrp={related.mrp}
+                      mrpDiscount={related.mrpDiscount}
+                      priorPrice={related.priorPrice}
+                      effectiveStock={related.effectiveStock}
                       isDigital={!!relatedProduct.is_digital}
-                      primaryImage={relatedPrimaryImage || null}
+                      primaryImage={related.primaryImage}
                       brandName={relatedProduct.brands?.name || null}
                       categoryName={relatedProduct.categories?.name || null}
                       discountPct={Number(relatedProduct.discount_pct ?? 0)}
@@ -687,9 +627,11 @@ export default async function ProductDetailPage({
         id={product.id}
         name={product.name}
         slug={product.slug}
-        price={Number(displayPrice)}
-        mrp={mrp}
-        prior={rowPrior(product, gstEnabled, Number(displayPrice))}
+        price={card.displayPrice}
+        hasVariants={card.hasVariants}
+        pack={card.pack}
+        mrp={card.mrp}
+        prior={card.priorPrice}
         brand={product.brands?.name || null}
         inStock={
           product.has_variants ? Number(product.variant_stock_total ?? 0) > 0 : product.stock_status !== 'Out of Stock'

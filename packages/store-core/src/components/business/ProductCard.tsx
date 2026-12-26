@@ -20,6 +20,8 @@ import QuickAddButton from '@/components/visitor/QuickAddButton'
 import { QuickAddHeaderActions } from '@/components/visitor/QuickAddPicker'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { usePackPrice } from '@/components/visitor/PackNote'
 import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface ProductCardProps {
@@ -28,6 +30,8 @@ interface ProductCardProps {
   slug: string
   hasVariants: boolean
   displayPrice: number
+  /** The pack displayPrice is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp: number | null
   mrpDiscount: number
   effectiveStock: number
@@ -51,6 +55,7 @@ export default function ProductCard({
   slug,
   hasVariants,
   displayPrice,
+  pack,
   mrp,
   mrpDiscount,
   effectiveStock,
@@ -69,6 +74,7 @@ export default function ProductCard({
   const t = useTranslations('ui.productCard')
   const locale = useLocale()
   const fmt = useStoreFormatters()
+  const packPrice = usePackPrice()
   const isIndia = useStoreIsIndia()
   const { user } = useAuth()
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
@@ -134,7 +140,7 @@ export default function ProductCard({
     [slug, name]
   )
 
-  const price = fmt.money(Number(shownPrice))
+  const price = packPrice(fmt.money(Number(shownPrice)), pack)
   const priceText = hasVariants ? t('fromPrice', { price }) : price
   const stockText = digital ? t('instantAccess') : inStock ? t('inStock') : t('outOfStock')
 
@@ -227,6 +233,7 @@ export default function ProductCard({
                 brandName={brandName}
                 categoryName={categoryName}
                 displayPrice={shownPrice}
+                pack={pack}
                 mrp={mrp}
                 discountPct={shownDiscount}
                 isDigital={digital}
@@ -259,6 +266,7 @@ export default function ProductCard({
                   </span>
                 ) : null}
               </div>
+              <PackNote pack={pack} className="mb-0.5" />
               {businessPrice && (
                 <p className="text-[10px] text-accent-600 dark:text-accent-400 font-medium mb-0.5">
                   {t('yourPrice')}
@@ -355,6 +363,7 @@ export default function ProductCard({
                   </span>
                 </>
               ) : null}
+              <PackNote pack={pack} className="basis-full" />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 mb-5">

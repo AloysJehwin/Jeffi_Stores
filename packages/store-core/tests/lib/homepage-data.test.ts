@@ -28,6 +28,7 @@ const defaults: HomepageSection[] = DEFAULT_SECTIONS.map((s, i) => ({
 
 const deps: ProductRowQueryDeps = {
   minPriceSql: 'MINPRICE',
+  soldAsSql: 'PACK',
   variantStockTotalSql: 'STOCK',
   variantMinMrpSql: 'MRP',
   totalSoldSql: 'SOLD',

@@ -19,6 +19,9 @@ import {
   Button, Card, Chip, ChipGroup, EmptyState, IconButton, List, Pill, Screen, Skeleton, Text, confirm, toast, useBottomInset,
 } from '../../src/ui'
 import TaxNote from '../../src/components/TaxNote'
+import PackNote from '../../src/components/product/PackNote'
+import { cardPrice } from '../../src/lib/pack'
+import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
 
 // Mirror of controller-service app/(storefront)/wishlist/page.tsx at the mobile breakpoint.
 
@@ -40,6 +43,8 @@ interface WishlistRow {
     stock_status: string
     variant_stock_total: number
     variant_min_price: number | null
+    /** Sold only by the pack: the prices are one pack's. */
+    pack?: SoldPack
     variant_min_mrp: number | null
     product_images: Array<{ thumbnail_url: string; is_primary: boolean }>
     fragile: boolean | null
@@ -205,10 +210,11 @@ const WishlistCard = memo(function WishlistCard({
 
         <View className="mb-1 mt-1 flex-row items-baseline gap-2">
           <Text className="text-xl font-bold text-primary-600 dark:text-primary-400">
-            {hasVariants ? pc('fromPrice', { price: money(price) }) : money(price)}
+            {cardPrice(price, { hasVariants, pack: p.pack }, price => pc('fromPrice', { price }))}
           </Text>
           {mrp && mrp > price ? <Text className="text-sm text-foreground-muted line-through">{money(mrp)}</Text> : null}
         </View>
+        <PackNote pack={p.pack} className="mb-1" />
         {badges.priceDrop && (
           <Text className="mb-1 text-xs font-medium text-rose-600 dark:text-rose-400">
             {tr.rich('was', { price: money(badges.priceDrop.was), s: chunks => <Text className="line-through">{chunks}</Text> })}

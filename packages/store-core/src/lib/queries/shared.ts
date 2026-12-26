@@ -1,4 +1,5 @@
 import { orderByClause, parseSort, type FilterEntity } from '@jeffi/list-filters'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
 
 export { queryOne, queryMany, queryCount }
@@ -111,6 +112,42 @@ export const VARIANT_MIN_MRP_SQL = `
 
 // Prior price (rule 4(13)) of the card's shown price; product_prior_price() is in admin-service/database/functions.sql.
 export const PRIOR_PRICE_SQL = `public.product_prior_price(p.id, NULL, NULL)`
+
+// What of product `p` can be bought: each option on sale, else the product itself, with the pack it is sold by where no unit
+// in force holds one piece. Read only for products that have a unit of another size, so the others cost one index look.
+const boughtSql = (gstEnabled: boolean, what: string) => `
+  CASE WHEN EXISTS (SELECT 1 FROM product_units hp WHERE hp.product_id = p.id AND hp.factor <> 1) THEN (
+    SELECT ${what} FROM (
+      SELECT NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.base_price AS price, p.price_ex_gst, p.mrp WHERE p.has_variants IS NOT TRUE
+      UNION ALL
+      SELECT pv.id, NULL, pv.price, pv.price_ex_gst, pv.mrp FROM product_variants pv
+       WHERE p.has_variants AND pv.product_id = p.id AND pv.is_active = true
+         AND NOT EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)
+      UNION ALL
+      SELECT pv.id, sv.id, sv.price, sv.price_ex_gst, sv.mrp FROM product_variants pv JOIN product_sub_variants sv ON sv.variant_id = pv.id
+       WHERE p.has_variants AND pv.product_id = p.id AND pv.is_active = true AND sv.is_active = true
+    ) x
+    CROSS JOIN LATERAL (SELECT ${gstEnabled ? 'x.price' : 'COALESCE(NULLIF(x.price_ex_gst, 0), x.price)'} AS price) one
+    LEFT JOIN LATERAL (
+      SELECT s.* FROM (
+        SELECT pu.*, bool_or(pu.factor = 1) OVER () AS by_piece, row_number() OVER (ORDER BY ${unitDefaultOrderSql('pu')}) AS place
+          FROM product_units pu WHERE ${unitScopeSql('pu', 'p.id', 'x.variant_id', 'x.sub_variant_id')}
+      ) s WHERE s.place = 1 AND NOT s.by_piece
+    ) u ON true
+    WHERE x.price > 0
+    ORDER BY one.price * COALESCE(u.factor, 1), u.factor NULLS FIRST LIMIT 1) END`
+
+/**
+ * The cheapest thing of product `p` that can be bought, for a list's `sold_as` column (asSold puts it on the row): null for a
+ * product with no unit of another size. Its `pack` is null where one piece can be bought.
+ */
+export const soldAsSql = (gstEnabled: boolean) => `(${boughtSql(
+  gstEnabled,
+  `json_build_object('price', x.price, 'price_ex_gst', x.price_ex_gst, 'mrp', x.mrp, 'shown', one.price,
+      'prior_price', public.product_prior_price(p.id, x.variant_id, x.sub_variant_id),
+      'pack', CASE WHEN u.id IS NOT NULL THEN json_build_object('unit', u.unit, 'display_label', u.display_label, 'dimension', u.dimension,
+        'factor', u.factor, 'min_qty', u.min_qty, 'qty_step', u.qty_step) END)`
+)})`
 
 export const EFFECTIVE_STOCK_SQL = `
   CASE

@@ -108,6 +108,8 @@ function sourceClause(source: ProductSource, categorySlug: string | null): Sourc
 
 export interface ProductRowQueryDeps {
   minPriceSql: string
+  /** soldAsSql: the pack a card's price is for, where only packs can be bought. */
+  soldAsSql: string
   variantStockTotalSql: string
   variantMinMrpSql: string
   /** Must COALESCE to 0 — best_sellers orders on this without NULLS LAST. */
@@ -139,6 +141,7 @@ export function buildProductCardSql(
       ) AS product_images,
       ${deps.variantStockTotalSql} AS variant_stock_total,
       ${deps.minPriceSql} AS variant_min_price,
+      ${deps.soldAsSql} AS sold_as,
       ${deps.variantMinMrpSql} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
       ${deps.totalSoldSql} AS total_sold
     FROM products p

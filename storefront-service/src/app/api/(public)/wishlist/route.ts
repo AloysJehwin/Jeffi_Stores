@@ -7,12 +7,14 @@ import { cartOwner, existingCartOwner } from '@/lib/shared/guest-user'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRODUCT_IN_STOCK_SQL,
   PRIOR_PRICE_SQL,
 } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { asSold } from '@jeffi/api-contracts/src/sold-as'
 import { logActivity } from '@/lib/shared/activity'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
@@ -25,6 +27,16 @@ const AddWishlistSchema = z
     variantId: zUuid.nullish(),
   })
   .refine(d => d.productId != null || d.product_id != null, { message: 'productId is required' })
+
+type SavedRow = { snapshot_price: number | string | null; products: object }
+
+/** A saved product with the price of what is sold; its price when saved on the same pack, so the two compare. */
+function asSaved<T extends SavedRow>(item: T) {
+  const products = asSold(item.products)
+  return products.pack && item.snapshot_price != null
+    ? { ...item, products, snapshot_price: Number(item.snapshot_price) * products.pack.factor }
+    : { ...item, products }
+}
 
 async function handleGet(request: NextRequest) {
   try {
@@ -46,7 +58,7 @@ async function handleGet(request: NextRequest) {
     const { gstEnabled } = await getFeatureFlags()
     const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL
 
-    const wishlistItems = await queryMany(
+    const wishlistItems = await queryMany<SavedRow>(
       `
       SELECT
         wi.id, wi.product_id, wi.created_at,
@@ -60,6 +72,7 @@ async function handleGet(request: NextRequest) {
           'stock_status', p.stock_status,
           'variant_stock_total', ${VARIANT_STOCK_TOTAL_SQL},
           'variant_min_price', ${MIN_PRICE_SQL},
+          'sold_as', ${soldAsSql(gstEnabled)},
           'variant_min_mrp', ${VARIANT_MIN_MRP_SQL},
           'prior_price', ${PRIOR_PRICE_SQL},
           'fragile', p.fragile,
@@ -78,7 +91,7 @@ async function handleGet(request: NextRequest) {
       [userId]
     )
 
-    return NextResponse.json({ items: await localizeLineItems(wishlistItems || [], new URL(request.url).searchParams.get('locale')) })
+    return NextResponse.json({ items: await localizeLineItems((wishlistItems || []).map(asSaved), new URL(request.url).searchParams.get('locale')) })
   } catch (error) {
     console.error('[wishlist] GET failed:', error)
     const t = await getTranslations('account')

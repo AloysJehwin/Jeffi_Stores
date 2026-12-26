@@ -24,6 +24,12 @@ describe('TrackRecentlyViewed', () => {
     expect(track.mock.calls.map(([p]) => 'digital' in p && p.digital)).toEqual([true, false])
   })
 
+  it('remembers the pack the price is for, and that there are options', () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    render(<TrackRecentlyViewed id="p1" name="Nut" slug="nut" price={236} pack={pack} hasVariants image={null} />)
+    expect(track.mock.calls[0][0]).toMatchObject({ price: 236, pack, hasVariants: true })
+  })
+
   it('passes optional fields through and re-tracks only when the product changes', () => {
     const props = { id: 'p1', name: 'Speaker', slug: 'speaker', price: 999, mrp: 1299, brand: 'Halo', inStock: false, image: '/s.png', categoryId: 'c1' }
     const { rerender } = render(<TrackRecentlyViewed {...props} />)

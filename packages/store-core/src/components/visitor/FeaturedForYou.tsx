@@ -7,6 +7,7 @@ import ProductCard from '@/components/visitor/ProductCard'
 import BusinessProductCard from '@/components/business/ProductCard'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 
 interface CardProps {
   id: string
@@ -14,6 +15,7 @@ interface CardProps {
   slug: string
   hasVariants: boolean
   displayPrice: number
+  pack?: SoldPack
   mrp: number | null
   mrpDiscount: number
   priorPrice?: ShownPrior | null
