@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Check, CloudOff, LayoutTemplate, Loader2, RotateCcw, Sparkles } from 'lucide-react'
 import { ChoiceCards } from '../../_ui'
-import { onCouponCame } from '../../_ui/coupons'
+import { onCouponsChanged } from '../../_ui/coupons'
 import { Card } from '../../dashboard/_components/Card'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -195,7 +195,7 @@ export default function SiteStudio({
     }
     return (reading.current ??= read())
   }, [apply, showToast, t])
-  useEffect(() => onCouponCame(() => void onPrice()), [onPrice])
+  useEffect(() => onCouponsChanged(() => void onPrice()), [onPrice])
 
   // Online payment turned out to be off for this owner: the design is built once the plan is paid instead.
   const payOffline = () => {

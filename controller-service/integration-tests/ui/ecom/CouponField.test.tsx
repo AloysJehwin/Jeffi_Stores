@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import CouponField from '@controller/app/(ecom)/ecom/_ui/CouponField'
-import { announceCoupon } from '@controller/app/(ecom)/ecom/_ui/coupons'
+import { couponsChanged } from '@controller/app/(ecom)/ecom/_ui/coupons'
 import type { OwnerCoupon } from '@controller/lib/platform-coupons/types'
 
 const freeAi: OwnerCoupon = { claimId: 'c1', code: 'FREEAI', usableUntil: '2099-02-01T06:00:00.000Z', benefits: [{ benefit: { kind: 'design', design: 'ai', percentOff: 100 }, state: 'open' }] }
@@ -62,7 +62,7 @@ describe('CouponField', () => {
     render(<CouponField from="your_site" kinds={['design']} onChange={onChange} />)
     await waitFor(() => expect(calls).toHaveLength(1))
     mine = [freeAi]
-    act(() => announceCoupon())
+    act(() => couponsChanged())
     expect(await screen.findByText('FREEAI')).toBeInTheDocument()
     expect(onChange).toHaveBeenCalledTimes(1)
   })

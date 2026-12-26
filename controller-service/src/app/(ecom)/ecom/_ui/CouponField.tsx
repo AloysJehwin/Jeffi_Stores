@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { Loader2, TicketPercent, X } from 'lucide-react'
@@ -8,7 +8,7 @@ import { usePlatformMoney } from '@/hooks/usePlatformMoney'
 import { benefitWords } from '@controller/lib/platform-coupons/terms'
 import { COUPON_LIMITS, type CouponBenefitKind, type CouponSource, type OwnerCoupon } from '@controller/lib/platform-coupons/types'
 import { errorCls, fieldInput, fieldLabel, secondaryBtn } from '../onboard/ui'
-import { onCouponCame, takeCoupon } from './coupons'
+import { couponsChanged, onCouponsChanged, takeCoupon } from './coupons'
 
 // i18n-keys: controller.ecom.coupons.gives.*
 // i18n-keys: controller.ecom.coupons.refused.*
@@ -23,18 +23,17 @@ export function useBenefitText(): (benefit: OwnerCoupon['benefits'][number]['ben
   }
 }
 
-/** The last day to use a coupon, in the reader's words; null without one. */
-export function useCouponUntil(): (usableUntil: string | null) => string | null {
-  const t = useTranslations('controller.ecom')
+/** A coupon's day, in the reader's words. */
+export function useCouponDay(): (iso: string) => string {
   const locale = useLocale()
-  return iso => iso && t('coupons.until', { date: new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }) })
+  return iso => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /** The owner's coupons that lower a purchase here (`kinds`), and a field for a code. `onChange`: the price has to be read again. */
 export default function CouponField({ from, kinds, onChange, className = '' }: { from: CouponSource; kinds: readonly CouponBenefitKind[]; onChange?: () => void; className?: string }) {
   const t = useTranslations('controller.ecom')
   const words = useBenefitText()
-  const until = useCouponUntil()
+  const day = useCouponDay()
   const id = useId()
   const [mine, setMine] = useState<OwnerCoupon[]>([])
   const [code, setCode] = useState('')
@@ -47,14 +46,22 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
   }, [])
   useEffect(() => void load(), [load])
   // One that came by a link or an offer meanwhile lowers the price here too.
+  const own = useRef(false)
   useEffect(
     () =>
-      onCouponCame(() => {
+      onCouponsChanged(() => {
+        if (own.current) return
         void load()
         onChange?.()
       }),
     [load, onChange]
   )
+  const changed = () => {
+    own.current = true
+    couponsChanged()
+    own.current = false
+    onChange?.()
+  }
 
   async function take(e: FormEvent) {
     e.preventDefault()
@@ -68,7 +75,7 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
       setCode('')
       // Taken, but for something else: said, so nobody waits for a lower price here.
       if (!got.benefits.some(b => kinds.includes(b.benefit.kind))) setError(t('coupons.notHere', { gives: got.benefits.map(b => words(b.benefit)).join(' · ') }))
-      onChange?.()
+      changed()
     } else setError('reason' in r ? t(`coupons.refused.${r.reason}`) : t('coupons.failed'))
     setBusy(false)
   }
@@ -78,7 +85,7 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
     const r = await fetch(`/api/ecom/coupons/${c.claimId}`, { method: 'DELETE' }).catch(() => null)
     if (r?.ok) {
       setMine(list => list.filter(x => x.claimId !== c.claimId))
-      onChange?.()
+      changed()
     } else setError(t('coupons.failed'))
     setBusy(false)
   }
@@ -101,7 +108,7 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
                 {c.gives.map((b, i) => (
                   <span key={i} className="block break-words text-foreground-secondary">{words(b.benefit)}</span>
                 ))}
-                {c.usableUntil && <span className="block text-xs text-foreground-muted">{until(c.usableUntil)}</span>}
+                {c.usableUntil && <span className="block text-xs text-foreground-muted">{t('coupons.until', { date: day(c.usableUntil) })}</span>}
               </span>
               {c.benefits.every(b => b.state === 'open') && (
                 <button type="button" onClick={() => void drop(c)} disabled={busy} aria-label={t('coupons.remove', { code: c.code })} className="ecom-focus hit-44 -me-1 rounded-full p-1.5 text-foreground-muted hover:text-foreground">

@@ -1,7 +1,7 @@
-import { COUPON_REFUSALS, type CouponRefusal, type CouponSource, type OwnerCoupon } from '@controller/lib/platform-coupons/types'
+import { COUPON_REFUSALS, type CouponBenefit, type CouponRefusal, type CouponSource, type OwnerCoupon } from '@controller/lib/platform-coupons/types'
 
-// Coupons in the browser: taking one, telling the page about one that came outside its own field (a link, an offer), and
-// keeping the two notices about them apart.
+// Coupons in the browser: taking one, the one the portal offers, telling the page when the owner's coupons change (a link, an
+// offer, a code typed elsewhere on it), and keeping the two notices about them apart.
 
 export type CouponAnswer = { coupon: OwnerCoupon } | { reason: CouponRefusal } | { failed: true }
 
@@ -19,12 +19,23 @@ export async function takeCoupon(code: string, from: CouponSource): Promise<Coup
   }
 }
 
-const CAME = 'jeffi:coupon-came'
-/** A coupon came by a link or an offer: the fields and prices on the page read again. */
-export const announceCoupon = () => void window.dispatchEvent(new Event(CAME))
-export function onCouponCame(fn: () => void): () => void {
-  window.addEventListener(CAME, fn)
-  return () => window.removeEventListener(CAME, fn)
+/** A coupon the portal offers the owner by itself. */
+export type CouponOffer = { code: string; benefits: CouponBenefit[]; endsAt: string | null }
+export async function readCouponOffer(): Promise<CouponOffer | null> {
+  try {
+    const r = await fetch('/api/ecom/coupons', { cache: 'no-store' })
+    return r.ok ? ((await r.json()).offer ?? null) : null
+  } catch {
+    return null
+  }
+}
+
+const CHANGED = 'jeffi:coupons-changed'
+/** The owner's coupons changed: the fields and prices on the page read again. */
+export const couponsChanged = () => void window.dispatchEvent(new Event(CHANGED))
+export function onCouponsChanged(fn: () => void): () => void {
+  window.addEventListener(CHANGED, fn)
+  return () => window.removeEventListener(CHANGED, fn)
 }
 
 // What became of a link's coupon is said first, the welcome card waits for it: never two notices side by side.

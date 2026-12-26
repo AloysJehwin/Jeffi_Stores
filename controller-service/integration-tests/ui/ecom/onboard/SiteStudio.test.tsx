@@ -11,7 +11,7 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/_studio/BuildStep', () => ({ defaul
 
 import SiteStudio, { studioSummary, summaryAfter } from '@controller/app/(ecom)/ecom/onboard/_studio/SiteStudio'
 import { StudioError } from '@controller/app/(ecom)/ecom/onboard/_studio/api'
-import { announceCoupon } from '@controller/app/(ecom)/ecom/_ui/coupons'
+import { couponsChanged } from '@controller/app/(ecom)/ecom/_ui/coupons'
 
 const theme = { primary: '#1f3a5f', accent: '#d08c2e', neutral: '#57534e', fontDisplay: 'Fraunces', fontBody: 'Inter', radius: 'lg', buttonShape: 'pill' }
 const direction = { id: 'd1', name: 'Ink and paper', theme, feel: 'editorial', layoutFeel: 'Wide rows', rationale: 'Paper colours', fontsHref: '' }
@@ -110,7 +110,7 @@ describe('Your site', () => {
       draw()
       await toPayment()
       m.get.mockResolvedValue(less(500, 76.27))
-      act(() => announceCoupon())
+      act(() => couponsChanged())
       expect(await screen.findByRole('button', { name: 'Pay ₹500 and build' })).toBeEnabled()
       expect(m.get).toHaveBeenCalledTimes(2)
     })

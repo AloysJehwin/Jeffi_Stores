@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: m.toast }) }))
 
 import CouponLink from '@controller/app/(ecom)/ecom/CouponLink'
-import { linkTold, onCouponCame } from '@controller/app/(ecom)/ecom/_ui/coupons'
+import { linkTold, onCouponsChanged } from '@controller/app/(ecom)/ecom/_ui/coupons'
 
 const coupon = { claimId: 'c1', code: 'START50', usableUntil: '2099-02-01T06:00:00.000Z', benefits: [{ benefit: { kind: 'design', design: 'ai', percentOff: 50 }, state: 'open' }] }
 const fetchMock = vi.fn()
@@ -20,7 +20,7 @@ beforeEach(() => {
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
   came = vi.fn()
-  off = onCouponCame(came as () => void)
+  off = onCouponsChanged(came as () => void)
 })
 afterEach(() => {
   off()

@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
-import { useBenefitText, useCouponUntil } from './_ui/CouponField'
-import { announceCoupon, takeCoupon, tellLinkFirst } from './_ui/coupons'
+import { useBenefitText, useCouponDay } from './_ui/CouponField'
+import { couponsChanged, takeCoupon, tellLinkFirst } from './_ui/coupons'
 
 // i18n-keys: controller.ecom.coupons.refused.*
 
@@ -17,7 +17,7 @@ export default function CouponLink({ code, signedIn }: { code: string | null; si
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const words = useBenefitText()
-  const until = useCouponUntil()
+  const day = useCouponDay()
   const tried = useRef<string | null>(null)
   const said = useRef<(() => void) | null>(null)
 
@@ -34,9 +34,11 @@ export default function CouponLink({ code, signedIn }: { code: string | null; si
     }
     void takeCoupon(code, 'link').then(r => {
       if ('coupon' in r) {
-        announceCoupon()
-        const gives = r.coupon.benefits.map(b => words(b.benefit))
-        return say(t('coupons.link.taken', { code }), 'success', [...gives, until(r.coupon.usableUntil)].filter(Boolean).join(' · '))
+        couponsChanged()
+        const { benefits, usableUntil } = r.coupon
+        const sub = benefits.map(b => words(b.benefit))
+        if (usableUntil) sub.push(t('coupons.until', { date: day(usableUntil) }))
+        return say(t('coupons.link.taken', { code }), 'success', sub.join(' · '))
       }
       if ('failed' in r || r.reason === 'tooManyTries') {
         // No answer: the cookie keeps the code, and it is tried again with the next page.
@@ -46,7 +48,7 @@ export default function CouponLink({ code, signedIn }: { code: string | null; si
       }
       say(t('coupons.link.refused', { code }), 'warning', t(`coupons.refused.${r.reason}`))
     })
-  }, [code, signedIn, showToast, t, words, until])
+  }, [code, signedIn, showToast, t, words, day])
 
   return null
 }
