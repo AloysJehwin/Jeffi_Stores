@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { asMember } from '../_support'
 
 const refresh = vi.fn()
@@ -50,5 +50,26 @@ describe('BrandsTable: the switch', () => {
   it.each([['table', inTheTable, 'Inactive'], ['phone', onThePhone, 'Activate']] as const)('sends nothing else about the brand: %s', async (_where, click, on) => {
     await click(brand({ is_active: false }), on)
     await waitFor(() => expect(sent()).toEqual([['/api/admin/brands/b1', 'PATCH', { is_active: true }]]))
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it.each([['table', inTheTable, 'Active'], ['phone', onThePhone, 'Deactivate']] as const)('off asks first, naming the products that go with it: %s', async (_where, click, off) => {
+    confirm.mockResolvedValue(false)
+    await click(brand({ on_sale: 12 }), off)
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith({
+      title: 'Take Acme off sale?', message: '12 products go off sale with it.', confirmLabel: 'Take off sale',
+    }))
+    expect(sent()).toEqual([])
+  })
+
+  it.each([['table', inTheTable, 'Active'], ['phone', onThePhone, 'Deactivate']] as const)('goes off after a yes, and at once with nothing on sale: %s', async (_where, click, off) => {
+    await click(brand({ on_sale: 1 }), off)
+    await waitFor(() => expect(sent()).toEqual([['/api/admin/brands/b1', 'PATCH', { is_active: false }]]))
+    expect(confirm.mock.calls[0][0].message).toBe('1 product goes off sale with it.')
+    cleanup()
+    vi.clearAllMocks()
+    await click(brand({ on_sale: 0 }), off)
+    await waitFor(() => expect(sent().length).toBe(1))
+    expect(confirm).not.toHaveBeenCalled()
   })
 })

@@ -8,6 +8,7 @@ import { useAp } from '@/contexts/AdminHostContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
+import { useOffSaleConfirm } from '@/hooks/useOffSaleConfirm'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -24,6 +25,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
+  const confirmOffSale = useOffSaleConfirm()
   const canWrite = useHasScope('brands:write')
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
@@ -37,8 +39,9 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
 
   async function toggleActive(brand: any) {
     if (busy) return
-    setBusy(true)
     const next = !(brand.is_active as boolean)
+    if (!next && !(await confirmOffSale(brand.name, brand.on_sale ?? 0))) return
+    setBusy(true)
     try {
       const res = await fetch(`/api/admin/brands/${brand.id}`, {
         method: 'PATCH',

@@ -169,20 +169,26 @@ async function CategoriesListContent({ resolvedSearchParams }: { resolvedSearchP
   const q = normalizeQuery(CATEGORIES_ENTITY, resolvedSearchParams)
   const [categories, productCountRows] = await Promise.all([
     queryCategoryTree(q),
-    queryMany<{ category_id: string; count: string }>(
-      'SELECT category_id, COUNT(*) as count FROM products WHERE is_active = true GROUP BY category_id'
+    queryMany<{ category_id: string; parent_category_id: string | null; count: string; on_sale: number }>(
+      `SELECT p.category_id, c.parent_category_id, COUNT(*) as count, (COUNT(*) FILTER (WHERE NOT p.is_draft))::int AS on_sale
+         FROM products p JOIN categories c ON c.id = p.category_id
+        WHERE p.is_active = true GROUP BY p.category_id, c.parent_category_id`
     ),
   ])
 
   const productCounts: Record<string, number> = {}
+  // What goes off sale with each category: its sub-categories' products too.
+  const onSale: Record<string, number> = {}
   productCountRows.forEach(r => {
     productCounts[r.category_id] = parseInt(r.count, 10)
+    for (const c of [r.category_id, r.parent_category_id]) if (c) onSale[c] = (onSale[c] ?? 0) + r.on_sale
   })
 
   return (
     <CategoriesClient
       initialCategories={await localizeForStaff(categories || [], STAFF_CATEGORY_ROW)}
       productCounts={productCounts}
+      onSale={onSale}
       initialSearch={q.search || ''}
       initialType={q.level || ''}
       filtered={hasFilters(CATEGORIES_ENTITY, q)}

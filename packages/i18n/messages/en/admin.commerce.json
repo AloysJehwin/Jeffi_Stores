@@ -766,6 +766,11 @@
       "overview": "Overview",
       "list": "List"
     },
+    "offSale": {
+      "title": "Take {name} off sale?",
+      "message": "{count, plural, one {{count} product goes off sale with it.} other {{count} products go off sale with it.}}",
+      "confirm": "Take off sale"
+    },
     "walletBadge": {
       "low": "Shipping wallet is below its minimum — top up",
       "balance": "Shipping wallet balance",
