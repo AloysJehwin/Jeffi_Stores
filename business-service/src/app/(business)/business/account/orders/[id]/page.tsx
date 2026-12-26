@@ -721,12 +721,12 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
             />
           )}
 
-          {/* Payment banners */}
+          {/* Payment banners: the pay cards load the amount themselves, once more when a change moved the total. */}
           {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && (
-            <BankTransferCard orderId={order.id} headers={PH} href={bp(`/business/pay/bank/${order.id}`)} />
+            <BankTransferCard key={`bank-${order.totalAmount}`} orderId={order.id} headers={PH} href={bp(`/business/pay/bank/${order.id}`)} />
           )}
           {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && order.status !== 'cancel_requested' && (
-            <ManualPayCard orderId={order.id} headers={PH} href={bp(`/business/pay/manual/${order.id}`)} />
+            <ManualPayCard key={`manual-${order.totalAmount}`} orderId={order.id} headers={PH} href={bp(`/business/pay/manual/${order.id}`)} />
           )}
           {order.paymentStatus === 'paid' && (
             <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-4">

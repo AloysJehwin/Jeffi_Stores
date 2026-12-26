@@ -24,9 +24,9 @@ vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null
 vi.mock('@/components/shared/OrderAddressChange', () => ({ default: () => null }))
 vi.mock('@/components/visitor/skeletons/account', () => ({ OrderDetailSkeleton: () => <div role="status">loading order</div> }))
 vi.mock('@/lib/tenancy/forms-host', () => ({ documentUrlForLocation: () => 'https://docs.test/invoice' }))
-vi.mock('@/components/payments', () => ({
+vi.mock('@/components/payments', async () => ({
   PaymentSections: () => <div data-testid="payment-sections" />,
-  BankTransferCard: () => null,
+  BankTransferCard: (await vi.importActual<any>('@/components/payments/BankTransferCard')).default,
   ManualPayCard: () => null,
   UpiManualDialog: () => null,
   razorpayDisplayConfig: () => ({}),
@@ -78,6 +78,20 @@ describe("a business buyer answers the store's change of their order", () => {
     const [url, init] = posts()[0]
     expect(url).toBe('/api/orders/o1/adjustments/adj1/confirm')
     expect(init.headers).toMatchObject({ 'X-Auth-Portal': 'business' })
+  })
+
+  it('is asked for the new amount by bank transfer after the yes', async () => {
+    let total = 2124
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return (total = 1124), answer({ success: true, settlement: 'none' })
+      if (url === '/api/orders/o1/bank-transfer') return answer({ order: { id: 'o1', number: 'ORD-1001', total, status: 'confirmed', paymentStatus: 'pending' }, proof: null, canSubmit: true })
+      return answer({ order: order({ paymentMode: 'bank_transfer', paymentStatus: 'pending', totalAmount: total, pendingAdjustment: total === 2124 ? change : null }) })
+    })
+    render(<BusinessOrderDetailPage params={{ id: 'o1' } as any} />)
+    const card = async () => (await screen.findByRole('link', { name: 'Send payment proof' })).parentElement!
+    expect(await card()).toHaveTextContent('₹2,124.00')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm changes' }))
+    await waitFor(async () => expect(await card()).toHaveTextContent('₹1,124.00'))
   })
 
   it('declines it, and hears why when the store refuses', async () => {

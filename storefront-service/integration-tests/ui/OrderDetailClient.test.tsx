@@ -349,4 +349,26 @@ describe('OrderDetailClient', () => {
     expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'You pay ₹1,124.00 instead of ₹2,124.00.')).toBeInTheDocument()
     expect(screen.queryByText('No change to what you pay.')).not.toBeInTheDocument()
   })
+
+  it('after the yes to a change the pay card asks for the new amount', async () => {
+    const change = {
+      id: 'adj1', status: 'pending_customer', settlement_type: 'none', net_diff: '-1000.00', old_total: '2124.00', new_total: '1124.00', unpaid: true,
+      lines: [{ action: 'quantity', old: { name: 'Halo Speaker', quantity: 2, unit: null }, new: { productName: 'Halo Speaker', quantity: 1, unit: null, total: 1000 } }],
+    }
+    const owed = { paymentStatus: 'pending', paymentMode: 'manual_method' }
+    let total = 2124
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (init?.method === 'POST') return (total = 1124), { ok: true, status: 200, json: async () => ({ success: true, settlement: 'none' }) }
+      if (url === '/api/orders/o1') return { ok: true, json: async () => ({ order: orderBody({ ...owed, totalAmount: total, pendingAdjustment: total === 2124 ? change : null }) }) }
+      if (url === '/api/orders/o1/manual-payment')
+        return { ok: true, json: async () => ({ order: { id: 'o1', number: 'ORD-1001', total, status: 'confirmed', paymentStatus: 'pending' }, method: { id: 'paypal', type: 'paypal', name: 'PayPal' }, proof: null, canSubmit: true, limits: { files: 5, bytes: 1 } }) }
+      return { ok: true, json: async () => (url.startsWith('/api/reviews') ? { reviews: [] } : { returnRequest: null }) }
+    })
+    mount()
+    const card = async () => (await screen.findByRole('link', { name: 'Send payment details' })).parentElement!
+    expect(await card()).toHaveTextContent('₹2,124.00')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm changes' }))
+    await waitFor(async () => expect(await card()).toHaveTextContent('₹1,124.00'))
+    expect(await card()).not.toHaveTextContent('₹2,124.00')
+  })
 })
