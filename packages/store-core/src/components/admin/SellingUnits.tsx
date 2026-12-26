@@ -33,7 +33,7 @@ export default function SellingUnits({ units, price, from = false, stock, compac
     name: words.name(u),
     price: perOne == null ? null : words.price(u, perOne),
     limits: words.limits(u),
-    stock: i === 0 || Number(u.factor) > 1 ? words.stock(u, stock == null ? null : Number(stock)) : null,
+    stock: words.stock(u, Number(stock)),
     rules: words.rules(u),
     purchase: units.length > 1 && !!u.is_purchase_default,
   }))

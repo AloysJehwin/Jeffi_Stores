@@ -118,16 +118,21 @@ export function useUnitWords() {
     ].filter((x): x is string => !!x)
   }
 
-  /** "240 pieces = 24 boxes". Stock counts pieces for counted units and the unit itself for measured ones; null when it says no more than the number. */
-  const stock = (u: ProductUnitRow, quantity: number | null | undefined): string | null => {
-    const [n, factor] = [Number(quantity), Number(u.factor) || 1]
-    if (!(n > 0)) return null
-    if (dimensionOf(u) !== 'count') return amount(n, u)
-    if (factor <= 1) return null
-    const packs = Math.floor(n / factor + 1e-9)
-    if (!packs) return t('unitWords.lessThanOne', { pieces: pieces(n), unit: one(u) })
-    const rest = Number((n - packs * factor).toFixed(4))
-    return `${pieces(n)} = ${rest > 0 ? t('unitWords.rest', { packs: amount(packs, u), pieces: pieces(rest) }) : amount(packs, u)}`
+  /** The stock in packs, for beside its number: "= 24 boxes", "less than 1 box". Null for single pieces and measured units. */
+  const packs = (u: ProductUnitRow, quantity: number): string | null => {
+    const factor = Number(u.factor) || 1
+    if (!(quantity > 0) || factor <= 1 || dimensionOf(u) !== 'count') return null
+    const whole = Math.floor(quantity / factor + 1e-9)
+    if (!whole) return t('unitWords.lessThanOne', { unit: one(u) })
+    const rest = Number((quantity - whole * factor).toFixed(4))
+    return `= ${rest > 0 ? t('unitWords.rest', { packs: amount(whole, u), pieces: pieces(rest) }) : amount(whole, u)}`
+  }
+
+  /** "240 pieces = 24 boxes". Stock counts pieces for counted units, and the unit itself for measured ones: "40 rolls". */
+  const stock = (u: ProductUnitRow, quantity: number): string | null => {
+    if (quantity > 0 && dimensionOf(u) !== 'count') return amount(quantity, u)
+    const inPacks = packs(u, quantity)
+    return inPacks && `${pieces(quantity)} ${quantity < Number(u.factor) ? `(${inPacks})` : inPacks}`
   }
 
   /** The rules switched on, one sentence each. A tier's price is typed before GST in India. */
@@ -147,5 +152,5 @@ export function useUnitWords() {
           )
       })
 
-  return { name, one, amount, price, limits, stock, rules }
+  return { name, one, amount, price, limits, packs, stock, rules }
 }

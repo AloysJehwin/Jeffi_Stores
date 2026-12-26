@@ -33,7 +33,6 @@ interface Props {
   isDraft?: boolean
   /** The product draft being edited (sent as ?draft=). */
   draftId?: string | null
-  readOnly?: boolean
   /** Overrides the right-hand hint — used when this unit acts as a fallback for a deeper grain. */
   roleNote?: string
 }
@@ -53,7 +52,6 @@ export default function UnitsManager({
   onUnitLoaded,
   isDraft = false,
   draftId = null,
-  readOnly = false,
   roleNote,
 }: Props) {
   const t = useTranslations('admin.commerce')
@@ -578,7 +576,7 @@ export default function UnitsManager({
 
   const inheritedNote = inherited ? t(isSubVariantScope && inheritedFrom !== 'product' ? 'units.inheritedFrom.variant' : 'units.inheritedFrom.product') : null
 
-  if (readOnly || !canWrite)
+  if (!canWrite)
     return <SellingUnits units={allUnits.map(u => ({ ...u, rules: rules.filter(r => r.product_unit_id === u.id) }))} price={basePrice} note={inheritedNote} />
 
   // The set in force wins whole: its flagged base, else its first row, is the default.
@@ -763,7 +761,7 @@ export default function UnitsManager({
                   </div>
                   {!inherited && (
                   <div className="flex items-center gap-1 ms-2 shrink-0">
-                    {!readOnly && (isDraft || !isSubVariantScope) && (
+                    {(isDraft || !isSubVariantScope) && (
                       <button
                         type="button"
                         onClick={() => makeDefault(u)}

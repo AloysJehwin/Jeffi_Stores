@@ -104,8 +104,9 @@ describe('UnitsManager', () => {
   })
 
   it('says no unit is configured in read-only mode with nothing loaded', async () => {
+    canWrite = false
     serve([])
-    render(<UnitsManager productId="p1" readOnly />)
+    render(<UnitsManager productId="p1" />)
     expect(await screen.findByText('No selling unit configured.')).toBeInTheDocument()
   })
 

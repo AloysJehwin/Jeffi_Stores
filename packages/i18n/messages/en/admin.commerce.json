@@ -1369,6 +1369,10 @@
         "matchedVia": "matched via {source}",
         "seeSubVariants": "see sub-variants"
       },
+      "units": {
+        "same": "{count, plural, one {Applies to its one variant} other {Same for all {count} variants}}",
+        "different": "Sold in different units: see the variants below"
+      },
       "stockNotAssigned": "Product published, but existing stock was not assigned: {error} You can re-open the product edit form and assign the stock again.",
       "ai": {
         "status": {
@@ -8066,7 +8070,7 @@
     "purchaseDefault": "Default on purchase orders",
     "inStock": "In stock: {amount}",
     "rest": "{packs} and {pieces}",
-    "lessThanOne": "{pieces}, less than 1 {unit}",
+    "lessThanOne": "less than 1 {unit}",
     "tier": "From {amount}: {price}",
     "tierExGst": "From {amount}: {price}, before GST",
     "bonus": "Buy {buy}, get {extra} more free",
