@@ -32,6 +32,15 @@ describe('PackingOverview', () => {
     expect(screen.getByText('Ravi')).toBeTruthy()
   })
 
+  it('marks a waiting order that goes out unpaid', async () => {
+    const queue = [OVERVIEW.queue[0], { ...OVERVIEW.queue[0], id: 'o3', orderNumber: 'ORD-3', isCod: false, unpaid: true }]
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ...OVERVIEW, queue }))))
+    render(<PackingOverview warehouseId="w1" onOpen={() => {}} />)
+    await screen.findByText('ORD-3')
+    expect(screen.getAllByText('COD')).toHaveLength(1)
+    expect(screen.getAllByText('Unpaid')).toHaveLength(1)
+  })
+
   it('counts cash on delivery in India only', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(OVERVIEW))))
     const { unmount } = render(<PackingOverview warehouseId="w1" onOpen={() => {}} />)

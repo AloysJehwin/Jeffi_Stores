@@ -365,12 +365,15 @@ describe('a store outside India', () => {
     ]
     expect(regionColumns(cols, INDIA_REGION)).toBe(cols)
     expect(regionColumns(cols, GERMANY).map(c => c.label)).toEqual([
-      'Invoice no.', 'Buyer tax ID', 'Price', 'Stock value', 'List price', 'Postal code', 'Tracking number', 'Pickup tracking number', 'Added (Berlin time)', 'Subtotal €',
+      'Invoice no.', 'Buyer tax ID', 'Price', 'Stock value at price', 'List price', 'Postal code', 'Tracking number', 'Pickup tracking number', 'Added (Berlin time)', 'Subtotal €',
     ])
     expect(regionColumns(cols, GERMANY).find(c => c.label === 'Price')?.key).toBe('price')
     expect(regionLabel('Amount (INR)', GERMANY)).toBe('Amount (INR)')
     // One that charges its own tax keeps the taxable value, in the words of its papers.
     expect(regionColumns(cols, { ...GERMANY, taxRegime: 'simple' }).map(c => c.label).slice(0, 4)).toEqual(['Invoice no.', 'Buyer tax ID', 'Net amount €', 'Price'])
+    // The valuation leaves that tax out of the prices that hold it, and says so.
+    expect(regionLabel('Stock value (ex-GST)', { ...GERMANY, taxRegime: 'simple', pricesIncludeTax: true })).toBe('Stock value at price (excl. tax)')
+    expect(regionLabel('Stock value (ex-GST)', { ...GERMANY, taxRegime: 'simple', pricesIncludeTax: false })).toBe('Stock value at price')
   })
 
   it('exports in euros and Berlin time, with a currency column', async () => {

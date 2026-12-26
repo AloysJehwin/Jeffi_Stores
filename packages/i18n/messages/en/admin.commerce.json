@@ -3032,6 +3032,9 @@
     "abroad": {
       "cost": "Cost",
       "stockValue": "Stock value",
+      "valueAtPrice": "Stock value at price",
+      "valueAtPriceExclTax": "Stock value at price (excl. tax)",
+      "priceExclTax": "Price (excl. tax)",
       "noCostDetail": "Valued at the selling price instead ({value} of stock value), which overstates value and hides margin. Set a cost price on the product."
     }
   },
