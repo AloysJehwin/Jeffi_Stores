@@ -422,7 +422,8 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   // The create form writes product_images; product_media mirrors it (same ids).
   await (await import('@/lib/catalog/product-media')).syncLegacyImagesToMediaSafe(productId)
   await translations?.([productId])
-  await lockNewDraft(await actionActor(), 'product', productId)
+  // Only a draft is held: a product published at once is nobody's draft.
+  if (!isPublish) await lockNewDraft(await actionActor(), 'product', productId)
 
   const { syncProductToSheet } = await import('@/lib/shared/google-sheets')
   syncProductToSheet(productId).catch(e => console.error('[product-create] sheet sync failed for', productId, e))

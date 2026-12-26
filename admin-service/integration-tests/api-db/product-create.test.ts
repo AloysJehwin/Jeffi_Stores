@@ -56,6 +56,16 @@ describe.skipIf(!API_DB_ENABLED)('add a product (real DB)', () => {
     expect(await barcodes('products', coded)).toEqual([{ gtin: '4006381333931', gtin_source: 'manual', dated: true }])
   })
 
+  it('holds a product saved as a draft, not one published at once', async () => {
+    const { lockNewDraft } = await import('@/lib/admin/draft-locks')
+    vi.mocked(lockNewDraft).mockClear()
+    const published = await save({ base_price: '118', mrp: '150' })
+    const draft = await save({ base_price: '118', mrp: '150', intent: 'draft' })
+    const held = vi.mocked(lockNewDraft).mock.calls.map(c => c[2])
+    expect(held).toEqual([draft])
+    expect(held).not.toContain(published)
+  })
+
   it('a product with options', async () => {
     const option = { price: '118', mrp: '150', price_ex_gst: '100', weight_grams: '500', package_type: 'flat_poly_m' }
     const id = await save({

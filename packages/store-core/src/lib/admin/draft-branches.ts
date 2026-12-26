@@ -159,6 +159,7 @@ export async function mergeAndPublish(
   opts: { resolutions?: Record<string, Resolution>; epoch?: number | null } = {}
 ): Promise<{ entityId: string; revision: number | null }> {
   let closed: Awaited<ReturnType<typeof closeDraftLockTx>> = null
+  let closedNew: Awaited<ReturnType<typeof closeDraftLockTx>> = null
   let entityId = ''
   let revision: number | null = null
   let title: string | null = null
@@ -211,9 +212,13 @@ export async function mergeAndPublish(
     })
     await db.query(`DELETE FROM ${a.table} WHERE id = $1`, [draftId])
     closed = await closeDraftLockTx(client, actor, a.type, draftId, 'published')
+    // Made as a draft, the entity was held under its own id: published now, that hold ends as well.
+    const heldAsNew = await db.query(`SELECT 1 FROM draft_locks WHERE resource_type = $1 AND resource_id = $2 AND closed_at IS NULL`, [a.type, entityId])
+    if (heldAsNew.rows.length) closedNew = await closeDraftLockTx(client, actor, a.type, entityId, 'published')
     siblings = (await db.query(`SELECT id, author_admin_id FROM ${a.table} WHERE ${a.entityKey} = $1`, [entityId])).rows
   })
   await announceDraftClosed(actor, a.type, draftId, closed, 'published')
+  await announceDraftClosed(actor, a.type, entityId, closedNew, 'published')
   await notifyDraftSiblings(a.type, actor, entityId, title, siblings)
   return { entityId, revision }
 }
